@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/RuinSentinel.tscn" id="sentinel"]
 [ext_resource type="PackedScene" path="res://scenes/bosses/RuinColossus.tscn" id="boss"]
 [ext_resource type="PackedScene" path="res://scenes/items/HealthPotion.tscn" id="potion"]
-[ext_resource type="Script" path="res://scenes/dungeon/level02/level02_camera.gd" id="camera"]
+[ext_resource type="Script" path="res://scenes/dungeon/fixed_follow_camera.gd" id="camera"]
 [ext_resource type="PackedScene" path="res://scenes/puzzles/energy_relay/RelayControl.tscn" id="control"]
 [ext_resource type="PackedScene" path="res://scenes/puzzles/energy_relay/EnergyRelayPuzzle.tscn" id="puzzle"]
 [ext_resource type="Font" path="res://scenes/ui/dungeon_font.tres" id="font"]
@@ -371,9 +371,7 @@ position = Vector3(0, 0.05, -3)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
-fov = 58.0
 script = ExtResource("camera")
-minimum_distance = 17.0
 
 [node name="RoomProgress" type="Node" parent="."]
 script = ExtResource("progress")

@@ -1,5 +1,5 @@
 extends SceneTree
-## Regressions: map identity must not reveal shades; portrait attackers stay visible.
+## Regressions: map identity must not reveal shades; distant attackers must not move the portrait camera.
 var failures := 0
 const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
@@ -57,12 +57,28 @@ func run() -> void:
 		root.size = dimensions
 		camera.reset_follow()
 		await frames(90)
-		if not camera.is_position_in_frustum(witch.global_position+Vector3.UP) or not camera.is_position_in_frustum(player.global_position+Vector3.UP): failures += 1
+		var anchor: Vector3 = player.global_position + Vector3.UP
+		var screen: Vector2 = camera.unproject_position(anchor) / root.get_visible_rect().size
+		if not camera.is_position_in_frustum(anchor) or screen.distance_to(Vector2(0.5, 0.5)) > 0.09 or not is_equal_approx(camera._distance,15.0): failures += 1
 		var ui = host._hud.get_node("CooldownBar/MeleeCooldown")
 		print("CAMERA_PROBE size=",dimensions," player_visible=",camera.is_position_in_frustum(player.global_position+Vector3.UP)," boss_visible=",camera.is_position_in_frustum(witch.global_position+Vector3.UP)," boss_can_see=",witch._can_see(player.global_position)," distance=",witch.global_position.distance_to(player.global_position)," native_attack_reach=",witch.definition.reach," J_size=",ui.size)
 	witch._pursue(0.016)
 	print("BOSS_PROBE native_state_after_pursue=",witch.state," strike_state=",witch.State.STRIKE)
 	if witch.state != witch.State.STRIKE: failures += 1
+	# 竖屏按真实移动键穿过房间再转向，用相机投影验证角色始终靠近画面中央。
+	var start: Vector3 = player.global_position
+	var peak_screen_offset := 0.0
+	var max_travel := 0.0
+	for action in ["move_left", "move_right"]:
+		Input.action_press(action)
+		for tick in 36:
+			await process_frame
+			var screen: Vector2 = camera.unproject_position(player.global_position + Vector3.UP) / root.get_visible_rect().size
+			peak_screen_offset = maxf(peak_screen_offset, screen.distance_to(Vector2(0.5, 0.5)))
+			max_travel = maxf(max_travel, player.global_position.distance_to(start))
+		Input.action_release(action)
+	print("PORTRAIT_WALK viewport=", root.get_visible_rect().size, " max_screen_offset=", peak_screen_offset, " travel=", max_travel)
+	if peak_screen_offset > 0.12 or max_travel < 1.0: failures += 1
 	current_scene.queue_free()
 	await frames()
 	print("LEVEL04_COMBAT_VISIBILITY_RESULT failures=%d" % failures)

@@ -81,6 +81,7 @@ func run() -> void:
 	check_signs(first.get_node("DungeonTest"), "主场景")
 	check_repacked_signs()
 	await check_guide(first, "第一关")
+	check_fixed_camera(first, "第一关开始房间")
 
 	change_scene_to_file("res://scenes/dungeon/Level02Run.tscn")
 	await settle_layout()
@@ -93,9 +94,11 @@ func run() -> void:
 	var camera := second.get_node("DungeonTest/Camera3D")
 	var compact_frame: Rect2 = camera.get_safe_frame()
 	check(compact_frame.size.y >= 0.45, "方窗为第二关战斗预留至少 45% 高度")
+	var pose: Transform3D = camera.get_camera_transform()
+	check_fixed_camera(second, "第二关方窗显示首领栏")
 	second._hud.show_item_message("前厅与档案室已供能 · 演示槽内能源可按 E 取回")
 	await settle_layout()
-	check(camera.get_safe_frame().is_equal_approx(compact_frame), "临时提示不会改变窄窗战斗取景")
+	check(camera.get_safe_frame().is_equal_approx(compact_frame) and camera.get_camera_transform().is_equal_approx(pose), "临时提示不会改变窄窗战斗取景")
 	root.get_node("MusicManager").stop_music()
 	second.queue_free()
 	await settle_layout()
@@ -104,6 +107,14 @@ func run() -> void:
 	await process_frame
 	print("EXPORT_PRESENTATION: ", checks, " checks, ", failures, " failures")
 	quit(1 if failures else 0)
+
+
+func check_fixed_camera(host: Node, label: String) -> void:
+	var camera: Camera3D = host._dungeon.get_node("Camera3D")
+	var screen := camera.unproject_position(host._player.global_position + Vector3.UP) / root.get_visible_rect().size
+	check(is_equal_approx(camera._distance, 15.0) and is_equal_approx(camera.rotation_degrees.x, -55.0)
+		and is_equal_approx(camera.fov, 60.0) and screen.distance_to(Vector2(0.5, 0.5)) < 0.09,
+		label + "使用统一的固定近景，玩家保持在中央")
 
 
 ## 整合版通过设置打开可滚动的操作指南，检查实际可见的按键说明。

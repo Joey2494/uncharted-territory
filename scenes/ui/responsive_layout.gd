@@ -26,8 +26,6 @@ var _layout_pending: bool = false
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_queue_layout)
-	if is_instance_valid(_camera) and _camera.has_signal("framing_mode_changed"):
-		_camera.connect("framing_mode_changed", _queue_layout)
 	for control in [_stats, _resources, _cooldowns, _hotbar, _boss_bar]:
 		control.minimum_size_changed.connect(_queue_layout)
 	_boss_bar.visibility_changed.connect(_queue_layout)
@@ -61,7 +59,7 @@ func _apply_layout() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
-	if is_instance_valid(_camera) and (compact_combat_layout or _camera.has_method("is_puzzle_framed")):
+	if is_instance_valid(_camera) and compact_combat_layout:
 		_apply_compact_combat_layout(viewport_size)
 		return
 	var wide := viewport_size.x >= WIDE_WIDTH

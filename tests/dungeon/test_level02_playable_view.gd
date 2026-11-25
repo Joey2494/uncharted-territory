@@ -35,10 +35,9 @@ func run() -> void:
 				for corner in [bounds.position+Vector2(2,2),bounds.end-Vector2(2,2)]:
 					host._boss.global_position=Vector3(corner.x,0,corner.y)
 					await frames(15)
-					for x in [-4.7,4.7]:
-						for z in [-4.7,4.7]:
-							var point: Vector3=host._boss.global_position+Vector3(x,2.4,z)
-							check(camera.get_safe_frame().grow(0.002).has_point(camera.unproject_position(point)/Vector2(dimensions)),"巨蝎靠近角落时真实轮廓不被裁切")
+					var focus := camera.unproject_position(host._player.global_position + Vector3.UP) / Vector2(dimensions)
+					check(focus.distance_to(Vector2(0.5, 0.5)) < 0.1, "巨蝎在远处时保持玩家居中")
+					check(is_equal_approx(camera._distance,15.0), "巨蝎移至角落保持同一视距")
 				host._boss.take_damage(999)
 			else:
 				for enemy in host._dungeon.get_node("Enemies").get_children():
@@ -55,6 +54,8 @@ func run() -> void:
 		await frames()
 		check(host._hud.feedback_panel.get_global_rect().size.y<75,"单行提示没有大块空白")
 		check(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(host._commerce.shop_button.get_global_rect()),"商城按钮完整在窗口内")
+		# 在静止位置清除上一步移动留下的缓动，再单独测试 HUD 反馈。
+		camera.reset_follow()
 		var pose:=camera.get_camera_transform()
 		host._hud.show_item_message("")
 		await frames()

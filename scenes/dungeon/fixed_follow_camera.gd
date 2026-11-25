@@ -4,6 +4,13 @@ extends "res://scenes/dungeon/follow_camera.gd"
 const LOOK_AHEAD_SECONDS := 0.32
 const MAX_FOCUS_OFFSET := 1.6
 
+# 四关使用同一组镜头参数，沿用折流廊的近景。
+func _init() -> void:
+	pitch_degrees = 55.0
+	minimum_distance = 15.0
+	fov = 60.0
+
+
 func reset_follow() -> void:
 	if not is_instance_valid(_target):
 		return

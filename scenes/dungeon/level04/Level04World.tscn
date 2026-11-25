@@ -45,9 +45,7 @@ position = Vector3(0, 0.05, 2)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
-fov = 52.0
 script = ExtResource("4")
-minimum_distance = 18.5
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
