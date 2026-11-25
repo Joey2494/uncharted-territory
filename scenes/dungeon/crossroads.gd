@@ -1,6 +1,7 @@
 @tool
 extends "res://scenes/dungeon/dungeon_region.gd"
-## Courtyard-only visuals. The original region owns all physics and openings.
+## 回廊房间陈设。可达的立柱、箱架和铁栏与原房间边墙共同参与碰撞。
+const Visuals = preload("res://scenes/dungeon/almsyone_visuals.gd")
 
 const MODELS := {
 	"floor": preload("res://assets/dungeon/almsyone/SM_Floor_Stone.glb"),
@@ -98,6 +99,7 @@ func _add_model(parent: Node3D, key: String, label: String, position: Vector3, y
 		mesh.transform = part.transform
 		model.add_child(mesh)
 		index += 1
+	Visuals.add_fixture_collision(model,key)
 	return model
 
 
@@ -189,8 +191,7 @@ func _build_dressing(walls: Node3D) -> void:
 		for z in [-1.0, 1.0]:
 			var position := Vector3(x * (half.x + 0.3), 0, z * (half.y + 0.3))
 			_add_model(_nearest_wall(walls, position), "corner", "Corner_%s_%s" % [x, z], position, 0.0, Vector3(0.947, 3.04 / 3.12, 0.947))
-	# Tall props remain under existing occluder bodies for camera fading. All
-	# dressing is outside the central 5 m-wide routes and has no physics nodes.
+	# 高物件随原墙体一起淡出。两侧柱身为实体，中央五米通路留空。
 	var layout: Array[Dictionary] = [
 		{"model": "pillar", "position": Vector3(-3.1, 0, 6.75)},
 		{"model": "pillar", "position": Vector3(3.1, 0, 6.75)},
@@ -222,9 +223,7 @@ func _build_dressing(walls: Node3D) -> void:
 
 
 func _build_combat_dressing(walls: Node3D) -> void:
-	# Background bars sit in front of solid existing walls. They neither imply
-	# new passages nor change collision, AI sight checks or projectile blocking.
-	# Keep every prop outside both the 5 m routes and the central combat floor.
+	# 铁栏贴着围墙，兵器架和木箱留在中央战斗区与五米主通路之外。
 	var layout: Array[Dictionary] = [
 		{"model": "cell_bars", "position": Vector3(4.25, 0, -6.88)},
 		{"model": "cell_bars", "position": Vector3(8.86, 0, 4.9), "yaw": -PI * 0.5},
