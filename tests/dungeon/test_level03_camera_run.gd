@@ -1,5 +1,5 @@
 extends SceneTree
-## 固定 30 Hz 输入，从已泄压的北通道步入 G；真实敌人追击、预警与召援皆运行。
+## 固定 30 Hz 输入，从已泄压的北通道步入 G；验证真实移动、停止和首领狂暴时的镜头。
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Progress = preload("res://scripts/integration/campaign_progress.gd")
 const FPS := 30
@@ -35,7 +35,13 @@ func run() -> void:
 	var maximum_step := 0.0
 	var combat_min := INF
 	var combat_max := 0.0
-	var summoned := false
+	var phase_two := false
+	var peak_screen_gap := 0.0
+	var eye_height := camera.get_camera_transform().origin.y
+	var height_drift := 0.0
+	var forward_lead := 0.0
+	var stopped_lead := 0.0
+	var initial_stop_lead := 0.0
 	for tick in 240:
 		match tick:
 			8: Input.action_press("move_forward")
@@ -50,7 +56,7 @@ func run() -> void:
 				Input.action_press("move_left")
 			140:
 				Input.action_release("move_left")
-				host._boss.take_damage(45)
+				host._boss.take_damage(ceili(host._boss.max_hp / 2.0))
 			170: Input.action_press("move_forward")
 			192: Input.action_release("move_forward")
 			205:
@@ -69,7 +75,15 @@ func run() -> void:
 				combat_max = maxf(combat_max, camera._distance)
 		elif first >= 0 and clear < 0:
 			clear = tick
-		summoned = summoned or map._summons.size() == 2
+		phase_two = phase_two or host._boss._phase_two
+		var anchor := player.global_position + Vector3.UP
+		var lead: Vector3 = camera._focus - anchor
+		var normalized := camera.unproject_position(anchor) / root.get_visible_rect().size
+		peak_screen_gap = maxf(peak_screen_gap, normalized.distance_to(Vector2(0.5, 0.5)))
+		height_drift = maxf(height_drift, absf(camera.get_camera_transform().origin.y - eye_height))
+		if tick == 40: forward_lead = -lead.z
+		if tick == 139: initial_stop_lead = Vector2(lead.x, lead.z).length()
+		if tick == 159: stopped_lead = Vector2(lead.x, lead.z).length()
 		var distance: float = camera._distance
 		peak = maxf(peak, distance)
 		maximum_step = maxf(maximum_step, absf(distance - previous))
@@ -77,8 +91,11 @@ func run() -> void:
 		if tick % 5 == 0 or tick == first or tick == clear:
 			print("SAMPLE ", tick, " room=", map._active_room, " distance=", snappedf(distance, 0.01), " pos=",player.global_position.snapped(Vector3.ONE * 0.1), " target_count=",camera._get_actors().size(), " frame=",camera.get_safe_frame())
 	var drift := combat_max-combat_min
-	print("CAMERA_RUN entry=%d clear=%d summoned=%s start=%.2f peak=%.2f max_step=%.2f battle_drift=%.2f" % [first, clear, summoned, start_distance, peak, maximum_step, drift])
-	var ok := first >= 0 and clear > first and summoned and peak < 35.0 and drift < 0.15 and maximum_step < 1.0
+	print("CAMERA_RUN entry=%d clear=%d phase_two=%s start=%.2f peak=%.2f max_step=%.2f battle_drift=%.2f height_drift=%.3f screen_gap=%.3f forward_lead=%.3f stop=%.3f->%.3f" % [first, clear, phase_two, start_distance, peak, maximum_step, drift, height_drift, peak_screen_gap, forward_lead, initial_stop_lead, stopped_lead])
+	var ok := first >= 0 and clear > first and phase_two and is_equal_approx(start_distance, 15.0)
+	ok = ok and is_equal_approx(peak, 15.0) and drift < 0.001 and maximum_step < 0.001
+	ok = ok and height_drift < 0.001 and peak_screen_gap < 0.09 and forward_lead > 0.2
+	ok = ok and initial_stop_lead > 0.2 and stopped_lead < 0.05
 	host.queue_free()
 	for i in 3: await process_frame
 	root.get_node("MusicManager").stop_music()
