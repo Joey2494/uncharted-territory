@@ -90,8 +90,8 @@ func _cabinet(at: Vector3) -> void:
 	cabinet.position = at
 	cabinet.rotation.y = -PI/2
 	add_child(cabinet)
-	_box(cabinet,Vector3(0,1.02,0),Vector3(1.42,2.04,0.77),STONE.darkened(0.22))
-	_box(cabinet,Vector3(0,2.09,0),Vector3(1.56,0.10,0.86),BRASS,true)
+	_fixed_box(cabinet,Vector3(0,1.02,0),Vector3(1.42,2.04,0.77),STONE.darkened(0.22))
+	_fixed_box(cabinet,Vector3(0,2.09,0),Vector3(1.56,0.10,0.86),BRASS,true)
 	for n in 6:
 		var y := 0.24+n*0.29
 		_box(cabinet,Vector3(0,y,0.40),Vector3(1.21,0.23,0.025),DARK)
@@ -106,8 +106,8 @@ func _exposure_unit(at: Vector3) -> void:
 	unit.name = "PrecisionExposureHead"
 	unit.position = at
 	add_child(unit)
-	_box(unit,Vector3(0,0.28,0),Vector3(0.92,0.56,0.85),STONE.darkened(0.24))
-	_box(unit,Vector3(0,0.59,0),Vector3(1.05,0.07,0.96),BRASS,true)
+	_fixed_box(unit,Vector3(0,0.28,0),Vector3(0.92,0.56,0.85),STONE.darkened(0.24))
+	_fixed_box(unit,Vector3(0,0.59,0),Vector3(1.05,0.07,0.96),BRASS,true)
 	_rod(unit,Vector3(-0.22,0.63,0),Vector3(-0.22,1.17,0),0.055,BRASS)
 	var barrel := _cylinder(unit,Vector3(0.10,1.14,0),0.20,0.56,BRASS,true)
 	barrel.rotation.z = PI/2
@@ -121,10 +121,11 @@ func _exposure_unit(at: Vector3) -> void:
 func _sink() -> void:
 	var bench := Node3D.new()
 	bench.name = "StoneRinseBench"
-	bench.position = Vector3(-6.3,0,3.65)
+	# 西门位于 z=4；清洗台沿墙摆在入口北侧。
+	bench.position = Vector3(-6.3,0,1.4)
 	add_child(bench)
-	_box(bench,Vector3(0,0.30,0),Vector3(1.80,0.60,1.00),STONE.darkened(0.25))
-	_box(bench,Vector3(0,0.63,0),Vector3(1.97,0.07,1.12),BRASS,true)
+	_fixed_box(bench,Vector3(0,0.30,0),Vector3(1.80,0.60,1.00),STONE.darkened(0.25))
+	_fixed_box(bench,Vector3(0,0.63,0),Vector3(1.97,0.07,1.12),BRASS,true)
 	_box(bench,Vector3(0,0.674,0),Vector3(1.63,0.02,0.79),DARK)
 	_box(bench,Vector3(0,0.69,0),Vector3(1.43,0.008,0.62),Color(0.12,0.26,0.35,0.5))
 	for side: float in [-1,1]:

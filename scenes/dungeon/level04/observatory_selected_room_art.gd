@@ -1,6 +1,5 @@
 extends Node
-## Additive visual pass after the target layout and background are ready.
-## Architecture, colliders, route indicators and gameplay keep their ownership.
+## 房间结构在布局与背景就绪后安装，固定实物同时提供世界层碰撞。
 const ARRIVAL := preload("res://scenes/dungeon/level04/observatory_arrival_art.gd")
 const LOADING := preload("res://scenes/dungeon/level04/observatory_loading_art.gd")
 const INDEX_HALL := preload("res://scenes/dungeon/level04/observatory_index_art.gd")

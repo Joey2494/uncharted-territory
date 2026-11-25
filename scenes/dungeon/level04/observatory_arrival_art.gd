@@ -1,5 +1,5 @@
 extends "res://scenes/dungeon/level04/observatory_art_base.gd"
-## Arrival ceremony shares the observatory palette; all new geometry is visual.
+## 到达台的拱柱、灯杆和运输标牌与各自的可见结构共用大小。
 const FONT := preload("res://scenes/ui/dungeon_font.tres")
 const DIAL := Vector3(0,0,0.35)
 
@@ -48,9 +48,9 @@ func _arch() -> void:
 	add_child(arch)
 	for side: float in [-1,1]:
 		for n in 4:
-			_box(arch,Vector3(side*3.31,0.30+n*0.57,0),Vector3(0.66,0.55,0.79),STONE.darkened(0.025*(n%2)),false,true)
-		_box(arch,Vector3(side*3.31,0.12,0),Vector3(0.98,0.24,1.04),DARK,false,true)
-		_box(arch,Vector3(side*3.31,2.27,0),Vector3(0.91,0.19,1.00),PALE.darkened(0.2),false,true)
+			_fixed_box(arch,Vector3(side*3.31,0.30+n*0.57,0),Vector3(0.66,0.55,0.79),STONE.darkened(0.025*(n%2)),false,true)
+		_fixed_box(arch,Vector3(side*3.31,0.12,0),Vector3(0.98,0.24,1.04),DARK,false,true)
+		_fixed_box(arch,Vector3(side*3.31,2.27,0),Vector3(0.91,0.19,1.00),PALE.darkened(0.2),false,true)
 		_box(arch,Vector3(side*3.31,1.09,0.416),Vector3(0.075,1.69,0.035),BRASS,true,true)
 	for n in 15:
 		var a := n*PI/15+0.009
@@ -124,8 +124,8 @@ func _lamp(side: float) -> void:
 	lamp.name = "MechanicalLampWest" if side < 0 else "MechanicalLampEast"
 	lamp.position = Vector3(side*4.75,0,-2.20)
 	add_child(lamp)
-	_box(lamp,Vector3(0,0.16,0),Vector3(0.67,0.32,0.70),STONE)
-	_box(lamp,Vector3(0,1.05,0),Vector3(0.28,1.65,0.30),DARK)
+	_fixed_box(lamp,Vector3(0,0.16,0),Vector3(0.67,0.32,0.70),STONE)
+	_fixed_box(lamp,Vector3(0,1.05,0),Vector3(0.28,1.65,0.30),DARK)
 	for y: float in [0.38,1.60,2.25]:
 		_box(lamp,Vector3(0,y,0),Vector3(0.45,0.09,0.45),BRASS,true)
 	for x: float in [-0.20,0.20]:
@@ -142,9 +142,9 @@ func _transport_sign() -> void:
 	sign.name = "OldTransportSign"
 	sign.position = Vector3(3.95,0,1.40)
 	add_child(sign)
-	_box(sign,Vector3(0,0.12,0),Vector3(0.78,0.24,0.62),STONE)
-	_box(sign,Vector3(0,0.76,0),Vector3(0.12,1.30,0.12),BRASS,true)
-	_box(sign,Vector3(0,1.52,0),Vector3(1.22,0.85,0.13),BRASS,true)
+	_fixed_box(sign,Vector3(0,0.12,0),Vector3(0.78,0.24,0.62),STONE)
+	_fixed_box(sign,Vector3(0,0.76,0),Vector3(0.12,1.30,0.12),BRASS,true)
+	_fixed_box(sign,Vector3(0,1.52,0),Vector3(1.22,0.85,0.13),BRASS,true)
 	_box(sign,Vector3(0,1.52,0.075),Vector3(1.09,0.73,0.025),DARK)
 	var label := Label3D.new()
 	label.font = FONT

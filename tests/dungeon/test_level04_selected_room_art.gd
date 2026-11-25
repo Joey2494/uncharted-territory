@@ -63,12 +63,17 @@ func run() -> void:
 	for id: int in audit.before:
 		if audit.after.get(id) != audit.before[id]: originals_preserved = false
 	check(originals_preserved,"Original nodes, mesh geometry, transforms, colliders, overlays, labels and processing remain intact")
-	var additions_are_visual := true
+	var additions_valid := true
 	for id: int in audit.after:
 		if audit.before.has(id): continue
 		var node := instance_from_id(id)
-		if (not node is Node3D and not node is SubViewport) or node is CollisionObject3D or node is CollisionShape3D or node is CollisionPolygon3D: additions_are_visual = false
-	check(additions_are_visual,"All added room content is visual without physics or interaction nodes")
+		if node is StaticBody3D:
+			additions_valid = additions_valid and node.is_in_group("observatory_fixed_structures") and node.collision_layer == 1 and node.collision_mask == 0
+		elif node is CollisionShape3D:
+			additions_valid = additions_valid and node.get_parent().is_in_group("observatory_fixed_structures") and node.shape is BoxShape3D
+		elif (not node is Node3D and not node is SubViewport) or node is CollisionObject3D or node is CollisionPolygon3D:
+			additions_valid = false
+	check(additions_valid,"Added room content contains visuals and declared fixed World shapes only")
 	check(audit.floors.size() == 28,"Audit covers twelve room floors and sixteen corridor floors")
 	for id: int in audit.floors:
 		var view := instance_from_id(id) as MeshInstance3D

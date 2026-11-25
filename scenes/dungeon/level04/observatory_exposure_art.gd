@@ -13,9 +13,10 @@ func build(room: Node3D, instrument: Node3D) -> void:
 	room.add_child(self)
 	_instrument = instrument
 	# The current background owns the floor; the target puzzle owns all clues.
-	for x: float in [-5.6,-3.0,2.6,5.2]: _cabinet(Vector3(x,0,-5.9))
-	for spec in [Vector3(-5.6,2.8,-6.15),Vector3(-3,2.8,-6.15),Vector3(2.6,2.8,-6.15)]: _hanging_record(spec)
-	for z: float in [-1.0,1.2,3.4]: _exposure_unit(Vector3(-6.2,0,z))
+	# 后墙两个门口分别在 x=-5、5，档案柜排在门洞之间；西侧仪器避开横桥入口。
+	for x: float in [-2.4,-0.8,0.8,2.4]: _cabinet(Vector3(x,0,-5.9))
+	for x: float in [-2.4,-0.8,0.8]: _hanging_record(Vector3(x,2.8,-6.15))
+	for z: float in [-2.0,0.0,4.3]: _exposure_unit(Vector3(-7.5,0,z))
 	_recording_table()
 	_specimens()
 	_original_controls()
@@ -44,8 +45,8 @@ func _cabinet(at: Vector3) -> void:
 	cabinet.position = at
 	add_child(cabinet)
 	cabinets.append(cabinet)
-	_box(cabinet,Vector3(0,0.99,0),Vector3(1.36,1.98,0.66),STONE)
-	_box(cabinet,Vector3(0,2.02,0),Vector3(1.48,0.10,0.74),PALE.darkened(0.24))
+	_fixed_box(cabinet,Vector3(0,0.99,0),Vector3(1.36,1.98,0.66),STONE)
+	_fixed_box(cabinet,Vector3(0,2.02,0),Vector3(1.48,0.10,0.74),PALE.darkened(0.24))
 	for row in 5:
 		var y := 0.25+row*0.34
 		_box(cabinet,Vector3(0,y,0.348),Vector3(1.14,0.28,0.035),DARK)
@@ -92,8 +93,8 @@ func _exposure_unit(at: Vector3) -> void:
 	unit.position = at
 	add_child(unit)
 	exposure_units.append(unit)
-	_box(unit,Vector3(0,0.27,0),Vector3(0.84,0.54,1.18),STONE)
-	_box(unit,Vector3(0,0.57,0),Vector3(0.95,0.07,1.28),BRASS,true)
+	_fixed_box(unit,Vector3(0,0.27,0),Vector3(0.84,0.54,1.18),STONE)
+	_fixed_box(unit,Vector3(0,0.57,0),Vector3(0.95,0.07,1.28),BRASS,true)
 	for z: float in [-0.34,0.34]:
 		_box(unit,Vector3(0,0.70,z),Vector3(0.14,0.24,0.12),BRASS,true)
 	var barrel := _cylinder(unit,Vector3(0,0.88,0),0.22,0.70,BRASS,true)
@@ -114,8 +115,8 @@ func _recording_table() -> void:
 	table.position = Vector3(5.6,0,4.0)
 	table.rotation.y = -0.12
 	add_child(table)
-	_box(table,Vector3(0,0.36,0),Vector3(2.16,0.72,0.92),STONE)
-	_box(table,Vector3(0,0.76,0),Vector3(2.34,0.10,1.04),BRASS,true)
+	_fixed_box(table,Vector3(0,0.36,0),Vector3(2.16,0.72,0.92),STONE)
+	_fixed_box(table,Vector3(0,0.76,0),Vector3(2.34,0.10,1.04),BRASS,true)
 	_box(table,Vector3(0,0.82,0.1),Vector3(1.75,0.016,0.54),Color("a19c87"))
 	for n in 8:
 		_box(table,Vector3(-0.18,0.834,-0.07+n*0.05),Vector3(1.12,0.004,0.006),DARK)
@@ -142,8 +143,8 @@ func _specimens() -> void:
 	bench.position = Vector3(-4.1,0,4.4)
 	bench.rotation.y = 0.25
 	add_child(bench)
-	_box(bench,Vector3(0,0.35,0),Vector3(1.90,0.70,0.70),STONE)
-	_box(bench,Vector3(0,0.73,0),Vector3(2.05,0.07,0.85),BRASS,true)
+	_fixed_box(bench,Vector3(0,0.35,0),Vector3(1.90,0.70,0.70),STONE)
+	_fixed_box(bench,Vector3(0,0.73,0),Vector3(2.05,0.07,0.85),BRASS,true)
 	for n in 3:
 		var x := (n-1)*0.56
 		_ring(bench,Vector3(x,0.79,0),0.19,0.024,GOLD)

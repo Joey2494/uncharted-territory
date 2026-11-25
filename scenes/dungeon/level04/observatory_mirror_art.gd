@@ -156,8 +156,8 @@ func _process(_delta: float) -> void:
 	reflection.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _records() -> void:
-	_box(self,Vector3(6.2,0.36,5.6),Vector3(2.0,0.68,0.95),STONE,false,true)
-	_box(self,Vector3(6.2,0.73,5.6),Vector3(2.18,0.07,1.05),PALE.darkened(0.18),false,true)
+	_fixed_box(self,Vector3(6.2,0.36,5.6),Vector3(2.0,0.68,0.95),STONE,false,true)
+	_fixed_box(self,Vector3(6.2,0.73,5.6),Vector3(2.18,0.07,1.05),PALE.darkened(0.18),false,true)
 	for i in 5:
 		var page := Node3D.new()
 		add_child(page)

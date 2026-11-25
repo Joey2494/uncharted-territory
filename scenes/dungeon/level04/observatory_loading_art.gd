@@ -1,5 +1,5 @@
 extends "res://scenes/dungeon/level04/observatory_art_base.gd"
-## Abandoned metrology and heavy handling workshop. Original cover owns collision.
+## 装卸场吊机复用原有基座，仪器架按支脚、层板与仪器分别阻挡。
 const IRON := Color("35464c")
 const RUST := Color("6d5541")
 
@@ -83,13 +83,13 @@ func _cargo_rack(at: Vector3) -> void:
 	add_child(rack)
 	for x: float in [-0.70,0.70]:
 		for z: float in [-1.22,1.22]:
-			_box(rack,Vector3(x,0.99,z),Vector3(0.10,1.98,0.10),BRASS,true)
+			_fixed_box(rack,Vector3(x,0.99,z),Vector3(0.10,1.98,0.10),BRASS,true)
 	for y: float in [0.16,1.05,1.95]:
-		_box(rack,Vector3(0,y,0),Vector3(1.52,0.08,2.64),IRON,true)
+		_fixed_box(rack,Vector3(0,y,0),Vector3(1.52,0.08,2.64),IRON,true)
 	for n in 3:
 		var z := -0.8+n*0.8
 		_ring(rack,Vector3(0,0.42,z),0.25,0.048,BRASS).rotation.z = PI/2
-		_box(rack,Vector3(0,1.27,z),Vector3(0.72,0.32,0.47),STONE.darkened(0.2))
+		_fixed_box(rack,Vector3(0,1.27,z),Vector3(0.72,0.32,0.47),STONE.darkened(0.2))
 		_box(rack,Vector3(0,1.45,z),Vector3(0.78,0.025,0.06),GOLD,true)
 	_rod(rack,Vector3(0.75,0.2,-1.2),Vector3(0.75,1.90,1.2),0.029,RUST)
 	_fade_batch(rack)

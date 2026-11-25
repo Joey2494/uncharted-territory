@@ -93,9 +93,9 @@ func _mechanism() -> void:
 func _pillars() -> void:
 	# Shift edge details clear of the target's CE/CF/CD entrances and wing signs.
 	for spec in [Vector3(-5.3,0,4.8),Vector3(7.0,0,1.7),Vector3(-6.9,0,1.9),Vector3(-2.95,0,5.0),Vector3(2.95,0,5.0)]:
-		_box(self,spec+Vector3.UP*0.12,Vector3(0.58,0.24,0.58),DARK,false,true)
-		_box(self,spec+Vector3.UP*1.00,Vector3(0.39,1.65,0.43),STONE,false,true)
-		_box(self,spec+Vector3.UP*1.87,Vector3(0.59,0.14,0.6),PALE.darkened(0.25),false,true)
+		_fixed_box(self,spec+Vector3.UP*0.12,Vector3(0.58,0.24,0.58),DARK,false,true)
+		_fixed_box(self,spec+Vector3.UP*1.00,Vector3(0.39,1.65,0.43),STONE,false,true)
+		_fixed_box(self,spec+Vector3.UP*1.87,Vector3(0.59,0.14,0.6),PALE.darkened(0.25),false,true)
 		for n in 9:
 			_box(self,spec+Vector3(0,0.39+n*0.15,0.225),Vector3(0.23 if n%3 == 0 else 0.13,0.012,0.012),BRASS,true,true)
 		_box(self,spec+Vector3(0.13,1.0,0.228),Vector3(0.018,1.28,0.012),BRASS,true,true)
@@ -107,12 +107,12 @@ func _console(at: Vector3, yaw: float) -> void:
 	add_child(console)
 	console.position = at
 	console.rotation.y = yaw
-	_box(console,Vector3(0,0.29,0),Vector3(1.38,0.58,0.70),STONE,false,true)
+	_fixed_box(console,Vector3(0,0.29,0),Vector3(1.38,0.58,0.70),STONE,false,true)
 	var panel := Node3D.new()
 	console.add_child(panel)
 	panel.position.y = 0.67
 	panel.rotation.x = 0.27
-	_box(panel,Vector3.ZERO,Vector3(1.55,0.10,0.85),BRASS,true,true)
+	_fixed_box(panel,Vector3.ZERO,Vector3(1.55,0.10,0.85),BRASS,true,true)
 	_box(panel,Vector3(0,0.058,0),Vector3(1.40,0.022,0.70),DARK,false,true)
 	for i in 3:
 		var at_gauge := Vector3((i-1)*0.40,0.08,-0.06)
