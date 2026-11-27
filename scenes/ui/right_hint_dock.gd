@@ -6,6 +6,7 @@ const GOLD := Color("f3ce78")
 var reserved_rect := Rect2()
 var current: Control
 var _header: Label
+var _skip := Button.new()
 var _keys: HBoxContainer
 var _last_copy := ""
 var bubbles: Node
@@ -41,6 +42,13 @@ func _ready() -> void:
 	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_header)
+	_skip.text = "略过"
+	_skip.flat = true
+	_skip.focus_mode = Control.FOCUS_NONE
+	_skip.add_theme_font_size_override("font_size", 12)
+	_skip.pressed.connect(hud.dismiss_story)
+	_skip.hide()
+	row.add_child(_skip)
 	_keys = HBoxContainer.new()
 	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keys.add_theme_constant_override("separation",4)
@@ -185,7 +193,9 @@ func _hide_all() -> void:
 func _decorate() -> void:
 	var copy: String = hud.item_message.text if not hud._feedback_active.is_empty() else hud._nearby_prompt
 	var priority := int(hud._feedback_active.get("priority",0))
-	_header.text = "提示"
+	var source: String = hud._feedback_active.get("source", "")
+	_header.text = source if not source.is_empty() else "提示"
+	_skip.visible = not source.is_empty()
 	hud.item_message.add_theme_color_override("font_color",GOLD if priority >= 80 else Color("e5ddc9"))
 	if copy == _last_copy: return
 	_last_copy = copy

@@ -328,7 +328,14 @@ func set_tutorial_guidance(message: String, revealed: Array[String], move_direct
 	update_pickup_prompt(_nearby_prompt)
 
 
-func show_item_message(message: String, priority: int = -1) -> void:
+func dismiss_story() -> void:
+	if _feedback_active.get("source", "") != "":
+		_feedback_active.clear()
+		_message_remaining = 0.0
+		_advance_feedback(0.0)
+
+
+func show_item_message(message: String, priority: int = -1, source: String = "") -> void:
 	if message.is_empty():
 		_feedback_queue.clear()
 		_feedback_active.clear()
@@ -339,7 +346,7 @@ func show_item_message(message: String, priority: int = -1) -> void:
 	if _feedback_active.get("text","") == message: return
 	for pending in _feedback_queue:
 		if pending.text == message: return
-	var entry := {"text":message,"priority":priority,"remaining":3.0,
+	var entry := {"text":message,"priority":priority,"source":source,"remaining":3.0 if source.is_empty() else 6.5,
 		"expires":_feedback_clock+(2.8 if priority >= 80 else 18.0)}
 	if _feedback_active.is_empty():
 		_begin_feedback(entry)

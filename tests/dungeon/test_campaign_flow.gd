@@ -96,15 +96,16 @@ func run() -> void:
 		var seconds: float = first._elapsed_seconds
 		var position := player.position
 		hud.show_item_message("测试暂停提示")
+		var remaining: float = hud._message_remaining
 		Input.action_press("move_forward")
 		await create_timer(0.22).timeout
 		Input.action_release("move_forward")
 		check(paused and first._elapsed_seconds == seconds and player.position == position, "暂停冻结世界和通关计时")
-		check(hud._message_remaining == 3.0, "暂停冻结反馈计时")
+		check(hud._message_remaining == remaining, "暂停冻结反馈计时")
 		action("pause")
 		check(not paused, "ESC 关闭暂停")
 	check(not first.has_method("advance_to_level02") or not first.advance_to_level02(), "游戏中拒绝直接跨关")
-	# 第一关携带补给房间的真实药剂，验证切关初始化清空背包。
+	# 第一关携带补给房间的真实药剂，验证胜利结算后的永久背包随角色进入下一关。
 	await go(player, dungeon.get_node("SupplyPotion").global_position + Vector3(0, 0, 1))
 	action("interact")
 	check(player.get_node("ItemInventory").potion_count == 1, "第一关实际拾取药剂")
@@ -141,7 +142,8 @@ func run() -> void:
 	var map := second.get_node("DungeonTest")
 	player = map.get_node("Player")
 	check(second.get_run_state() == second.RunState.PLAYING and map.is_run_active(), "第二关直接开始")
-	check(player.hp == player.max_hp and player.get_node("ItemInventory").potion_count == 0, "第二关重置生命和背包")
+	check(player.hp == player.max_hp, "第二关以满生命开始")
+	check(player.get_node("ItemInventory").potion_count == 1, "第一关结算的药剂随永久背包进入第二关")
 	await checkpoint("06_second_started")
 	await go(player, map.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
 	defeat(map, ["Enemies/Hub1", "Enemies/Hub2"])

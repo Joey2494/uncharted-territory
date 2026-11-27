@@ -3,6 +3,7 @@ extends Node3D
 
 @export var standalone_hud := true
 
+signal pressure_released
 signal feedback(message: String)
 signal finished(won: bool)
 
@@ -278,6 +279,7 @@ func _release() -> String:
 	if not missing.is_empty():
 		return "泄压条件不足 · " + " / ".join(missing)
 	_storage = Storage.RELEASED
+	pressure_released.emit()
 	return "回流成功 · G 闸门永久解锁。"
 
 

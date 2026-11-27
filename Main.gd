@@ -38,6 +38,7 @@ enum RunState { MENU, PLAYING, DEAD, VICTORY, DYING, PAUSED, GUIDE }
 var _transition_queued: bool = false
 var _transition_executing: bool = false
 var _transition_snapshot: Dictionary = {}
+var _story: Node
 var _run_state: RunState = RunState.MENU
 var _elapsed_seconds: float = 0.0
 var _boss_defeated: bool = false
@@ -124,6 +125,10 @@ func _ready() -> void:
 	var navigation := preload("res://scripts/integration/menu_navigation.gd").new()
 	navigation.name = "MenuNavigation"
 	add_child(navigation)
+	_story = preload("res://scripts/integration/campaign_story.gd").new()
+	_story.name = "CampaignStory"
+	add_child(_story)
+	_story.bind(self)
 	var victory_presentation := preload("res://scenes/ui/victory_battlefield.gd").new()
 	victory_presentation.name = "VictoryPresentation"
 	add_child(victory_presentation)
@@ -157,6 +162,7 @@ func _on_run_started() -> void:
 	_dungeon.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_hud.show()
 	_dungeon.begin_run()
+	_story.begin()
 	if not practice_run:
 		get_node("MenuNavigation").progress.mark_played(level_id)
 	_commerce.set_run_active(true)
