@@ -62,6 +62,8 @@ func run() -> void:
 func start() -> void:
 	paused = false
 	change_scene_to_file(PREVIEW)
+	# 大场景导入可能在同一渲染帧追赶多个物理帧；等待实际切场完成。
+	await scene_changed
 	await frames(5)
 	level = current_scene
 
@@ -199,9 +201,18 @@ func check_trial_gates(open: bool) -> void:
 		check(solid != open, wing+" 到 H 的实体门与授权一致")
 
 func calibrate() -> void:
+	if walking:
+		await use(&"p_dial")
+		if failures: return
+		check(level.puzzles.display == &"p_dial", "可从房内实走到读片手台")
+		level.puzzles.operate(&"turn", 0, -1)
+		level.puzzles.operate(&"flip")
+		level.puzzles.operate(&"pin")
+		check(2 in level.puzzles.pinned, "双翼两种走法都能在台边钉下暮片")
+		level.puzzles.operate(&"close")
 	await use(&"p_safe")
 	if failures: return
-	for pair in [[0,4],[1,2],[2,5]]: level.puzzles.operate(&"digit",pair[0],pair[1])
+	for pair in [[0,2],[1,9],[2,8]]: level.puzzles.operate(&"digit",pair[0],pair[1])
 	level.puzzles.operate(&"submit")
 	check(level.puzzles.calibrated and not paused,"数字柜开门")
 	await frames(75)
@@ -217,6 +228,10 @@ func develop() -> void:
 	check(not level.layout.passage_open("L","I"),"显影前侧门锁住")
 	await use(&"p_lightbox")
 	if failures: return
+	level.puzzles.operate(&"select_mode")
+	level.puzzles.operate(&"cabinet_slot", level.puzzles.cabinet.POSITIONS.find("丙4"))
+	level.puzzles.operate(&"cabinet_submit")
+	check(level.puzzles.cabinet.found and not level.layout.passage_open("L","I"),"找到底片后仍须显影才能打开侧门")
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)

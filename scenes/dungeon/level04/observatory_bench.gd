@@ -119,33 +119,28 @@ func refresh() -> void:
 	rail_labels.clear()
 	undo_button = null
 	var state = instrument
+	art.visible = state.display != &"p_cabinet"
 	match state.display:
 		&"p_dial":
-			title.text = "曝光轮   /   " + state.PHASES[state.exposure] + "片"
-			note.text = "左侧为计数样片。旋轮依次投亮三份记录，对照墙上的日相。"
-			line.text = "亮孔留下星点。中央细十字是对位线。"
-			if state.comparison_powered:
-				note.text = "读片台已供电。转动曝光轮，灯下会并排留下看过的片。"
-				line.text = "当前片的边框发亮。只数星点，中央十字是对位线。"
-			var row := _row()
-			_button(row, "◀  逆时转", &"turn", 0, -1)
-			_button(row, "顺时转  ▶", &"turn")
-			_button(row, "离台", &"close")
+			_reader_controls()
 		&"p_safe":
-			title.text = "曝光记录柜"
-			note.text = "柜面刻着三枚日相。将各班次的读数拨入相应轮位。"
-			var hints := ["可回到曝光轮复看三个班次的记录。", "只数发亮的星点，略过十字与暗孔。", "墙片从暮到晨；柜门从晨到暮，请按柜门刻字输入。"]
-			line.text = (state.status + "  " if state.status != "" else "") + hints[state.hint_depth]
-			var row := _row()
-			for i in 3:
-				_button(row, "＋ " + state.PHASES[i], &"digit", i, 1)
-			var lower := _row()
-			for i in 3:
-				_button(lower, "－ " + state.PHASES[i], &"digit", i, -1)
-			var bottom := _row()
-			_button(bottom, "试开柜门", &"submit")
-			_button(bottom, "翻提示  %d/2" % state.hint_depth, &"hint").disabled = state.hint_depth == 2
-			_button(bottom, "离台", &"close")
+			title.text = "三班追星  /  校准柜"
+			if state.reader_page == &"sample":
+				_sample_controls()
+			else:
+				note.text = "柜上刻着三个交接班次。依次拨入交接星所在的格号。"
+				var hints := ["九格从左至右、从上至下编号。", "留意两班同时看见的点。", "第三班也有的亮点来自镜面。", "先比较晨午，再拿暮片核掉划痕。"]
+				line.text = state.status if state.status != "" else hints[state.hint_depth]
+				for step in [1, -1]:
+					var row := _row()
+					for i in 3:
+						_button(row, ("＋ " if step == 1 else "－ ") + state.HANDOVERS[i], &"digit", i, step)
+				var bottom := _row()
+				_button(bottom, "试开柜门", &"submit")
+				_button(bottom, "看小样", &"sample_view")
+				_button(bottom, "提示 %d/3" % state.hint_depth, &"hint").disabled = state.hint_depth == 3
+				_button(bottom, "离台", &"close")
+		&"p_cabinet": state.cabinet.build_view(self)
 		&"p_lightbox":
 			title.text = "夜班冲洗灯台"
 			note.text = "先透过放大镜观察三张试片，再移动遮片。试片与灯台边缘有成组的定位缺口。"
@@ -179,6 +174,45 @@ func refresh() -> void:
 					button.grab_focus()
 					return
 		if first_button: first_button.grab_focus()
+
+func _reader_controls() -> void:
+	var state = instrument
+	var phase: String = state.PHASES[state.exposure]
+	title.text = "三班追星  /  曝光轮"
+	note.text = "交班簿：两班会同时拍到交接星。三班都亮的那个点，是玻璃上的伤。"
+	if state.reader_page == &"sample":
+		_sample_controls()
+		return
+	var row := _row()
+	match state.reader_page:
+		&"paper":
+			line.text = "纸样逐页保存已钉的亮孔。可返回灯箱补钉。"
+			_button(row, "上一页", &"paper_turn", 0, -1)
+			_button(row, "下一页", &"paper_turn")
+		&"pair":
+			line.text = "双灯并排照出两班的底片。转到单片灯箱可核对第三班或翻正暮片。"
+			_button(row, "上一交接", &"pair_turn", 0, -1)
+			_button(row, "下一交接", &"pair_turn")
+		_:
+			var aligned: bool = state.exposure != 2 or state.dusk_aligned
+			line.text = "左上缺角已卡住。可以将亮格钉在纸样上。" if aligned else "暮片的缺角在右上。将底片翻面，对准灯箱左上缺口。"
+			_button(row, "◀ 转轮", &"turn", 0, -1)
+			_button(row, "转轮 ▶", &"turn")
+			_button(row, "翻面", &"flip").disabled = state.exposure != 2
+			_button(row, phase + ("片已钉" if state.exposure in state.pinned else "片钉样"), &"pin").disabled = not aligned or state.exposure in state.pinned
+	var pages := _row()
+	_button(pages, "灯箱", &"plate_view").disabled = state.reader_page == &"plate"
+	_button(pages, "纸样 %d/3" % state.pinned.size(), &"paper_view").disabled = state.reader_page == &"paper"
+	_button(pages, "双灯" if state.comparison_powered else "双灯未供电", &"pair_view").disabled = not state.comparison_powered or state.reader_page == &"pair"
+	_button(pages, "小样", &"sample_view")
+	_button(pages, "离台", &"close")
+
+func _sample_controls() -> void:
+	note.text = "柜侧的小样用了两张练习片。格号始终从左上向右读。"
+	line.text = "甲片和乙片都在第 6 格透光。叠读时比较格子的位置。"
+	var row := _row()
+	_button(row, "返回柜锁" if instrument.display == &"p_safe" else "返回灯箱", &"plate_view")
+	_button(row, "离台", &"close")
 
 func _add_rail(row: HBoxContainer, index: int) -> void:
 	var column := VBoxContainer.new()
@@ -224,48 +258,61 @@ func _draw_art() -> void:
 	art.draw_rect(Rect2(Vector2.ZERO, size), FRAME, false, 1)
 	match instrument.display:
 		&"p_dial":
-			if instrument.comparison_powered:
-				_draw_comparison()
-				return
-			var sample := Vector2(size.x*0.23, 95)
-			var sky := Vector2(size.x*0.70, 94)
-			art.draw_line(Vector2(size.x*0.43, 16),Vector2(size.x*0.43,size.y-16),FRAME,1)
-			for i in 3:
-				var pos := sample + Vector2((i-1)*34,0)
-				art.draw_circle(pos, 10, GOLD if i != 1 else Color("#202d32"), true, -1, true)
-				art.draw_arc(pos, 11, 0, TAU, 32, FRAME, 1, true)
-			_text("样片    /    记录 2", Vector2(sample.x-59, 155), 17, PAPER)
-			_draw_exposure_record(sky,instrument.exposure,FRAME)
+			match instrument.reader_page:
+				&"sample": _draw_sample()
+				&"pair":
+					var pair: Array[int] = instrument.comparison_phases()
+					for i in pair.size():
+						_draw_plate(Vector2(size.x * (0.30 + 0.40 * i), 19), pair[i])
+				&"paper":
+					var phase: int = instrument.paper_phase
+					var saved: bool = phase in instrument.pinned
+					_draw_grid(Vector2(size.x / 2, 19), instrument.STAR_CELLS[phase] if saved else [], instrument.PHASES[phase] + ("片纸样" if saved else "片 · 尚未钉样"), false)
+				_: _draw_plate(Vector2(size.x / 2, 19), instrument.exposure)
 		&"p_safe":
+			if instrument.reader_page == &"sample":
+				_draw_sample()
+				return
 			for i in 3:
 				var center := Vector2(size.x*(i+1)/4, size.y/2)
 				art.draw_rect(Rect2(center-Vector2(44,66),Vector2(88,132)),Color("#1d3036"))
 				art.draw_rect(Rect2(center-Vector2(44,66),Vector2(88,132)),FRAME,false,1)
-				_text(instrument.PHASES[i],center+Vector2(-10,-37),20,GOLD)
+				_text(instrument.HANDOVERS[i],center+Vector2(-30,-37),20,GOLD)
 				_text(str(instrument.digits[i]),center+Vector2(-17,39),60,PAPER)
 		_:
 			_draw_photo_view()
 
-func _draw_comparison() -> void:
-	var seen: Array[int] = instrument.comparison_phases()
-	for i in 3:
-		var center := Vector2(art.size.x*(i+0.5)/3,94)
-		if i < seen.size():
-			var phase := seen[i]
-			_draw_exposure_record(center,phase,TEAL if phase == instrument.exposure else FRAME)
-		else:
-			art.draw_arc(center,66,0,TAU,64,Color("#26373c"),1,true)
-			_text("空片位",center+Vector2(-24,6),16,FRAME)
+func _draw_plate(origin: Vector2, phase: int) -> void:
+	var mirrored: bool = phase == 2 and not instrument.dusk_aligned
+	_draw_grid(origin, instrument.STAR_CELLS[phase], instrument.PHASES[phase] + ("片 · 背面" if mirrored else "片 · 已对齐"), mirrored)
 
-func _draw_exposure_record(center: Vector2, phase: int, edge: Color) -> void:
-	art.draw_arc(center,66,0,TAU,90,edge,2,true)
-	art.draw_line(center-Vector2(17,0),center+Vector2(17,0),FRAME,1)
-	art.draw_line(center-Vector2(0,17),center+Vector2(0,17),FRAME,1)
-	for star: Vector2 in instrument.STARS[phase]:
-		var pos := center + star*72
-		art.draw_circle(pos,7,Color("#5d503c"),true,-1,true)
-		art.draw_circle(pos,4,GOLD,true,-1,true)
-	_text(instrument.PHASES[phase]+"相记录",center+Vector2(-32,89),16,GOLD)
+func _draw_sample() -> void:
+	_draw_grid(Vector2(art.size.x * 0.30, 19), [1, 6], "练习甲片", false)
+	_draw_grid(Vector2(art.size.x * 0.70, 19), [4, 6], "练习乙片", false)
+
+## 每格一直显示数字。亮孔有实心菱形，暗孔是细空心圆；反面连同缺角一起镜像。
+func _draw_grid(origin: Vector2, holes: Array, caption: String, mirrored: bool) -> void:
+	var top_left := origin - Vector2(66, 0)
+	var tint := FRAME if mirrored else TEAL
+	var notch_x := 132 if mirrored else 0
+	var notch_dir := -1 if mirrored else 1
+	var corner := top_left + Vector2(notch_x, 0)
+	art.draw_rect(Rect2(top_left, Vector2(132,132)).grow(3), tint, false, 2)
+	for i in 9:
+		var col := i % 3
+		var row := floori(i / 3.0)
+		var cell: int = instrument.mirror_cell(i + 1) if mirrored else i + 1
+		var at := top_left + Vector2(col, row) * 44
+		art.draw_rect(Rect2(at, Vector2(44,44)), FRAME, false, 1)
+		_text(str(i + 1), at + Vector2(4,16), 14, PAPER)
+		var point := at + Vector2(27,26)
+		if cell in holes:
+			art.draw_colored_polygon(PackedVector2Array([point+Vector2.UP*9,point+Vector2.RIGHT*7,point+Vector2.DOWN*9,point+Vector2.LEFT*7]), GOLD)
+		else:
+			art.draw_arc(point, 4, 0, TAU, 16, FRAME, 1, true)
+	art.draw_colored_polygon(PackedVector2Array([corner, corner + Vector2(notch_dir*13, 0), corner + Vector2(0,13)]), PAPER)
+	art.draw_line(top_left + Vector2(-8,8), top_left + Vector2(8,-8), GOLD, 3)
+	_text(caption, origin + Vector2(-FONT.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x / 2, 165), 17, GOLD)
 
 func _text(content: String, pos: Vector2, px: int, tint: Color) -> void:
 	art.draw_string(FONT, pos, content, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)

@@ -36,6 +36,73 @@ func key(code: Key) -> void:
 		root.push_input(event, true)
 		await process_frame
 
+## 只从玩家看到的柜表推导三次公开发言，避免改表后仍把旧答案当作唯一解。
+func verify_cabinet_table(candidates: Array) -> void:
+	var unique_slots: Array = []
+	for cell: String in candidates:
+		if candidates.filter(func(other): return other.right(1) == cell.right(1)).size() == 1:
+			unique_slots.append(cell.left(1))
+	var first := candidates.filter(func(cell):
+		var cabinet_size := candidates.filter(func(other): return other.left(1) == cell.left(1)).size()
+		return cabinet_size > 1 and not unique_slots.has(cell.left(1)))
+	var second := first.filter(func(cell):
+		return first.filter(func(other): return other.right(1) == cell.right(1)).size() == 1)
+	var last := second.filter(func(cell):
+		return second.filter(func(other): return other.left(1) == cell.left(1)).size() == 1)
+	check(first == ["乙1", "乙2", "乙3", "丙3", "丙4"], "第一次发言排除甲、丁两柜")
+	check(second == ["乙1", "乙2", "丙4"], "第二次发言排除槽三")
+	check(last == ["丙4"], "第三次发言唯一确定丙4")
+	for i in candidates.size():
+		var fresh := preload("res://scenes/dungeon/level04/night_shift_cabinet.gd").new()
+		fresh.operate(&"select_mode", 0)
+		fresh.operate(&"cabinet_slot", i)
+		check(fresh.operate(&"cabinet_submit", 0) == last.has(candidates[i]), "实物柜锁判定与通话推理一致：" + candidates[i])
+
+func click_button(button: Button) -> void:
+	await process_frame
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = button.get_global_rect().get_center()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		root.push_input(event, true)
+		await process_frame
+
+func verify_cabinet(puzzles) -> void:
+	check(puzzles.interact(&"p_lightbox") and puzzles.display == &"p_cabinet", "灯台从底片柜开始")
+	var cabinet = puzzles.cabinet
+	verify_cabinet_table(cabinet.POSITIONS)
+	await key(KEY_ENTER)
+	check(cabinet.heard == 0 and cabinet._voice.playing, "回车重放第一句通话及字幕")
+	for i in [2, 1, 2]:
+		puzzles.operate(&"replay", i)
+		check(puzzles.bench.line.text.contains(cabinet.TRANSCRIPTS[i]) and cabinet.crossed == 0, "逐句重听不会自动划除")
+	await click_button(puzzles.bench.actions.get_child(2).get_child(0))
+	check(cabinet.is_crossed(0), "鼠标点击甲1进行划除")
+	puzzles.operate(&"cabinet_clear")
+	check(cabinet.crossed == 0, "清空全部划除")
+	puzzles.operate(&"cabinet_undo")
+	check(cabinet.is_crossed(0), "清空操作也能撤销")
+	puzzles.operate(&"cabinet_slot", 0)
+	check(not cabinet.is_crossed(0), "再次点击恢复原位")
+	puzzles.operate(&"cabinet_slot", 1)
+	puzzles.operate(&"select_mode")
+	puzzles.operate(&"cabinet_slot", 0)
+	puzzles.operate(&"cabinet_submit")
+	check(not cabinet.found and not puzzles.film_developed and puzzles.bench.line.text.contains("没有合影原片"), "错柜保留笔记，允许立即重试")
+	puzzles.operate(&"plate", 0, -1)
+	check(puzzles.plates == [1, 0, 0], "未找到原片无法提前显影")
+	await key(KEY_ESCAPE)
+	check(not paused and not cabinet._voice.playing, "离台恢复角色并停止通话")
+	puzzles.interact(&"p_lightbox")
+	check(cabinet.is_crossed(1) and cabinet.heard == 2 and cabinet.selected == 0, "重访保留划除、选择和上句字幕")
+	for i in 2:
+		puzzles.operate(&"cabinet_hint")
+		check(puzzles.bench.line.text.contains(cabinet.HINTS[i]), "按需显示本层提示")
+	puzzles.operate(&"cabinet_slot", cabinet.POSITIONS.find("丙4"))
+	puzzles.operate(&"cabinet_submit")
+	check(cabinet.found and not puzzles.film_developed and puzzles.display == &"p_lightbox" and puzzles.bench.rails.size() == 3, "取对原片进入三道显影滑轨")
+
 func run() -> void:
 	check(ResourceLoader.exists(MODULE), "独立谜题模块存在")
 	if failures:
@@ -55,28 +122,55 @@ func run() -> void:
 	check(puzzles.interact(&"p_dial") and paused and not host.player.can_process(), "读片时角色和战斗冻结")
 	await key(KEY_ENTER)
 	check(puzzles.exposure == 2, "逆转到暮片")
-	check(puzzles.has_method("restore_comparison_lamp"), "F 清场可以给 E 的读片台供电")
-	if puzzles.has_method("restore_comparison_lamp"):
-		check(puzzles.comparison_phases().is_empty(), "供电前不能并排查看试片")
-		puzzles.restore_comparison_lamp()
-		check(puzzles.comparison_phases() == [0, 2], "只保留亲自看过的晨、暮两片")
-		puzzles.operate(&"turn", 0, -1)
-		check(puzzles.comparison_phases() == [0, 2, 1], "新读过的午片入册，保留查看次序")
+	check(not puzzles.dusk_aligned and puzzles.phase_displays[2].scale.x == -1, "暮片缺角初始位于右上")
+	var mirrored: Array[int] = []
+	for c in puzzles.STAR_CELLS[2]: mirrored.append(puzzles.mirror_cell(c))
+	mirrored.sort()
+	check(mirrored == [4, 5, 7, 8], "反面暮片给出不同的格位")
+	puzzles.operate(&"pin")
+	check(puzzles.pinned.is_empty(), "缺角不合时不能钉样")
+	puzzles.operate(&"flip")
+	check(puzzles.dusk_aligned and puzzles.phase_displays[2].scale.x == 1, "墙片随灯箱一起翻正")
+	for i in 3:
+		puzzles.operate(&"pin")
+		puzzles.operate(&"turn")
+	check(puzzles.pinned == [2, 0, 1], "无须西翼供电即可钉下全部三片")
+	puzzles.operate(&"paper_view")
+	puzzles.operate(&"paper_turn")
+	check(puzzles.reader_page == &"paper" and puzzles.paper_phase == 0 and puzzles.exposure == 2, "独立翻看保存的晨片纸样")
+	puzzles.operate(&"pair_view")
+	check(puzzles.comparison_phases().is_empty() and puzzles.reader_page == &"paper", "无电时不能点亮双灯")
+	puzzles.restore_comparison_lamp()
+	puzzles.operate(&"pair_view")
+	var solution: Array[int] = []
+	for phase in 3:
+		var pair: Array[int] = puzzles.comparison_phases()
+		check(pair == [phase, (phase + 1) % 3], "双灯按交接顺序依次呈现两片")
+		var candidates: Array[int] = []
+		for c in puzzles.STAR_CELLS[pair[0]]:
+			if c in puzzles.STAR_CELLS[pair[1]] and c not in puzzles.STAR_CELLS[(phase+2)%3]:
+				candidates.append(c)
+		check(candidates.size() == 1, "排除第三班后每组仅剩一个交接点")
+		solution.append_array(candidates)
+		puzzles.operate(&"pair_turn")
+	check(solution == [2, 9, 8], "实际孔位唯一导出 298")
 	await key(KEY_ESCAPE)
 	check(not paused and puzzles.interact(&"p_safe"), "离台后恢复并可开柜")
-	puzzles.operate(&"digit", 0, 4)
+	for i in 3: puzzles.operate(&"digit", i, 4)
 	puzzles.operate(&"submit")
-	check(not puzzles.calibrated, "错误密码不放行")
-	puzzles.operate(&"hint")
-	puzzles.operate(&"hint")
-	check(puzzles.hint_depth == 2, "两级主动提示")
+	check(not puzzles.calibrated and puzzles.status == "校准轨迹未闭合。", "直接数孔 444 不放行")
+	puzzles.operate(&"digit", 1, -2)
+	puzzles.operate(&"digit", 2, 1)
+	puzzles.operate(&"submit")
+	check(not puzzles.calibrated and puzzles.digits == [4, 2, 5], "旧柜码不会放行或重置拨轮")
+	for i in 3: puzzles.operate(&"hint")
+	check(puzzles.hint_depth == 3 and "先比较晨午" in puzzles.bench.line.text, "输错后可逐步看完三级提示")
 	puzzles.operate(&"close")
 	puzzles.interact(&"p_safe")
-	check(puzzles.digits == [4, 0, 0], "重访保留拨轮")
-	puzzles.operate(&"digit", 1, 2)
-	puzzles.operate(&"digit", 2, 5)
+	check(puzzles.digits == [4, 2, 5] and puzzles.pinned.size() == 3, "输错、离台与重访保留拨轮及读片记录")
+	for i in 3: puzzles.operate(&"digit", i, solution[i] - puzzles.digits[i])
 	puzzles.operate(&"submit")
-	check(puzzles.calibrated and not paused and puzzles.available(&"p_alpha"), "425 开柜通电")
+	check(puzzles.calibrated and puzzles.calibrated_trail.visible and not paused and puzzles.available(&"p_alpha"), "298 开柜通电并显出闭合轨迹")
 	puzzles.interact(&"p_beta")
 	check(not puzzles.mirror_solved, "光落在尚未移开的遮罩上")
 	for i in 2: puzzles.interact(&"p_alpha")
@@ -89,7 +183,7 @@ func run() -> void:
 	check(not puzzles.interact(&"p_chart") and not puzzles.mirror_claimed, "满包保留符文")
 	host.inventory.rune_count = 0
 	check(puzzles.interact(&"p_chart") and not puzzles.interact(&"p_chart") and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "星图两枚不同符文仅发一次")
-	check(puzzles.interact(&"p_lightbox"), "打开冲洗灯台")
+	await verify_cabinet(puzzles)
 	puzzles.bench.rails[1].grab_focus()
 	await key(KEY_RIGHT)
 	check(puzzles.plates[1] == 1 and puzzles.bench.rails[1].has_focus(), "键盘移动遮片后保留滑轨焦点")
@@ -120,5 +214,8 @@ func run() -> void:
 		host.player.global_position = drop.global_position + Vector3.BACK * 0.6
 		check(drop.try_collect(host.player) and not drop.try_collect(host.player), "值班补给实际入包且不可重复拾取")
 	check(host.inventory.potion_count == 1 and host.inventory.energy_potion_count == 1, "成片保留，生命和能量补给分别领取")
+	host.queue_free()
+	# 让声部在退出音频服务前完成回收。
+	await create_timer(0.15).timeout
 	print("level04 puzzle instruments: %d checks / %d failed" % [checks, failures])
 	quit(1 if failures else 0)

@@ -79,7 +79,7 @@ func play_campaign() -> void:
 	await key_press(KEY_ESCAPE)
 	check(not level.puzzles.modal_open() and not paused and host.get_run_state() == host.RunState.PLAYING,"Esc 只退出当前密码柜")
 	await use(&"p_safe")
-	for pair in [[0,4],[1,2],[2,5]]: level.puzzles.operate(&"digit",pair[0],pair[1])
+	for pair in [[0,2],[1,9],[2,8]]: level.puzzles.operate(&"digit",pair[0],pair[1])
 	level.puzzles.operate(&"submit")
 	await frames(75)
 	check(level.puzzles.calibrated and not paused,"数字柜解开后恢复战役")
