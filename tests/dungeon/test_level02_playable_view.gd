@@ -28,7 +28,14 @@ func run() -> void:
 			var player_pos: Vector3=host._player.global_position
 			var height:=camera.unproject_position(player_pos).distance_to(camera.unproject_position(player_pos+Vector3.UP*1.8))
 			check(height>=19.0,"%s %s 玩家轮廓至少19逻辑像素（实际%.1f）" % [dimensions,room,height])
-			check(camera.get_safe_frame().size.y>=0.53,"战斗视野保留至少53%%窗口高度")
+			var silhouette := Rect2(camera.unproject_position(player_pos + Vector3.UP * 1.8), Vector2.ZERO)
+			for side in [-0.5, 0.5]:
+				for y in [0.05, 1.8]:
+					silhouette = silhouette.expand(camera.unproject_position(player_pos + Vector3(side, y, 0)))
+			check(viewport.get_visible_rect().encloses(silhouette), room + " 玩家全身在屏内")
+			for hud_item in [host._hud.get_node("Panel"), host._hud.get_node("ResourcesPanel"), host._hud.get_node("LevelObjective"), host._hud.get_node("CooldownBar"), host._hud.hotbar, host._hud.feedback_panel, host.get_node("UILayer/BossHealthBar")]:
+				if hud_item.is_visible_in_tree():
+					check(not silhouette.intersects(hud_item.get_global_rect()), "%s %s 不遮挡玩家全身" % [dimensions, hud_item.name])
 			if room=="Boss":
 				host._boss.set_physics_process(false)
 				var bounds: Rect2=host._dungeon.get_node("Regions/Boss").get_world_bounds()
@@ -50,9 +57,12 @@ func run() -> void:
 		check(not gate.is_open() and not gate.get_node("CollisionShape3D").disabled,"谜题未完成时门仍封锁")
 		check(gate.get_node("Visuals/Slab").is_visible_in_tree() and gate.get_node("Visuals/Slab").get_active_material(0).albedo_color.a>=0.55,"关闭门不可被镜头淡成隐形墙")
 		check(host._hud.hotbar.is_visible_in_tree() and host._hud.get_node("CooldownBar").is_visible_in_tree(),"档案室保留一致的操作栏")
+		host._hud.show_item_message("")
 		host._hud.show_item_message("进入档案室")
 		await frames()
-		check(host._hud.feedback_panel.get_global_rect().size.y<75,"单行提示没有大块空白")
+		var card: Control = host._hud.feedback_panel
+		check(card.is_visible_in_tree() and host._hud.item_message.text == "进入档案室" and viewport.get_visible_rect().encloses(card.get_global_rect()), "档案室反馈完整显示在屏内")
+		check(card.size.y <= maxf(64.0, card.get_combined_minimum_size().y) + 1.0, "提示框高度适配当前字号和内容")
 		check(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(host._commerce.shop_button.get_global_rect()),"商城按钮完整在窗口内")
 		# 在静止位置清除上一步移动留下的缓动，再单独测试 HUD 反馈。
 		camera.reset_follow()

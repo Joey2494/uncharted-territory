@@ -49,16 +49,22 @@ func run() -> void:
 		host._hud.show_item_message("")
 		await frames(8)
 		verify_resources("手持 2｜托架 0｜桥 0｜门锁 0/2")
-		var prompt: Label = host._hud.pickup_prompt
-		if not prompt.is_visible_in_tree() or prompt.get_visible_line_count() != prompt.get_line_count() or prompt.size.y < prompt.get_minimum_size().y:
-			print("ARCHIVE_DOCK_DIAGNOSTIC "+str({"window":dimensions,"visible":prompt.is_visible_in_tree(),"lines":prompt.get_line_count(),"shown":prompt.get_visible_line_count(),"size":prompt.size,"min":prompt.get_minimum_size(),"slot":host._hud.hint_dock.reserved_rect,"feedback":host._hud._feedback_active,"text":prompt.text}))
-		check(prompt.is_visible_in_tree() and prompt.get_visible_line_count() == prompt.get_line_count() and prompt.size.y >= prompt.get_minimum_size().y, "右侧当前对象提示换行后完整可读，无截断或遮挡")
+		var toggle: Button = panel.get_node("%HistoryToggle")
+		toggle.button_pressed = true
+		await frames(4)
+		var resources: Label = panel.get_node("%ObjectiveResources")
+		check(resources.is_visible_in_tree() and resources.get_visible_line_count() == resources.get_line_count() and resources.size.y >= resources.get_minimum_size().y, "展开历史可完整读取当前能源归属")
+		toggle.button_pressed = false
+		await frames(4)
+		var bubble: PanelContainer = host._hud.hint_dock.bubbles.interaction
+		var prompt: Label = bubble.get_child(0).get_child(-1)
+		check(bubble.is_visible_in_tree() and root.get_visible_rect().encloses(bubble.get_global_rect()) and prompt.text.contains("放入一枚能源") and prompt.get_visible_line_count() == prompt.get_line_count(), "桥槽交互气泡在屏内完整显示当前动作")
 		if "--capture" in OS.get_cmdline_user_args():
 			var out := OS.get_environment("GODOT_TEST_OUTPUT_DIR")
 			DirAccess.make_dir_recursive_absolute(out)
 			await process_frame
 			RenderingServer.force_draw()
-			check(root.get_texture().get_image().save_png(out.path_join("archive-prompt-%dx%d.png" % [dimensions.x,dimensions.y])) == OK,"实际档案室右侧长提示截图")
+			check(root.get_texture().get_image().save_png(out.path_join("archive-prompt-%dx%d.png" % [dimensions.x,dimensions.y])) == OK,"实际档案室交互气泡截图")
 		var camera: Camera3D = host._dungeon.get_node("Camera3D")
 		for name in ["CoreRack", "BridgeSocket", "Lever", "ReceiverA", "ReceiverB", "Inspect", "Hints", "ResetConsole"]:
 			var label: Label3D = puzzle.get_node(name + "/Caption")
@@ -103,9 +109,8 @@ func finish() -> void:
 
 func verify_resources(expected: String) -> void:
 	var label := panel.get_node_or_null("%ObjectiveResources")
-	check(label != null and label.visible and label.text == expected, "常驻真实能源归属：" + expected)
-	if label != null:
-		check(label.get_visible_line_count() == label.get_line_count() and label.size.y >= label.get_minimum_size().y, "能源归属自动换行后完整可读")
+	check(label != null and label.visible and label.text == expected, "任务记录中的真实能源归属：" + expected)
+
 
 func approach(name: String, offset := Vector3(0, 0.05, 1.35)) -> void:
 	await go(puzzle.get_node(name).global_position + offset)
