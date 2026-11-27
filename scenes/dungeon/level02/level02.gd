@@ -1,6 +1,7 @@
 extends Node3D
 ## 第二关顺序、房间归属与实际出口。地图几何、门和出生位置都在场景中编辑。
 
+signal relay_powered
 signal exit_reached
 signal feedback(message: String)
 
@@ -158,6 +159,8 @@ func _on_room_completed(id: StringName) -> void:
 func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 	if not _active or not can_process() or actor != player or actor.is_dead():
 		return false
+	if id == &"west_panel":
+		return true
 	if id == &"relay":
 		return progress.is_complete(RELAY)
 	return id == &"shortcut" and not shortcut_unlocked and progress.is_complete(ANTECHAMBER)
@@ -165,6 +168,9 @@ func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 	if not is_control_available(id, actor):
 		return false
+	if id == &"west_panel":
+		feedback.emit("西口已通电 · 沿回线向西可到档案室。" if relay_activated else "档案室与前厅共用东线电源。回线沿地面折向东侧导能核心 →")
+		return true
 	if id == &"relay":
 		if not relay_activated:
 			if not $Gates/RelayNorth.open_gate():
@@ -172,6 +178,8 @@ func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 			relay_activated = true
 			_demo_core_inserted = true
 			puzzle.enable_supply()
+			_light_west_feeder()
+			relay_powered.emit()
 			feedback.emit("前厅与档案室已供能 · 演示槽内能源可按 E 取回")
 		else:
 			# C 的演示插槽可以重复观察，主线导能授权与演示状态独立。
@@ -186,11 +194,22 @@ func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 			return false
 		shortcut_unlocked = true
 		$Supplies/ReturnLoopPotion.show()
-		feedback.emit("回环开启 · 通往中庭的转角前有一瓶生命药剂")
+		feedback.emit("回环开启 · 北门通往巨蝎，西路经补给返回中庭")
 	_refresh_controls()
 	return true
 
+## 导能成功后按线路方向逐段点亮；与门禁授权独立，重读演示槽不会重播。
+func _light_west_feeder() -> void:
+	var lit: Material = $Paths/Vault.material_override
+	var sequence := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
+	var segments := $WestFeeder.get_children()
+	segments.append_array([$Paths/Archive, $RouteBeacons/ArchiveApproach/Lamp])
+	for segment: MeshInstance3D in segments:
+		sequence.tween_callback(segment.set_material_override.bind(lit))
+		sequence.tween_interval(0.16)
+
 func _refresh_controls() -> void:
+	$Devices/WestPanel.set_display("← 档案室 · " + ("已供电" if relay_activated else "断电"), relay_activated)
 	var relay_status := "清敌后可用"
 	if relay_activated:
 		relay_status = "演示槽 %d/1" % int(_demo_core_inserted)

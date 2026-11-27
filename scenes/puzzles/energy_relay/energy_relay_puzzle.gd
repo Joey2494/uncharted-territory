@@ -177,7 +177,7 @@ func perform_control(id: StringName, player: CharacterBody3D) -> bool:
 		return false
 	match id:
 		&"inspect":
-			feedback.emit("桥台一槽，档案门有两个接收器。能源留在槽内才供能，每枚都可取回。")
+			feedback.emit("只有两枚能源。桥台有一个槽，门上有两个接收器。留在槽内才供能，每枚都可取回。")
 		&"hints":
 			feedback.emit(HINTS[_hint_index])
 			_hint_index = mini(_hint_index + 1, HINTS.size() - 1)
@@ -220,11 +220,16 @@ func _use_socket(id: StringName, player: CharacterBody3D) -> void:
 			feedback.emit("请先离开桥面 · 在前台撤回临时供能")
 			return
 		_transfer_cores(id, &"carried", 1)
-		feedback.emit("%s · 已撤回能源" % control.caption)
+		if id == &"bridge":
+			feedback.emit("临时桥已收起 · 机械步道仍可通行" if _maintenance_latched else "桥已收起，接头仍分离 · 桥槽可再次供能")
+		else:
+			feedback.emit("%s · 已撤回能源" % control.caption)
 	elif _cores[&"carried"] > 0:
 		_transfer_cores(&"carried", id, 1)
 		if id == &"bridge":
 			feedback.emit("临时桥已展开 · 占用一枚能源")
+		elif _cores[&"a"] + _cores[&"b"] == 2 and not _maintenance_latched:
+			feedback.emit("两把门锁都有能源，检修接头仍分离。插槽里的能源可以取回。")
 		else:
 			feedback.emit(get_objective())
 	else:
@@ -314,16 +319,18 @@ func _refresh_devices() -> void:
 	_refresh_passage($MechanicalPassage, _maintenance_latched)
 	$Circuit/Direct.material_override = _flow_material if _cores[&"a"] == 1 else _dark_material
 	var repaired_flow := _flow_material if _maintenance_latched and _cores[&"b"] == 1 else _dark_material
-	for wire in [$Circuit/ReceiverLead, $Circuit/MovableLink, $Circuit/GateLead]:
-		wire.material_override = repaired_flow
-	$Circuit/MovableLink.rotation_degrees.y = 0.0 if _maintenance_latched else 53.0
+	# 上游插满即亮；断点另一端要等机械接头合拢才会发亮。
+	$Circuit/ReceiverLead.material_override = _flow_material if _cores[&"b"] == 1 else _dark_material
+	for tail in [$Circuit/MovableLink, $Circuit/GateLead, $Circuit/DoorElbow, $Circuit/DoorReturn]:
+		tail.material_override = repaired_flow
+	$Circuit/MovableLink.rotation_degrees.y = 0.0 if _maintenance_latched else 68.0
 	# 贴地传动线用颜色表示接通，不再横移一根悬空的长连杆。
 	$Circuit/Linkage/Crossbar.material_override = _flow_material if _maintenance_latched else _dark_material
 	$Circuit/Linkage/ConductorBracket.material_override = _flow_material if _maintenance_latched else _dark_material
 	$Circuit/Linkage.position.x = 0.0
 	$Circuit/WalkwayDrive.position.z = 0.0 if _maintenance_latched else -0.24
-	$PassageLabels/BridgeState.text = "临时桥"
-	$PassageLabels/WalkwayState.text = "机械步道"
+	$PassageLabels/BridgeState.text = "临时桥 · " + ("通行" if bridged else "收起")
+	$PassageLabels/WalkwayState.text = "步道 · " + ("已锁定" if _maintenance_latched else "折叠")
 	$Circuit/LineState.text = "检修线 · 接通" if _maintenance_latched else "检修线 · 断开"
 	$Reward.visible = _state == State.OPEN
 	$Reward.get_node("Base/CollisionShape3D").set_deferred("disabled", _state != State.OPEN)

@@ -31,7 +31,7 @@ roughness = 0.45
 
 [sub_resource type="BoxMesh" id="LinkageCrossbar"]
 material = SubResource("LinkageMaterial")
-size = Vector3(7.78, 0.12, 0.12)
+size = Vector3(10.1, 0.12, 0.12)
 
 [sub_resource type="BoxMesh" id="LinkageShaft"]
 material = SubResource("LinkageMaterial")
@@ -45,13 +45,13 @@ size = Vector3(0.34, 0.12, 0.28)
 size = Vector3(0.12, 0.055, 1.7)
 
 [sub_resource type="BoxMesh" id="Conductor"]
-size = Vector3(0.1, 0.11, 0.73)
+size = Vector3(0.73, 0.18, 0.25)
 
 [sub_resource type="BoxMesh" id="ReceiverLead"]
-size = Vector3(0.11, 0.055, 0.68)
+size = Vector3(1.5, 0.11, 0.22)
 
 [sub_resource type="BoxMesh" id="GateLead"]
-size = Vector3(0.11, 0.055, 0.35)
+size = Vector3(0.45, 0.11, 0.22)
 
 [sub_resource type="BoxMesh" id="NorthPartition"]
 material = SubResource("PartitionMaterial")
@@ -118,7 +118,7 @@ mesh = SubResource("SouthPartition")
 shape = SubResource("SouthPartitionShape")
 
 [node name="CoreRack" parent="." instance=ExtResource("control")]
-position = Vector3(3.0, 0, 2.65)
+position = Vector3(4.1, 0, 1.65)
 receiver_path = NodePath("..")
 control_id = &"rack"
 caption = "取放能源"
@@ -205,7 +205,7 @@ accent = Color(0.9, 0.62, 0.48, 1)
 [node name="PassageLabels" type="Node3D" parent="."]
 
 [node name="BridgeState" type="Label3D" parent="PassageLabels"]
-position = Vector3(-4.15, 1.48, 0.75)
+position = Vector3(-2.42, 1.1, 0.75)
 billboard = 1
 modulate = Color(0.62, 0.9, 0.87, 1)
 font = ExtResource("font")
@@ -229,26 +229,37 @@ position = Vector3(-1.55, 0.045, -6.13)
 mesh = SubResource("Direct")
 
 [node name="ReceiverLead" type="MeshInstance3D" parent="Circuit"]
-position = Vector3(1.55, 0.045, -5.6)
+position = Vector3(2.3, 0.13, -5.25)
 mesh = SubResource("ReceiverLead")
 
 [node name="MovableLink" type="MeshInstance3D" parent="Circuit"]
-position = Vector3(1.55, 0.075, -6.305)
+position = Vector3(3.415, 0.14, -5.25)
 mesh = SubResource("Conductor")
 
 [node name="GateLead" type="MeshInstance3D" parent="Circuit"]
-position = Vector3(1.55, 0.045, -6.83)
+position = Vector3(4.005, 0.13, -5.25)
 mesh = SubResource("GateLead")
+
+[node name="DoorElbow" type="MeshInstance3D" parent="Circuit"]
+position = Vector3(4.12, 0.13, -5.94)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.94, 1, 1)
+mesh = SubResource("ReceiverLead")
+
+[node name="DoorReturn" type="MeshInstance3D" parent="Circuit"]
+position = Vector3(2.86, 0.13, -6.64)
+scale = Vector3(1.74, 1, 1)
+mesh = SubResource("ReceiverLead")
 
 [node name="Linkage" type="Node3D" parent="Circuit"]
 
 [node name="Crossbar" type="MeshInstance3D" parent="Circuit/Linkage"]
-position = Vector3(-2.24, 0.09, -4.95)
-rotation_degrees = Vector3(0, 20, 0)
+position = Vector3(-1.53, 0.09, -4.395)
+rotation_degrees = Vector3(0, 9.8, 0)
 mesh = SubResource("LinkageCrossbar")
 
 [node name="ConductorBracket" type="MeshInstance3D" parent="Circuit/Linkage"]
-position = Vector3(1.42, 0.09, -6.27)
+position = Vector3(3.415, 0.09, -5.25)
 mesh = SubResource("LinkageBracket")
 
 [node name="WalkwayDrive" type="Node3D" parent="Circuit"]
