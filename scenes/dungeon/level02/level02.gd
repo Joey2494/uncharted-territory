@@ -32,7 +32,6 @@ const VAULT := &"l2_vault"
 
 var relay_activated := false
 var shortcut_unlocked := false
-var _demo_core_inserted := false
 var _encounters: Dictionary = {}
 var _visited: Dictionary = {}
 var _configured := false
@@ -108,6 +107,9 @@ func stop_run() -> void:
 func is_run_active() -> bool:
 	return _active
 
+func is_modal_open() -> bool:
+	return puzzle.is_modal_open()
+
 func get_region_at(point: Vector3) -> Node3D:
 	for region in _regions:
 		if region.contains_point(point):
@@ -165,26 +167,33 @@ func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 		return progress.is_complete(RELAY)
 	return id == &"shortcut" and not shortcut_unlocked and progress.is_complete(ANTECHAMBER)
 
+func get_control_prompt(id: StringName) -> String:
+	match id:
+		&"relay":
+			return "[E] 查看供电状态" if relay_activated else "[E] 启动导能核心"
+		&"west_panel":
+			return "[E] 检查西口供电牌"
+		&"shortcut":
+			return "[E] 开启回环通道"
+	return ""
+
 func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 	if not is_control_available(id, actor):
 		return false
 	if id == &"west_panel":
-		feedback.emit("西口已通电 · 沿回线向西可到档案室。" if relay_activated else "档案室与前厅共用东线电源。回线沿地面折向东侧导能核心 →")
+		feedback.emit("取样灯已亮，沿青线向西可到岩芯勘验室。" if relay_activated else "取样灯与前厅共用东线。沿地上的铜线向东，找到导能核心。")
 		return true
 	if id == &"relay":
 		if not relay_activated:
 			if not $Gates/RelayNorth.open_gate():
 				return false
 			relay_activated = true
-			_demo_core_inserted = true
 			puzzle.enable_supply()
 			_light_west_feeder()
 			relay_powered.emit()
-			feedback.emit("前厅与档案室已供能 · 演示槽内能源可按 E 取回")
+			feedback.emit("前厅闸门已开，西侧取样台的灯也亮了。")
 		else:
-			# C 的演示插槽可以重复观察，主线导能授权与演示状态独立。
-			_demo_core_inserted = not _demo_core_inserted
-			feedback.emit("插入能源 · 槽位供能，能源仍在槽内" if _demo_core_inserted else "撤回能源 · 演示线路熄灭，能源可再次插入")
+			feedback.emit("供电稳定。北路通往巨蝎前厅，回到中庭向西可去岩芯勘验室。")
 	else:
 		var hub_gate: Gate = $Gates/HubNorth
 		var antechamber_gate: Gate = $Gates/AntechamberWest
@@ -198,7 +207,7 @@ func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 	_refresh_controls()
 	return true
 
-## 导能成功后按线路方向逐段点亮；与门禁授权独立，重读演示槽不会重播。
+## 导能成功后按线路方向逐段点亮；与门禁授权独立，重读供电状态不会重播。
 func _light_west_feeder() -> void:
 	var lit: Material = $Paths/Vault.material_override
 	var sequence := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
@@ -209,13 +218,13 @@ func _light_west_feeder() -> void:
 		sequence.tween_interval(0.16)
 
 func _refresh_controls() -> void:
-	$Devices/WestPanel.set_display("← 档案室 · " + ("已供电" if relay_activated else "断电"), relay_activated)
+	$Devices/WestPanel.set_display("← 岩芯勘验室 · " + ("已供电" if relay_activated else "断电"), relay_activated)
 	var relay_status := "清敌后可用"
 	if relay_activated:
-		relay_status = "演示槽 %d/1" % int(_demo_core_inserted)
+		relay_status = "已供电"
 	elif progress.is_complete(RELAY):
 		relay_status = "E 启动"
-	$Devices/Relay.set_display("导能核心 · " + relay_status, _demo_core_inserted or (not relay_activated and progress.is_complete(RELAY)))
+	$Devices/Relay.set_display("导能核心 · " + relay_status, relay_activated or progress.is_complete(RELAY))
 	var shortcut_status := "清敌后可用"
 	if shortcut_unlocked:
 		shortcut_status = "已开启"
@@ -236,11 +245,11 @@ func get_objective() -> String:
 		HUB:
 			return "清敌后向东继续 · 西侧是可选支线"
 		RELAY:
-			return "沿金线前往共鸣前厅 · 档案室已供电" if relay_activated else "清敌后按 E 启动导能核心"
+			return "沿金线前往共鸣前厅 · 西侧取样灯已亮" if relay_activated else "清敌后按 E 启动导能核心"
 		ANTECHAMBER:
 			return "向北进入大厅 · 西侧可开启回环"
 		BOSS:
-			return "沿北侧通道前往出口" if progress.is_complete(BOSS) else "击败遗迹守门者"
+			return "沿北侧通道前往出口" if progress.is_complete(BOSS) else "击败灾厄巨蝎"
 		EXIT:
 			return "进入出口区域完成探索"
 	return "金线：主线 · 青线：支线 · 灰绿线：回环"

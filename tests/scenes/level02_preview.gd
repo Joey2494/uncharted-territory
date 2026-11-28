@@ -181,8 +181,8 @@ func _refresh_overlay() -> void:
 	%ReturnToFirst.visible = _state in [State.PAUSED, State.DEAD, State.VICTORY]
 	match _state:
 		State.MENU:
-			_overlay_title.text = "第二关 · 失落导能遗迹"
-			_overlay_body.text = "从到达平台出发，清除守卫并启动导能核心。穿过共鸣前厅，击败遗迹守门者后踏入出口。\n\n青色路线通向可选的符文档案室。"
+			_overlay_title.text = "第二关 · 蜘蛛巢穴"
+			_overlay_body.text = "从到达平台出发，清除守卫并启动导能核心。穿过共鸣前厅，击败灾厄巨蝎后踏入出口。\n\n青色路线通向可选的岩芯勘验室。"
 			_primary.text = "开始探索"
 		State.PAUSED:
 			_overlay_title.text = "探索已暂停"

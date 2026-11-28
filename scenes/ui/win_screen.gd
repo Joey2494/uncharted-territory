@@ -96,7 +96,7 @@ func _refresh_result() -> void:
 	%TimeLabel.text = "通关用时：%02d:%02d" % [floori(seconds / 60.0), seconds % 60]
 	%ExplorationLabel.text = "探索区域：%d/%d" % [_run_result.get("rooms_visited", 0), _run_result.get("rooms_total", completed_rooms)]
 	%HealthLabel.text = "剩余生命：%d/%d" % [_run_result.get("player_hp", 0), _run_result.get("player_max_hp", 0)]
-	%PuzzleLabel.text = "%s：%s" % [_run_result.get("puzzle_name", "档案机关" if _run_result.get("level_id", 1) == 2 else "符文机关"), "已解开" if _run_result.get("puzzle_solved", false) else "未解开"]
+	%PuzzleLabel.text = "%s：%s" % [_run_result.get("puzzle_name", "岩芯勘验" if _run_result.get("level_id", 1) == 2 else "符文机关"), "已解开" if _run_result.get("puzzle_solved", false) else "未解开"]
 	%RewardLabel.text = "%s：%s" % [_run_result.get("reward_name", "密室奖励"), "已领取" if _run_result.get("reward_claimed", false) else "未领取"]
 	%SettlementLabel.text = ("通关已存入永久背包 · 共享金币 %d" % _run_result.get("wallet_balance", 0)) if settlement_ok else "金币和道具保存失败，请重试后再离开"
 	if _run_result.get("practice_run", false):

@@ -66,12 +66,11 @@ func cave(host: Node) -> void:
 	check(story.has_evidence("relay") and world.get_node("relay").visible, "灯亮后出现系船环")
 	check(story.evidence.cave_sign.body.contains("两盏灯都亮") and not story.evidence.cave_sign.read, "已调查的矿工牌记录现场变化，等待重读")
 	var puzzle: Node3D = world.get_node("EnergyRelayPuzzle")
-	for device in ["CoreRack", "BridgeSocket", "Lever", "BridgeSocket", "ReceiverA", "ReceiverB"]:
-		var offset := Vector3(1.25, 0.05, 0) if device == "BridgeSocket" else Vector3(0, 0.05, 1.25)
-		await go(player, puzzle.get_node(device).global_position + offset)
-		check(host._items.try_interact_nearest(), "实际操作 " + device)
+	await go(player, puzzle.get_node("SurveyBench").global_position + Vector3(0, 0.05, 1.6))
+	check(host._items.try_interact_nearest() and world.is_modal_open(), "来到取样台按 E 检查岩芯")
+	check(preload("res://tests/dungeon/archive_survey_steps.gd").unlock(puzzle), "勘验断层并取出对应孔深的样本")
 	await create_timer(1.2).timeout
-	check(world.get_node("Gates/Vault").is_open() and sample.visible and not story.has_evidence("cave_sample"), "档案门全开且玩家尚未得到矿层拓印")
+	check(world.get_node("Gates/Vault").is_open() and sample.visible and not story.has_evidence("cave_sample"), "样本库闸门全开且玩家尚未得到矿层拓印")
 	await read_site(host, sample)
 	await go(player, world.get_node("Regions/Antechamber").global_position)
 	defeat(world, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])

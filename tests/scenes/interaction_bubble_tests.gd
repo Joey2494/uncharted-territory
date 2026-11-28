@@ -25,7 +25,7 @@ func run() -> void:
 		if level == 2: await archive_copy_checks()
 		if level == 3: await reset_copy_checks()
 		var object: Node3D = host._dungeon.get_node("EntrancePotion" if level == 1 else ("Devices/Relay" if level == 2 else "Stations/model"))
-		if level == 2: object = host._dungeon.get_node("EnergyRelayPuzzle/Inspect")
+		if level == 2: object = host._dungeon.get_node("EnergyRelayPuzzle/SurveyPlate")
 		await go(object.global_position+Vector3(0,0.05,1.1))
 		host._hud.show_item_message("")
 		await frames(6)
@@ -43,9 +43,9 @@ func run() -> void:
 				var point := camera.unproject_position(bubbles.target.global_position+Vector3.UP*1.5)
 				check(rect.get_center().distance_to(point) < maxf(400,rect.size.x),"Bubble stays adjacent to actual projected object")
 			await capture("level%d-object-%dx%d" % [level,size.x,size.y])
-		await go(Vector3(3,0.05,3) if level == 1 else (host._dungeon.get_node("Regions/Arrival").global_position+Vector3.UP*0.05 if level == 2 else host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2)))
+		await go(Vector3(1,0.05,-2.8) if level == 1 else (host._dungeon.get_node("Regions/Arrival").global_position+Vector3.UP*0.05 if level == 2 else host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2)))
 		await frames(6)
-		check(not bubbles.interaction.visible,"Leaving the actual reach hides the bubble")
+		check(not bubbles.interaction.visible,"Leaving the actual reach hides the bubble: level %d" % level)
 		root.size = Vector2i(1280,720)
 		var button: Button = host._hud.get_node("LevelObjective/%MapButton")
 		button.grab_focus()
@@ -87,35 +87,19 @@ func visible_copy(expected: String, context: String) -> void:
 
 func archive_copy_checks() -> void:
 	var puzzle: Node = host._dungeon.puzzle
-	await go(puzzle.get_node("BridgeSocket").global_position+Vector3(1.25,0.05,0))
-	# Allow the actual archive room camera to finish its entrance framing.
+	await go(puzzle.get_node("SurveyBench").global_position + Vector3(0, 0.05, 1.6))
 	await frames(60)
-	visible_copy("桥台插槽 · 主供能中断\n检查供能来源","Archive offline")
+	visible_copy("断层取样台 · 等待供电\n检查台灯","断电时显示可执行的检查动作")
 	puzzle.enable_supply()
-	await frames(3)
-	visible_copy("桥台插槽 · 空槽\n检查空槽（手持为空）","Archive empty hands")
-	await archive_use("CoreRack")
-	await go(puzzle.get_node("BridgeSocket").global_position+Vector3(1.25,0.05,0))
-	visible_copy("桥台插槽 · 空槽\n放入一枚能源","Archive insert")
-	check(host._items.try_interact_nearest(),"Actual bridge insertion")
-	await frames(3)
-	visible_copy("桥台插槽 · 已供能\n撤回能源","Archive retrieve")
-	await go(puzzle.get_node("BridgeSocket").global_position+Vector3(-1.2,0.05,0))
-	visible_copy("桥台插槽 · 已供能\n检查插槽（先离开桥面）","Archive bridge safety")
+	await frames(4)
+	visible_copy("断层取样台\n勘验岩芯","供电后显示勘验操作")
+	await go(puzzle.get_node("SurveyPlate").global_position + Vector3(0, 0.05, 1.25))
 	for dimensions in [Vector2i(1280,720),Vector2i(720,720),Vector2i(480,800),Vector2i(640,360)]:
 		root.size = dimensions
-		await go(puzzle.get_node("Lever").global_position+Vector3(0,0.05,1.35))
-		visible_copy("步道开关 · 检修线断开\n拉下开关，展开返回步道并接通门锁","Archive long action %s" % dimensions)
-		var label: Label = bubbles.interaction.get_child(0).get_child(1)
-		check(label.get_line_count() >= 2,"Real action retains its explicit newline")
-		if dimensions.x == 480: check(label.get_line_count() > 2,"Narrow viewport naturally wraps the real long action")
+		await frames(8)
+		visible_copy("矿工铸牌\n辨认取样方向","矿工铸牌 %s" % dimensions)
 		await capture("archive-full-action-%dx%d" % [dimensions.x,dimensions.y])
 	root.size = Vector2i(1280,720)
-
-func archive_use(name: String) -> void:
-	await go(host._dungeon.puzzle.get_node(name).global_position+Vector3(0,0.05,1.35))
-	check(host._items.try_interact_nearest(),"Archive actual interaction: "+name)
-	await frames(3)
 
 func station_use(id: String) -> void:
 	await go(host._dungeon.get_node("Stations/"+id).global_position+Vector3(0,0.05,1.1))

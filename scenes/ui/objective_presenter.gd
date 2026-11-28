@@ -15,31 +15,40 @@ static func read(world: Node3D) -> Dictionary:
 		if progress.is_complete(id): completed.append(String(id))
 	if world.relay_activated: completed.append("relay")
 	if world.shortcut_unlocked: completed.append("shortcut")
-	if puzzle.is_maintenance_connected(): completed.append("maintenance")
-	if state >= PUZZLE.State.OPENING: completed.append("routing")
+	if state >= PUZZLE.State.OPENING: completed.append("drawer")
 	if state == PUZZLE.State.CLAIMED: completed.append("reward")
 	var status := {"id":"", "title":"", "category":"当前任务",
 		"progress":"探索 %d/%d" % [world.get_visited_count(),world.get_room_count()], "completed":completed}
 	if room in [world.ARCHIVE,world.VAULT]:
-		status.resource_summary = puzzle.get_resource_summary()
+		var survey: Dictionary = puzzle.get_survey_status()
+		if survey.tested and survey.aligned: completed.append("survey")
 		status.category = "支线任务"
 		status.id = "puzzle:%d" % state
 		match state:
 			PUZZLE.State.SUPPLY_OFF:
-				status.title = "启动回廊主供能"
+				status.title = "去东侧接通取样灯"
 				status.progress = "未供电"
+				status.resource_summary = "取样台与前厅共用东侧电源"
 			PUZZLE.State.READY:
-				status.title = "为双接收器供能" if puzzle.is_maintenance_connected() else "过桥接通检修线"
-				status.progress = "门锁 %d/2" % [puzzle.get_core_count(&"a") + puzzle.get_core_count(&"b")]
+				if survey.tested and survey.aligned:
+					status.title = "按切口标记选择样本抽屉"
+					status.progress = "已试接"
+				elif survey.attempted:
+					status.title = "对照断口，调整岩芯后再试接"
+					status.progress = "待复核"
+				else:
+					status.title = "在取样台拼合三段岩芯"
+					status.progress = "待勘验"
 			PUZZLE.State.OPENING:
-				status.title = "等待密室开启"
+				status.title = "等待样本库闸门开启"
 				status.progress = "开启中"
 			PUZZLE.State.OPEN:
-				status.title = "领取密室奖励"
+				status.title = "进入样本库领取补给"
 				status.progress = "待领取"
+				status.resource_summary = "库内另存有可拓印的矿层切片"
 			PUZZLE.State.CLAIMED:
 				status.category = "当前任务"
-				status.title = "返回主路继续探索"
+				status.title = "样本库补给已领取"
 				status.progress = "支线完成"
 		return status
 	if room == world.BOSS and not progress.is_complete(room):

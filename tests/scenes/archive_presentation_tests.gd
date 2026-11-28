@@ -1,5 +1,5 @@
 extends SceneTree
-## 正式宿主、最近目标交互与实际 HUD 联合验证档案室的信息展示。
+## 正式宿主、取样台实物交互与岩芯勘验面板的联合验证。
 const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
 var host: Node
@@ -21,83 +21,55 @@ func run() -> void:
 	host._player._invulnerability_remaining = 100000.0
 	puzzle = host._dungeon.puzzle
 	panel = host._hud.get_node("LevelObjective")
-	await go(puzzle.global_position + Vector3(0, 0.05, 0))
-	verify_resources("手持 0｜托架 2｜桥 0｜门锁 0/2")
-	await approach("BridgeSocket", Vector3(1.25, 0.05, 0))
-	check(host._hud.pickup_prompt.text.contains("主供能中断") and host._hud.pickup_prompt.text.contains("[E]"), "断电目标说明检查动作与断电状态")
-	# 供能本身由既有能源回归验证；本用例聚焦真实地图内之后的 UI 生命周期。
+	await approach("SurveyBench", Vector3(0, 0.05, 1.6))
+	check(host._items._get_nearest_interaction_target() == puzzle.get_node("SurveyBench"), "走到台前时选中取样台")
+	check(host._items.try_interact_nearest() and not host._dungeon.is_modal_open(), "断电台灯可检查，无法试接")
+	verify_resources("取样台与前厅共用东侧电源")
+	# 真实通电和通关物证另由 test_adventure_early 验证，这里观察宿主的交互与排版。
 	puzzle.enable_supply()
-	await frames(2)
-	check(host._hud.pickup_prompt.text.contains("手持为空"), "空手检查空插槽不会宣称可以放入能源")
-	await use_control("CoreRack")
-	verify_resources("手持 2｜托架 0｜桥 0｜门锁 0/2")
-	await approach("BridgeSocket", Vector3(1.25, 0.05, 0))
-	check(host._hud.pickup_prompt.text.contains("桥台插槽") and host._hud.pickup_prompt.text.contains("放入一枚能源"), "当前目标完整说明桥台名称及准确插入动作")
-	check(host._items.try_interact_nearest(), "真实最近目标为桥供能")
-	await create_timer(3.2).timeout
-	verify_resources("手持 1｜托架 0｜桥 1｜门锁 0/2")
-	check(host._hud.pickup_prompt.text.contains("撤回能源"), "供桥后当前 E 动作更新为回收")
-	await approach("BridgeSocket", Vector3(-1.2, 0.05, 0))
-	check(host._hud.pickup_prompt.text.contains("先离开桥面"), "站在桥面时提示准确说明回收限制")
-	await use_control("Lever")
-	check(panel.get_node("%ObjectiveCategory").text == "步骤完成", "检修步骤完成不会宣称整个支线已完成")
-	await use_control("BridgeSocket", Vector3(1.25, 0.05, 0))
-	await create_timer(3.2).timeout
-	verify_resources("手持 2｜托架 0｜桥 0｜门锁 0/2")
-	for dimensions in [Vector2i(1280, 720), Vector2i(720, 720)]:
+	await frames(3)
+	for dimensions in [Vector2i(1280,720),Vector2i(720,720),Vector2i(480,800),Vector2i(640,360)]:
 		root.size = dimensions
 		host._hud.show_item_message("")
 		await frames(8)
-		verify_resources("手持 2｜托架 0｜桥 0｜门锁 0/2")
-		var toggle: Button = panel.get_node("%HistoryToggle")
-		toggle.button_pressed = true
-		await frames(4)
-		var resources: Label = panel.get_node("%ObjectiveResources")
-		check(resources.is_visible_in_tree() and resources.get_visible_line_count() == resources.get_line_count() and resources.size.y >= resources.get_minimum_size().y, "展开历史可完整读取当前能源归属")
-		toggle.button_pressed = false
-		await frames(4)
 		var bubble: PanelContainer = host._hud.hint_dock.bubbles.interaction
 		var prompt: Label = bubble.get_child(0).get_child(-1)
-		check(bubble.is_visible_in_tree() and root.get_visible_rect().encloses(bubble.get_global_rect()) and prompt.text.contains("放入一枚能源") and prompt.get_visible_line_count() == prompt.get_line_count(), "桥槽交互气泡在屏内完整显示当前动作")
+		check(bubble.is_visible_in_tree() and root.get_visible_rect().encloses(bubble.get_global_rect())
+			and prompt.text.contains("勘验岩芯") and prompt.get_visible_line_count() == prompt.get_line_count(), "取样台交互气泡位于屏内 %s" % dimensions)
+		await use_control("SurveyBench", Vector3(0, 0.05, 1.6))
+		var board: Node = puzzle.get_node("SurveyBoard")
+		check(host._is_dungeon_modal_open() and board.is_open(), "试接面板占用宿主交互 %s" % dimensions)
+		for button: Button in board.button_nodes.values():
+			if button.is_visible_in_tree():
+				check(root.get_visible_rect().grow(1).encloses(button.get_global_rect()), "操作按钮位于屏内 %s %s" % [button.text, dimensions])
 		if "--capture" in OS.get_cmdline_user_args():
 			var out := OS.get_environment("GODOT_TEST_OUTPUT_DIR")
 			DirAccess.make_dir_recursive_absolute(out)
 			await process_frame
 			RenderingServer.force_draw()
-			check(root.get_texture().get_image().save_png(out.path_join("archive-prompt-%dx%d.png" % [dimensions.x,dimensions.y])) == OK,"实际档案室交互气泡截图")
-		var camera: Camera3D = host._dungeon.get_node("Camera3D")
-		for name in ["CoreRack", "BridgeSocket", "Lever", "ReceiverA", "ReceiverB", "Inspect", "Hints", "ResetConsole"]:
-			var label: Label3D = puzzle.get_node(name + "/Caption")
-			var origin := camera.unproject_position(label.global_position)
-			var top := camera.unproject_position(label.global_position + camera.global_basis.y * label.pixel_size * label.font_size * label.scale.y)
-			check(origin.distance_to(top) >= 13.5 and origin.distance_to(top) <= 17.0, "完整取景时短标签保持可读屏幕字号：" + name)
-	check(panel.get_node("%ObjectiveTask").text == "观察档案室机关与线路", "回收后的常驻下一步仍来自真实检修线")
-	await use_control("ReceiverA")
-	verify_resources("手持 1｜托架 0｜桥 0｜门锁 1/2")
-	await approach("ReceiverB")
-	check(host._hud.pickup_prompt.text.contains("接收器二") and host._hud.pickup_prompt.text.contains("放入一枚能源"), "门前两接收器由当前目标完整区分")
-	for name in ["CoreRack", "BridgeSocket", "Lever", "ReceiverA", "ReceiverB", "Inspect", "Hints", "ResetConsole"]:
-		var control: Node3D = puzzle.get_node(name)
-		check(control.get_node("Caption").text.length() <= 4, "远景短标识：" + name)
-		var shape: CylinderShape3D = control.get_node("Base/CollisionShape3D").shape
-		check(is_equal_approx(shape.radius, 0.54) and is_equal_approx(shape.height, 0.84), "外形变更保留碰撞：" + name)
-	check(puzzle.get_node("BridgeSocket/Signal").mesh.get_class() != puzzle.get_node("ReceiverA/Signal").mesh.get_class(), "桥槽与接收器有不同实体轮廓")
-	check(puzzle.get_node("Lever/Signal").mesh.get_class() != puzzle.get_node("ReceiverA/Signal").mesh.get_class(), "手柄与接收器有不同实体轮廓")
-	check(not puzzle.get_node("Circuit/LineState").visible, "门前不叠加第三条检修线文字，状态交给 HUD")
-	for name in ["Inspect", "Hints", "ResetConsole"]:
-		check(puzzle.get_node(name + "/Caption").modulate.a < puzzle.get_node("BridgeSocket/Caption").modulate.a, "辅助设施降低标签权重：" + name)
-	host.set_paused(true)
-	await create_timer(0.1).timeout
-	verify_resources("手持 1｜托架 0｜桥 0｜门锁 1/2")
-	check(not host._items.try_interact_nearest(), "暂停时 UI 不绕过交互权限")
-	host.set_paused(false)
-	await use_control("ResetConsole")
-	check(host._hud.pickup_prompt.text.contains("再次") and host._hud.pickup_prompt.text.contains("复位"), "复位第二次 E 明确确认语义")
-	await use_control("ResetConsole")
-	verify_resources("手持 0｜托架 2｜桥 0｜门锁 0/2")
+			check(root.get_texture().get_image().save_png(out.path_join("survey-board-%dx%d.png" % [dimensions.x,dimensions.y])) == OK, "实际取样台截图")
+		board.close_board()
+		await frames(4)
+		check(not host._is_dungeon_modal_open(), "关闭取样台返回探索")
+	root.size = Vector2i(1280,720)
+	await use_control("SurveyBench", Vector3(0, 0.05, 1.6))
+	var board: Node = puzzle.get_node("SurveyBoard")
+	var buttons: Dictionary = board.button_nodes
+	buttons[&"TestFit"].pressed.emit()
+	check(puzzle.get_survey_status().tested and not puzzle.get_survey_status().aligned, "真实试接按钮反馈断口")
+	for action in [&"Slot1",&"SwapRight",&"Slot0",&"SwapRight",&"Slot0",&"Flip",&"Slot1",&"Flip",&"TestFit"]:
+		buttons[action].pressed.emit()
+	check(puzzle.get_survey_status().aligned, "使用换位、翻转按钮使矿脉与沟痕贯通")
+	buttons[&"Drawer0"].pressed.emit()
+	check(board.is_open() and not puzzle.is_solved(), "错误的留样可重新核对")
+	buttons[&"Drawer1"].pressed.emit()
+	check(not board.is_open(), "取出对应留样后离开操作台")
+	await create_timer(1.1).timeout
+	check(host._dungeon.get_node("Gates/Vault").is_open(), "实体库门完全打开")
+	await go(host._dungeon.get_node("Regions/Vault").global_position + Vector3(0,0.05,1.0))
+	verify_resources("库内另存有可拓印的矿层切片")
 	await go(Vector3(0, 0.05, 2))
-	var resources := panel.get_node_or_null("%ObjectiveResources")
-	check(resources != null and not resources.visible, "离开解谜房后收起资源行")
+	check(not panel.get_node("%ObjectiveResources").visible, "离开解谜房后收起支线说明")
 	root.get_node("MusicManager").stop_music()
 	host.queue_free()
 	await frames(3)
@@ -109,8 +81,7 @@ func finish() -> void:
 
 func verify_resources(expected: String) -> void:
 	var label := panel.get_node_or_null("%ObjectiveResources")
-	check(label != null and label.visible and label.text == expected, "任务记录中的真实能源归属：" + expected)
-
+	check(label != null and label.visible and label.text == expected, "任务记录中的勘验信息：" + expected)
 
 func approach(name: String, offset := Vector3(0, 0.05, 1.35)) -> void:
 	await go(puzzle.get_node(name).global_position + offset)
