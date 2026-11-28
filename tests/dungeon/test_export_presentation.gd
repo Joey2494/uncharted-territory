@@ -93,10 +93,15 @@ func run() -> void:
 	await settle_layout()
 	var camera := second.get_node("DungeonTest/Camera3D")
 	var compact_frame: Rect2 = camera.get_safe_frame()
-	check(compact_frame.size.y >= 0.45, "方窗为第二关战斗预留至少 45% 高度")
+	# 固定镜头不再依据 safe_frame 缩放。用可见 HUD 的边界直接验收战斗空间。
+	var view_size := root.get_visible_rect().size
+	var clear: Rect2 = second.get_node("UILayer/ResponsiveLayout")._largest_clear_rect(view_size)
+	var hero: Vector2 = camera.unproject_position(second._player.global_position + Vector3.UP)
+	print("COMPACT_BATTLE_VIEW rect=", clear, " view=", view_size, " hero=", hero, " safe=", compact_frame)
+	check(clear.size.y >= view_size.y * 0.45 and clear.size.x >= view_size.x * 0.25 and clear.has_point(hero), "第二关方窗为主角保留高度至少 45% 的无遮挡战斗空间")
 	var pose: Transform3D = camera.get_camera_transform()
 	check_fixed_camera(second, "第二关方窗显示首领栏")
-	second._hud.show_item_message("前厅与档案室已供能 · 演示槽内能源可按 E 取回")
+	second._hud.show_item_message("前厅闸门已开，西侧取样台的灯也亮了。")
 	await settle_layout()
 	check(camera.get_safe_frame().is_equal_approx(compact_frame) and camera.get_camera_transform().is_equal_approx(pose), "临时提示不会改变窄窗战斗取景")
 	root.get_node("MusicManager").stop_music()

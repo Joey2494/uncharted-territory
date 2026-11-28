@@ -25,12 +25,12 @@ func _run() -> void:
 		player.global_position = puzzle.to_global(Vector3(1,0.05,0))
 		await settle()
 		check(is_equal_approx(camera._distance, 15.0), "进入档案室保持探索视距")
-		for name in ["CoreRack","BridgeSocket","Lever","ReceiverA","ReceiverB","Inspect","Hints","ResetConsole"]:
+		for name in ["SurveyBench", "SurveyPlate"]:
 			var control: Node3D = puzzle.get_node(name)
 			player.global_position = control.global_position + Vector3(1.5, 0.05, 0)
 			await settle()
 			check(fits(camera,control.global_position), "%s %s 基座完整可见" % [dimensions,name])
-			check(fits(camera,control.global_position+Vector3.UP*2.1), "%s %s 标记完整可见" % [dimensions,name])
+			check(fits(camera,control.get_node("Caption").global_position), "%s %s 标记完整可见" % [dimensions,name])
 		var before := camera.global_position
 		player.global_position = puzzle.to_global(Vector3(2.5,0.05,2.0))
 		await settle()
@@ -38,7 +38,7 @@ func _run() -> void:
 		# 在静止位置清除上一步移动留下的缓动，再单独测试 HUD 反馈。
 		camera.reset_follow()
 		var pose := camera.get_camera_transform()
-		host._hud.show_item_message("机械步道已卡合 · 检修线已接通")
+		host._hud.show_item_message("岩芯断口已吻合 · 正在开启样本库")
 		await settle()
 		check(camera.get_camera_transform().is_equal_approx(pose),"交互反馈出现不改变构图")
 		host._hud.show_item_message("")
