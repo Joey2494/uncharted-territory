@@ -29,6 +29,11 @@ func _ready() -> void:
 		if host.level_id == 4 and host._story.has_evidence("return_bay"):
 			%ReturnJournalButton.show()
 			%ReturnJournalButton.pressed.connect(host._story.open_journal.bind("return_bay"))
+			var backing := StyleBoxFlat.new()
+			backing.bg_color = Color("#15140fcc")
+			backing.content_margin_top = 5
+			backing.content_margin_bottom = 5
+			summary_label.add_theme_stylebox_override("normal", backing)
 		host.get_node("VictoryPresentation").present()
 		var next_level_message: String = host.get_next_level_block_reason()
 		if not next_level_message.is_empty(): show_progress_message(next_level_message)
@@ -157,6 +162,7 @@ func _layout_result() -> void:
 	var margin := 32.0
 	var wide := size.x >= 1100.0
 	var compact_journal: bool = %ReturnJournalButton.visible and size.x < 680
+	%CompactVeil.visible = compact_journal
 	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact_journal else TextServer.AUTOWRAP_OFF
 	var buttons: Array[Button] = [%RestartButton, %LevelSelectButton, %MainMenuButton]
 	if %ReturnJournalButton.visible:
@@ -171,7 +177,8 @@ func _layout_result() -> void:
 	%TitleLabel.add_theme_font_size_override("font_size", 80 if wide else 62)
 	_place(%Eyebrow, Vector2(0, size.y * 0.16), Vector2(size.x, 24))
 	_place(%TitleLabel, Vector2(0, size.y * 0.19), Vector2(size.x, 100))
-	_place(%SummaryLabel, Vector2(0, size.y * 0.19 + 106), Vector2(size.x, 32))
+	var summary_width := minf(620, size.x - margin * 2) if %ReturnJournalButton.visible else size.x
+	_place(%SummaryLabel, Vector2((size.x - summary_width) * 0.5, size.y * 0.19 + 106), Vector2(summary_width, 32))
 	_place(%ResultDetails, Vector2(margin, size.y - 218), Vector2(380 if wide else 320, 80))
 	_place(%RewardsPanel, Vector2(size.x - margin - 290, size.y - 218), Vector2(290, 72))
 	_place(%ProgressLabel, Vector2(margin, size.y - 102), Vector2(size.x - margin * 2, 22))
