@@ -157,13 +157,22 @@ func open_board() -> void:
 func close_board() -> void:
 	if not is_open(): return
 	_veil.hide()
-	if _owns_pause: get_tree().paused = false
-	_owns_pause = false
+	_release_owned_pause()
 	if _previous_focus != null:
 		var prior: Control = _previous_focus.get_ref() as Control
 		if is_instance_valid(prior) and prior.is_visible_in_tree(): prior.grab_focus()
 	_previous_focus = null
 	closed.emit()
+
+# 场景直接销毁也可能发生在读板期间；此时原来的焦点控件正在一起卸载。
+func _exit_tree() -> void:
+	_release_owned_pause()
+	_previous_focus = null
+
+func _release_owned_pause() -> void:
+	if _owns_pause:
+		_owns_pause = false
+		get_tree().paused = false
 
 func refresh() -> void:
 	if not is_open(): return

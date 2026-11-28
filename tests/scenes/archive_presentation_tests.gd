@@ -48,9 +48,14 @@ func run() -> void:
 			await process_frame
 			RenderingServer.force_draw()
 			check(root.get_texture().get_image().save_png(out.path_join("survey-board-%dx%d.png" % [dimensions.x,dimensions.y])) == OK, "实际取样台截图")
-		board.close_board()
-		await frames(4)
-		check(not host._is_dungeon_modal_open(), "关闭取样台返回探索")
+		for down in [true, false]:
+			var esc := InputEventKey.new()
+			esc.keycode = KEY_ESCAPE
+			esc.physical_keycode = KEY_ESCAPE
+			esc.pressed = down
+			root.push_input(esc,true)
+			await frames(2)
+		check(not host._is_dungeon_modal_open() and not paused and not host._commerce.pause_menu.visible, "Esc 关闭取样台返回探索")
 	root.size = Vector2i(1280,720)
 	await use_control("SurveyBench", Vector3(0, 0.05, 1.6))
 	var board: Node = puzzle.get_node("SurveyBoard")
@@ -70,8 +75,26 @@ func run() -> void:
 	verify_resources("库内另存有可拓印的矿层切片")
 	await go(Vector3(0, 0.05, 2))
 	check(not panel.get_node("%ObjectiveResources").visible, "离开解谜房后收起支线说明")
+	await use_control("SurveyBench", Vector3(0, 0.05, 1.6))
+	check(board.is_open() and paused, "查看已归档岩芯时仍暂停探索")
+	var old_board: WeakRef = weakref(board)
+	host.queue_free()
+	await frames(3)
+	check(old_board.get_ref() == null and not paused, "直接卸载关卡会归还勘验台持有的暂停")
+
+	change_scene_to_file("res://scenes/dungeon/Level02Run.tscn")
+	await frames(8)
+	host = current_scene
+	host._on_run_started()
+	paused = true
+	board = host._dungeon.puzzle.get_node("SurveyBoard")
+	board.open_board()
+	check(board.is_open(), "已暂停的场景可以展示勘验面板")
 	root.get_node("MusicManager").stop_music()
 	host.queue_free()
+	await frames(3)
+	check(paused, "卸载勘验台不会解除外部暂停")
+	paused = false
 	await frames(3)
 	finish.call_deferred()
 
