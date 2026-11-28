@@ -31,7 +31,7 @@ static func read(world: Node3D) -> Dictionary:
 				status.resource_summary = "取样台与前厅共用东侧电源"
 			PUZZLE.State.READY:
 				if survey.tested and survey.aligned:
-					status.title = "按切口标记选择样本抽屉"
+					status.title = "按贝屑所在的孔深选择样本抽屉"
 					status.progress = "已试接"
 				elif survey.attempted:
 					status.title = "对照断口，调整岩芯后再试接"

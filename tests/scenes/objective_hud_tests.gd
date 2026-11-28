@@ -120,7 +120,7 @@ func puzzle_checks() -> void:
 	check(preload("res://tests/dungeon/archive_survey_steps.gd").align(puzzle), "接回两条踪迹")
 	board.close_board()
 	await frames(3)
-	verify("按切口标记选择样本抽屉","已试接")
+	verify("按贝屑所在的孔深选择样本抽屉","已试接")
 	check(panel.get_node("%ObjectiveCategory").text == "步骤完成", "勘验步骤完成，支线仍待取样")
 	if "--capture" in OS.get_cmdline_user_args(): await capture("objective-survey-drawer")
 	check(await interact("SurveyBench"), "从取样台继续核对留样")
