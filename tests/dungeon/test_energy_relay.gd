@@ -1,6 +1,8 @@
 extends SceneTree
 ## 通过真实 E 输入、玩家移动、门体和背包验证档案室全流程。
 
+const Survey = preload("res://scenes/puzzles/energy_relay/core_survey.gd")
+const Steps = preload("res://tests/dungeon/archive_survey_steps.gd")
 const MAP := preload("res://scenes/dungeon/level02/Level02.tscn")
 var checks := 0
 var failures := 0
@@ -46,14 +48,6 @@ func use_control(puzzle: Node3D, player: CharacterBody3D, id: String, offset := 
 	await go(player, control.global_position + offset)
 	press_e()
 
-func crosses(player: CharacterBody3D, puzzle: Node3D, z: float, eastward: bool) -> bool:
-	var start_x := -6.1 if eastward else -1.3
-	await go(player, puzzle.to_global(Vector3(start_x, 0.05, z)))
-	var direction := &"move_right" if eastward else &"move_left"
-	await move(direction, 66)
-	var finish_x := puzzle.to_local(player.global_position).x
-	return finish_x > -2.0 if eastward else finish_x < -5.5
-
 func move(direction: StringName, frames: int) -> void:
 	Input.action_press(direction)
 	await settle(frames)
@@ -69,157 +63,94 @@ func enable_supply(map: Node3D, player: CharacterBody3D) -> void:
 		check(map.get_node("Enemies/" + id).take_damage(999), "清除回廊守卫 " + id)
 	await use_control(map.get_node("Devices"), player, "Relay")
 
-func fill_gate(puzzle: Node3D, player: CharacterBody3D) -> void:
-	await use_control(puzzle, player, "CoreRack")
-	await use_control(puzzle, player, "ReceiverA")
-	await use_control(puzzle, player, "ReceiverB")
+func enumerate_surveys() -> void:
+	var mineral := 0
+	var groove := 0
+	var solutions := 0
+	for a in 3:
+		for b in 3:
+			if a == b: continue
+			for mask in 8:
+				var sample := Survey.new()
+				sample.order.assign([a,b,3-a-b])
+				for slot in 3:
+					if mask & (1 << slot): sample.flip_core(slot)
+				var matched := sample.test_fit()
+				var result := sample.snapshot()
+				if result.flow.all(func(joint: Vector2i): return joint.x == 1): mineral += 1
+				if result.flow.all(func(joint: Vector2i): return joint.y == 1): groove += 1
+				if matched:
+					solutions += 1
+					check(sample.order == [2,0,1] and mask == 3 and not sample.choose_drawer(0) and not sample.choose_drawer(2) and sample.choose_drawer(1),"唯一解对应真实贝屑岩芯所在孔深")
+	check(mineral == 4 and groove == 4 and solutions == 1,"48 种排法中，两种痕迹各留四种，同时成立只留一种")
 
 func run() -> void:
+	enumerate_surveys()
 	var map := new_map()
-	var puzzle = map.get_node("EnergyRelayPuzzle")
-	var player = map.get_node("Player")
-	var inventory = player.get_node("ItemInventory")
+	var puzzle = map.puzzle
 	var gate = map.get_node("Gates/Vault")
-	for name in ["CoreRack", "BridgeSocket", "Lever", "ReceiverA", "ReceiverB", "ResetConsole", "Inspect", "Hints", "Reward"]:
-		check(puzzle.has_node(name), "档案室有可交互设施 " + name)
-	check(puzzle.has_method("get_core_count"), "可核对任一托架、手持和插槽中的能源数量")
-	if failures > 0:
-		finish()
-		return
-	check(puzzle.get_state() == puzzle.State.SUPPLY_OFF and puzzle.get_objective().contains("回廊"), "档案室通电前给出供能来源")
-	await use_control(puzzle, player, "CoreRack")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	check(puzzle.get_core_count(&"rack") == 2 and feedback_text.contains("回廊"), "断电时可检查但两枚能源不移动")
-	check(not await crosses(player, puzzle, -0.4, false), "断电临时桥实体阻挡玩家")
-	check(not await crosses(player, puzzle, 4.1, false), "未卡合侧步道实体阻挡玩家")
-	for z in [-6.5, 2.12, 6.45]:
-		check(not await crosses(player, puzzle, z, false), "隔断在墙边和通路间不可绕过")
-	await go(player, puzzle.to_global(Vector3(-1.75, 0.05, -1.9)))
-	check(not puzzle.get_node("Lever").can_interact(player), "无法在前台隔空拉动检修手柄")
-	await enable_supply(map, player)
-	check(map.relay_activated and puzzle.get_state() == puzzle.State.READY, "真实 C 导能开启 G 支线")
-	await use_control(map.get_node("Devices"), player, "Relay")
-	check(feedback_text.contains("撤回") and puzzle.get_state() == puzzle.State.READY, "C 教学演示撤回能源且主供能仍然保持")
-
-	await use_control(puzzle, player, "Inspect")
-	check(feedback_text.contains("两个接收器"), "前台可主动检查读出门锁规则")
-	await use_control(puzzle, player, "Hints")
-	check(feedback_text.contains("步道") and not feedback_text.contains("撤回"), "一级提示指向机械步道")
-	await use_control(puzzle, player, "Hints")
-	check(feedback_text.contains("撤回"), "二级提示说明能源回收")
-	await use_control(puzzle, player, "Hints")
-	check(feedback_text.contains("步道开关") and feedback_text.contains("接收器"), "三级提示由玩家主动查看")
-
+	var player = map.player
+	var inventory = player.get_node("ItemInventory")
+	await settle()
+	check(puzzle.get_state() == puzzle.State.SUPPLY_OFF and not gate.is_open(),"开局勘验台断电且库门上锁")
+	await use_control(puzzle,player,"SurveyBench")
+	check(not puzzle.is_modal_open() and feedback_text.contains("回廊"),"断电检查能指出供电来源")
+	check(not puzzle.test_fit() and not puzzle.choose_drawer(1),"远处或未开台不能试接、开门")
+	await use_control(puzzle,player,"SurveyPlate")
+	check(feedback_text.contains("井口") and feedback_text.contains("矿脉"),"铸牌在停电时也可辨读")
+	await enable_supply(map,player)
+	await use_control(puzzle,player,"SurveyBench")
+	check(paused and puzzle.is_modal_open() and puzzle.get_state() == puzzle.State.READY,"东侧供电后按 E 准确展开台面并冻结世界")
+	check(not puzzle.swap_cores(-1,1) and not puzzle.flip_core(3) and not puzzle.swap_cores(0,2),"非法操作不能移动样芯")
+	check(not puzzle.test_fit() and puzzle.get_survey_status().bad_joints.size() > 0 and not puzzle.choose_drawer(1),"初始错误排布会指出断缝，猜中孔深也不能开库")
+	var shown: Dictionary = puzzle.get_survey_status()
+	shown.order.clear()
+	check(puzzle.get_survey_status().order.size() == 3,"显示层无法改写真正排布")
+	puzzle.flip_core(0)
+	check(not puzzle.get_survey_status().tested,"翻芯后旧试接记录失效")
+	puzzle.get_node("SurveyBoard").close_board()
+	check(not paused and not puzzle.flip_core(0),"退出取样台后恢复行动并锁定远程操作")
+	await use_control(puzzle,player,"SurveyBench")
+	check(puzzle.get_survey_status().flips == [true,false,false],"离台重返保留本局排布")
+	puzzle.flip_core(0)
+	check(Steps.align(puzzle),"转动、调换、试接后矿脉与渗沟同时贯通")
 	var hp: int = player.hp
-	await fill_gate(puzzle, player)
-	check(puzzle.get_core_count(&"rack") == 0 and puzzle.get_core_count(&"a") == 1 and puzzle.get_core_count(&"b") == 1, "两枚能源能提前分配到门锁")
-	check(not gate.is_open() and puzzle.get_objective().contains("2/2") and puzzle.get_objective().contains("断开"), "双能源缺检修线路时门保持关闭且有反馈")
-	check(player.hp == hp and inventory.rune_count == 0, "尝试错误分配无伤害和库存变化")
-	await use_control(puzzle, player, "ResetConsole")
-	check(puzzle.get_core_count(&"a") == 1 and feedback_text.contains("确认"), "重置必须在前台连续确认")
-	await go(player, puzzle.to_global(Vector3(7, 0.05, 0)))
-	await use_control(puzzle, player, "ResetConsole")
-	check(puzzle.get_core_count(&"a") == 1, "离开前台重置点撤销确认")
-	await use_control(puzzle, player, "ResetConsole")
-	check(map.relay_activated and puzzle.get_core_count(&"rack") == 2 and puzzle.get_core_count(&"a") == 0, "重置只还原谜题并保留主供能")
-
-	await use_control(puzzle, player, "CoreRack")
-	check(puzzle.get_core_count(&"carried") == 2, "两枚能源在托架与手持之间转移")
-	await go(player, puzzle.to_global(Vector3(10, 0.05, 0)))
-	check(puzzle.get_core_count(&"rack") == 2 and puzzle.get_core_count(&"carried") == 0, "离开档案室自动归还手持能源")
-	await use_control(puzzle, player, "CoreRack")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	check(puzzle.get_core_count(&"bridge") == 1 and puzzle.get_core_count(&"carried") == 1, "桥只占用一枚能源")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	check(feedback_text.contains("接头仍分离") and not puzzle.is_maintenance_connected() and puzzle.get_core_count(&"carried") == 2, "提前在岸边拔能可取回能源再试")
-	check(not await crosses(player, puzzle, -0.4, false), "早拔桥能后桥恢复实体阻挡")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "BridgeSocket", Vector3(-1.2, 0.05, 0))
-	check(puzzle.get_core_count(&"bridge") == 1 and feedback_text.contains("离开桥面"), "玩家位于桥面不能撤回能源")
-	check(await crosses(player, puzzle, -0.4, false), "通电后用真实移动跨过临时桥")
-	check(not await crosses(player, puzzle, 4.1, true), "临时桥通电不会替代侧步道")
-	await use_control(puzzle, player, "Lever")
-	check(feedback_text.contains("检修线") and puzzle.get_objective().contains("接通"), "手柄同时卡合步道与检修线路")
-	check(await crosses(player, puzzle, 4.1, true), "用真实移动经机械步道返回前台")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	check(puzzle.get_core_count(&"bridge") == 0 and puzzle.get_core_count(&"carried") == 2, "离开桥面可回收供能")
-	check(not await crosses(player, puzzle, -0.4, false) and await crosses(player, puzzle, 4.1, false), "桥收回后实体阻挡恢复，步道仍可通行")
-	await use_control(puzzle, player, "ReceiverA")
-	await use_control(puzzle, player, "ReceiverB")
-	check(puzzle.get_state() == puzzle.State.OPENING and not gate.is_open(), "两个接收器接通后开始升起档案门")
-	check(not puzzle.get_node("Reward").can_interact(player), "门完全打开前奖励不可交互")
-	var height: float = gate.get_node("Visuals").position.y
-	paused = true
-	await create_timer(0.3).timeout
-	check(is_equal_approx(gate.get_node("Visuals").position.y, height), "暂停冻结开门动画")
-	paused = false
-	await create_timer(1.02).timeout
-	check(gate.is_open() and puzzle.get_state() == puzzle.State.OPEN, "真实门体开放后才开放领奖")
-	await go(player, gate.global_position + Vector3(0, 0.05, 1.5))
-	await move(&"move_forward", 40)
-	check(player.global_position.z < gate.global_position.z - 1.0, "档案门全开后玩家可实际穿越门洞")
-	puzzle.reward_claimed.connect(func() -> void: reward_events += 1)
+	check(not puzzle.choose_drawer(0) and puzzle.is_modal_open() and puzzle.get_survey_status().aligned and not gate.is_open(),"错抽屉保留勘验结果，可当场修正")
+	check(player.hp == hp and inventory.rune_count == 0,"试错不扣血也不发奖")
+	check(puzzle.choose_drawer(1) and not paused and puzzle.get_state() == puzzle.State.OPENING,"选择贝屑孔深，收台复行并启动门动画")
+	check(not puzzle.get_node("Reward").can_interact(player) and not gate.is_open(),"门移动途中仍有碰撞且不能领奖")
+	await create_timer(1.1).timeout
+	check(gate.is_open() and puzzle.get_state() == puzzle.State.OPEN,"实体门开到位才可领奖")
+	await go(player,gate.global_position + Vector3(0,0.05,1.5))
+	await move(&"move_forward",40)
+	check(player.global_position.z < gate.global_position.z - 1.0,"玩家可实际走过升起的北门")
+	puzzle.reward_claimed.connect(func(): reward_events += 1)
 	var reward = puzzle.get_node("Reward")
-	inventory.process_mode = Node.PROCESS_MODE_DISABLED
-	await use_control(puzzle, player, "Reward")
-	check(reward.can_interact(player) and not reward.try_interact(player) and reward_events == 0, "背包拒绝入包时奖励可重试")
-	inventory.process_mode = Node.PROCESS_MODE_INHERIT
+	await go(player,reward.global_position + Vector3(0,0.05,1.25))
+	var before: int = inventory.potion_count
 	inventory.energy_potion_count = inventory.Catalog.MAX_STACK
-	var before_health: int = inventory.potion_count
-	check(not reward.try_interact(player) and inventory.potion_count == before_health and inventory.rune_count == 0, "组合中任一道具满栈时保留整份档案室补给")
+	check(not reward.try_interact(player) and inventory.potion_count == before and reward_events == 0,"满包时整份补给留在库中")
 	inventory.energy_potion_count = 0
-	inventory.inventory_changed.connect(func(_p: int, _r: int) -> void: reentrant_claim = reward.try_interact(player))
+	inventory.inventory_changed.connect(func(_p: int,_r: int): reentrant_claim = reward.try_interact(player))
 	press_e()
 	press_e()
-	check(puzzle.get_state() == puzzle.State.CLAIMED and inventory.rune_count == 1 and inventory.potion_count == before_health + 1 and inventory.energy_potion_count == 1 and reward_events == 1 and not reentrant_claim, "真实 E 发放一次奖励并拒绝同步重入")
-	await use_control(puzzle, player, "ResetConsole")
-	await use_control(puzzle, player, "ResetConsole")
-	check(puzzle.get_core_count(&"rack") == 2 and not gate.is_open(), "领奖后可复位机关与实体门")
-	await use_control(puzzle, player, "CoreRack")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "Lever")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "ReceiverA")
-	await use_control(puzzle, player, "ReceiverB")
-	await use_control(puzzle, player, "ResetConsole")
-	await use_control(puzzle, player, "ResetConsole")
-	await create_timer(1.02).timeout
-	check(puzzle.get_state() == puzzle.State.READY and not gate.is_open(), "开门途中确认复位能废弃旧开门信号")
-	await use_control(puzzle, player, "CoreRack")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "Lever")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "ReceiverA")
-	await use_control(puzzle, player, "ReceiverB")
-	check(puzzle.get_state() == puzzle.State.OPENING, "复位后可再次启动同一个档案门")
-	await create_timer(1.02).timeout
-	await use_control(puzzle, player, "Reward")
-	check(gate.is_open() and inventory.rune_count == 1 and reward_events == 1 and not reward.visible, "重复解谜仍只发放一份奖励")
+	check(puzzle.get_state() == puzzle.State.CLAIMED and inventory.rune_count == 1 and inventory.potion_count == before+1 and inventory.energy_potion_count == 1 and reward_events == 1 and not reentrant_claim,"真实 E 一次发完三项奖励，重复和重入均无效")
 	map.queue_free()
-	await process_frame
-
+	await settle()
 	map = new_map()
-	puzzle = map.get_node("EnergyRelayPuzzle")
-	player = map.get_node("Player")
+	puzzle = map.puzzle
+	player = map.player
 	gate = map.get_node("Gates/Vault")
-	check(puzzle.get_state() == puzzle.State.SUPPLY_OFF and puzzle.get_core_count(&"rack") == 2, "新一局恢复断电初态")
-	await enable_supply(map, player)
-	await use_control(puzzle, player, "CoreRack")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "Lever")
-	await use_control(puzzle, player, "BridgeSocket", Vector3(1.25, 0.05, 0))
-	await use_control(puzzle, player, "ReceiverA")
-	await use_control(puzzle, player, "ReceiverB")
+	check(puzzle.get_state() == puzzle.State.SUPPLY_OFF and puzzle.get_survey_status().order == [0,1,2],"重新开局清空原部署")
+	await enable_supply(map,player)
+	await use_control(puzzle,player,"SurveyBench")
+	check(Steps.unlock(puzzle),"新一局可独立开启样本库")
 	await create_timer(0.16).timeout
-	check(player.take_damage(999), "开门中发生真实死亡")
-	height = gate.get_node("Visuals").position.y
+	check(player.take_damage(999),"动画中发生真实死亡")
+	var height: float = gate.get_node("Visuals").position.y
 	await create_timer(1.02).timeout
-	check(puzzle.get_state() == puzzle.State.OPENING and not gate.is_open() and is_equal_approx(gate.get_node("Visuals").position.y, height), "死亡废弃开门确认并冻结门体")
-	check(not puzzle.get_node("ReceiverB").can_interact(player), "终局停止机关交互")
+	check(not gate.is_open() and is_equal_approx(gate.get_node("Visuals").position.y,height) and not puzzle.get_node("Reward").can_interact(player),"终局冻结动画，不能迟发奖励")
 	map.queue_free()
-	await process_frame
-	finish()
-
-func finish() -> void:
-	print("ENERGY_RELAY: ", checks, " checks, ", failures, " failures")
+	await settle()
+	print("ENERGY_RELAY: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
