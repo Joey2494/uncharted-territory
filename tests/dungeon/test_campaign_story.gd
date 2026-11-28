@@ -15,54 +15,47 @@ func run() -> void:
 		var story: Node = host._story
 		var hud: Control = host._hud
 		var world: Node = host._dungeon
-		check(story.seen.is_empty(), "菜单期间没有剧情记录")
+		check(story.evidence.is_empty(), "菜单期间没有本局记录")
 		host._on_run_started()
 		await frames(3)
-		check(story.seen.has("arrival"), "开局显示本关交班记录")
-		# 其它开局文字排队，危险提示可以抢占，跳过只清除当前这一条剧情。
-		check(hud._feedback_active.get("source", "") == story.RECORDS[host.level_id][0], "交班簿来自本关")
-		paused = true
-		var before: float = hud._message_remaining
-		await frames(3)
-		check(is_equal_approx(hud._message_remaining, before), "暂停保存阅读进度")
-		paused = false
-		hud.show_item_message("危险！", 100)
-		hud.dismiss_story()
-		check(hud._feedback_active.text == "危险！", "剧情略过不能跳过战斗警告")
-		hud._feedback_active.clear()
-		hud._advance_feedback(0.0)
-		hud.hint_dock.refresh_layout()
-		check(hud.hint_dock._skip.is_visible_in_tree(), "故事卡有可用略过按钮")
-		hud.hint_dock._skip.pressed.emit()
-		check(hud._feedback_active.get("source", "") == "", "略过恢复普通提示")
-		var next: String
-		match host.level_id:
-			1:
-				world.room_completed.emit(&"l1_crossroads")
-				next = "courtyard"
-				check(story.signal_lamp.material_override.emission_enabled, "内庭灯亮")
-			2:
-				world.relay_powered.emit()
-				next = "relay"
-			3:
-				world.pressure_released.emit()
-				next = "pressure"
-			4:
-				world.puzzles.progress_changed.emit()
-				check(not story.seen.has("calibration"), "读片不提前触发校准剧情")
-				world.puzzles.calibrated = true
-				world.puzzles.progress_changed.emit()
-				next = "calibration"
-				world.current_room = "J"
-				world.room_changed.emit("出口", 8)
-				check(not story.seen.has("portrait"), "主线结局不误触发合影")
-				world.puzzles.film_claimed = true
-				world.room_changed.emit("出口", 8)
-				check(story.seen.has("portrait"), "合影支线收束")
-		check(story.seen.has(next), "真实事件的订阅已接通")
-		var queue_size: int = hud._feedback_queue.size()
+		var intro := "field_note_%d" % host.level_id
+		check(story.has_evidence(intro) and not story.evidence[intro].read, "入境注记只标为发现")
+		check(not story.reader.is_open(), "入境保留操作")
+		var journal: Node = host.get_node("QuestMap")
+		check(journal.open_map(), "正式地图可展开")
+		journal.journal_button.pressed.emit()
+		check(story.reader.is_open() and paused and not journal.root.visible,"从地图翻页并保留暂停")
+		var note_button: Array = story.reader.find_children("*","Button",true,false).filter(func(b: Button): return b.text.contains(story.evidence[intro].title))
+		check(note_button.size() == 1,"纸背有本章注记")
+		if not note_button.is_empty(): note_button[0].pressed.emit()
+		check(story.evidence[intro].read, "主动阅读与发现分开")
+		story.reader.close()
+		check(journal.root.visible and paused, "合上纸背回到地图")
+		journal.close_map()
+		check(not paused, "合上地图恢复行走")
+		if host.level_id == 1:
+			var site: Node3D = world.get_node("castle_board")
+			host._player.global_position = site.global_position + Vector3(0,0.05,1.1)
+			await frames(4)
+			check(host._items._get_nearest_interaction_target() == site,"靠近冒险板时 E 对准实物")
+			var press := InputEventAction.new()
+			press.action = "interact"
+			press.pressed = true
+			root.push_input(press)
+			await frames(2)
+			check(story.reader.is_open() and paused and story.evidence.has("castle_board"),"通过正式 E 打开木牌")
+			var close_event := InputEventKey.new()
+			close_event.keycode = KEY_ESCAPE
+			close_event.pressed = true
+			root.push_input(close_event)
+			await frames(2)
+			check(not story.reader.is_open() and not paused, "Esc 只关闭阅读窗")
+			check(not story.has_evidence("castle_cliff"),"未拓印的可选海崖留白")
+			var saved := ConfigFile.new()
+			check(saved.load(PROGRESS.override_path)==OK and not saved.get_value("expedition","pages",{}).has("castle_board"),"途中阅读不写永久地图")
+		var count: int = story.evidence.size()
 		story.begin()
-		check(queue_size == hud._feedback_queue.size(), "往返不重复入场剧情")
+		check(story.evidence.size() == count,"重复开始不生成记录")
 		var camera := root.get_camera_3d()
 		for size: Vector2i in [Vector2i(1280,720), Vector2i(800,800), Vector2i(720,960)]:
 			root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND

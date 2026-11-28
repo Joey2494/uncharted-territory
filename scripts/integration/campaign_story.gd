@@ -1,76 +1,155 @@
 extends Node
-## 旁白只观察正式战役事件。机关、战斗和奖励各自决定通行条件。
-const RECORDS := {
-	1: ["守门簿", "守门队最后一笔写得很急：我们撤到内庭。闸边的信号灯还暗着。"],
-	2: ["洞窟检修牌", "西口铜牌上刻着两条线。一条去档案室，一条去前厅，另一端都接在东侧的导能核心上。"],
-	3: ["维修井日志", "“先别开闸。”这行字刻在井壁的旧水痕上。上一次泄压，水曾漫到这里。"],
-	4: ["观测站交班簿", "三班都交了底片，校准柜却一直封着。最后一页只写了半句：交班时，我们也看见了……"],
-}
-
+## Run-local evidence is merged into the campaign journal at the real exit.
+const PLAN = preload("res://scenes/dungeon/level04/observatory_plan.gd")
+const SITE = preload("res://scripts/integration/adventure_site.gd")
+const READER = preload("res://scripts/integration/adventure_reader.gd")
+const EARLY = preload("res://scripts/integration/adventure_early.gd")
+const LATE = preload("res://scripts/integration/adventure_late.gd")
+const NOTES := [
+	["门下的贝壳","离最近的海还有半年脚程。今早，一枚湿贝壳从封了百年的城门底下滚出来，在我的旧地图背面印下一道岸线。半尺说，越过此门便能找到指向归途的泊星针。"],
+	["洞口的岔路","探险者半尺沿盐线找海，留下了指向洞窟的虚线。矿工曾在这里接通东西两条线，也许他们知道潮声从哪里来。"],
+	["进入回流工坊","旧地图把城堡和洞窟画在遥远的两端，门后却能从一处走到另一处。工坊里的人留下了测水的刻度。"],
+	["找针的人","前人怀疑，泊星针每指一次归途，就从别处借走一截岸。观测站保存着镜师绫砂的底片，或许还能找到归还海岸的办法。"]
+]
+const ARRIVALS := [
+	"湿贝壳在地图背面留下一道盐印。门旁钉着半尺的告示。",
+	"洞口的铜牌分出两道线，一道通向档案室。",
+	"井壁留着两排刻痕。有人在旧水线旁量过另一件东西。",
+	"值班台上压着一片旧底片。往前的路在观测站分成两翼。"
+]
 var host: Node
 var world: Node
-var seen := {}
-var signal_lamp: MeshInstance3D
-var waterline: MeshInstance3D
+var reader: Node
+var chapter: RefCounted
+var records: Dictionary = {}
+var evidence: Dictionary = {}
+var _rooms: Array[String] = []
+var _links: Array[String] = []
+var _last_room := ""
+var _started := false
+var _owns_pause := false
+var _focus: Control
 
 func bind(run: Node) -> void:
 	host = run
 	world = host._dungeon
-	match host.level_id:
-		1:
-			world.room_completed.connect(_castle_cleared)
-			signal_lamp = _marker(world.get_node("Gates/CourtyardGate"), Vector3(2.57, 2.4, 0), Vector3(0.35, 0.65, 0.45), Color("534836"))
-		2: world.relay_powered.connect(_relay_powered)
-		3:
-			world.pressure_released.connect(_pressure_released)
-			var station := world.get_node("Stations/release")
-			_marker(station, Vector3(0, 0.4, 0.46), Vector3(0.78, 0.51, 0.025), Color("544936"))
-			_marker(station, Vector3(0, 0.58, 0.48), Vector3(0.67, 0.045, 0.02), Color("dec79b"))
-			waterline = _marker(station, Vector3(0, 0.58, 0.50), Vector3(0.7, 0.07, 0.025), Color("56d6da"))
-		4:
-			world.puzzles.progress_changed.connect(_calibration_changed)
-			world.room_changed.connect(_observatory_room_changed)
+	reader = READER.new()
+	reader.name = "AdventureReader"
+	add_child(reader)
+	reader.closed.connect(_on_close)
+	reader.record_read.connect(_mark_read)
+	chapter = EARLY.new() if host.level_id <= 2 else LATE.new()
+	chapter.setup(self)
+	if host.level_id == 4: world.room_changed.connect(_trace_room)
 
 func begin() -> void:
-	_say("arrival", RECORDS[host.level_id][1])
+	if _started: return
+	_started = true
+	var level: int = host.level_id
+	if not host.practice_run:
+		evidence = host.get_node("MenuNavigation").progress.story_pages.duplicate(true)
+	if chapter.has_method("begin"): chapter.begin()
+	if level == 4: _trace_room("",0)
+	var id := "field_note_%d" % level
+	records[id] = _entry(id,"paper",NOTES[level-1][0],NOTES[level-1][1])
+	discover(id)
+	host._hud.show_item_message(ARRIVALS[level-1],35,"探险手记")
 
-func _say(id: String, text: String) -> void:
-	if seen.has(id) or host.get_run_state() != host.RunState.PLAYING: return
-	seen[id] = true
-	host._hud.show_item_message(text, 35, RECORDS[host.level_id][0])
+## Corridors are only inked once both ends have been walked in succession.
+func _trace_room(_label: String, _count: int) -> void:
+	var room := String(world.current_room)
+	if not _started or not PLAN.CENTERS.has(room): return
+	if room not in _rooms: _rooms.append(room)
+	if _last_room != "" and _last_room != room:
+		var link := _last_room + room
+		if link not in PLAN.LINKS: link = room + _last_room
+		if link in PLAN.LINKS and link not in _links: _links.append(link)
+	_last_room = room
 
-func _castle_cleared(id: StringName) -> void:
-	if id != &"l1_crossroads" or seen.has("courtyard"): return
-	var material := signal_lamp.material_override as StandardMaterial3D
-	material.albedo_color = Color("ffd975")
-	material.emission_enabled = true
-	material.emission = Color("ffbc4d")
-	_say("courtyard", "中庭侧闸的灯亮了。守门队留下的路，从这扇门往里走。")
+func add_page(id: String, kind: String, title: String, body: String) -> void:
+	assert(not records.has(id), "Duplicate expedition record: "+id)
+	records[id] = _entry(id,kind,title,body)
 
-func _relay_powered() -> void:
-	_say("relay", "西口的检修灯一盏盏亮了。前厅已经通电，折回去也能查一查档案室。")
+func _entry(id: String, kind: String, title: String, body: String) -> Dictionary:
+	var mark := "实测"
+	if id.begins_with("field_note_") or id == "castle_board": mark = "传闻"
+	if id in ["castle_cliff","cave_sample","salt_tree","fourth_portrait"]: mark = "拓印"
+	return {"mark":mark,"id":id,"level":host.level_id,"kind":kind,"title":title,"body":body,"read":false}
 
-func _pressure_released() -> void:
-	if seen.has("pressure"): return
-	waterline.create_tween().tween_property(waterline, "position:y", 0.21, 0.85)
-	_say("pressure", "水位退到旧痕下面。井底传来闸链松动的声音，回中心闸庭看看。")
+func add_record(id: String, parent: Node3D, at: Vector3, kind: String, title: String, body: String) -> Node3D:
+	add_page(id,kind,title,body)
+	var node := SITE.new()
+	node.name = id
+	node.story = self
+	node.record_id = id
+	node.kind = kind
+	node.title = title
+	node.position = at
+	parent.add_child(node)
+	return node
 
-func _calibration_changed() -> void:
-	if world.puzzles.calibrated:
-		_say("calibration", "三班的星迹终于接成一条弧。沿着这条轨迹，观测员找到了主穹顶。")
+func update_record(id: String, body: String) -> void:
+	if records.has(id): records[id].body = body
 
-func _observatory_room_changed(_room_name: String, _visited: int) -> void:
-	if world.current_room == "J" and world.puzzles.film_claimed:
-		_say("portrait", "离站窗里的合影终于齐了。原来空着的位置，留给了拉快门线的那个人。")
+func discover(id: String) -> void:
+	if not _started or not records.has(id): return
+	var page: Dictionary = records[id].duplicate()
+	var prior: Dictionary = evidence.get(id,{})
+	page.read = prior.get("read",false) and prior.get("body","") == page.body
+	evidence[id] = page
 
-func _marker(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
-	var block := BoxMesh.new()
-	block.size = dimensions
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	var instance := MeshInstance3D.new()
-	instance.mesh = block
-	instance.material_override = material
-	parent.add_child(instance)
-	instance.position = at
-	return instance
+func has_evidence(id: String) -> bool:
+	return evidence.has(id)
+
+func _mark_read(id: String) -> void:
+	if not evidence.has(id) or evidence[id].read: return
+	evidence[id].read = true
+	if not host.practice_run and host.get_run_state() == host.RunState.VICTORY:
+		host.get_node("MenuNavigation").progress.mark_story_read(id)
+
+func can_inspect() -> bool:
+	if not _started or host._transition_queued or host.get_run_state() != host.RunState.PLAYING or get_tree().paused: return false
+	if host._is_dungeon_modal_open() or host._commerce.view != host._commerce.View.NONE: return false
+	match host.level_id:
+		1,2:
+			var encounters: Array = world._encounters if host.level_id == 1 else world._encounters.values()
+			for encounter: Node in encounters:
+				if encounter._active and not encounter._completed: return false
+		3: return world._active_room == &""
+		4: return world.combat.active_room.is_empty() and not world.needle.is_folding
+	return true
+
+func inspect(id: String) -> bool:
+	if not records.has(id) or not can_inspect(): return false
+	_focus = get_viewport().gui_get_focus_owner()
+	if not host.set_paused(true): return false
+	_owns_pause = true
+	host._commerce.pause_menu.hide()
+	discover(id)
+	_mark_read(id)
+	var page: Dictionary = records[id]
+	reader.open_record(page.kind,page.title,page.body)
+	return true
+
+## The map keeps its existing pause while the back page is unfolded.
+func open_journal(initial_id: String = "") -> void:
+	reader.open_journal(evidence.values(),initial_id)
+
+func _on_close() -> void:
+	if _owns_pause:
+		_owns_pause = false
+		if host.get_run_state() == host.RunState.PAUSED: host.set_paused(false)
+		if is_instance_valid(_focus) and _focus.is_visible_in_tree(): _focus.grab_focus()
+	_focus = null
+
+func settle() -> void:
+	if host.level_id == 4 and has_evidence("needle_folded"):
+		var traveler: String = host.CHARACTERS.definition(host._player.character_id).name
+		var id := "return_bay"
+		records[id] = _entry(id,"paper","还岸湾 · 归途实测","我们收起泊星针，亲自走完最后一段路。地图背面的海终于有了岸。绘图人："+traveler+"。")
+		records[id]["rooms"] = _rooms.duplicate()
+		records[id]["links"] = _links.duplicate()
+		discover(id)
+		host._run_result["completion_summary"] = "%s\n还岸湾 · %s署名" % [host._run_result.get("completion_summary","归途已绘入地图纸背。"),traveler]
+	if not host.practice_run:
+		host.get_node("MenuNavigation").progress.complete(host.level_id,evidence)

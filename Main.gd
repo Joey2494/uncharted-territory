@@ -58,15 +58,17 @@ func _ready() -> void:
 	PROFILE.ensure_loaded()
 	# Formal campaigns and character purchases share the saved wallet.
 	if not practice_run: _items.bind_shared_wallet()
-	if level_id == 2:
+	if level_id == 1:
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "城门下滚出一枚湿贝壳。最近的海，离这里有半年路程。"
+	elif level_id == 2:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 导能遗迹\n击败灾厄巨蝎，从开启的出口离开。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "循着金线，唤醒沉寂的遗迹。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "矿工把路标钉在高处。脚下这些蝎印，也都朝着高处去。"
 	elif level_id == 3:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐回流工坊\n调节潮位、回流泄压，清除最终守卫后抵达远航出口。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "循着潮汐与回流，开启远航之路。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "半尺在水尺边画了一条白线，说岸石昨天还在那儿。"
 	elif level_id == 4:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，从北侧升降台离站。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "沿着观测记录，寻找通往穹顶的路。"
+		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，在北侧升降台收起泊星针。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "镜师把同一截海岸拍了三次。最后一张里，岸边的房子消失了。"
 	_hud.get_node("LevelObjective").world = _dungeon
 	_overlay.resume_requested.connect(_resume_playing)
 	_overlay.restart_requested.connect(_on_restart_requested)
@@ -205,7 +207,7 @@ func _on_exit_opening_started() -> void:
 
 func _on_exit_unlocked() -> void:
 	if _run_state == RunState.PLAYING:
-		_hud.show_item_message("地牢出口已开启 · 进入出口区域即可通关")
+		_hud.show_item_message("主穹顶已解封 · 去北侧升降台收针归岸" if level_id == 4 else "地牢出口已开启 · 进入出口区域即可通关")
 
 
 func _on_exit_reached() -> void:
@@ -217,6 +219,7 @@ func _on_exit_reached() -> void:
 		return
 	if _dungeon.has_method("is_completion_ready") and not _dungeon.is_completion_ready():
 		return
+	if _dungeon.has_method("is_departure_confirmed") and not _dungeon.is_departure_confirmed(): return
 	if not _dungeon.is_exit_open() or not _dungeon.is_player_in_exit_area():
 		return
 	# Set the terminal state before any UI signals; death/exit cannot replace it.
@@ -249,8 +252,7 @@ func _on_exit_reached() -> void:
 	_dungeon.process_mode = Node.PROCESS_MODE_DISABLED
 	_boss_bar.hide()
 	_refresh_overlay()
-	if not practice_run:
-		get_node("MenuNavigation").progress.complete(level_id)
+	_story.settle()
 	_hud.show_win_screen(_run_result, not practice_run and LEVEL_PATHS.has(level_id + 1))
 	_hud.get_result_screen().settlement_retry_requested.connect(retry_settlement)
 
@@ -352,7 +354,7 @@ func _resume_playing() -> void:
 
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
-	return _dungeon.has_method("is_modal_open") and _dungeon.is_modal_open()
+	return (_story != null and _story.reader != null and _story.reader.is_open()) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:

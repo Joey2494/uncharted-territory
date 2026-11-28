@@ -7,6 +7,7 @@ class SessionState:
 	var message: String = ""
 	var completed: Array = []
 	var played: Array = []
+	var story_pages := {}
 	var last_played: StringName = &""
 
 static var _sessions: Dictionary = {}
@@ -20,6 +21,8 @@ var completed: Array:
 var played: Array:
 	get: return _state.played
 	set(value): _state.played = value
+var story_pages: Dictionary:
+	get: return _state.story_pages
 var _last_played: StringName:
 	get: return _state.last_played
 	set(value): _state.last_played = value
@@ -27,16 +30,22 @@ var path := "user://campaign_progress.cfg"
 
 func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 	path = override_path if not override_path.is_empty() else save_path
-	var key := ProjectSettings.globalize_path(path).simplify_path()
-	if _sessions.has(key):
-		_state = _sessions[key]
+	var session_key := ProjectSettings.globalize_path(path).simplify_path()
+	if _sessions.has(session_key):
+		_state = _sessions[session_key]
 		return
 	_state = SessionState.new()
-	_sessions[key] = _state
+	_sessions[session_key] = _state
 	# Load only on the first access in this process. A scene replacement must not
 	# replace unsaved completions, visits or the warning with an older disk snapshot.
 	var config := ConfigFile.new()
 	if config.load(path) == OK:
+		var pages: Variant = config.get_value("expedition","pages",{})
+		if pages is Dictionary:
+			for key: Variant in pages:
+				var page: Variant = pages[key]
+				if key is String and page is Dictionary and page.has_all(["id","kind","title","body","level","read"]) and page.id == key and page.level in [1,2,3,4] and page.title is String and page.body is String and page.kind is String:
+					_state.story_pages[key] = page
 		var stored: Variant = config.get_value("campaign", "completed", [])
 		if stored is Array: completed = stored.filter(func(v: Variant) -> bool: return str(v) in LEVEL_IDS)
 		stored = config.get_value("campaign", "played", [])
@@ -66,15 +75,22 @@ func mark_played(level: int) -> void:
 	# Main calls this only after starting gameplay, including re-entered levels.
 	_last_played = StringName(id)
 	_save()
-func complete(level: int) -> void:
+func complete(level: int, pages: Dictionary = {}) -> void:
 	var id := "level%d" % level
 	if id not in LEVEL_IDS: return
 	if id not in completed: completed.append(id)
+	_state.story_pages.merge(pages.duplicate(true),true)
 	_save()
+func mark_story_read(id: String) -> void:
+	if not story_pages.has(id) or story_pages[id].read: return
+	story_pages[id].read = true
+	_save()
+
 func _save() -> void:
 	var config := ConfigFile.new()
 	# Retain unrelated fields already present in the save.
 	config.load(path)
+	config.set_value("expedition","pages",story_pages)
 	config.set_value("campaign", "completed", completed)
 	config.set_value("campaign", "played", played)
 	config.set_value("campaign", "last_played", String(_last_played))
