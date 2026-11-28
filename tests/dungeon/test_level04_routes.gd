@@ -346,16 +346,37 @@ func route(mask: int) -> void:
 	check(not level.finished,"清场后等待实际登台")
 	await cross("I","J")
 	await go("J",0,-2)
+	await fold_needle(mask == 0)
 	if failures: return
 	expected += "IJ"
 	var bits := 0
 	for i in 4: bits += (mask >> i) & 1
 	var completed := bits - int(keep_print_in_tray and (mask & 8) != 0)
 	check(level.won and level.finished,"实际出口结算 mask=%d" % mask)
+	check(level.return_postcard().contains("握快门线的绫砂") == level.puzzles.film_claimed,"结局只认已经取走的第四人照片")
 	check(level.visited.size() == 8+bits and level.optional_count() == completed,"探索和成果独立 mask=%d" % mask)
 	check("".join(room_history) == expected, "连续房间顺序：实际 %s，预期 %s" % ["".join(room_history),expected])
 	check("".join(battle_history) == ("BDFHI" if mask & 1 else "BFHI"), "按顺序仅触发预期战斗，每场只触发一次")
 	print("ROUTE ",mask," rooms=","".join(room_history)," visited=",level.visited.size()," optional=",level.optional_count()," walk=",walking)
+
+func fold_needle(skip: bool) -> void:
+	if failures: return
+	check(not level.won,"登台后等玩家决定收针")
+	check(level.inventory.try_interact_nearest() and level.needle.is_folding,"E 接通归途轨道")
+	await frames(2)
+	paused = true
+	var hold: Vector3 = level.needle._track.position
+	await frames(4)
+	check(level.needle.is_folding and level.needle._track.position == hold,"暂停保持收针进度")
+	paused = false
+	if skip:
+		check(level.inventory.try_interact_nearest(),"可再次按 E 跳过收针")
+	else:
+		for tick in 180:
+			if level.finished: break
+			await physics_frame
+	await frames(2)
+	check(level.needle.is_folded and not level.use_station(&"needle"),"收针后不能重复撤离")
 
 ## 故意放置到尚未解锁的 H 内场，检验物理路径之外的战斗前置同样拒绝跳关。
 func check_partial_wing(calibrated_first: bool) -> void:
@@ -382,7 +403,7 @@ func failure_case() -> void:
 	check_battle_seals("B")
 	await start()
 	await go("J",0,-2)
-	check(not level.finished,"绕过主线时登台不能结算")
+	check(not level.finished and not level.use_station(&"needle"),"绕过主线时登台不能收针结算")
 	await clear("B",1,3)
 	await clear("F",-2,3)
 	var gold: int = level.inventory.gold

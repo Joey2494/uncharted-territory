@@ -77,8 +77,7 @@ func _open_map() -> void:
 	map.queue_redraw()
 
 func _finish() -> void:
-	var photo := "照相窗亮起，快门线后的人也回到了合影里。" if level.puzzles.film_claimed else "升降台掠过照相窗。三个人站在镜头前，窗边挂着四枚工牌。"
-	_show_overlay("升降台已抵达地面","探索 %d/12　支线完成 %d/4\n%s" % [level.visited.size(),level.optional_count(),photo],false)
+	_show_overlay("升降台已抵达还岸湾","探索 %d/12　支线完成 %d/4\n%s" % [level.visited.size(),level.optional_count(),level.return_postcard()],false)
 
 func _show_overlay(title: String, body: String, can_resume: bool) -> void:
 	$Overlay/Card/Title.text = title

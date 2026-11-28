@@ -171,9 +171,17 @@ func third_route() -> void:
 	await go(map.get_node("Rooms/J").global_position)
 	host._on_exit_reached()
 	check(host.get_run_state() == host.RunState.PLAYING, "G 清场及出口重叠不能绕过 I 泄压")
+	var letter: Node3D = map.get_node("ShoreExperiment/half_list")
+	check(not letter.visible and not host._story.has_evidence("shore_shift"),"切潮与清场均不提前揭露岸石实验")
 	await clear_room(&"I")
 	await use_station(&"release")
 	check(map.get_storage_state() == 2 and host.get_run_state() == host.RunState.PLAYING, "真实泄压仍不能替代实际出口")
+	await frames(65)
+	check(letter.visible and host._story.has_evidence("shore_shift"),"亲手泄压才露出信件并更新手记")
+	for rock: Node3D in host._story.chapter._rocks:
+		check(is_equal_approx(rock.position.x,-0.03),"井口与检视槽里的缺角石都越过刻线")
+	for mark: Node3D in host._story.chapter._tide_marks:
+		check(is_equal_approx(mark.position.y,0.20),"岸石靠近时水位同步下降")
 	# 仅让钱包存档写入失败，保持同一档案的内存余额和本局结算身份。
 	var profile_path: String = PROFILE.override_path
 	PROFILE.override_path = "user://third-missing-%d/profile.cfg" % Time.get_ticks_usec()

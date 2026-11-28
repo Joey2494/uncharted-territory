@@ -270,6 +270,7 @@ func interact(id: StringName) -> bool:
 			film_claimed = true
 			print_sprite.hide()
 			window_photo.frame = 3
+			progress_changed.emit()
 			# 成片先更新结局；留下的值班补给可分别拾取，满包也能完成合影。
 			var medicine := preload("res://scenes/items/HealthPotion.tscn").instantiate() as Node3D
 			medicine.position = _center(&"L") + Vector3(2, 0, 3.7)
@@ -277,7 +278,7 @@ func interact(id: StringName) -> bool:
 			var reserve := preload("res://scenes/items/EnergyPotion.tscn").instantiate() as Node3D
 			reserve.position = _center(&"L") + Vector3(4.2, 0, 3.7)
 			add_child(reserve)
-			level.note("完整合影已送往照相窗。显影盘旁的生命药剂和星蓝药剂可按 E 拾取。")
+			level.note("快门线后的镜师是绫砂。成片已送往升降台照相窗，盘旁两瓶补给可按 E 拾取。")
 		_:
 			display = id
 			if id == &"p_lightbox" and not cabinet.found: display = &"p_cabinet"
@@ -318,7 +319,7 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 						hood.create_tween().tween_property(hood, "rotation:y", -1.1, 0.42)
 						_refresh_optics()
 						progress_changed.emit()
-						level.note("校准完成 · 试车门已开，可从东翼直达 H。" if comparison_powered else "校准完成 · 横桥通往 F，观察窗已照亮东北增援门。")
+						level.note("三段星迹指向穹顶，岸线也跟着缩短。两翼就绪，可前往 H。" if comparison_powered else "三段星迹指向穹顶，岸线也跟着缩短。横桥已开，先过 F 清场。")
 						return
 					status = "校准轨迹未闭合。"
 		&"p_cabinet":
