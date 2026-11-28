@@ -7,7 +7,7 @@ const SUITES := ["test_secret_door", "test_room_progress", "test_gate_lifecycle"
 	"test_level04_routes", "test_level04_combat", "test_level04_camera_run", "test_level04_menu",
 	"test_level04_geometry", "test_level04_instruments", "test_level04_dome_visibility", "test_level04_campaign",
 	"test_level04_campaign_routes", "test_campaign_story", "test_level02_route_walk", "continue_progress_tests",
-	"test_level03_campaign"]
+	"test_level03_campaign", "boss_header_tests"]
 
 func _ready() -> void:
 	_launch.call_deferred()
@@ -31,8 +31,8 @@ func _launch() -> void:
 	# 直接从测试包分派时，测试内部启动的正式菜单也应走正常开局。
 	tree.set_meta("package_self_test_started", true)
 	var path := "res://tools/export/package_smoke.gd" if args[index] == "smoke" else "res://tests/dungeon/%s.gd" % args[index]
-	if args[index] == "continue_progress_tests":
-		path = "res://tests/scenes/continue_progress_tests.gd"
+	if args[index] in ["continue_progress_tests", "boss_header_tests"]:
+		path = "res://tests/scenes/%s.gd" % args[index]
 	var script := load(path) as Script
 	if script == null:
 		push_error("测试资源加载失败：" + path)
