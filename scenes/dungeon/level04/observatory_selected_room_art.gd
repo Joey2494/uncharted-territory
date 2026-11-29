@@ -1,11 +1,13 @@
 extends Node
 ## Additive visual pass after the target layout and background are ready.
-## Architecture, colliders, route indicators and gameplay keep their ownership.
+## Original architecture and gameplay retain ownership; solid scenery adds matching static shells.
 const ARRIVAL := preload("res://scenes/dungeon/level04/observatory_arrival_art.gd")
 const LOADING := preload("res://scenes/dungeon/level04/observatory_loading_art.gd")
 const INDEX_HALL := preload("res://scenes/dungeon/level04/observatory_index_art.gd")
 const MECHANICAL_ROOMS := preload("res://scenes/dungeon/level04/observatory_mechanical_room_art.gd")
 const OPTICAL_ROOMS := preload("res://scenes/dungeon/level04/observatory_optical_room_art.gd")
+const UNIFIED_RUINS := preload("res://scenes/dungeon/level04/observatory_unified_ruins.gd")
+const CASTLE_FINISH := preload("res://scenes/dungeon/level04/observatory_castle_finish.gd")
 
 func _ready() -> void:
 	apply.call_deferred(get_parent())
@@ -37,6 +39,8 @@ func apply(level: Node3D) -> void:
 				if is_equal_approx(child.mesh.inner_radius,radius-0.036) and is_equal_approx(child.mesh.outer_radius,radius+0.036): child.hide()
 	OPTICAL_ROOMS.new().apply(level)
 	MECHANICAL_ROOMS.new().apply(level)
+	if not level.has_node("UnifiedRuinsArt"): UNIFIED_RUINS.new().apply(level)
+	if not level.has_node("CastleArtFinish"): CASTLE_FINISH.new().apply(level)
 
 func _cover_at(room: Node3D, at: Vector3) -> StaticBody3D:
 	# Original architecture uses generated names: match the existing body by

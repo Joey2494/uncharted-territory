@@ -15,7 +15,24 @@ static var message := ""
 const PRICES := {"lan": 100, "iron": 150, "astra": 180}
 const MAX_COINS := 100000000
 const Catalog = preload("res://data/item_catalog.gd")
-const BAG_IDS := [Catalog.HEALTH_POTION,Catalog.ATTACK_RUNE,Catalog.GUARD_RUNE,Catalog.ENERGY_POTION,Catalog.PISTOL_AMMO,Catalog.COIL_AMMO]
+const BAG_IDS := [Catalog.HEALTH_POTION,Catalog.ATTACK_RUNE,Catalog.GUARD_RUNE,Catalog.ENERGY_POTION,Catalog.PISTOL_AMMO,Catalog.COIL_AMMO,Catalog.REVIVE_CARD]
+
+## Atomic permanent backpack transaction, with the same save/rollback mechanism as the wallet.
+static func change_backpack_item(item_id: int, quantity_delta: int, gold_delta: int = 0) -> bool:
+	ensure_loaded()
+	if item_id not in BAG_IDS: return false
+	var previous_bag := inventory.duplicate()
+	var previous_gold := coins
+	var count := int(inventory.get(item_id,0))+quantity_delta
+	if count < 0 or count > Catalog.MAX_STACK or coins+gold_delta < 0 or coins+gold_delta > MAX_COINS: return false
+	inventory[item_id] = count
+	coins += gold_delta
+	if not save():
+		inventory = previous_bag
+		coins = previous_gold
+		return false
+	events.changed.emit(coins)
+	return true
 
 static func ensure_loaded() -> void:
 	var path := override_path if not override_path.is_empty() else "user://player_profile.cfg"

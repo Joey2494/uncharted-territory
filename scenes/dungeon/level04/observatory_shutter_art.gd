@@ -62,13 +62,14 @@ func _platform() -> void:
 func _shutter_bank() -> void:
 	var rig := Node3D.new()
 	rig.name = "BrassLouverRig"
-	rig.position = Vector3(0,0,-5.9)
+	# 北门中心位于 x=-3，落地机架向东让出门内的进出空间。
+	rig.position = Vector3(3.2,0,-5.9)
 	add_child(rig)
 	# More than 2.5 m clearance above the original north-bound player route.
 	for side: float in [-1,1]:
-		_box(rig,Vector3(side*3.25,1.08,0),Vector3(0.64,2.16,0.70),STONE,false,true)
+		_solid_box(rig,Vector3(side*3.25,1.08,0),Vector3(0.64,2.16,0.70),STONE,false,true)
 		_box(rig,Vector3(side*3.25,3.54,0),Vector3(0.28,3.0,0.32),BRASS,true,true)
-		_box(rig,Vector3(side*3.25,2.16,0),Vector3(0.85,0.16,0.84),PALE.darkened(0.2),false,true)
+		_solid_box(rig,Vector3(side*3.25,2.16,0),Vector3(0.85,0.16,0.84),PALE.darkened(0.2),false,true)
 		_box(rig,Vector3(side*3.25,4.96,0),Vector3(0.58,0.15,0.62),BRASS,true,true)
 	_box(rig,Vector3(0,5.03,0),Vector3(7.0,0.18,0.48),DARK,true,true)
 	for n in 7:
@@ -104,12 +105,12 @@ func _console(at: Vector3, yaw: float) -> void:
 	console.position = at
 	console.rotation.y = yaw
 	add_child(console)
-	_box(console,Vector3(0,0.3,0),Vector3(1.15,0.6,0.78),STONE,false,true)
+	_solid_box(console,Vector3(0,0.3,0),Vector3(1.15,0.6,0.78),STONE,false,true)
 	var top := Node3D.new()
 	console.add_child(top)
 	top.position = Vector3(0,0.70,0)
 	top.rotation.x = 0.28
-	_box(top,Vector3.ZERO,Vector3(1.38,0.11,0.95),BRASS,true,true)
+	_solid_box(top,Vector3.ZERO,Vector3(1.38,0.11,0.95),BRASS,true,true)
 	_box(top,Vector3(0,0.065,0),Vector3(1.22,0.025,0.77),DARK,false,true)
 	for side: float in [-1,1]:
 		_ring(top,Vector3(side*0.32,0.085,-0.1),0.19,0.026,GOLD,true)

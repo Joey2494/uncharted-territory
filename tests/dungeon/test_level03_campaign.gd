@@ -279,6 +279,8 @@ func lifecycle() -> void:
 		host._on_run_started()
 		check(host._player.take_damage(999), "第三关真实死亡")
 		await create_timer(2.0).timeout
+		check(host.get_run_state() == host.RunState.REVIVE,"死亡动画后等待复活或重新开始的选择")
+		host._revive.abandon()
 		check(host.get_run_state() == host.RunState.DEAD, "死亡动画可结束并显示共享结算")
 		check(host.restart_run(), "死亡重开被接受")
 		await frames(12)

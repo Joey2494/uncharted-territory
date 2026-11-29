@@ -2,6 +2,7 @@ extends Control
 
 signal shop_requested
 signal backpack_requested
+signal bestiary_requested
 
 signal start_requested
 signal continue_requested
@@ -25,6 +26,7 @@ func _ready() -> void:
 	selected_character_id = CHARACTERS.selected_id
 	%ShopButton.pressed.connect(func() -> void: shop_requested.emit())
 	%BackpackButton.pressed.connect(func() -> void: backpack_requested.emit())
+	%BestiaryButton.pressed.connect(func() -> void: bestiary_requested.emit())
 	_style_menu_buttons()
 	start_button.pressed.connect(func() -> void: start_requested.emit())
 	%ContinueButton.pressed.connect(func() -> void: continue_requested.emit())

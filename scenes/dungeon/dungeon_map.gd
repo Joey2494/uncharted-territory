@@ -16,6 +16,7 @@ const CombatRoomEncounter = preload("res://scenes/dungeon/components/combat_room
 var _entrance_started := false
 var _run_started := false
 var _run_stopped := false
+var death_is_recoverable := false
 var _encounters: Array[CombatRoomEncounter] = []
 
 var _current_region: Node3D
@@ -43,7 +44,7 @@ func _ready() -> void:
 	_add_encounter($Regions/BossArena, &"l1_boss", [$RuinGatekeeper],
 		[$Gates/BossWestSeal, $Gates/BossNorthSeal, $ExitGate])
 	_progress.room_completed.connect(_on_room_completed)
-	_player.died.connect(stop_run)
+	_player.died.connect(_on_player_died)
 	$Gates/EntranceGate.opened.connect(_on_entrance_gate_opened)
 	$Gates/CourtyardGate.opened.connect(_on_courtyard_gate_opened)
 	$ExitGate.opened.connect(_finish_exit_unlock)
@@ -82,6 +83,9 @@ func stop_run() -> void:
 	for encounter in _encounters:
 		encounter.stop()
 	$Gates/EntranceGate.freeze_gate()
+
+func _on_player_died() -> void:
+	if not death_is_recoverable: stop_run()
 
 
 func _on_configuration_error(message: String) -> void:

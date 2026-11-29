@@ -6,6 +6,7 @@ var settings: RefCounted
 var level_select: Control
 var settings_screen: Control
 var character_select: Control
+var bestiary: Control
 var load_error: Control
 var _failed_transition: Dictionary = {}
 var _levels_from_characters := false
@@ -21,6 +22,10 @@ func _ready() -> void:
 	var layer := host.get_node("UILayer")
 	layer.add_child(level_select)
 	layer.add_child(character_select)
+	bestiary = preload("res://scenes/ui/bestiary_screen.tscn").instantiate()
+	bestiary.hide()
+	layer.add_child(bestiary)
+	bestiary.back_requested.connect(_close_bestiary)
 	# Full-screen settings/guide must cover HUD tutorials and the commerce layer.
 	var settings_layer := CanvasLayer.new()
 	settings_layer.name = "SettingsLayer"
@@ -58,6 +63,7 @@ func _ready() -> void:
 	host._start_screen.start_requested.connect(_open_characters)
 	host._start_screen.continue_requested.connect(_continue_campaign)
 	host._start_screen.settings_requested.connect(open_settings)
+	host._start_screen.bestiary_requested.connect(open_bestiary)
 	host._start_screen.quit_requested.connect(func() -> void: get_tree().quit())
 	if pending_level_select:
 		pending_level_select = false
@@ -84,6 +90,17 @@ func _open_characters() -> void:
 	host._start_screen.hide()
 	level_select.hide()
 	character_select.show_selection(host._start_screen.selected_character_id)
+
+func open_bestiary() -> void:
+	if host._run_state != host.RunState.MENU or host._transition_queued or host._commerce.view != host._commerce.View.NONE or not host._start_screen.visible:
+		return
+	host._start_screen.hide()
+	bestiary.show_bestiary()
+
+func _close_bestiary() -> void:
+	bestiary.hide()
+	host._start_screen.show_menu()
+	host._start_screen.get_node("%BestiaryButton").grab_focus.call_deferred()
 
 func _character_confirmed(id: StringName) -> void:
 	if host._transition_queued or not character_select.visible or not host.PROFILE.owns(String(id)):
