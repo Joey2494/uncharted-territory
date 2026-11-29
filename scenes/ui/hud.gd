@@ -335,24 +335,33 @@ func dismiss_story() -> void:
 		_advance_feedback(0.0)
 
 
-func show_item_message(message: String, priority: int = -1, source: String = "") -> void:
+func show_item_message(message: String, priority: int = -1, source: String = "", interaction_result: bool = false) -> void:
 	if message.is_empty():
 		_feedback_queue.clear()
 		_feedback_active.clear()
 		_message_remaining = 0.0
 		_sync_feedback()
 		return
-	if priority < 0: priority = feedback_priority(message)
-	if _feedback_active.get("text","") == message: return
-	for pending in _feedback_queue:
-		if pending.text == message: return
+	if priority < 0:
+		# 主动操作的结果优先于路过时的提示，战斗预警仍可先显示。
+		priority = 70 if interaction_result else feedback_priority(message)
+	if _feedback_active.get("text","") == message:
+		if interaction_result and _feedback_active.get("interaction_result", false):
+			_message_remaining = float(_feedback_active.remaining)
+			_feedback_active.expires = _feedback_clock + 18.0
+		return
+	if interaction_result:
+		_feedback_queue = _feedback_queue.filter(func(entry: Dictionary) -> bool: return not entry.get("interaction_result", false) and entry.text != message)
+	else:
+		for pending in _feedback_queue:
+			if pending.text == message: return
 	var entry := {"text":message,"priority":priority,"source":source,"remaining":3.0 if source.is_empty() else 6.5,
-		"expires":_feedback_clock+(2.8 if priority >= 80 else 18.0)}
+		"expires":_feedback_clock+(2.8 if priority >= 80 else 18.0), "interaction_result":interaction_result}
 	if _feedback_active.is_empty():
 		_begin_feedback(entry)
-	elif priority > int(_feedback_active.priority) or priority >= 80:
+	elif priority > int(_feedback_active.priority) or priority >= 80 or (interaction_result and _feedback_active.get("interaction_result", false)):
 		# Resume ordinary messages after a warning; never replay an old telegraph.
-		if int(_feedback_active.priority) < 80 and _message_remaining > 0.0:
+		if int(_feedback_active.priority) < 80 and _message_remaining > 0.0 and not (interaction_result and _feedback_active.get("interaction_result", false)):
 			_feedback_active.remaining = _message_remaining
 			_feedback_queue.push_front(_feedback_active)
 		_begin_feedback(entry)

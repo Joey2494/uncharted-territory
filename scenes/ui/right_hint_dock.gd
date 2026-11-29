@@ -107,7 +107,7 @@ func refresh_layout() -> void:
 	if current == null: return
 	if current == hud.feedback_panel:
 		hud.pickup_prompt.hide()
-		if hud._feedback_active.is_empty() or bubbles.has_keys(hud._feedback_active.get("text","")):
+		if hud._feedback_active.is_empty() or bubbles.feedback_visible:
 			current.hide()
 			return
 	if current == tutorial:

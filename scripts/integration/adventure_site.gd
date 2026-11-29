@@ -61,7 +61,7 @@ func set_available(value: bool) -> void:
 		$Footprint.set_deferred("disabled",not value)
 
 func can_interact(player: CharacterBody3D) -> bool:
-	if not available or not player.can_process() or player.is_dead(): return false
+	if not available or not is_visible_in_tree() or not player.can_process() or player.is_dead(): return false
 	var offset := player.global_position - global_position
 	if absf(offset.y) > 1.3 or Vector2(offset.x,offset.z).length() > 1.9: return false
 	if not story.can_inspect(): return false

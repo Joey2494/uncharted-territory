@@ -78,7 +78,7 @@ func _ready() -> void:
 	_hud.total_rooms = _dungeon.get_room_count()
 	_hud.update_room_label(_dungeon.get_visited_count() - 1)
 	_dungeon.room_changed.connect(_on_room_changed)
-	_dungeon.progression_feedback.connect(_hud.show_item_message)
+	_dungeon.progression_feedback.connect(_on_world_feedback)
 	_dungeon.exit_reached.connect(_on_exit_reached)
 	_dungeon.exit_unlocked.connect(_on_exit_unlocked)
 	_dungeon.exit_opening_started.connect(_on_exit_opening_started)
@@ -91,7 +91,7 @@ func _ready() -> void:
 	_start_screen.shop_requested.connect(_commerce.open_menu_shop)
 	_start_screen.backpack_requested.connect(_commerce.open_menu_backpack)
 	if _rune_puzzle != null:
-		_rune_puzzle.feedback.connect(_hud.show_item_message)
+		_rune_puzzle.feedback.connect(_on_world_feedback)
 		_rune_puzzle.solved.connect(_on_rune_puzzle_solved)
 	_hud.update_weapon_status(true)
 	_hud.bind_combat_actions(_player)
@@ -105,7 +105,7 @@ func _ready() -> void:
 	_items.inventory_changed.connect(_hud.update_inventory)
 	_items.buff_changed.connect(_hud.update_attack_buff)
 	_items.pickup_prompt_changed.connect(_hud.update_pickup_prompt)
-	_items.feedback.connect(_hud.show_item_message)
+	_items.feedback.connect(_on_world_feedback)
 	_hud.use_potion_requested.connect(_items.try_use_potion)
 	_hud.use_rune_requested.connect(_items.try_use_rune)
 	# 地图可提供动态生成的真实首领；无首领的地图仍可使用自身完成协议。
@@ -169,6 +169,10 @@ func _on_run_started() -> void:
 		get_node("MenuNavigation").progress.mark_played(level_id)
 	_commerce.set_run_active(true)
 	_refresh_overlay()
+
+
+func _on_world_feedback(message: String) -> void:
+	_hud.show_item_message(message, -1, "", _items.is_dispatching_interaction())
 
 
 func _on_room_changed(room_name: String, visited_count: int) -> void:
