@@ -3,6 +3,7 @@ extends SceneTree
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const PLAN := preload("res://scenes/dungeon/level04/observatory_plan.gd")
+const CASTLE := preload("res://scenes/dungeon/level04/observatory_castle_finish.gd")
 var checks := 0
 var failures := 0
 
@@ -67,8 +68,11 @@ func run() -> void:
 	for id: int in audit.after:
 		if audit.before.has(id): continue
 		var node := instance_from_id(id)
-		if (not node is Node3D and not node is SubViewport) or node is CollisionObject3D or node is CollisionShape3D or node is CollisionPolygon3D: additions_are_visual = false
-	check(additions_are_visual,"All added room content is visual without physics or interaction nodes")
+		if not node is Node3D and not node is SubViewport: additions_are_visual = false
+		if node is CollisionObject3D and (not node is StaticBody3D or not node.is_in_group("observatory_art_colliders") or node.collision_layer != 1 or node.collision_mask != 0): additions_are_visual = false
+		if node is CollisionShape3D and not node.get_parent().is_in_group("observatory_art_colliders"): additions_are_visual = false
+		if node is CollisionPolygon3D: additions_are_visual = false
+	check(additions_are_visual,"Room additions use only visuals and tagged static scenery collision")
 	check(audit.floors.size() == 28,"Audit covers twelve room floors and sixteen corridor floors")
 	for id: int in audit.floors:
 		var view := instance_from_id(id) as MeshInstance3D
@@ -78,6 +82,13 @@ func run() -> void:
 		if special != "":
 			check(view.material_override.shader == load("res://scenes/dungeon/level04/"+special),"Restored special surface on the original Deck "+owner_name)
 			for uniform: Dictionary in audit.floors[id].shader.get_shader_uniform_list():
+				if owner_name == "D" and uniform.name == "sample_finish":
+					check(view.material_override.get_shader_parameter(uniform.name) == 1.0,"Sample finish is enabled only on the existing well floor")
+					continue
+				if CASTLE.ROOM_TINTS.has(owner_name) and uniform.name in ["stone_tint","accent_tint"]:
+					var expected := Color(CASTLE.ROOM_TINTS[owner_name]) if uniform.name == "stone_tint" else Color("8e774f")
+					check(view.material_override.get_shader_parameter(uniform.name) == expected,"Authored castle floor palette "+owner_name+" "+str(uniform.name))
+					continue
 				check(view.material_override.get_shader_parameter(uniform.name) == audit.floors[id].get_shader_parameter(uniform.name),"Special floor retains target background parameter "+owner_name+" "+str(uniform.name))
 		else:
 			check(view.material_override == audit.floors[id],"Background material remains owned by the existing finish %d" % id)

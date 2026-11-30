@@ -4,6 +4,7 @@ signal progress_changed
 const PANEL := preload("res://scenes/dungeon/level04/observatory_bench.gd")
 const PHOTO := preload("res://scenes/dungeon/level04/night_shift_plates.png")
 const REWARD := "level04_starlight_register"
+const CHART_HINT := "星图边缘盖着夜班四人的印记。"
 const GOLD := Color("#ffc76a")
 const CYAN := Color("#84e9db")
 const BRASS := Color("#8d7150")
@@ -122,10 +123,10 @@ func _build_mirrors() -> void:
 		layout.block(head, Vector3(0, 0, 0.1), Vector3(1.03, 0.65, 0.04), CYAN, true)
 		heads.append(head)
 	var center := _center(&"K")
-	layout.block(self, center + Vector3(SOURCE.x, 1.15, SOURCE.y), Vector3(0.55, 0.7, 0.6), GOLD, true)
-	layout.block(self, center + Vector3(TABLET.x, 0.8, TABLET.y), Vector3(2, 1.5, 0.22), BLUE)
+	layout.solid(self, center + Vector3(SOURCE.x, 1.15, SOURCE.y), Vector3(0.55, 0.7, 0.6), GOLD, true)
+	layout.solid(self, center + Vector3(TABLET.x, 0.8, TABLET.y), Vector3(2, 1.5, 0.22), BLUE)
 	tablet_label = layout.caption(self, "南壁 · 无字星盘", center + Vector3(TABLET.x, 1.72, TABLET.y))
-	layout.block(self, center + Vector3(RECEIVER.x, 1.05, RECEIVER.y), Vector3(0.64, 0.85, 0.9), CYAN, true)
+	layout.solid(self, center + Vector3(RECEIVER.x, 1.05, RECEIVER.y), Vector3(0.64, 0.85, 0.9), CYAN, true)
 	iris = layout.block(self, center + Vector3(RECEIVER.x - 0.35, 1.05, RECEIVER.y), Vector3(0.16, 1, 1.02), BRASS)
 	var rack := _station(&"p_chart", &"K", 4.4, 2.9, "观测星图架")
 	chart = Node3D.new()
@@ -196,7 +197,7 @@ func available(id: StringName) -> bool:
 		&"p_dial", &"p_photo", &"p_lightbox", &"p_negative", &"p_window": return true
 		&"p_safe": return not calibrated
 		&"p_alpha", &"p_beta": return calibrated and not mirror_solved
-		&"p_chart": return mirror_solved and not mirror_claimed
+		&"p_chart": return mirror_solved
 		&"p_print": return film_developed and not film_claimed
 	return false
 
@@ -208,11 +209,9 @@ func interact(id: StringName) -> bool:
 			turns[i] = (turns[i]+1)%4
 			_refresh_optics()
 		&"p_chart":
-			if not level.inventory.grant_reward(REWARD, {level.inventory.ATTACK_RUNE: 1, level.inventory.GUARD_RUNE: 1}):
-				level.note("背包空间不足。星图架会为你保留奖励。")
+			if not _claim_chart_reward():
 				return false
-			mirror_claimed = true
-			level.note("取得强化符文与守护符文各一枚。星图边缘盖着夜班四人的印记。")
+			_open_display(id)
 		&"p_print":
 			film_claimed = true
 			print_sprite.hide()
@@ -226,13 +225,26 @@ func interact(id: StringName) -> bool:
 			add_child(reserve)
 			level.note("完整合影已送往照相窗。显影盘旁的生命药剂和星蓝药剂可按 E 拾取。")
 		_:
-			display = id
-			if id == &"p_dial": _record_exposure()
-			status = ""
-			plate_zoom = -1
-			get_tree().paused = true
-			bench.present()
+			_open_display(id)
 	return true
+
+## 奖励只入包一次；领取后查看星图不再经过背包事务。
+func _claim_chart_reward() -> bool:
+	if mirror_claimed: return true
+	if not level.inventory.grant_reward(REWARD, {level.inventory.ATTACK_RUNE: 1, level.inventory.GUARD_RUNE: 1}):
+		level.note("背包空间不足。星图架会为你保留奖励。")
+		return false
+	mirror_claimed = true
+	level.note("取得强化符文与守护符文各一枚。")
+	return true
+
+func _open_display(id: StringName) -> void:
+	display = id
+	if id == &"p_dial": _record_exposure()
+	status = ""
+	plate_zoom = -1
+	get_tree().paused = true
+	bench.present()
 
 ## 面板键鼠操作及实物控件都调用此入口，状态随离台保留。
 func operate(action: StringName, index := 0, delta := 1) -> void:

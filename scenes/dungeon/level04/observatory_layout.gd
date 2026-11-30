@@ -286,7 +286,7 @@ func block(parent: Node3D, pos: Vector3, size: Vector3, color: Color, glowing :=
 	view.position = pos
 	return view
 
-func solid(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticBody3D:
+func solid(parent: Node3D, pos: Vector3, size: Vector3, color: Color, glowing := false) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_mask = 0
 	if pos.y >= 0.0: body.add_to_group("camera_occluders")
@@ -297,7 +297,7 @@ func solid(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticB
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	body.add_child(collider)
-	block(body, Vector3.ZERO, size, color).name = "Surface"
+	block(body, Vector3.ZERO, size, color, glowing).name = "Surface"
 	return body
 
 func caption(parent: Node3D, content: String, pos: Vector3) -> Label3D:

@@ -4,6 +4,7 @@ signal hp_changed(current: int, maximum: int)
 signal damage_received(amount: int)
 signal died
 signal death_animation_finished
+signal revived
 signal dodge_started
 signal dodge_finished
 signal energy_changed(current: float, maximum: float)
@@ -199,6 +200,30 @@ func is_invulnerable() -> bool:
 
 func is_dead() -> bool:
 	return _dead
+
+func can_revive() -> bool:
+	return is_node_ready() and _dead and max_hp > 0 and $DeathAnimation._completed
+
+## Replaceable basic revival: same position, full HP by default, no map or ability cooldown reset.
+func revive(restored_hp: int = -1, protection_seconds: float = 1.0) -> bool:
+	if not can_revive(): return false
+	$DeathAnimation.reset_for_revival()
+	_dead = false
+	hp = clampi(max_hp if restored_hp < 0 else restored_hp,1,max_hp)
+	velocity = Vector3.ZERO
+	_invulnerability_remaining = maxf(0.0,protection_seconds)
+	_dodge_remaining = 0.0
+	_dodge_invulnerability_remaining = 0.0
+	_attack.process_mode = Node.PROCESS_MODE_INHERIT
+	_attack.attack_enabled = true
+	set_physics_process(true)
+	set_process_unhandled_input(true)
+	$EnergyShock.set_process_unhandled_input(true)
+	_items.set_process_unhandled_input(true)
+	$LocomotionAnimation.reset_for_revival()
+	hp_changed.emit(hp,max_hp)
+	revived.emit()
+	return true
 
 
 func heal(amount: int, menu: Node = null) -> int:

@@ -36,6 +36,7 @@ var _encounters: Dictionary = {}
 var _visited: Dictionary = {}
 var _configured := false
 var _active := false
+var death_is_recoverable := false
 var _stopped := false
 var _exit_recorded := false
 
@@ -56,7 +57,7 @@ func _ready() -> void:
 		[$Gates/BossSouth, $Gates/BossNorth]) and _configured
 	if not _configured:
 		push_error("第二关战斗配置无效")
-	player.died.connect(stop_run)
+	player.died.connect(_on_player_died)
 	puzzle.feedback.connect(func(message: String) -> void: feedback.emit(message))
 	$Camera3D.set_safe_frame(Rect2(0.13, 0.16, 0.74, 0.67))
 	$Camera3D.reset_follow()
@@ -106,6 +107,9 @@ func stop_run() -> void:
 
 func is_run_active() -> bool:
 	return _active
+
+func _on_player_died() -> void:
+	if not death_is_recoverable: stop_run()
 
 func get_region_at(point: Vector3) -> Node3D:
 	for region in _regions:

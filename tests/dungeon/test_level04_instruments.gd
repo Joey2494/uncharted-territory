@@ -52,6 +52,7 @@ func run() -> void:
 	host.add_child(puzzles)
 	puzzles.setup(host)
 	check(not puzzles.available(&"p_alpha"), "校准前没有入射光")
+	check(not puzzles.interact(&"p_chart") and not puzzles.modal_open(), "未解锁不能查看星图或领取奖励")
 	check(puzzles.interact(&"p_dial") and paused and not host.player.can_process(), "读片时角色和战斗冻结")
 	await key(KEY_ENTER)
 	check(puzzles.exposure == 2, "逆转到暮片")
@@ -87,8 +88,20 @@ func run() -> void:
 	check(puzzles.mirror_solved and puzzles.available(&"p_chart"), "完整的反射光路展开星图")
 	host.inventory.rune_count = host.inventory.Catalog.MAX_STACK
 	check(not puzzles.interact(&"p_chart") and not puzzles.mirror_claimed, "满包保留符文")
+	check(not paused and not puzzles.modal_open() and host.inventory.guard_count == 0, "满包不打开面板或部分发放奖励")
 	host.inventory.rune_count = 0
-	check(puzzles.interact(&"p_chart") and not puzzles.interact(&"p_chart") and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "星图两枚不同符文仅发一次")
+	check(puzzles.interact(&"p_chart") and puzzles.mirror_claimed and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "首次查看星图领取两枚不同符文")
+	check(paused and puzzles.display == &"p_chart" and puzzles.bench.shade.visible and puzzles.bench.note.text == puzzles.CHART_HINT, "首次领取同时打开可阅读的星图提示")
+	check(not puzzles.interact(&"p_chart"), "提示面板打开时不能再次交互")
+	await key(KEY_ESCAPE)
+	check(not paused and puzzles.available(&"p_chart"), "关闭后星图架仍可交互")
+	check(puzzles.interact(&"p_chart") and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "重看提示不重复发放符文")
+	puzzles.bench.first_button.pressed.emit()
+	host.inventory.rune_count = host.inventory.Catalog.MAX_STACK
+	host.inventory.guard_count = host.inventory.Catalog.MAX_STACK
+	check(not paused and puzzles.interact(&"p_chart") and puzzles.bench.note.text == puzzles.CHART_HINT, "已领取后满包仍能重看相同提示")
+	check(host.inventory.rune_count == host.inventory.Catalog.MAX_STACK and host.inventory.guard_count == host.inventory.Catalog.MAX_STACK, "满包重看不改变道具数量")
+	puzzles.operate(&"close")
 	check(puzzles.interact(&"p_lightbox"), "打开冲洗灯台")
 	puzzles.bench.rails[1].grab_focus()
 	await key(KEY_RIGHT)

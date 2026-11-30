@@ -199,7 +199,11 @@ func _restore_pause() -> void:
 	get_tree().paused = _previous_pause
 	Input.mouse_mode = _previous_mouse_mode
 	var focus: Control = _previous_focus.get_ref() if _previous_focus != null else null
-	if is_instance_valid(focus) and focus.is_visible_in_tree() and not focus.is_queued_for_deletion():
+	if _playing and not _previous_pause:
+		# 返回即时战斗时不恢复 HUD 的旧焦点；菜单/暂停页仍保留键盘导航。
+		var current := get_viewport().gui_get_focus_owner()
+		if current != null: current.release_focus()
+	elif is_instance_valid(focus) and focus.is_visible_in_tree() and not focus.is_queued_for_deletion():
 		_safe_focus.call_deferred(focus)
 	_previous_focus = null
 
@@ -304,5 +308,6 @@ func _exit_tree() -> void:
 
 
 func _safe_focus(control: Control) -> void:
-	if is_instance_valid(control) and control.is_inside_tree() and control.is_visible_in_tree():
-		control.grab_focus()
+	if not is_instance_valid(control) or not control.is_inside_tree() or not control.is_visible_in_tree() or control.is_queued_for_deletion(): return
+	if control.focus_mode == Control.FOCUS_NONE or (control is BaseButton and control.disabled): return
+	control.grab_focus()

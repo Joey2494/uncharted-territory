@@ -9,12 +9,14 @@ const AMMO := 4
 const ENERGY_POTION := 5
 const PISTOL_AMMO := 6
 const COIL_AMMO := 7
+const REVIVE_CARD := 8
 const MELEE := -1
 const MAX_STACK := 999
 const MAX_GOLD := 999999
 const INITIAL_AMMO := 12
 
 const ITEMS := {
+	REVIVE_CARD: {"id":REVIVE_CARD,"key":"revive_card","name":"复活卡","price":80,"quantity":1,"effect":"revive","description":"死亡后消耗一张，原地恢复满生命并获得1秒保护。"},
 	PISTOL_AMMO: {"id":PISTOL_AMMO,"key":"pistol_ammo","name":"黄铜手枪弹","price":12,"quantity":16,"effect":"ammo","description":"16发黄铜弹；仅供制式手枪使用，K 从备用弹药装填。"},
 	COIL_AMMO: {"id":COIL_AMMO,"key":"coil_ammo","name":"线圈磁芯弹","price":18,"quantity":12,"effect":"ammo","description":"12发磁芯弹；仅供线圈卡宾枪使用，K 从备用弹药装填，不消耗蓝条。"},
 
