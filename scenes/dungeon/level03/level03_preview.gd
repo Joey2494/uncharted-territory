@@ -74,6 +74,7 @@ var _active_room: StringName = &""
 var _encounters: Array[Node] = []
 var _reset_armed := 0.0
 var _terminal := false
+var death_is_recoverable := false
 var _run_active := true
 var _won := false
 var _exit_gate: StaticBody3D
@@ -533,6 +534,7 @@ func _set_blocked(id: StringName, blocked: bool) -> void:
 
 
 func _finish(won: bool) -> void:
+	if not won and death_is_recoverable: return
 	if _terminal:
 		return
 	_won = won

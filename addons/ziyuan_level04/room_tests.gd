@@ -36,6 +36,43 @@ func release(actor: Node) -> void:
 func recover(actor: Node) -> void:
 	if actor._attack_phase == 2: actor._physics_process(actor._attack_remaining)
 	if actor._attack_phase == 3: actor._physics_process(actor._attack_remaining)
+func verify_flock_passage_and_hits(flock: Node) -> void:
+	var original_position: Vector3 = player.global_position
+	flock._update_flock(0.0)
+	await frames()
+	for i in flock._bird_boxes.size():
+		var bird: CharacterBody3D = flock._bird_boxes[i]
+		var start := bird.global_position + Vector3(0,0,1.4)
+		player.global_position = start
+		var collision = player.move_and_collide(Vector3(0,0,-2.8))
+		check(collision == null and player.global_position.distance_to(start+Vector3(0,0,-2.8)) < 0.01, "player walks through bird %d without physical blocking" % i)
+	# 把七个代理聚到同一位置，验证重叠时不挤人，真实近战仍只扣一次共享生命。
+	var target := Vector3(-5,0.05,-3)
+	for bird in flock._bird_boxes: bird.global_position = target
+	player.global_position = target
+	check(player.move_and_collide(Vector3.RIGHT*0.5) == null and player.global_position.distance_to(target+Vector3.RIGHT*0.5) < 0.01, "player can move out of an overlapping gathered flock")
+	player.global_position = target+Vector3(0,0,1.4)
+	player.visuals.rotation.y = 0.0
+	var melee: Node3D = player.get_node("MeleeAttack")
+	melee.global_rotation = Vector3.ZERO
+	flock._shared_hit_cd = 0.0
+	var before: int = flock.hp
+	check(melee.try_melee_attack(), "real melee starts beside nonblocking birds")
+	await frames(30)
+	check(flock.hp == before-player.get_attack_damage(melee.attack_damage), "real melee still hits gathered proxies and damages shared health once")
+	# 玩家与鸟的身体忽略关系不能传给独立弹丸；实际移动弹丸仍须命中代理。
+	flock._shared_hit_cd = 0.0
+	before = flock.hp
+	var bolt = preload("res://scenes/skills/EnergyBolt.tscn").instantiate()
+	lab.arena.add_child(bolt)
+	bolt.global_position = player.global_position+Vector3.UP
+	var impacts: Array[Node] = []
+	bolt.impacted.connect(func(collider: Node): impacts.append(collider))
+	bolt.launch(Vector3.FORWARD,2,18.0,5.0,player)
+	await frames(15)
+	check(impacts.size() == 1 and flock._bird_boxes.has(impacts[0]) and flock.hp == before-2, "real projectile collides with a bird and forwards damage once")
+	player.global_position = original_position
+	flock._update_flock(0.0)
 func run() -> void:
 	change_scene_to_file("res://addons/ziyuan_level04/FourRooms.tscn")
 	for i in 8: await process_frame
@@ -165,6 +202,7 @@ func run() -> void:
 	check(flock._bird_boxes.size() == 7 and flock.collision_layer == 0, "flock has seven hittable birds and no invisible center hitbox")
 	check(flock._bird_boxes[0].take_damage(1) and flock.hp == 11, "hitting one bird damages shared flock health")
 	check(not flock._bird_boxes[1].take_damage(1) and flock.hp == 11, "same swing on multiple birds does not multiply damage")
+	await verify_flock_passage_and_hits(flock)
 	flock.perform_attack()
 	release(flock)
 	check(flock._cycle == 1 and flock._dive_age == 0, "flock opens with scattered ambush")

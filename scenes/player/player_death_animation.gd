@@ -49,11 +49,8 @@ func _exit_tree() -> void:
 	if _started and not _completed and is_instance_valid(_animator):
 		_animator.callback_mode_process = _previous_callback_mode
 
-
-func reset_after_revival() -> void:
-	if _started:
-		_animator.callback_mode_process = _previous_callback_mode
-	_animator.stop()
+func reset_for_revival() -> void:
+	if _started: _animator.callback_mode_process = _previous_callback_mode
 	_started = false
 	_completed = false
 	_elapsed = 0.0

@@ -20,6 +20,23 @@ const Catalog = preload("res://data/item_catalog.gd")
 const EnemyCodex = preload("res://data/enemy_codex.gd")
 const BAG_IDS := [Catalog.HEALTH_POTION,Catalog.ATTACK_RUNE,Catalog.GUARD_RUNE,Catalog.ENERGY_POTION,Catalog.PISTOL_AMMO,Catalog.COIL_AMMO,Catalog.REVIVAL_CARD]
 
+## Atomic permanent backpack transaction, with the same save/rollback mechanism as the wallet.
+static func change_backpack_item(item_id: int, quantity_delta: int, gold_delta: int = 0) -> bool:
+	ensure_loaded()
+	if item_id not in BAG_IDS: return false
+	var previous_bag := inventory.duplicate()
+	var previous_gold := coins
+	var count := int(inventory.get(item_id,0))+quantity_delta
+	if count < 0 or count > Catalog.MAX_STACK or coins+gold_delta < 0 or coins+gold_delta > MAX_COINS: return false
+	inventory[item_id] = count
+	coins += gold_delta
+	if not save():
+		inventory = previous_bag
+		coins = previous_gold
+		return false
+	events.changed.emit(coins)
+	return true
+
 static func ensure_loaded() -> void:
 	var path := override_path if not override_path.is_empty() else "user://player_profile.cfg"
 	if _loaded_path == path: return
@@ -153,11 +170,11 @@ static func settle_run(run_id: String, pending: int) -> bool:
 	if pending < 0: return false
 	return commit_run(run_id,pending,inventory.duplicate())
 
-## Final defeat forfeits the complete carried wallet/bag, including prior clears.
-## Character ownership and campaign progress are independent of run assets.
+## Failure never commits pending run assets or deletes previously settled assets.
+## Retained as a compatibility port; no save is needed for a rollback.
 static func forfeit_run(run_id: String) -> bool:
 	ensure_loaded()
-	return commit_run("defeat:" + run_id, -coins, {}) if not run_id.is_empty() else false
+	return not run_id.is_empty()
 
 ## Commit wallet delta and the complete surviving backpack in one atomic save.
 static func commit_run(run_id: String, delta: int, bag: Dictionary) -> bool:

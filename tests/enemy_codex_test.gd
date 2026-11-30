@@ -77,12 +77,12 @@ func run() -> void:
 func test_menu_and_first_level() -> void:
 	await load_host("res://Main.tscn", false)
 	check(Profile.discovered_enemies.is_empty() and not controller.is_open(), "start menu and preloaded enemies do not unlock anything")
-	host._start_screen.get_node("%EnemyCodexButton").pressed.emit()
+	host._start_screen.get_node("%BestiaryButton").pressed.emit()
 	check(controller.is_open() and paused and host._run_state == host.RunState.CODEX, "title button opens empty bestiary")
 	controller.screen.select_enemy("witch")
-	check(controller.screen._name.text == "未遭遇的敌人" and not controller.screen._skills.text.contains("孢弹"), "locked entry hides its identity and abilities")
-	controller.screen._filter(4)
-	check(controller.screen._rows.size() == 6, "level filter lists the six fourth-level entries")
+	check(controller.screen.detail_name.text == "尚未辨明" and not controller.screen.detail_attacks.text.contains("孢弹"), "locked entry hides its identity and abilities")
+	controller.screen.select_category("首领 Boss")
+	check(controller.screen.cards.size() == 4, "accepted category tabs filter the four actual bosses")
 	await dismiss()
 	check(host._run_state == host.RunState.MENU and not paused and host._start_screen.visible, "closing title bestiary restores the menu")
 	await press_b()
@@ -93,7 +93,7 @@ func test_menu_and_first_level() -> void:
 	await go(host._dungeon.get_node("Regions/Crossroads").global_position + Vector3(0, 0.05, 0))
 	await wait_popup("ruin_guard")
 	check(Profile.discovered_enemies == ["ruin_guard"], "only the entered room species unlocks")
-	check(controller.screen.stage.avatar != null, "new discovery presents a 3D model")
+	check(controller.screen.model_view.model != null, "new discovery presents a 3D model")
 	var hp: int = host._player.hp
 	var elapsed: float = host._elapsed_seconds
 	check(not host._player.take_damage(1) and not host._items.try_purchase(0), "bestiary pause rejects damage and commerce actions")
@@ -143,7 +143,7 @@ func test_third_level() -> void:
 	check("sand_king" not in Profile.discovered_enemies, "preloaded third-level boss remains locked")
 	await go(Vector3(-25, 0.05, 0))
 	await wait_popup("bone_axe")
-	check(controller.screen._meters[0].raw_value == 4, "discovery displays real enemy health")
+	check("生命    4" in controller.screen.detail_attributes.text, "discovery displays real enemy health")
 	await dismiss()
 	await go(Vector3(0, 0.05, 0))
 	await go(Vector3(-25, 0.05, 0))
@@ -180,10 +180,10 @@ func test_fourth_level() -> void:
 
 func test_persistence_and_practice() -> void:
 	var discoveries: Array[String] = Profile.discovered_enemies.duplicate()
-	check(Profile.forfeit_run("codex-loss-" + str(Time.get_ticks_usec())), "test defeat commits the carried asset loss")
+	check(Profile.forfeit_run("codex-loss-" + str(Time.get_ticks_usec())), "failure compatibility port preserves settled assets")
 	Profile._loaded_path = ""
 	Profile.ensure_loaded()
-	check(Profile.coins == 0 and Profile.discovered_enemies == discoveries, "enemy unlocks survive defeat and a profile reload")
+	check(Profile.coins == 900 and Profile.inventory[0] == 2 and Profile.discovered_enemies == discoveries, "enemy unlocks survive defeat and a profile reload")
 	var bad := "user://codex-missing-" + str(Time.get_ticks_usec()) + "/profile.cfg"
 	Profile.override_path = bad
 	Profile._loaded_path = bad
@@ -212,5 +212,5 @@ func test_models() -> void:
 		var known: Array[String] = Catalog.IDS.duplicate()
 		controller.screen.present(known, id, false, 0, false, {})
 		await frames(2)
-		check(is_instance_valid(controller.screen.stage.avatar) and controller.screen.stage.camera.size > 0, "visual-only preview loads and frames: " + id)
+		check(is_instance_valid(controller.screen.model_view.model) and controller.screen.model_view.camera.size > 0, "visual-only preview loads and frames: " + id)
 		controller.close()

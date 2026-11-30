@@ -205,37 +205,41 @@ func is_invulnerable() -> bool:
 func is_dead() -> bool:
 	return _dead
 
+func can_revive() -> bool:
+	return is_node_ready() and _dead and not _failure_confirmed and max_hp > 0 and $DeathAnimation._completed
+
+## Replaceable basic revival: same position, full HP by default, no map or ability cooldown reset.
+func revive(restored_hp: int = -1, protection_seconds: float = preload("res://data/item_catalog.gd").REVIVE_PROTECTION_SECONDS) -> bool:
+	if not can_revive(): return false
+	$DeathAnimation.reset_for_revival()
+	_dead = false
+	revival_pending = false
+	_failure_confirmed = false
+	web_remaining = 0.0
+	_sand_slow_remaining = 0.0
+	_dodge_cooldown_remaining = 0.0
+	hp = clampi(max_hp if restored_hp < 0 else restored_hp,1,max_hp)
+	velocity = Vector3.ZERO
+	_invulnerability_remaining = maxf(0.0,protection_seconds)
+	_dodge_remaining = 0.0
+	_dodge_invulnerability_remaining = 0.0
+	_attack.process_mode = Node.PROCESS_MODE_INHERIT
+	_attack.attack_enabled = true
+	set_physics_process(true)
+	set_process_unhandled_input(true)
+	$EnergyShock.set_process_unhandled_input(true)
+	_items.set_process_unhandled_input(true)
+	$LocomotionAnimation.reset_for_revival()
+	hp_changed.emit(hp,max_hp)
+	revived.emit()
+	return true
+
 
 func confirm_death() -> void:
 	if not _dead or _failure_confirmed: return
 	revival_pending = false
 	_failure_confirmed = true
 	run_failed.emit()
-
-
-func revive_from_card(host: Node) -> bool:
-	if not _dead or not revival_pending or _failure_confirmed or host != revival_host \
-		or not _items._publishing or not is_instance_valid(host) or not host.allows_revival(): return false
-	revival_pending = false
-	_dead = false
-	hp = max_hp
-	web_remaining = 0.0
-	_sand_slow_remaining = 0.0
-	_invulnerability_remaining = 3.0
-	_dodge_cooldown_remaining = 0.0
-	velocity = Vector3.ZERO
-	set_physics_process(true)
-	set_process_unhandled_input(true)
-	$EnergyShock.set_process_unhandled_input(true)
-	_items.set_process_unhandled_input(true)
-	_attack.process_mode = Node.PROCESS_MODE_INHERIT
-	_attack.attack_enabled = true
-	$DeathAnimation.reset_after_revival()
-	$LocomotionAnimation.set_physics_process(true)
-	$LocomotionAnimation.set_action_override(false)
-	hp_changed.emit(hp, max_hp)
-	revived.emit()
-	return true
 
 
 func heal(amount: int, menu: Node = null) -> int:
@@ -305,7 +309,7 @@ func take_damage(amount: int) -> bool:
 	hp_changed.emit(hp, max_hp)
 	damage_received.emit(applied)
 	if _dead:
-		revival_pending = is_instance_valid(revival_host) and _items.revival_card_count > 0
+		revival_pending = is_instance_valid(revival_host)
 		if is_dodging():
 			_finish_dodge()
 		velocity = Vector3.ZERO

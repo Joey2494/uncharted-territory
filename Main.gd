@@ -15,6 +15,8 @@ const PROFILE = preload("res://scripts/integration/player_profile.gd")
 
 func _enter_tree() -> void:
 	PROFILE.ensure_loaded()
+	# Campaign deaths remain recoverable until the death-choice UI settles the run.
+	$DungeonTest.death_is_recoverable = true
 	# Restore before Player builds its model/stats; an explicit scene handoff wins in flight.
 	if not CHARACTERS.start_pending:
 		CHARACTERS.selected_id = PROFILE.get_selected_character()
@@ -33,7 +35,7 @@ func _enter_tree() -> void:
 
 @onready var _overlay: Control = $UILayer/RunOverlay
 
-enum RunState { MENU, PLAYING, DEAD, VICTORY, DYING, PAUSED, GUIDE, CODEX }
+enum RunState { MENU, PLAYING, DEAD, VICTORY, DYING, PAUSED, GUIDE, REVIVE, CODEX }
 
 var _transition_queued: bool = false
 var _transition_executing: bool = false
@@ -46,8 +48,9 @@ var _run_result: Dictionary = {}
 var _death_room_index: int = 0
 var _settlement_id := ""
 var _settled := false
-var _failure_settled := false
-var _revive_boss_bar_visible := false
+var _revive: Node
+var _revive_eligible := false
+var _restore_boss_bar := false
 
 
 func _ready() -> void:
@@ -133,6 +136,17 @@ func _ready() -> void:
 	var victory_presentation := preload("res://scenes/ui/victory_battlefield.gd").new()
 	victory_presentation.name = "VictoryPresentation"
 	add_child(victory_presentation)
+	var ui_input := preload("res://scenes/ui/modal_space_input.gd").new()
+	ui_input.name = "ModalSpaceInput"
+	add_child(ui_input)
+	_revive = preload("res://scenes/ui/death_revive_controller.gd").new()
+	_revive.name = "DeathRevive"
+	add_child(_revive)
+	_revive.abandoned.connect(_finish_player_death)
+	_revive.revival_confirmed.connect(_on_revival_confirmed)
+	var revive_service := preload("res://scripts/integration/revive_card_service.gd").new()
+	revive_service.name = "ReviveCardService"
+	add_child(revive_service)
 	if CHARACTERS.start_pending or practice_run:
 		CHARACTERS.start_pending = false
 		_start_screen.hide()
@@ -278,13 +292,15 @@ func _on_boss_exiting() -> void:
 func _on_player_died() -> void:
 	if _run_state != RunState.PLAYING:
 		return
-	# Stop the run clock and reject victory immediately; keep the world processing
-	# while the already input-locked player completes Death_A.
+	# Freeze the live world without destroying encounters, gate tweens or puzzle state.
+	# Only the player's manual death animation continues through this temporary freeze.
 	_run_state = RunState.DYING
+	_player.get_node("DeathAnimation").process_mode = Node.PROCESS_MODE_ALWAYS
+	_dungeon.process_mode = Node.PROCESS_MODE_DISABLED
+	# Keep rewards and wallet intact until the player chooses revival or restart.
+	_revive_eligible = true
 	_commerce.close_all()
-	_commerce.set_run_active(false)
-	if not _player.revival_pending: _finalize_failure()
-	_revive_boss_bar_visible = _boss_bar.visible
+	_restore_boss_bar = _boss_bar.visible
 	_boss_bar.hide()
 	_death_room_index = _dungeon.get_visited_count() - 1
 	_refresh_overlay()
@@ -293,44 +309,35 @@ func _on_player_died() -> void:
 func _on_player_death_animation_finished() -> void:
 	if _run_state != RunState.DYING:
 		return
+	_player.get_node("DeathAnimation").process_mode = Node.PROCESS_MODE_INHERIT
+	_dungeon.process_mode = Node.PROCESS_MODE_DISABLED
+	if _revive_eligible:
+		_run_state = RunState.REVIVE
+		_revive.show_choice()
+		return
+	_finish_player_death()
+
+func _finish_player_death() -> void:
+	if _run_state not in [RunState.DYING,RunState.REVIVE]: return
+	# Permanent cleanup belongs to giving up, never the recoverable died signal.
+	_dungeon.stop_run()
+	if _revive_eligible:
+		_player.confirm_death()
+		_items.forfeit_run(_settlement_id)
+		_commerce.finish_run()
+	_revive_eligible = false
 	_run_state = RunState.DEAD
 	_dungeon.process_mode = Node.PROCESS_MODE_DISABLED
 	_hud.show_death_screen(_death_room_index)
-	var screen: Control = _hud.get_result_screen()
-	screen.revive_requested.connect(_use_revival_card)
-	screen.forfeit_requested.connect(_decline_revival)
-	screen.set_revival_choice(_items.revival_card_count if _player.revival_pending else 0)
-	if not _player.revival_pending and not _failure_settled:
-		screen.show_failure_error(PROFILE.message)
 
-
-func allows_revival() -> bool:
-	return _run_state == RunState.DEAD and _player.revival_pending and not _transition_queued
-
-
-func _use_revival_card() -> void:
-	if not allows_revival() or not _items.try_use_revival_card(self): return
-	_hud.dismiss_result_screen()
-	_run_state = RunState.PLAYING
+func _on_revival_confirmed() -> void:
+	if _run_state != RunState.REVIVE or _player.is_dead(): return
+	_revive_eligible = false
 	_dungeon.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_commerce.set_run_active(true)
-	_boss_bar.visible = _revive_boss_bar_visible
-	_refresh_overlay()
-
-
-func _decline_revival() -> void:
-	if not allows_revival(): return
-	_player.confirm_death()
-	_finalize_failure()
-	var screen: Control = _hud.get_result_screen()
-	screen.set_revival_choice(0)
-	if not _failure_settled: screen.show_failure_error(PROFILE.message)
-
-
-func _finalize_failure() -> bool:
-	if not _failure_settled: _failure_settled = _items.forfeit_run(_settlement_id)
-	_commerce.finish_run()
-	return _failure_settled
+	_hud.update_hp_bar(_player.hp,_player.max_hp)
+	if _restore_boss_bar and is_instance_valid(_boss) and _boss.hp > 0: _boss_bar.show()
+	_set_play_mode(RunState.PLAYING)
 
 
 ## 暂停与指引共用世界冻结机制。终局和切换期间拒绝状态变更。
@@ -367,6 +374,9 @@ func get_run_state() -> RunState:
 func _set_play_mode(state: RunState) -> void:
 	_run_state = state
 	get_tree().paused = state != RunState.PLAYING
+	if state == RunState.PLAYING:
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus != null: focus.release_focus()
 	_refresh_overlay()
 
 
@@ -461,13 +471,7 @@ func advance_to_level02() -> bool:
 func request_scene_change(destination: String, handoff: Dictionary = {}) -> bool:
 	if _transition_queued or not is_inside_tree() or is_queued_for_deletion():
 		return false
-	if _run_state == RunState.CODEX: return false
-	if _run_state in [RunState.DYING, RunState.DEAD]:
-		if _player.revival_pending: return false
-		if not _finalize_failure():
-			var death_screen: Control = _hud.get_result_screen()
-			if is_instance_valid(death_screen): death_screen.show_failure_error(PROFILE.message)
-			return false
+	if _run_state in [RunState.CODEX, RunState.DYING, RunState.REVIVE]: return false
 	var character_id: String = handoff.get("character_id", CHARACTERS.selected_id)
 	if character_id not in CHARACTERS.IDS or not PROFILE.owns(character_id):
 		return false

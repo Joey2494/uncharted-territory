@@ -22,6 +22,7 @@ signal failed
 var current_room := ""
 var visited := {}
 var finished := false
+var death_is_recoverable := false
 var won := false
 var elapsed := 0.0
 var _gate_state := {}
@@ -275,6 +276,7 @@ func is_player_in_exit_area() -> bool:
 	return layout.room_at(player.position) == "J" and absf(point.x) < 1.9 and absf(point.z + 1.8) < 1.3 and absf(point.y) < 1.2
 
 func _die() -> void:
+	if death_is_recoverable: return
 	if finished: return
 	finished = true
 	combat.stop()

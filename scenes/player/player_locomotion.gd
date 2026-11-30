@@ -69,3 +69,10 @@ func _set_clip(clip: StringName, playback_speed: float) -> void:
 func _on_actor_died() -> void:
 	_animator.pause()
 	set_physics_process(false)
+
+func reset_for_revival() -> void:
+	_action_override = false
+	_current_clip = &""
+	_set_clip(IDLE,1.0)
+	_animator.advance(0.0)
+	set_physics_process(true)

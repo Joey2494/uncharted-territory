@@ -1,5 +1,5 @@
 extends SceneTree
-## 在正式第三关验证房间唤醒、真实 J/K、奖励、暂停和首领召唤生命周期。
+## 在正式第三关验证房间唤醒、真实近战/专属法杖、奖励、暂停和首领召唤生命周期。
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Progress = preload("res://scripts/integration/campaign_progress.gd")
 const Catalog = preload("res://addons/ziyuan_level03/catalog.gd")
@@ -63,10 +63,16 @@ func run() -> void:
 	await frames(15)
 	check(axe.hp < before, "真实 J 命中字远敌人")
 	before = axe.hp
+	# The shared loadout owns attacks; K replenishes resources in the current main.
+	await frames(30)
+	axe.apply_control(3.0)
+	var loadout: Node = host._player.get_node("WeaponLoadout")
+	check(loadout.try_switch(), "真实 I 切换至角色专属法杖")
+	await frames(20)
 	var energy: float = host._player.energy
-	check(host._player.get_node("EnergyShock").try_cast() and host._player.energy == energy - 5, "真实 K 保持每次五点能量")
+	check(loadout.try_attack() and host._player.energy == energy - 5, "真实法杖攻击保持每次五点能量")
 	await frames(12)
-	check(axe.hp < before, "真实 K 投射物命中字远敌人")
+	check(axe.hp < before, "真实专属法杖投射物命中字远敌人")
 	check(axe.take_damage(999) and not map.get_node("Progress").is_complete(&"C"), "只击败一名守卫不能提前清场")
 	var coins := map.get_node("EnemyRewards").get_child_count()
 	check(not axe.take_damage(999) and map.get_node("EnemyRewards").get_child_count() == coins, "重复伤害不会重复生成金币")

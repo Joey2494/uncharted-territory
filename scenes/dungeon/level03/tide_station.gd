@@ -24,8 +24,9 @@ func can_interact(player: CharacterBody3D) -> bool:
 		return true
 	# 台体参与移动/弹道碰撞，但不能挡住玩家对本台的交互视线。
 	var excluded: Array[RID] = [player.get_rid()]
-	var body := get_node_or_null("Body") as StaticBody3D
-	if body != null: excluded.append(body.get_rid())
+	# 同一机关的完整外壳也属于本台，不能挡住自身的交互射线。
+	for body: PhysicsBody3D in find_children("*","PhysicsBody3D",true,false):
+		excluded.append(body.get_rid())
 	var ray := PhysicsRayQueryParameters3D.create(origin, target, 1, excluded)
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 

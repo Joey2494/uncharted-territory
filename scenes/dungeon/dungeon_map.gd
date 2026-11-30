@@ -17,6 +17,7 @@ const Rewards = preload("res://data/reward_balance.gd")
 var _entrance_started := false
 var _run_started := false
 var _run_stopped := false
+var death_is_recoverable := false
 var _encounters: Array[CombatRoomEncounter] = []
 
 var _current_region: Node3D
@@ -83,6 +84,9 @@ func stop_run() -> void:
 	for encounter in _encounters:
 		encounter.stop()
 	$Gates/EntranceGate.freeze_gate()
+
+func _on_player_died() -> void:
+	if not death_is_recoverable: stop_run()
 
 
 func _on_configuration_error(message: String) -> void:

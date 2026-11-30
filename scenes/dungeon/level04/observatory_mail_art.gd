@@ -21,7 +21,7 @@ func build(room: Node3D, mail: Node3D) -> void:
 	_gantry(-5.1,3.75)
 	_hook(Vector3(0,2.45,2.6))
 	_transmission()
-	_tool_cabinet(Vector3(-6.3,0,-0.95))
+	_tool_cabinet(Vector3(-6.3,0,-2.3))
 	_tool_cabinet(Vector3(-6.1,0,1.9))
 	_workbench()
 	_controls()
@@ -61,8 +61,8 @@ func _gantry(z: float, height: float) -> void:
 	frame.position.z = z
 	add_child(frame)
 	for side: float in [-1,1]:
-		_box(frame,Vector3(side*2.80,0.15,0),Vector3(0.72,0.30,0.76),STONE)
-		_box(frame,Vector3(side*2.80,height/2,0),Vector3(0.21,height,0.24),IRON,true)
+		_solid_box(frame,Vector3(side*2.80,0.15,0),Vector3(0.72,0.30,0.76),STONE)
+		_solid_box(frame,Vector3(side*2.80,height/2,0),Vector3(0.21,height,0.24),IRON,true)
 		for y: float in [0.45,height-0.35]:
 			_box(frame,Vector3(side*2.80,y,0),Vector3(0.34,0.09,0.37),BRASS,true)
 		_rod(frame,Vector3(side*2.80,height-0.8,0),Vector3(side*1.8,height,0),0.055,RUST)
@@ -97,7 +97,7 @@ func _transmission() -> void:
 	mount.position = Vector3(-4.4,0,-4.25)
 	add_child(mount)
 	_box(mount,Vector3(0,0.05,0),Vector3(2.55,0.10,1.25),STONE)
-	_box(mount,Vector3(0,0.91,-0.35),Vector3(1.82,1.72,0.25),DARK)
+	_solid_box(mount,Vector3(0,0.91,-0.35),Vector3(1.82,1.72,0.25),DARK)
 	for side: float in [-1,1]:
 		_box(mount,Vector3(side*0.89,0.92,-0.19),Vector3(0.075,1.75,0.05),BRASS,true)
 	for spec in [Vector3(-0.42,0.91,0.38),Vector3(0.22,1.37,0.29),Vector3(0.48,0.60,0.46)]:
@@ -120,8 +120,8 @@ func _tool_cabinet(at: Vector3) -> void:
 	cabinet.position = at
 	cabinet.rotation.y = PI/2
 	add_child(cabinet)
-	_box(cabinet,Vector3(0,0.93,0),Vector3(1.32,1.86,0.72),STONE.darkened(0.18))
-	_box(cabinet,Vector3(0,1.90,0),Vector3(1.43,0.08,0.83),BRASS,true)
+	_solid_box(cabinet,Vector3(0,0.93,0),Vector3(1.32,1.86,0.72),STONE.darkened(0.18))
+	_solid_box(cabinet,Vector3(0,1.90,0),Vector3(1.43,0.08,0.83),BRASS,true)
 	for side: float in [-1,1]:
 		_box(cabinet,Vector3(side*0.31,1.18,0.37),Vector3(0.56,0.99,0.028),IRON,true)
 		_box(cabinet,Vector3(side*0.11,1.18,0.405),Vector3(0.023,0.19,0.05),BRASS,true)
@@ -135,8 +135,8 @@ func _workbench() -> void:
 	bench.name = "RailRepairWorkbench"
 	bench.position = Vector3(4.65,0,4.6)
 	add_child(bench)
-	_box(bench,Vector3(0,0.33,0),Vector3(2.02,0.66,0.91),STONE)
-	_box(bench,Vector3(0,0.70,0),Vector3(2.17,0.09,1.02),BRASS,true)
+	_solid_box(bench,Vector3(0,0.33,0),Vector3(2.02,0.66,0.91),STONE)
+	_solid_box(bench,Vector3(0,0.70,0),Vector3(2.17,0.09,1.02),BRASS,true)
 	_box(bench,Vector3(0,0.78,-0.29),Vector3(0.45,0.08,0.30),IRON,true)
 	_box(bench,Vector3(0,0.87,-0.25),Vector3(0.14,0.13,0.17),DARK)
 	_rod(bench,Vector3(-0.25,0.82,-0.22),Vector3(0.25,0.82,-0.22),0.018,GOLD)

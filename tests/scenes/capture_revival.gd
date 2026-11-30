@@ -31,7 +31,7 @@ func run() -> void:
 	await capture("shop")
 	host._commerce.close_all()
 	host._commerce.open_backpack()
-	host._commerce.backpack._select_item(&"revival_card")
+	host._commerce.backpack._select_item(&"revive_card")
 	await capture("backpack")
 	host._commerce.close_all()
 	host._player.take_damage(999)
@@ -39,7 +39,7 @@ func run() -> void:
 	await capture("revival-choice")
 	DisplayServer.window_set_size(Vector2i(720, 720))
 	await capture("revival-choice-square")
-	host._use_revival_card()
+	host._revive.request_use()
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 	await frames()
 	var level = host._dungeon

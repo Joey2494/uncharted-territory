@@ -29,7 +29,7 @@ func _ready() -> void:
 	screen.back_requested.connect(close)
 	screen.next_discovery_requested.connect(next_discovery)
 	screen.retry_save_requested.connect(retry_save)
-	host._start_screen.get_node("%EnemyCodexButton").pressed.connect(open_library)
+	host.get_node("MenuNavigation").bestiary = screen
 	host._commerce.pause_menu.get_node("%EnemyCodexButton").pressed.connect(open_library)
 	for node in _world.get_children():
 		if node.has_method("get_encounter_enemies") and node.has_signal("battle_started"):

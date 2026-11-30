@@ -214,8 +214,16 @@ func calibrate() -> void:
 
 func mirrors() -> void:
 	await cross("E","K")
+	var runes: int = level.inventory.rune_count
+	var guards: int = level.inventory.guard_count
 	for action: StringName in [&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_beta",&"p_chart"]:
 		await use(action,Vector2(1,0))
+	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text == level.puzzles.CHART_HINT, "E 领取后显示星图提示")
+	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 领取强化和守护各一枚")
+	level.puzzles.operate(&"close")
+	await use(&"p_chart",Vector2(1,0))
+	check(level.puzzles.display == &"p_chart" and level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 重看提示且奖励不重复入包")
+	level.puzzles.operate(&"close")
 	await cross("K","E")
 
 func develop() -> void:

@@ -37,6 +37,7 @@ var _encounters: Dictionary = {}
 var _visited: Dictionary = {}
 var _configured := false
 var _active := false
+var death_is_recoverable := false
 var _stopped := false
 var _exit_recorded := false
 
@@ -107,6 +108,9 @@ func stop_run() -> void:
 
 func is_run_active() -> bool:
 	return _active
+
+func _on_player_died() -> void:
+	if not death_is_recoverable: stop_run()
 
 func get_region_at(point: Vector3) -> Node3D:
 	for region in _regions:

@@ -48,7 +48,7 @@ func run() -> void:
 	h._on_run_started()
 	items.add_gold(23)
 	player.take_damage(999)
-	check(Profile.coins == 0 and h._run_state == h.RunState.DYING, "cardless death forfeits carried coins without banking pending loot")
+	check(Profile.coins == 100 and h._run_state == h.RunState.DYING, "cardless death preserves saved coins without banking pending loot")
 	h.queue_free()
 	await frames()
 	Profile.set_coins(100) # Independent success/idempotence checks start from a new balance.

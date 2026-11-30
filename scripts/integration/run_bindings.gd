@@ -46,7 +46,7 @@ func _ready() -> void:
 func _refresh_inventory(_snapshot: Dictionary) -> void:
 	hud.update_gold(items.gold)
 	hud.gold_label.text = str(items.gold)
-	hud.gold_label.tooltip_text = "已保存金币 %d · 本轮变动 %+d\n通关保存金币与剩余道具；最终失败清空携带的金币与全部道具。" % [Profile.coins,items.pending_gold()]
+	hud.gold_label.tooltip_text = "已保存金币 %d · 本轮变动 %+d\n通关保存金币与剩余道具；失败丢弃本轮变动，保留此前已保存资产。" % [Profile.coins,items.pending_gold()]
 	if host.practice_run:
 		hud.gold_label.text = "试玩 %d" % items.gold
 		hud.gold_label.tooltip_text = "试玩金币 %d · 可在本局商城使用，试玩结束后清零。" % items.gold

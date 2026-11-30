@@ -99,6 +99,10 @@ func _ready() -> void:
 			var proxy := BirdHitbox.new()
 			add_child(proxy)
 			proxy.setup(self)
+			# 只忽略玩家与鸟的身体碰撞，保留敌人层供近战查询和独立弹丸命中。
+			if _target is PhysicsBody3D:
+				proxy.add_collision_exception_with(_target)
+				_target.add_collision_exception_with(proxy)
 			_bird_boxes.append(proxy)
 	set_encounter_active(start_active)
 func is_boss() -> bool: return false

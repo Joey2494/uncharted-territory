@@ -45,7 +45,7 @@ func die() -> void:
 	var deadline := Time.get_ticks_msec() + 5000
 	while host._run_state == host.RunState.DYING and Time.get_ticks_msec() < deadline:
 		await physics_frame
-	check(host._run_state == host.RunState.DEAD, "death animation reaches choice/result")
+	check(host._run_state == host.RunState.REVIVE, "death animation reaches the shared revival choice")
 
 func run() -> void:
 	if "--balance-only" in OS.get_cmdline_user_args():
@@ -78,8 +78,9 @@ func run() -> void:
 	await test_victory_carry(paths[2], paths[3])
 	await load_run(paths[0], 0)
 	await die()
-	check(Profile.coins == 0 and Profile.inventory.is_empty() and host._items.gold == 0, "without a card, defeat forfeits old and new assets")
-	check(not host._hud.get_result_screen().get_node("%ReviveButton").visible, "no card means no revival action")
+	host._revive.abandon()
+	check(Profile.coins == 1000 and Profile.inventory[Catalog.HEALTH_POTION] == 2 and host._items.gold == 1000, "without a card, failure retains saved assets")
+	check(host._run_state == host.RunState.DEAD, "giving up finalizes the run")
 	await test_failure_save()
 	paused = false
 	if is_instance_valid(current_scene): current_scene.queue_free()
@@ -135,7 +136,7 @@ func test_revival() -> void:
 	check(not items.try_use_item(Catalog.REVIVAL_CARD) and items.revival_card_count == card_count, "alive player cannot waste a card")
 	host._commerce.open_shop()
 	await frames()
-	var buy = host._commerce.shop.get_product_card(&"revival_card").get_buy_button()
+	var buy = host._commerce.shop.get_product_card(&"revive_card").get_buy_button()
 	buy.pressed.emit()
 	await frames()
 	check(items.gold == 500 and items.revival_card_count == card_count + 1, "actual shop button buys one card for 500")
@@ -151,9 +152,9 @@ func test_revival() -> void:
 	check(Profile.coins == 1000 and Profile.inventory[Catalog.REVIVAL_CARD] == 2, "death choice has not forfeited settled assets")
 	check(items.gold == gold and player.revival_pending, "pending death retains all run gains")
 	check(not host.restart_run() and not host.request_scene_change("res://Main.tscn"), "cannot bypass pending death choice via navigation")
-	var screen = host._hud.get_result_screen()
-	check(screen.get_node("%ReviveButton").visible and screen.get_node("%ForfeitButton").visible, "choice offers explicit use or forfeit")
-	screen.get_node("%ReviveButton").pressed.emit()
+	var screen = host._revive
+	check(screen.use_button.visible and screen.abandon_button.visible, "choice offers explicit use or forfeit")
+	screen.request_use()
 	await frames()
 	check(host._run_state == host.RunState.PLAYING and not player.is_dead() and player.hp == player.max_hp, "card restores active play and full health")
 	check(player.global_position.distance_to(position) < 0.2 and items.gold == gold, "revival preserves location and gold")
@@ -164,15 +165,15 @@ func test_revival() -> void:
 	check(player.get_node("MeleeAttack").try_attack(), "revived player can attack")
 	await frames(35)
 	await die()
-	screen = host._hud.get_result_screen()
-	screen.get_node("%ForfeitButton").pressed.emit()
-	check(not player.revival_pending and host._failure_settled, "declining commits final defeat")
-	check(items.gold == 0 and items.revival_card_count == 0 and items.potion_count == 0 and Profile.coins == 0 and Profile.inventory.is_empty(), "final defeat clears carried wallet and entire bag")
+	screen = host._revive
+	screen.abandon()
+	check(not player.revival_pending and host._run_state == host.RunState.DEAD, "declining commits final defeat")
+	check(items.gold == 1000 and items.revival_card_count == 2 and items.potion_count == 2 and Profile.coins == 1000, "final defeat restores prior saved assets and drops run changes")
 	check(Profile.owns(player.character_id), "defeat preserves character ownership")
 	check(not items.try_use_revival_card(host), "forfeited card cannot revive")
 	Profile._loaded_path = ""
 	Profile.ensure_loaded()
-	check(Profile.coins == 0 and Profile.inventory.values().all(func(n): return n == 0), "defeat remains cleared after profile reload")
+	check(Profile.coins == 1000 and Profile.inventory[Catalog.HEALTH_POTION] == 2 and Profile.inventory[Catalog.REVIVAL_CARD] == 2, "saved assets survive defeat and profile reload")
 
 func test_third_direction() -> void:
 	var level = host._dungeon
@@ -282,7 +283,7 @@ func test_active_encounter(level_id: int) -> void:
 	enemies[0].take_damage(1)
 	var remaining_hp: int = enemies[0].hp
 	await die()
-	host._hud.get_result_screen().get_node("%ReviveButton").pressed.emit()
+	host._revive.request_use()
 	check(not player.is_dead() and enemies[0].hp == remaining_hp, "revival keeps the same wounded enemies")
 	check(level._active_room == &"C" if level_id == 3 else level.combat.active_room == "B", "revival retains active encounter and sealed doors")
 	for enemy in enemies: enemy.take_damage(999)
@@ -308,9 +309,10 @@ func test_failure_save() -> void:
 	Profile.override_path = "user://missing-revival-" + str(Time.get_ticks_usec()) + "/profile.cfg"
 	Profile._loaded_path = Profile.override_path
 	await die()
-	host._decline_revival()
-	check(not host._failure_settled and Profile.coins == 1000, "failed defeat save rolls back profile atomically")
-	check(not host.request_scene_change("res://Main.tscn") and not host._transition_queued, "failed defeat save blocks navigation until retry")
+	host._revive.abandon()
+	check(Profile.coins == 1000 and Profile.inventory[Catalog.HEALTH_POTION] == 2, "failure rollback does not require writing over permanent assets")
+	check(host._run_state == host.RunState.DEAD and host._items.gold == 1000, "unwritable storage does not block safe failure rollback")
 	Profile.override_path = good_path
-	Profile._loaded_path = good_path
-	check(host._finalize_failure() and Profile.coins == 0 and Profile.inventory.is_empty(), "defeat save retries and clears once")
+	Profile._loaded_path = ""
+	Profile.ensure_loaded()
+	check(Profile.coins == 1000 and Profile.inventory[Catalog.REVIVAL_CARD] == 1, "reloading original profile retains prior assets and unspent card")
