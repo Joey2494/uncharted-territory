@@ -116,6 +116,8 @@ func _can_see(point: Vector3) -> bool:
 	var a:=global_position+Vector3.UP
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,Vector3(point.x,a.y,point.z),1,[get_rid()])).is_empty()
 func _physics_process(delta: float) -> void:
+	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
+	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	if not _enabled or is_dead(): return
 	velocity.x=0
 	velocity.z=0
@@ -162,7 +164,7 @@ func _pursue(_delta: float) -> void:
 		begin_attack()
 	else:
 		state=State.CHASE
-		var speed: float=definition.speed*(0.65 if _slow>0 else 1.0)
+		var speed: float=definition.speed*weapon_speed_factor(0.65 if _slow>0 else 1.0)
 		velocity.x=_direction.x*speed
 		velocity.z=_direction.z*speed
 func begin_attack(mode: int=-1) -> bool:
@@ -301,6 +303,14 @@ func apply_control(duration: float) -> void:
 	_remaining=_control
 	state=State.HURT
 	_clear_warning()
+var _weapon_slow_remaining: float = 0.0
+var _weapon_slow_factor: float = 1.0
+func apply_weapon_slow(duration: float, factor: float) -> void:
+	if is_in_group("bosses") or (has_method("is_boss") and call("is_boss")): return
+	_weapon_slow_remaining = maxf(_weapon_slow_remaining,duration)
+	_weapon_slow_factor = minf(_weapon_slow_factor,clampf(factor,0.6,1.0))
+func weapon_speed_factor(base: float) -> float:
+	return minf(base,_weapon_slow_factor) if _weapon_slow_remaining > 0 else base
 func apply_slow(duration: float) -> void:
 	if is_encounter_active(): _slow=maxf(_slow,minf(duration,4))
 func take_direct_damage(amount: int, source_position: Vector3) -> bool:

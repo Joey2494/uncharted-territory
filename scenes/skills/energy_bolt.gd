@@ -14,6 +14,7 @@ var _travelled: float = 0.0
 var _launched: bool = false
 var _resolved: bool = false
 var weapon_id: String = ""
+var weapon_stats: Dictionary = {}
 var _weapon_source: WeakRef
 var _weapon_room: Node3D
 
@@ -87,11 +88,14 @@ func _physics_process(delta: float) -> void:
 			collider.call("take_damage", _damage)
 		if is_instance_valid(collider) and collider.has_method("take_damage"):
 			if weapon_id == "frost" and not collider.is_in_group("bosses") and not (collider.has_method("is_boss") and collider.is_boss()) and collider.has_method("apply_slow"):
-				collider.apply_slow(2.0)
+				if collider.has_method("apply_weapon_slow"):
+					collider.apply_weapon_slow(weapon_stats.get("slow_duration",2.0),weapon_stats.get("slow_factor",0.7))
+				else: collider.apply_slow(weapon_stats.get("slow_duration",2.0))
 			elif weapon_id == "fire" and not collider.has_node("WeaponEmber"):
 				var ember := Node.new()
 				ember.name = "WeaponEmber"
 				ember.set_script(preload("res://scenes/weapons/weapon_ember.gd"))
+				ember.damage = weapon_stats.get("ember_damage",1)
 				collider.add_child(ember)
 		_show_impact()
 		return

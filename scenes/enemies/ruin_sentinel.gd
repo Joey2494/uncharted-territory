@@ -34,6 +34,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
+	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	_control_remaining = maxf(0.0, _control_remaining - delta)
 	_slow_remaining = maxf(0.0, _slow_remaining - delta)
 	velocity.x = 0.0
@@ -87,7 +89,7 @@ func _update_ranged_pursuit() -> void:
 			state = State.IDLE
 	else:
 		state = State.CHASE
-		var speed_scale := 0.7 if _slow_remaining > 0.0 else 1.0
+		var speed_scale := weapon_speed_factor(0.7 if _slow_remaining > 0.0 else 1.0)
 		velocity.x = direction.x * move_speed * speed_scale
 		velocity.z = direction.z * move_speed * speed_scale
 

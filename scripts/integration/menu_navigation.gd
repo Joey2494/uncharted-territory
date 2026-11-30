@@ -6,6 +6,7 @@ var settings: RefCounted
 var level_select: Control
 var settings_screen: Control
 var character_select: Control
+var upgrade_screen: Control
 var load_error: Control
 var _failed_transition: Dictionary = {}
 var _levels_from_characters := false
@@ -21,6 +22,17 @@ func _ready() -> void:
 	var layer := host.get_node("UILayer")
 	layer.add_child(level_select)
 	layer.add_child(character_select)
+	upgrade_screen = preload("res://scenes/ui/upgrade_screen.gd").new()
+	upgrade_screen.theme = host._start_screen.theme
+	layer.add_child(upgrade_screen)
+	host._start_screen.upgrade_requested.connect(func() -> void:
+		if host._run_state != host.RunState.MENU or host._transition_queued or host._commerce.view != host._commerce.View.NONE: return
+		host._start_screen.hide()
+		upgrade_screen.open())
+	upgrade_screen.back_requested.connect(_back_to_menu)
+	upgrade_screen.upgraded.connect(func() -> void:
+		host._player.refresh_upgrade_stats()
+		host._player.get_node("WeaponLoadout").refresh_upgrades())
 	# Full-screen settings/guide must cover HUD tutorials and the commerce layer.
 	var settings_layer := CanvasLayer.new()
 	settings_layer.name = "SettingsLayer"

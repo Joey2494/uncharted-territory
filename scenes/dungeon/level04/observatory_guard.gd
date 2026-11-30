@@ -51,7 +51,7 @@ func _pursue(delta: float) -> void:
 				touching_wall = true
 		if not touching_wall: return
 	state = State.CHASE
-	_walk_toward(_target.global_position, delta, definition.speed * (0.65 if _slow > 0 else 1.0))
+	_walk_toward(_target.global_position, delta, definition.speed * weapon_speed_factor(0.65 if _slow > 0 else 1.0))
 
 func _walk_toward(goal: Vector3, delta: float, speed: float) -> void:
 	_repath_in -= delta
@@ -83,6 +83,8 @@ func _physics_process(delta: float) -> void:
 	if not advancing:
 		super._physics_process(delta)
 		return
+	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
+	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	if not is_encounter_active() or not _live_target(): return
 	velocity = Vector3.ZERO
 	if _advance_warning > 0:

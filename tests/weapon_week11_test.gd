@@ -48,23 +48,18 @@ func run() -> void:
 		check(not weapons.try_attack(),"switch takes 0.2s")
 		await frames(14)
 		player.energy = 0
-		if id == "lan":
-			check(weapons.try_attack(),"coil fires with empty mana")
-			check(player.energy == 0,"coil does not consume mana")
-			await frames(51)
-		else:
-			check(not weapons.try_attack(),"energy failure rejects shot")
-			check(weapons.slots[1].cooldown == 0,"failure has no cooldown")
-			player.energy = weapons.cost()-1
-			check(not weapons.try_attack() and player.energy == weapons.cost()-1,"below new cost cannot fire or consume mana")
-			player.energy = weapons.cost()
-			check(weapons.try_attack() and player.energy == 0,"exact new cost permits the final shot")
-			await frames(51)
+		check(not weapons.try_attack(),"energy failure rejects shot")
+		check(weapons.slots[1].cooldown == 0,"failure has no cooldown")
+		player.energy = weapons.cost()-1
+		check(not weapons.try_attack() and player.energy == weapons.cost()-1,"below new cost cannot fire or consume mana")
+		player.energy = weapons.cost()
+		check(weapons.try_attack() and player.energy == 0,"exact new cost permits the final shot")
+		await frames(51)
 		player.energy = player.max_energy
 		var before: float = player.energy
 		check(weapons.try_attack(),id+" tactical shot")
 		if id == "lan": check(player.get_node("CharacterAbility").prepared_remaining == 0,"tactical shot consumes preparation")
-		check(is_equal_approx(before-player.energy,4 if id == "astra" else (0 if id == "lan" else 5)),"correct tactical energy cost")
+		check(is_equal_approx(before-player.energy,3 if id == "astra" else (5 if id == "iron" else 10)),"Week12 base tactical energy cost")
 		check(weapons.slots[0].ammo == primary_ammo,"inactive magazine preserved")
 		check(not weapons.try_attack(),"shot cadence")
 		await frames(15)
