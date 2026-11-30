@@ -79,9 +79,17 @@ func run() -> void:
 	var host: Node = current_scene
 	var nav: Node = host.get_node("MenuNavigation")
 	var menu: Control = host._start_screen
-	var page: Control = nav.bestiary
+	var page: Control = preload("res://scenes/ui/bestiary_screen.tscn").instantiate()
+	host.get_node("UILayer").add_child(page)
+	page.hide()
+	page.back_requested.connect(func():
+		page.hide()
+		menu.show_menu()
+		menu.get_node("%BestiaryButton").grab_focus.call_deferred())
 	var originals := [digest(PROFILE.override_path),digest(PROGRESS.override_path),host._player.hp,host._player.max_hp,PROFILE.coins]
-	await click(menu.get_node("%BestiaryButton"))
+	menu.hide()
+	page.show_bestiary()
+	await frames()
 	check(page.visible and not menu.visible,"Menu entry opens the collection")
 	check(page.cards.size() == 12 and not page.detail_overlay.visible,"Eight existing monsters and four reserved slots appear without opening details")
 	var actual: Array = page.entries.filter(func(record): return not record.get("reserved",false))

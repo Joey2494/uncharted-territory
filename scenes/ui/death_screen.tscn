@@ -101,7 +101,7 @@ layout_mode = 2
 [node name="Description" type="Label" parent="Center/Card/Padding/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.60, 0.51, 1)
-text = "余烬未熄，旅途仍可继续。"
+text = "本轮收益已丢弃，此前保存的金币和道具保留。"
 horizontal_alignment = 1
 
 [node name="RevivalOptions" type="VBoxContainer" parent="Center/Card/Padding/Content"]
@@ -142,7 +142,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 mouse_default_cursor_shape = 2
-text = "支付80金币购买并立即复活"
+text = "购买复活卡并立即复活"
 
 [node name="Feedback" type="Label" parent="Center/Card/Padding/Content/RevivalOptions"]
 unique_name_in_owner = true

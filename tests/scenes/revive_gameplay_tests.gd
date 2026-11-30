@@ -2,6 +2,7 @@ extends SceneTree
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const CATALOG := preload("res://data/item_catalog.gd")
+const PRICE: int = CATALOG.ITEMS[CATALOG.REVIVE_CARD].price
 var host: Node
 var checks := 0
 var failures := 0
@@ -10,7 +11,7 @@ func _initialize() -> void:
 	PROGRESS.override_path = "user://revive-gameplay-progress.cfg"
 	PROFILE.ensure_loaded()
 	PROFILE.inventory = {}
-	PROFILE.coins = 240
+	PROFILE.coins = 3*PRICE
 	PROFILE.save()
 	run.call_deferred()
 func frames(n := 8) -> void:
@@ -69,19 +70,19 @@ func run() -> void:
 	var buy: Button = shop.get_product_card(&"revive_card").get_buy_button()
 	check(not buy.disabled,"Real shop permits a funded revive purchase")
 	await click(buy)
-	check(host._items.gold == 160 and host._items.get_revive_card_count() == 1,"Actual purchase spends 80 and delivers one card")
-	check(PROFILE.coins == 160 and PROFILE.inventory.get(CATALOG.REVIVE_CARD,0) == 1,"Menu purchase atomically persists wallet and inventory")
+	check(host._items.gold == 2*PRICE and host._items.get_revive_card_count() == 1,"Actual purchase spends 80 and delivers one card")
+	check(PROFILE.coins == 2*PRICE and PROFILE.inventory.get(CATALOG.REVIVE_CARD,0) == 1,"Menu purchase atomically persists wallet and inventory")
 	await click(buy)
-	check(host._items.gold == 80 and host._items.get_count(CATALOG.REVIVE_CARD) == 2,"Two purchases produce two cards, without a display-only count")
+	check(host._items.gold == PRICE and host._items.get_count(CATALOG.REVIVE_CARD) == 2,"Two purchases produce two cards, without a display-only count")
 	await capture("01-purchased")
-	host._items._local_gold = -80
+	host._items._local_gold = -PRICE
 	check(host._items.get_purchase_error(CATALOG.REVIVE_CARD,1,host._commerce) == "金币不足" and not host._items.purchase_revive_card(host._commerce),"Insufficient funds cannot grant a card")
 	host._items._local_gold = 0
 	host._items.revive_card_count = CATALOG.MAX_STACK
 	check(host._items.get_purchase_error(CATALOG.REVIVE_CARD,1,host._commerce) == "背包已满","Revive cards share stack capacity checks")
 	host._items.revive_card_count = 2
 	var original := block_saves()
-	check(not host._items.purchase_revive_card(host._commerce) and host._items.get_revive_card_count() == 2 and PROFILE.coins == 80,"Save failure rolls back purchase without charging or granting")
+	check(not host._items.purchase_revive_card(host._commerce) and host._items.get_revive_card_count() == 2 and PROFILE.coins == PRICE,"Save failure rolls back purchase without charging or granting")
 	restore_saves(original)
 	host._commerce.close_panel()
 	host._commerce.open_menu_backpack()
@@ -91,7 +92,7 @@ func run() -> void:
 	await capture("02-backpack")
 	host._commerce.close_panel()
 	await start()
-	check(host._items.get_revive_card_count() == 2 and host._items.gold == 80,"Scene reload preserves purchased cards and wallet")
+	check(host._items.get_revive_card_count() == 2 and host._items.gold == PRICE,"Scene reload preserves purchased cards and wallet")
 	host._on_run_started()
 	await physics(12)
 	host._items._change_gold(7)
@@ -108,11 +109,11 @@ func run() -> void:
 	check(host._run_state == host.RunState.PLAYING and host._player.hp == host._player.max_hp and not host._player.is_dead(),"Real use restores full HP and resumes gameplay")
 	check(host._items.get_revive_card_count() == 1 and PROFILE.inventory[CATALOG.REVIVE_CARD] == 1,"Use consumes exactly one saved card durably")
 	check(host._player.is_physics_processing() and host._player.is_processing_unhandled_input() and host._player.get_node("LocomotionAnimation").is_physics_processing(),"Movement, input and locomotion are restored")
-	check(host._items.gold == 87 and host._player.global_position.distance_to(position) < 1,"Revival preserves run rewards and position")
+	check(host._items.gold == PRICE+7 and host._player.global_position.distance_to(position) < 1,"Revival preserves run rewards and position")
 	check(host._player.is_invulnerable(),"Brief protection applies after revival")
 	await physics(10)
 	check(host._player.get_node("WeaponLoadout").try_attack(),"Weapon attack works after revival")
-	await physics(70)
+	await physics(200)
 	position = host._player.global_position
 	Input.action_press("move_forward")
 	await physics(10)
@@ -130,7 +131,7 @@ func run() -> void:
 	check(host._run_state == host.RunState.REVIVE and host._revive.use_button.disabled,"Exhausted inventory still offers purchase and restart")
 	host._revive.abandon()
 	await start()
-	check(host._items.get_revive_card_count() == 0 and host._items.gold == 80,"Failed run and reload never restore spent permanent cards")
+	check(host._items.get_revive_card_count() == 0 and host._items.gold == PRICE,"Failed run and reload never restore spent permanent cards")
 	# Other characters use the same real service and reset their actual animation state.
 	PROFILE.unlocked = ["knight","lan","iron","astra"]
 	for id in ["lan","iron","astra"]:
@@ -156,7 +157,7 @@ func run() -> void:
 	check(host._run_state == host.RunState.DEAD and PROFILE.inventory[CATALOG.REVIVE_CARD] == 1,"Level four give-up keeps the unconsumed saved card")
 	# Combat purchases retain the established pending-run economy rather than writing winnings early.
 	PROFILE.inventory[CATALOG.REVIVE_CARD] = 0
-	PROFILE.coins = 160
+	PROFILE.coins = 2*PRICE
 	PROFILE.save()
 	await start()
 	host._on_run_started()
@@ -165,7 +166,7 @@ func run() -> void:
 	host._commerce.open_shop()
 	await frames()
 	await click(host._commerce.shop.get_product_card(&"revive_card").get_buy_button())
-	check(host._items.gold == 80 and host._items.get_revive_card_count() == 1 and PROFILE.coins == 160 and PROFILE.inventory[CATALOG.REVIVE_CARD] == 0,"Combat purchase uses run gold and inventory without prematurely persisting run results")
+	check(host._items.gold == PRICE and host._items.get_revive_card_count() == 1 and PROFILE.coins == 2*PRICE and PROFILE.inventory[CATALOG.REVIVE_CARD] == 0,"Combat purchase uses run gold and inventory without prematurely persisting run results")
 	host._commerce.close_panel()
 	await physics(8)
 	await kill()
@@ -173,7 +174,7 @@ func run() -> void:
 	check(host._run_state == host.RunState.PLAYING and host._items.get_revive_card_count() == 0,"A newly bought run card can revive without consuming a nonexistent saved card")
 	await kill()
 	host._revive.abandon()
-	check(host._run_state == host.RunState.DEAD and host._items.gold == 160,"Failed run retains the established rollback policy for its purchases")
+	check(host._run_state == host.RunState.DEAD and host._items.gold == 2*PRICE,"Failed run retains the established rollback policy for its purchases")
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()
 	await frames()

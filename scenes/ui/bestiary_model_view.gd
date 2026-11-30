@@ -1,5 +1,6 @@
 extends SubViewportContainer
 ## Isolated, visual-only model viewer. Never instantiate an enemy actor here.
+const CATALOG := preload("res://data/enemy_codex.gd")
 const DATA := preload("res://scenes/ui/bestiary_data.gd")
 @export var portrait := false
 var viewport: SubViewport
@@ -78,10 +79,15 @@ func show_model(key: String, silhouette: bool) -> bool:
 	model = null
 	_front_yaw = DATA.FRONT_YAWS.get(key, PI)
 	_reset_pose()
-	if not DATA.MODELS.has(key): return false
-	model = DATA.MODELS[key].instantiate()
-	model.set("preview_motion", not portrait)
+	if key.begins_with("campaign:"):
+		model = CATALOG.create_model(key.trim_prefix("campaign:"))
+	else:
+		if not DATA.MODELS.has(key): return false
+		model = DATA.MODELS[key].instantiate()
+	if model == null: return false
+	if model.get("preview_motion") != null: model.set("preview_motion", not portrait)
 	pivot.add_child(model)
+	if portrait: model.process_mode = Node.PROCESS_MODE_DISABLED
 	# Fit the complete authored geometry, including weapons and limbs, to the stage.
 	var meshes := model.find_children("*", "MeshInstance3D", true, false)
 	var bounds := AABB()

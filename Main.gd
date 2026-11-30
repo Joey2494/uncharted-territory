@@ -35,7 +35,7 @@ func _enter_tree() -> void:
 
 @onready var _overlay: Control = $UILayer/RunOverlay
 
-enum RunState { MENU, PLAYING, DEAD, VICTORY, DYING, PAUSED, GUIDE, REVIVE }
+enum RunState { MENU, PLAYING, DEAD, VICTORY, DYING, PAUSED, GUIDE, REVIVE, CODEX }
 
 var _transition_queued: bool = false
 var _transition_executing: bool = false
@@ -99,6 +99,7 @@ func _ready() -> void:
 	_hud.bind_combat_actions(_player)
 	_player.hp_changed.connect(_hud.update_hp_bar)
 	_player.died.connect(_on_player_died)
+	_player.revival_host = self
 	_player.death_animation_finished.connect(_on_player_death_animation_finished)
 	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.next_level_requested.connect(advance_to_next_level)
@@ -129,6 +130,9 @@ func _ready() -> void:
 	var navigation := preload("res://scripts/integration/menu_navigation.gd").new()
 	navigation.name = "MenuNavigation"
 	add_child(navigation)
+	var enemy_codex := preload("res://scripts/integration/enemy_codex_controller.gd").new()
+	enemy_codex.name = "EnemyCodexController"
+	add_child(enemy_codex)
 	var victory_presentation := preload("res://scenes/ui/victory_battlefield.gd").new()
 	victory_presentation.name = "VictoryPresentation"
 	add_child(victory_presentation)
@@ -318,7 +322,8 @@ func _finish_player_death() -> void:
 	# Permanent cleanup belongs to giving up, never the recoverable died signal.
 	_dungeon.stop_run()
 	if _revive_eligible:
-		_items.discard_run()
+		_player.confirm_death()
+		_items.forfeit_run(_settlement_id)
 		_commerce.finish_run()
 	_revive_eligible = false
 	_run_state = RunState.DEAD
@@ -393,7 +398,8 @@ func _resume_playing() -> void:
 
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
-	return _dungeon.has_method("is_modal_open") and _dungeon.is_modal_open()
+	var codex := get_node_or_null("EnemyCodexController")
+	return (codex != null and codex.is_open()) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:
@@ -465,6 +471,7 @@ func advance_to_level02() -> bool:
 func request_scene_change(destination: String, handoff: Dictionary = {}) -> bool:
 	if _transition_queued or not is_inside_tree() or is_queued_for_deletion():
 		return false
+	if _run_state in [RunState.CODEX, RunState.DYING, RunState.REVIVE]: return false
 	var character_id: String = handoff.get("character_id", CHARACTERS.selected_id)
 	if character_id not in CHARACTERS.IDS or not PROFILE.owns(character_id):
 		return false

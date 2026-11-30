@@ -9,7 +9,7 @@ const DEATH: StringName = &"death/Death_A"
 var _started: bool = false
 var _completed: bool = false
 var _elapsed: float = 0.0
-var _previous_callback_mode: int
+var _previous_callback_mode: AnimationMixer.AnimationCallbackModeProcess
 
 
 func _ready() -> void:

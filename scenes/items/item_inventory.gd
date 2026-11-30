@@ -34,6 +34,9 @@ var potion_count: int = 0
 var rune_count: int = 0
 var guard_count: int = 0
 var revive_card_count: int = 0
+var revival_card_count: int:
+	get: return revive_card_count
+	set(value): revive_card_count = value
 var uses_shared_wallet := false
 var _local_gold := 0
 var _starter_ammo: Dictionary = {}
@@ -118,6 +121,22 @@ func discard_run() -> void:
 	if uses_shared_wallet:
 		for id in Profile.BAG_IDS: _set_count(id,int(Profile.inventory.get(id,0)))
 	_publish_state()
+
+
+## Roll back this run; saved gold and the saved bag remain the source of truth.
+func forfeit_run(_run_id: String) -> bool:
+	discard_run()
+	return true
+
+
+## Legacy entry point delegates to the same authorized service transaction.
+func try_use_revival_card(host: Node) -> bool:
+	if host != _player.revival_host or not is_instance_valid(host) or host.get("_revive") == null:
+		return false
+	if host._run_state != host.RunState.REVIVE or host._transition_queued: return false
+	var was_dead: bool = _player.is_dead()
+	host._revive.request_use()
+	return was_dead and not _player.is_dead()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -516,6 +535,9 @@ func consume_revive_card() -> bool:
 
 func try_use_item(item_id: int, menu: Node = null) -> bool:
 	match item_id:
+		Catalog.REVIVAL_CARD:
+			feedback.emit("复活卡在倒下后使用，当前未消耗")
+			return false
 		Catalog.ENERGY_POTION: return try_use_energy_potion(menu)
 		HEALTH_POTION: return try_use_potion(menu)
 		ATTACK_RUNE: return try_use_rune(menu)

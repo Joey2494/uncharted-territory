@@ -17,3 +17,8 @@ func _init() -> void:
 	_summary.custom_minimum_size.y = 38
 	_price.add_theme_color_override("font_color",Color("e4c888"))
 	_buy.custom_minimum_size = Vector2(94,38)
+
+func update_product(data: Dictionary) -> void:
+	super.update_product(data)
+	# Retain the accepted card artwork after each authoritative commerce refresh.
+	_icon.custom_minimum_size = Vector2(72,96)

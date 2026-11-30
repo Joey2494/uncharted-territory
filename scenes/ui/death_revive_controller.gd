@@ -3,6 +3,7 @@ extends Node
 signal use_requested(request_id: String, player: Node)
 signal revival_confirmed
 signal abandoned
+const CATALOG := preload("res://data/item_catalog.gd")
 const PALETTE := preload("res://scenes/ui/upgrade_palette.gd")
 var count_provider := Callable()
 var use_handler := Callable()
@@ -55,6 +56,7 @@ func get_card_count() -> int:
 func show_choice() -> void:
 	_request = ""
 	feedback.text = ""
+	panel.get_node("Center/Card/Padding/Content/Description").text = "战斗与本轮物资暂时保留，选择复活可继续探索。"
 	_update_buttons()
 	panel.total_rooms = host._hud.total_rooms
 	panel.set_room_index(host._death_room_index)
@@ -65,13 +67,15 @@ func _focus_use() -> void:
 	if panel.is_visible_in_tree(): abandon_button.grab_focus()
 
 func _update_buttons() -> void:
+	var price: int = CATALOG.get_item(CATALOG.REVIVE_CARD).price
+	buy_button.text = "支付%d金币购买并立即复活" % price
 	count_label.text = "复活卡：%d 张     金币：%d" % [get_card_count(),host._items.gold]
 	var busy := not _request.is_empty()
 	use_button.disabled = busy or get_card_count() <= 0
-	buy_button.disabled = busy or host._items.gold < 80
+	buy_button.disabled = busy or host._items.gold < price
 	abandon_button.disabled = busy
 	use_button.tooltip_text = "没有可用复活卡" if get_card_count() <= 0 else "消耗一张复活卡，原地满血复活"
-	buy_button.tooltip_text = "金币不足，需要80金币" if host._items.gold < 80 else "支付80金币，购买后立即使用"
+	buy_button.tooltip_text = "金币不足，需要%d金币" % price if host._items.gold < price else "支付%d金币，购买后立即使用" % price
 
 func _restart() -> void:
 	if not panel.visible or not _request.is_empty(): return
@@ -79,9 +83,10 @@ func _restart() -> void:
 	host._on_restart_requested()
 
 func request_purchase() -> void:
+	var price: int = CATALOG.get_item(CATALOG.REVIVE_CARD).price
 	if not panel.visible or not _request.is_empty(): return
-	if host._items.gold < 80:
-		feedback.text = "金币不足，需要80金币。"
+	if host._items.gold < price:
+		feedback.text = "金币不足，需要%d金币。" % price
 		_update_buttons()
 		return
 	if not purchase_handler.is_valid():

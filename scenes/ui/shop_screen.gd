@@ -17,7 +17,7 @@ var _revive_handler := Callable()
 var _revive_request := ""
 var _revive_data := {"id":REVIVE_ID,"name":"复活卡","category":"特殊卡牌",
 	"summary":"角色倒下后，提供一次重新站起的机会。",
-	"price":80,"owned":0,"can_buy":true,"purchase_label":"购买",
+	"price":preload("res://data/item_catalog.gd").ITEMS[8].price,"owned":0,"can_buy":true,"purchase_label":"购买",
 	"icon":preload("res://assets/ui/revive_card.svg"),"tint":Color.WHITE}
 
 func _ready() -> void:

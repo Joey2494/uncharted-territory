@@ -17,6 +17,7 @@ const TINTS := {0:Color.WHITE,1:Color.WHITE,2:Color.WHITE,3:Color.WHITE,4:Color.
 
 
 static func item_id(key: StringName) -> int:
+	if key == &"revival_card": return Catalog.REVIVE_CARD
 	for product in Catalog.get_products():
 		if StringName(product.key) == key:
 			return product.id
@@ -90,3 +91,8 @@ static func backpack(inventory: Node3D, menu: Node) -> Array[Dictionary]:
 			"equipped": product.id == Catalog.FIREARM and inventory.equipped_weapon == Catalog.FIREARM,
 		})
 	return result
+
+
+static func category(id: int) -> String:
+	if id == Catalog.REVIVAL_CARD: return "珍贵消耗品 · 归生"
+	return "弹药" if id in [Catalog.PISTOL_AMMO,Catalog.COIL_AMMO] else "消耗品"

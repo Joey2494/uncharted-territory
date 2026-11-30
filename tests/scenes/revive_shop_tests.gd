@@ -10,7 +10,7 @@ var completion := Callable()
 func _initialize() -> void:
 	PROFILE.override_path = "user://revive-ui-profile.cfg"
 	PROGRESS.override_path = "user://revive-ui-progress.cfg"
-	PROFILE.set_coins(200)
+	PROFILE.set_coins(2*int(preload("res://data/item_catalog.gd").ITEMS[8].price))
 	run.call_deferred()
 func frames(n := 8) -> void:
 	for i in n: await process_frame
@@ -40,7 +40,7 @@ func run() -> void:
 	var inventory: Node = host._commerce._inventory
 	var save := FileAccess.get_sha256(PROFILE.override_path)
 	check(shop.visible and card != null,"Existing shop includes revive card")
-	check(card._name_label.text == "复活卡" and card._price.text == "80 金币" and card._icon.texture != null,"Icon, name and reference price displayed")
+	check(card._name_label.text == "复活卡" and card._price.text == str(preload("res://data/item_catalog.gd").ITEMS[8].price)+" 金币" and card._icon.texture != null,"Icon, name and reference price displayed")
 	check(not card._summary.text.is_empty() and card.get_buy_button().text == "购买","Description and purchase action displayed")
 	check(shop.get_product_card(&"health_potion") != null,"Original products remain available")
 	var click := InputEventMouseButton.new()
@@ -79,7 +79,7 @@ func run() -> void:
 	shop.set_revive_product_data({"price":120,"can_buy":false,"purchase_label":"暂不可购买"})
 	check(card.get_buy_button().disabled and card._price.text == "120 金币","Provider controls eligibility and pricing")
 	host._commerce._refresh()
-	check(shop.get_product_card(&"revive_card") == card and card._price.text == "80 金币","Authoritative commerce refresh replaces the UI fixture while preserving the card instance")
+	check(shop.get_product_card(&"revive_card") == card and card._price.text == str(preload("res://data/item_catalog.gd").ITEMS[8].price)+" 金币","Authoritative commerce refresh replaces the UI fixture while preserving the card instance")
 	for resolution in [Vector2i(1024,768),Vector2i(720,1080)]:
 		root.size = resolution
 		await frames(12)

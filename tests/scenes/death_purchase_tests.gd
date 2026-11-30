@@ -19,15 +19,15 @@ func fixture(coins: int, cards := 0, earnings := 0) -> void:
 func run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280,720)
-	await fixture(79)
+	await fixture(PRICE-1)
 	var choice: Node = host._revive
 	check(choice.panel.visible and choice.use_button.disabled and choice.buy_button.disabled and not choice.abandon_button.disabled,"No cards and 79 coins keep restart available")
-	check("79" in choice.count_label.text and "0" in choice.count_label.text,"Death view shows actual balances")
+	check(str(PRICE-1) in choice.count_label.text and "0" in choice.count_label.text,"Death view shows actual balances")
 	choice.request_use()
 	choice.request_purchase()
-	check(host._player.is_dead() and host._items.gold == 79 and choice.panel.visible,"Insufficient resources do not charge or leave the choice")
+	check(host._player.is_dead() and host._items.gold == PRICE-1 and choice.panel.visible,"Insufficient resources do not charge or leave the choice")
 	await capture("01-insufficient")
-	await fixture(80)
+	await fixture(PRICE)
 	choice = host._revive
 	check(not choice.buy_button.disabled,"Exactly 80 coins permits immediate revival with zero cards")
 	await capture("02-death-options")
@@ -42,7 +42,7 @@ func run() -> void:
 	root.size = Vector2i(1280,720)
 	var original := block_saves()
 	choice.request_purchase()
-	check(host._player.is_dead() and host._items.gold == 80 and PROFILE.coins == 80 and choice.panel.visible,"Failed save rolls back payment and keeps the actor dead")
+	check(host._player.is_dead() and host._items.gold == PRICE and PROFILE.coins == PRICE and choice.panel.visible,"Failed save rolls back payment and keeps the actor dead")
 	check(not choice.buy_button.disabled and not choice.abandon_button.disabled,"Failed payment unlocks retry and restart")
 	restore_saves(original)
 	var position: Vector3 = host._player.global_position
@@ -58,23 +58,23 @@ func run() -> void:
 	host._revive.abandon()
 	await start()
 	check(host._items.gold == 0,"Later death and reload cannot refund paid saved coins")
-	await fixture(100,2,30)
+	await fixture(PRICE+20,2,30)
 	choice = host._revive
 	choice.request_purchase()
 	check(host._items.gold == 50 and PROFILE.coins == 50 and host._items.pending_gold() == 0 and host._items.get_revive_card_count() == 2,"Payment spends 30 pending coins and 50 saved coins, preserving owned cards")
-	await fixture(100,0,-10)
+	await fixture(PRICE+20,0,-10)
 	host._revive.request_purchase()
 	check(host._items.gold == 10 and PROFILE.coins == 20 and host._items.pending_gold() == -10,"Payment respects existing run spending without double charging")
-	await fixture(0,0,80)
+	await fixture(0,0,PRICE)
 	host._revive.request_purchase()
 	check(host._run_state == host.RunState.PLAYING and host._items.gold == 0 and PROFILE.coins == 0,"Pending earnings alone can fund revival")
-	await fixture(80,CATALOG.MAX_STACK)
+	await fixture(PRICE,CATALOG.MAX_STACK)
 	host._revive.request_purchase()
 	check(host._run_state == host.RunState.PLAYING and host._items.get_revive_card_count() == CATALOG.MAX_STACK and host._items.gold == 0,"Immediate purchase works with a full card stack and consumes only the new card")
-	await fixture(80,1)
+	await fixture(PRICE,1)
 	host._revive.request_use()
-	check(host._run_state == host.RunState.PLAYING and host._items.gold == 80 and PROFILE.inventory[CATALOG.REVIVE_CARD] == 0,"Card revival consumes one card without charging coins")
-	await fixture(80,1,7)
+	check(host._run_state == host.RunState.PLAYING and host._items.gold == PRICE and PROFILE.inventory[CATALOG.REVIVE_CARD] == 0,"Card revival consumes one card without charging coins")
+	await fixture(PRICE,1,7)
 	choice = host._revive
 	var callbacks: Array[Callable] = []
 	choice.purchase_handler = func(_token,_player,done): callbacks.append(done)
@@ -86,12 +86,15 @@ func run() -> void:
 	check(callbacks.size() == 1 and choice.use_button.disabled and choice.buy_button.disabled and choice.abandon_button.disabled,"Pending purchase locks all three actions and rejects duplicate requests")
 	check(not choice.resolve_use("stale",true),"Stale purchase callback is rejected")
 	callbacks[0].call(false,"购买失败，请重试")
-	check(choice.panel.visible and not choice.buy_button.disabled and host._items.gold == 87,"Failure restores choices without spending funds")
+	check(choice.panel.visible and not choice.buy_button.disabled and host._items.gold == PRICE+7,"Failure restores choices without spending funds")
 	check(not choice.resolve_use(token,true),"Completed failure cannot later resolve as success")
 	await click(choice.abandon_button)
-	await frames(25)
+	var deadline := Time.get_ticks_msec()+15000
+	while Time.get_ticks_msec() < deadline and (current_scene == host or current_scene == null or not current_scene.is_node_ready()):
+		await process_frame
+	await frames()
 	check(current_scene != host and current_scene.get_run_state() == current_scene.RunState.MENU,"Restart button follows original scene reload and menu flow")
-	check(PROFILE.coins == 80 and PROFILE.inventory[CATALOG.REVIVE_CARD] == 1,"Restart preserves owned cards and saved coins while discarding pending earnings")
+	check(PROFILE.coins == PRICE and PROFILE.inventory[CATALOG.REVIVE_CARD] == 1,"Restart preserves owned cards and saved coins while discarding pending earnings")
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()
 	await frames()

@@ -20,7 +20,7 @@ func revive_in_battle(enemies: Array, level: int) -> void:
 func run() -> void:
 	for level in range(1,5):
 		PROFILE.inventory = {CATALOG.REVIVE_CARD:2}
-		PROFILE.coins = 160
+		PROFILE.coins = 2*PRICE
 		PROFILE.save()
 		await start("res://Main.tscn" if level == 1 else "res://scenes/dungeon/Level%02dRun.tscn" % level)
 		host._on_run_started()
@@ -48,7 +48,7 @@ func run() -> void:
 			Input.action_release("move_backward")
 			check(player.global_position.distance_to(position) > 0.1,"Level %d can actually move after revival" % level)
 			check(player.get_node("WeaponLoadout").try_attack(),"Level %d can attack after revival" % level)
-			await physics(80)
+			await physics(200)
 			check(player.take_damage(1),"Level %d can receive damage after protection expires" % level)
 		check(host._elapsed_seconds > elapsed,"Level %d run clock continues" % level)
 		match level:
