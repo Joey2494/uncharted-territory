@@ -40,6 +40,7 @@ func run() -> void:
 	await go(Vector3(-2.4,0.05,-0.8))
 	await create_timer(0.2).timeout
 	check(shown.count("supply:EntrancePotion") == 1,"Re-entering the same supply does not repeat its hint in this run")
+	await verify_collected_anchor()
 	await boot()
 	await start()
 	# A temporary wall fixture verifies the same layer-1 sightline rule as real walls.
@@ -58,7 +59,8 @@ func run() -> void:
 	await frames(3)
 	await wait_hint("supply:EntrancePotion")
 	await go(Vector3(-2.4,0.05,0.5))
-	check(not hints.card.visible and host._hud.pickup_prompt.visible,"At collection range, the original E prompt replaces the optional supply hint")
+	var bubbles: Node = host._hud.hint_dock.bubbles
+	check(not hints.card.visible and bubbles.interaction.visible and bubbles.target == host._dungeon.get_node("EntrancePotion"),"At collection range, the E bubble marks the actual potion")
 	check(host._hud.pickup_prompt.text.contains("生命药剂 ×1"),"The original E prompt now includes the first-level supply's actual quantity")
 	check(host._items.try_interact_nearest(),"The real potion pickup still uses its original interaction")
 	await frames(3)
@@ -103,7 +105,8 @@ func run() -> void:
 	await frames(2)
 	host._hud.show_item_message("")
 	await frames(3)
-	if hints.card.visible:
+	check(puzzle.progress == 1, "正确的首次操作推进了一个符文")
+	if hints.get_node("%HintProgress").is_visible_in_tree():
 		check(hints.get_node("%HintProgress").text.contains("1/3"),"Local mechanism progress follows a real successful input")
 		verify_no_spoiler()
 	await go(Vector3(0,0.05,2))
@@ -119,6 +122,23 @@ func run() -> void:
 	await frames(3)
 	print("CASTLE_HINTS_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+
+## 提示有效期间直接拾取；HUD 的反馈会让旧提示比补给本身多活几帧。
+func verify_collected_anchor() -> void:
+	await boot()
+	await start()
+	await go(Vector3(-2.4,0.05,-0.8))
+	await wait_hint("supply:EntrancePotion")
+	var pickup: Node3D = host._dungeon.get_node("EntrancePotion")
+	host._player.global_position = pickup.global_position + Vector3.FORWARD
+	check(pickup.try_collect(host._player) and pickup.is_queued_for_deletion(), "在提示仍有效的同一帧拾取入口药剂")
+	check(hints.get_active_anchor() == null, "帧末释放前 HUD 已停止定位被拾取的补给")
+	await frames(3)
+	check(not is_instance_valid(pickup), "补给已释放")
+	check(hints.get_active_anchor() == null, "帧末释放后布局仍能安全查询锚点")
+	host._hud.show_item_message("")
+	await frames(4)
+	check(hints._active.is_empty() and not hints.card.visible, "反馈结束后清除失效提示并继续运行")
 
 func verify_supply_discovery() -> void:
 	await boot()
