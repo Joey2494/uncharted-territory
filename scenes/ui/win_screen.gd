@@ -163,7 +163,7 @@ func _layout_result() -> void:
 	var wide := size.x >= 1100.0
 	var compact_journal: bool = %ReturnJournalButton.visible and size.x < 680
 	%CompactVeil.visible = compact_journal
-	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact_journal else TextServer.AUTOWRAP_OFF
+	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var buttons: Array[Button] = [%RestartButton, %LevelSelectButton, %MainMenuButton]
 	if %ReturnJournalButton.visible:
 		buttons.push_front(%ReturnJournalButton)

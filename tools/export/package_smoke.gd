@@ -1,5 +1,5 @@
 extends SceneTree
-## 在导出的 PCK 内验证两个真实关卡入口，失败以非零状态退出。
+## 从发行包进入四个正式关卡，确认开局时加载了对应的剧情。
 var failures := 0
 
 func _initialize() -> void:
@@ -11,8 +11,9 @@ func check(ok: bool, description: String) -> void:
 		failures += 1
 
 func run() -> void:
-	check(str(ProjectSettings.get_setting("application/config/version", "")).begins_with("week09-"), "固定提交版本已注入")
-	for path in ["res://Main.tscn", "res://tests/scenes/Level02Preview.tscn"]:
+	var revision := str(ProjectSettings.get_setting("application/config/version", "")).split("-")[-1]
+	check(revision.length() >= 7 and revision.is_valid_hex_number(), "固定提交版本已注入")
+	for path in ["res://Main.tscn", "res://scenes/dungeon/Level02Run.tscn", "res://scenes/dungeon/Level03Run.tscn", "res://scenes/dungeon/Level04Run.tscn"]:
 		var packed := load(path) as PackedScene
 		check(packed != null, "资源可加载：" + path)
 		if packed == null:
@@ -21,15 +22,14 @@ func run() -> void:
 		root.add_child(scene)
 		current_scene = scene
 		await process_frame
-		if path.ends_with("Main.tscn"):
-			scene._on_run_started()
-			await physics_frame
+		scene._on_run_started()
+		await physics_frame
+		check(scene.get_run_state() == scene.RunState.PLAYING and scene._story.has_evidence("field_note_%d" % scene.level_id), "进入第%d关并取得本章手记" % scene.level_id)
+		if scene.level_id == 1:
 			check(scene.get_node("DungeonTest/RoomProgress").is_complete(&"l1_entrance"),
 				"第一关入口目标随开局完成")
 		else:
-			scene.start_run()
-			await physics_frame
-			check(scene.get_node("Level02").is_run_active(), "第二关可开始")
+			check(scene._dungeon.is_run_active(), "本关地图已开始运行")
 		for i in 90:
 			await physics_frame
 		paused = false

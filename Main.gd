@@ -59,16 +59,16 @@ func _ready() -> void:
 	# Formal campaigns and character purchases share the saved wallet.
 	if not practice_run: _items.bind_shared_wallet()
 	if level_id == 1:
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "城门下滚出一枚湿贝壳。最近的海，离这里有半年路程。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "你是替人探路的穿行者。边城的裂隙把不同时代的路接在一起。半尺说，门后有枚能指引归途的泊星针。"
 	elif level_id == 2:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 导能遗迹\n击败灾厄巨蝎，从开启的出口离开。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "矿工把路标钉在高处。脚下这些蝎印，也都朝着高处去。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "石阶下是矿轨。半尺却在地图的同一个地方，画了一处海湾。"
 	elif level_id == 3:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐回流工坊\n调节潮位、回流泄压，清除最终守卫后抵达远航出口。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "半尺在水尺边画了一条白线，说岸石昨天还在那儿。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "河水能涨进矿井。可水能把一座码头也搬进去吗？"
 	elif level_id == 4:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，在北侧升降台收起泊星针。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "镜师把同一截海岸拍了三次。最后一张里，岸边的房子消失了。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "翻过山就是日晷观测站。当年动过那枚针的人，留下了一张救难图。"
 	_hud.get_node("LevelObjective").world = _dungeon
 	_overlay.resume_requested.connect(_resume_playing)
 	_overlay.restart_requested.connect(_on_restart_requested)
@@ -268,10 +268,11 @@ func _get_completion_snapshot() -> Dictionary:
 	if _rune_puzzle != null:
 		var snapshot := {"puzzle_solved": _rune_puzzle.is_solved(), "reward_claimed": _rune_puzzle.is_reward_claimed()}
 		if level_id == 1 and preload("res://scenes/ui/castle_objective_presenter.gd").read(_dungeon).complete:
-			snapshot.completion_summary = "失落石堡 · 主线目标已全部完成"
+			snapshot.completion_summary = "北门的箭头断了，水沟里的细沙还在往下走。你把台阶画进图背，跟着它下到矿井。"
 		return snapshot
 	if level_id == 2:
-		return {"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
+		return {"completion_summary": "巨蝎身后只剩半个巢。暗河尽头的石门上刻着水位。你要去上游看一次退潮，再决定这条岸能不能画进地图。",
+			"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
 			"reward_claimed": _dungeon.puzzle.get_state() == _dungeon.puzzle.State.CLAIMED}
 	return {}
 

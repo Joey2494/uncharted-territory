@@ -65,6 +65,8 @@ func cave(host: Node) -> void:
 	check(host._items.try_interact_nearest() and world.relay_activated, "东侧核心实际通电")
 	check(story.has_evidence("relay") and world.get_node("relay").visible, "灯亮后出现系船环")
 	check(story.evidence.cave_sign.body.contains("两盏灯都亮") and not story.evidence.cave_sign.read, "已调查的矿工牌记录现场变化，等待重读")
+	await create_timer(0.6).timeout
+	check(story.speech.current_id == "relay" and "码头" in story.speech.text and "？" not in story.records.relay.body, "通电后穿行者对岩顶缆绳起疑，疑问保留在独白里")
 	var puzzle: Node3D = world.get_node("EnergyRelayPuzzle")
 	await go(player, puzzle.get_node("SurveyBench").global_position + Vector3(0, 0.05, 1.6))
 	check(host._items.try_interact_nearest() and world.is_modal_open(), "来到取样台按 E 检查岩芯")

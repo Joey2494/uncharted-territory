@@ -72,7 +72,7 @@ func _finish(won: bool) -> void:
 	exit_reached.emit()
 
 func get_completion_snapshot() -> Dictionary:
-	return {"completion_summary": "沙缚王和最后的守卫倒下，北闸升起。你划去地图上的宝箱，朝山顶穹顶补上一支箭：到那里收针。",
+	return {"completion_summary": "沙缚王和守卫倒下，北闸开了。你划掉图上的宝箱。\n「先查怎么把岸送回去。回家的事，别指望那枚针。」",
 		"puzzle_name": "潮汐机关", "reward_name": "溢流花园奖励",
 		"puzzle_solved": _storage == Storage.RELEASED, "reward_claimed": _inventory.has_claimed(REWARD_ID)}
 

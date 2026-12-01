@@ -164,7 +164,7 @@ func refresh() -> void:
 			var final_print: bool = state.display == &"p_window" and state.film_claimed
 			title.text = "照相窗" if state.display == &"p_window" else "交班合影"
 			note.text = "相纸背面印着一把小剪刀。有人用铅笔写：「交班前，再拍一张。」"
-			line.text = "铜镜映出绫砂的湿袖口。她一手握快门线，另一手还攥着在海滩捡回的镜头盖。" if final_print else "三个人挤在镜头前。窗下挂着四枚工牌，最后一枚刻着小剪刀和「镜师·绫砂」。谁拿着相机？"
+			line.text = "铜镜映出绫砂的湿袖口。她一手握快门线，另一手还攥着在海滩捡回的镜头盖。" if final_print else "三个人挤在镜头前。窗下挂着四枚工牌，最后一枚刻着小剪刀和「镜师·绫砂」。照片的右下角正好压在窗框底下。"
 			_button(_row(), "放回照片", &"close")
 	art.queue_redraw()
 	if key != "":

@@ -290,8 +290,8 @@ func _depart() -> void:
 func return_postcard() -> String:
 	var photo := "照相窗里有三个人，第四枚工牌贴在空处。"
 	if puzzles.film_claimed:
-		photo = "照相窗映出手握快门线的绫砂，湿袖里露出她捡回的镜头盖。"
-	return "泊星针留在山顶。沿来时探出的路，升降台把你送回岸边。\n" + photo
+		photo = "铜镜中是手握快门线的绫砂。原来那天是她给大家拍的照。"
+	return "轨道先扣紧，针尖才收回。两段岸重新接上，升降台载你抵达还岸湾。\n" + photo
 
 ## 到达升降台中央的同一组几何边界也供战役结算独立复核。
 func is_player_in_exit_area() -> bool:

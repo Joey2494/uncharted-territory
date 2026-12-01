@@ -122,6 +122,7 @@ func play_campaign() -> void:
 	var pages: Dictionary = disk.get_value("expedition","pages",{})
 	check(pages.has("coast_projection") and pages.has("needle_folded") and pages.has("return_bay"),"真实校准、收针、湾名均已写入正式存档")
 	check(not pages.has("fourth_portrait") and host._run_result.completion_summary.contains("三个人"),"跳过暗房时保留合影空位")
+	check("这段可以抄" in result.summary_label.text and "边城驿站" in pages.return_bay.body and pages.return_bay.body.contains(pages.return_bay.traveler), "零支线结局也在驿站交图，由本次穿行者署名")
 	check(progress.is_completed(&"level4") and PROFILE.coins == earnings,"通关写进度且不重复入账金币")
 	check(PROFILE.inventory == carried,"成功通关将全部剩余道具保存到永久背包")
 	check(tracker._snapshot.complete and tracker.get_node("%QuestTask").text == "关卡目标已完成", "实际登台同步更新统一任务栏完成状态")

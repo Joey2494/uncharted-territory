@@ -1,6 +1,7 @@
 extends RefCounted
 ## Scene-local facades share one authoritative in-memory state per save file.
 static var override_path: String = ""
+const STORY_TEXT = preload("res://scripts/integration/expedition_text.gd")
 const LEVEL_IDS := ["level1", "level2", "level3", "level4"]
 
 class SessionState:
@@ -45,7 +46,7 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 			for key: Variant in pages:
 				var page: Variant = pages[key]
 				if key is String and page is Dictionary and page.has_all(["id","kind","title","body","level","read"]) and page.id == key and page.level in [1,2,3,4] and page.title is String and page.body is String and page.kind is String:
-					_state.story_pages[key] = page
+					_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
 		var stored: Variant = config.get_value("campaign", "completed", [])
 		if stored is Array: completed = stored.filter(func(v: Variant) -> bool: return str(v) in LEVEL_IDS)
 		stored = config.get_value("campaign", "played", [])
