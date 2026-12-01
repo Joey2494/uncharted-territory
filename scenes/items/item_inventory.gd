@@ -54,6 +54,7 @@ var equipped_weapon: int = Catalog.MELEE
 var guard_active: bool = false
 var _claimed_rewards: Dictionary = {}
 var _publishing: bool = false
+var _dispatching_interaction := false
 var _buff_remaining: float = 0.0
 var _use_remaining: float = 0.0
 var _heal_remaining: float = 0.0
@@ -244,11 +245,20 @@ func _get_nearest_interaction_target() -> Node3D:
 	return nearest
 
 
+## 实体在这次按键处理内同步发出的消息属于交互结果。
+func is_dispatching_interaction() -> bool:
+	return _dispatching_interaction
+
+
 func try_interact_nearest() -> bool:
+	if _dispatching_interaction:
+		return false
 	var target := _get_nearest_interaction_target()
 	if target == null:
 		return false
+	_dispatching_interaction = true
 	var success: bool = target.try_interact(_player) if target.has_method("try_interact") else target.try_collect(_player)
+	_dispatching_interaction = false
 	if success:
 		pickup_succeeded.emit(target)
 	return success

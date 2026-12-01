@@ -52,6 +52,7 @@ func get_visited_count() -> int: return visited.size()
 func get_campaign_boss() -> CharacterBody3D:
 	return combat.prepared_dome_boss if is_instance_valid(combat.prepared_dome_boss) else null
 func is_completion_ready() -> bool: return combat.is_clear("I")
+func is_departure_confirmed() -> bool: return won and needle.is_folded
 func is_exit_open() -> bool: return is_completion_ready() and layout.passage_open("I","J")
 func is_exit_opening() -> bool: return is_completion_ready() and not is_exit_open()
 
@@ -62,8 +63,7 @@ func is_modal_open() -> bool:
 	return puzzles.modal_open()
 
 func get_completion_snapshot() -> Dictionary:
-	var photo := "照相窗亮起，快门线后的人也回到了合影里。" if puzzles.film_claimed else "照相窗里有三个人，窗边挂着四枚工牌。"
-	return {"completion_summary": "已抵达北侧升降台 · 支线 %d/4\n%s" % [optional_count(), photo],
+	return {"completion_summary": "收针撤离 · 支线 %d/4\n%s" % [optional_count(), return_postcard()],
 		"puzzle_name": "曝光记录室密码柜", "puzzle_solved": puzzles.calibrated,
 		"reward_name": "旧镜室星图符文", "reward_claimed": puzzles.mirror_claimed}
 

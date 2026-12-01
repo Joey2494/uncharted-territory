@@ -17,13 +17,10 @@ func build(room: Node3D, instrument: Node3D) -> void:
 	room.add_child(self)
 	_instrument = instrument
 	# The current background owns the floor; the target puzzle owns all clues.
-	# Flush backs close the old unwalkable wall slots; 1.22 m separates cases.
-	for x: float in [-CABINET_X,CABINET_X]:
-		for z: float in CABINET_Z: _cabinet(Vector3(x,0,z))
-	_hanging_record(Vector3(0,2.8,-6.8))
-	_hanging_record(Vector3(-8.28,2.8,-4.7),PI/2)
-	_hanging_record(Vector3(8.28,2.8,-4.7),-PI/2)
-	for z: float in UNIT_Z: _exposure_unit(Vector3(UNIT_X,0,z))
+	# 后墙两个门口分别在 x=-5、5，档案柜排在门洞之间；西侧仪器避开横桥入口。
+	for x: float in [-2.4,-0.8,0.8,2.4]: _cabinet(Vector3(x,0,-5.9))
+	for x: float in [-2.4,-0.8,0.8]: _hanging_record(Vector3(x,2.8,-6.15))
+	for z: float in [-2.0,0.0,4.3]: _exposure_unit(Vector3(-7.5,0,z))
 	_recording_table()
 	_specimens()
 	_original_controls()

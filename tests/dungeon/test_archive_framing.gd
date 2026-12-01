@@ -1,5 +1,5 @@
 extends SceneTree
-## 正式宿主的档案室取景回归：设施、HUD 安全区、稳定构图与离开恢复。
+## 正式宿主内走近档案室设施时，检查投影、HUD 安全区和反馈前后的镜头。
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Progress = preload("res://scripts/integration/campaign_progress.gd")
 var checks := 0
@@ -24,18 +24,21 @@ func _run() -> void:
 		var puzzle: Node3D = world.puzzle
 		player.global_position = puzzle.to_global(Vector3(1,0.05,0))
 		await settle()
-		check(camera.has_method("is_puzzle_framed") and camera.call("is_puzzle_framed"), "进入 G 启用解谜构图")
-		for name in ["CoreRack","BridgeSocket","Lever","ReceiverA","ReceiverB","Inspect","Hints","ResetConsole"]:
+		check(is_equal_approx(camera._distance, 15.0), "进入档案室保持探索视距")
+		for name in ["SurveyBench", "SurveyPlate"]:
 			var control: Node3D = puzzle.get_node(name)
+			player.global_position = control.global_position + Vector3(1.5, 0.05, 0)
+			await settle()
 			check(fits(camera,control.global_position), "%s %s 基座完整可见" % [dimensions,name])
-			check(fits(camera,control.global_position+Vector3.UP*2.1), "%s %s 标记完整可见" % [dimensions,name])
-		for local in [Vector3(-7.8,0.05,-6.8),Vector3(7.8,0.05,-6.8),Vector3(-7.8,0.05,6.8),Vector3(7.8,0.05,6.8)]:
-			check(fits(camera,puzzle.to_global(local)),"房间通路边缘在安全区内")
-		var pose := camera.get_camera_transform()
+			check(fits(camera,control.get_node("Caption").global_position), "%s %s 标记完整可见" % [dimensions,name])
+		var before := camera.global_position
 		player.global_position = puzzle.to_global(Vector3(2.5,0.05,2.0))
 		await settle()
-		check(camera.get_camera_transform().is_equal_approx(pose),"档案室移动不漂移构图")
-		host._hud.show_item_message("机械步道已卡合 · 检修线已接通")
+		check(camera.global_position.distance_to(before) > 1.0 and fits(camera, player.global_position), "解谜期间随玩家移动")
+		# 在静止位置清除上一步移动留下的缓动，再单独测试 HUD 反馈。
+		camera.reset_follow()
+		var pose := camera.get_camera_transform()
+		host._hud.show_item_message("岩芯断口已吻合 · 正在开启样本库")
 		await settle()
 		check(camera.get_camera_transform().is_equal_approx(pose),"交互反馈出现不改变构图")
 		host._hud.show_item_message("")

@@ -52,7 +52,7 @@ func run() -> void:
 		world.player.velocity = Vector3.ZERO
 		camera.reset_follow()
 		await frames(12)
-		check(is_equal_approx(camera._distance,18.5) and camera.global_basis.is_equal_approx(basis) and is_equal_approx(camera.fov,52),"Same distance, pitch and FOV in "+id)
+		check(is_equal_approx(camera._distance,15.0) and camera.global_basis.is_equal_approx(basis) and is_equal_approx(camera.rotation_degrees.x,-55.0) and is_equal_approx(camera.fov,60),"Same distance, pitch and FOV in "+id)
 		check(camera._focus.distance_to(world.player.global_position+Vector3.UP)<0.1,"Focus belongs to player, not room centre "+id)
 		await capture("room-"+id)
 	for link: String in PLAN.LINKS:
@@ -68,7 +68,7 @@ func run() -> void:
 					world.player.global_position = Vector3(at.x,0.05,at.y)
 					world.player.velocity = Vector3.ZERO
 					await frames(1)
-					max_zoom_drift = maxf(max_zoom_drift,absf(camera._distance-18.5))
+					max_zoom_drift = maxf(max_zoom_drift,absf(camera._distance-15.0))
 					max_follow_gap = maxf(max_follow_gap,camera._focus.distance_to(world.player.global_position+Vector3.UP))
 			check(max_zoom_drift < 0.001 and camera.is_position_in_frustum(world.player.global_position+Vector3.UP),"Fixed scale through corridor and bends "+link+str(reverse))
 	check(max_follow_gap < 3.0,"Smooth player follow has a bounded lag through every corner")
@@ -79,12 +79,12 @@ func run() -> void:
 	actor.add_to_group("camera_targets")
 	actor.position = world.layout.room_center("I")+Vector3(-9,0,-6)
 	await frames(6)
-	check(is_equal_approx(camera._distance,18.5) and camera._focus.distance_to(world.player.global_position+Vector3.UP)<0.1,"Distant reinforcement never zooms or recentres camera")
+	check(is_equal_approx(camera._distance,15.0) and camera._focus.distance_to(world.player.global_position+Vector3.UP)<0.1,"Distant reinforcement never zooms or recentres camera")
 	actor.queue_free()
 	for dimensions in [Vector2i(800,600),Vector2i(720,720),Vector2i(480,800),Vector2i(1280,720)]:
 		root.size = dimensions
 		await frames(12)
-		check(is_equal_approx(camera._distance,18.5),"HUD resizing retains distance "+str(dimensions))
+		check(is_equal_approx(camera._distance,15.0),"HUD resizing retains distance "+str(dimensions))
 	var tracker: Control = host._hud.get_node("LevelObjective")
 	check(tracker.quest_map.open_map(),"Migrated M map remains available")
 	var position := camera.global_transform

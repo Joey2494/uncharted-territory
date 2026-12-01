@@ -256,6 +256,11 @@ func _set_state(next_state: State, message: String) -> void:
 		state_changed.emit(message)
 
 
+## 仅已与玩家交战的单位参与战斗取景。
+func is_camera_threat() -> bool:
+	return _active and not is_dead()
+
+
 func is_dead() -> bool:
 	return state == State.DEAD
 

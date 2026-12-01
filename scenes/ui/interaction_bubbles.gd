@@ -130,22 +130,13 @@ func _process(_delta: float) -> void:
 			text = prompt.replace("[E] ","").replace("[E]","").strip_edges()
 		_copy(interaction,["E"],text)
 		interaction.visible = place_world(interaction,target.global_position+Vector3.UP*1.5)
+	# 只有明确的闪避预警使用行动气泡。其余反馈保留原文，
+	# 例如说明取样后可按 E 拾取补给，或路线里包含 Tab。
 	var feedback: String = hud._feedback_active.get("text","")
-	if has_keys(feedback):
-		var keys: Array = ["Space"] if feedback.contains("闪避") or feedback.contains("空格") or feedback.contains("Space") else []
-		if not keys.is_empty():
-			_copy(action,keys,"闪避攻击")
-			feedback_visible = place_world(action,host._player.global_position+Vector3.UP*2.2)
-		elif not feedback.contains("按 E") and not feedback.contains("[E]"):
-			var regex := RegEx.new()
-			regex.compile("(?:按\\s*|\\[)(Tab|Enter|Esc|[A-Z])(?![A-Za-z])")
-			var match := regex.search(feedback)
-			if match != null:
-				var key: String = match.get_string(1)
-				_copy(action,[key],{"R":"使用生命药剂","F":"使用强化符文","J":"攻击","K":"补充弹药 / 蓝量","I":"切换武器","L":"使用角色技能","M":"打开地图","Tab":"查看路线图","Enter":"确认","Esc":"返回"}.get(key,"操作"))
-				feedback_visible = place_world(action,host._player.global_position+Vector3.UP*2.2)
+	if int(hud._feedback_active.get("priority",0)) >= 80 and (feedback.contains("按 Space") or feedback.contains("按空格")):
+		_copy(action,["Space"],feedback.replace("按 Space ","").replace("按空格",""))
+		feedback_visible = place_world(action,host._player.global_position+Vector3.UP*2.2)
 		action.visible = feedback_visible
-		if not feedback_visible and is_instance_valid(target): feedback_visible = interaction.visible
 	var button: Button = hud.get_node("LevelObjective/%MapButton")
 	if not button.disabled and (button.is_hovered() or button.has_focus()):
 		_copy(map_tip,["M"],"打开地图")

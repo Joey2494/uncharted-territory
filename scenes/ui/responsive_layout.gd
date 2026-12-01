@@ -26,8 +26,6 @@ var _layout_pending: bool = false
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_queue_layout)
-	if is_instance_valid(_camera) and _camera.has_signal("framing_mode_changed"):
-		_camera.connect("framing_mode_changed", _queue_layout)
 	for control in [_stats, _resources, _cooldowns, _hotbar, _boss_bar]:
 		control.minimum_size_changed.connect(_queue_layout)
 	_boss_bar.visibility_changed.connect(_queue_layout)
@@ -61,7 +59,7 @@ func _apply_layout() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
-	if is_instance_valid(_camera) and (compact_combat_layout or _camera.has_method("is_puzzle_framed")):
+	if is_instance_valid(_camera) and compact_combat_layout:
 		_apply_compact_combat_layout(viewport_size)
 		return
 	var wide := viewport_size.x >= WIDE_WIDTH
@@ -72,6 +70,12 @@ func _apply_layout() -> void:
 	_place(_stats, Vector2(MARGIN, MARGIN), Vector2(left_width, stats_height))
 	var resource_height := maxf(114.0, _resources.get_combined_minimum_size().y)
 	_place(_resources, Vector2(viewport_size.x - MARGIN - right_width, MARGIN), Vector2(right_width, resource_height))
+	var corner_y := _place_boss_header(viewport_size.x, MARGIN, 1.0)
+	_stats.position.y = corner_y
+	_resources.position.y = corner_y
+	if is_instance_valid(_shop_shortcut):
+		var shortcut_size := _shop_shortcut.get_combined_minimum_size()
+		_place(_shop_shortcut, Vector2(viewport_size.x - MARGIN - shortcut_size.x, _resources.get_rect().end.y + GAP), shortcut_size)
 	var bottom_edge := viewport_size.y - MARGIN
 	if is_instance_valid(_footer) and _footer.is_visible_in_tree():
 		var footer_size := _footer.get_combined_minimum_size()
@@ -100,18 +104,6 @@ func _apply_layout() -> void:
 			_objective.visible = wide or not _boss_bar.visible
 		_place(_objective, Vector2(MARGIN, _stats.get_rect().end.y + GAP),
 			Vector2(minf(_objective.get_preferred_width() if _objective.has_method("get_preferred_width") else 288.0,left_width), _objective.get_combined_minimum_size().y))
-	var obstacles: Array[Control] = [_stats, _resources, _shop_shortcut, _objective, _cooldowns, _hotbar, _footer]
-	var panel_width := minf(520.0, viewport_size.x - MARGIN * 2.0)
-	var boss_minimum := _boss_bar.get_combined_minimum_size()
-	var castle_side := not wide and _objective != null and _objective.has_method("set_compact_mode") and _boss_bar.is_visible_in_tree()
-	var side_left: float = _objective.get_rect().end.x+GAP if castle_side else 0.0
-	var side_width := viewport_size.x-MARGIN-side_left
-	if castle_side and side_width >= boss_minimum.x:
-		var side_top := _resources.get_rect().end.y+GAP
-		if is_instance_valid(_shop_shortcut): side_top = maxf(side_top,_shop_shortcut.get_global_rect().end.y+GAP)
-		_place(_boss_bar,Vector2(side_left,side_top),Vector2(side_width,maxf(88.0,boss_minimum.y)))
-	else:
-		_place_clear_panel(_boss_bar,panel_width,88.0,MARGIN if wide else _resources.get_rect().end.y+GAP,obstacles,viewport_size)
 	_refresh_hint_dock()
 
 	# Wide screens keep the established left-column composition; compact windows
@@ -138,8 +130,11 @@ func _apply_compact_combat_layout(viewport: Vector2) -> void:
 	_cooldowns.set_compact_mode(true)
 	_place(_stats, Vector2(margin,margin), Vector2(352,144))
 	_place(_resources, Vector2(viewport.x-margin-256*ui_scale,margin), Vector2(256,114))
+	var corner_y := _place_boss_header(viewport.x, margin, ui_scale)
+	_stats.position.y = corner_y
+	_resources.position.y = corner_y
 	if is_instance_valid(_shop_shortcut):
-		_place(_shop_shortcut,Vector2(viewport.x-margin-64*ui_scale, margin+122*ui_scale),Vector2(64,64))
+		_place(_shop_shortcut,Vector2(viewport.x-margin-64*ui_scale, corner_y+122*ui_scale),Vector2(64,64))
 	var bottom := viewport.y-32.0
 	if is_instance_valid(_footer):
 		var footer_size := _footer.get_combined_minimum_size()
@@ -159,22 +154,12 @@ func _apply_compact_combat_layout(viewport: Vector2) -> void:
 			if badge_rect.intersects(hotbar_clearance):
 				skill_lift = maxf(skill_lift,badge_rect.end.y-hotbar_clearance.position.y)
 	_cooldowns.position.y -= skill_lift
-	var top := margin+144*ui_scale
-	var middle_left := margin*2+352*ui_scale
-	var middle_width := viewport.x-margin*4-(352+256)*ui_scale
+	var top := _stats.get_global_rect().end.y
 	if _objective != null:
 		_objective.show()
 		_objective.set_compact_mode(viewport.x < WIDE_WIDTH or get_tree().root.size.x < 960 or _boss_bar.visible)
 		_place(_objective,Vector2(margin,top+12),Vector2(_objective.get_preferred_width() if _objective.has_method("get_preferred_width") else 320.0,_objective.get_combined_minimum_size().y))
 		if _objective.visible: top = maxf(top,_objective.get_global_rect().end.y)
-	var boss_width := minf(410.0,middle_width/ui_scale)
-	var boss_y := margin
-	if boss_width < _boss_bar.get_combined_minimum_size().x:
-		boss_width = minf(410, (viewport.x-margin*2)/ui_scale)
-		boss_y = margin+144*ui_scale+8
-		if _objective != null: boss_y = maxf(boss_y,_objective.get_global_rect().end.y+12)
-	var boss_x := middle_left+(middle_width-boss_width*ui_scale)*0.5 if boss_y == margin else (viewport.x-boss_width*ui_scale)*0.5
-	_place(_boss_bar,Vector2(boss_x,boss_y),Vector2(boss_width,maxf(88,_boss_bar.get_combined_minimum_size().y)))
 	if _boss_bar.visible: top = maxf(top,_boss_bar.get_global_rect().end.y)
 	_refresh_hint_dock()
 	var frame_bottom := minf(_hotbar.get_global_rect().position.y-12,_cooldowns.get_global_rect().position.y-12)
@@ -211,40 +196,20 @@ func _occupied_rects(viewport_size: Vector2) -> Array[Rect2]:
 	return result
 
 
-func _place_clear_panel(control: Control, preferred_width: float, minimum_height: float, top: float,
-		obstacles: Array[Control], viewport_size: Vector2) -> void:
-	var minimum := control.get_combined_minimum_size()
-	var height := maxf(minimum_height, minimum.y)
-	var rows: Array[float] = [top]
-	var occupied: Array[Rect2] = []
-	for obstacle in obstacles:
-		if not is_instance_valid(obstacle) or not obstacle.is_visible_in_tree(): continue
-		var rect := obstacle.get_global_rect().grow(GAP)
-		occupied.append(rect)
-		if rect.end.y > top and not rows.has(rect.end.y): rows.append(rect.end.y)
-	rows.sort()
-	# Keep the normal width when a clear row exists. Only narrow a panel when
-	# a crowded square viewport needs it beside the lower skill controls.
-	for allow_narrow in [false, true]:
-		for y in rows:
-			if y + height > viewport_size.y - MARGIN: continue
-			var blocks: Array[Vector2] = []
-			for rect in occupied:
-				if rect.position.y < y + height and rect.end.y > y:
-					blocks.append(Vector2(rect.position.x, rect.end.x))
-			blocks.append(Vector2(viewport_size.x - MARGIN, viewport_size.x - MARGIN))
-			blocks.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-			var cursor := MARGIN
-			for block in blocks:
-				var end := minf(block.x, viewport_size.x - MARGIN)
-				var width := minf(preferred_width, end - cursor) if allow_narrow else preferred_width
-				if width >= minimum.x and end - cursor >= width:
-					var x := clampf((viewport_size.x - width) * 0.5, cursor, end - width)
-					_place(control, Vector2(x,y), Vector2(width,height))
-					return
-				cursor = maxf(cursor, block.y)
-	# Retain a bounded placement if future content exceeds the available space.
-	_place(control, Vector2((viewport_size.x - preferred_width) * 0.5, clampf(top, MARGIN, maxf(MARGIN,viewport_size.y-MARGIN-height))), Vector2(preferred_width,height))
+## 首领信息占顶边。先尝试两角之间的空位；窄窗空间不足时为血条单独留一行。
+func _place_boss_header(view_width: float, margin: float, ui_scale: float) -> float:
+	if not _boss_bar.visible: return margin
+	var left := _stats.get_global_rect().end.x + GAP
+	var right := _resources.get_global_rect().position.x - GAP
+	var minimum := _boss_bar.get_combined_minimum_size()
+	var preferred := minf(410.0 * ui_scale, view_width * 0.46)
+	var own_row := right - left < maxf(220.0, minimum.x) * ui_scale
+	var width := maxf(preferred, minimum.x * ui_scale)
+	if not own_row: width = minf(width, right - left)
+	var x := (view_width - width) * 0.5
+	if not own_row: x = clampf(x, left, right - width)
+	_place(_boss_bar, Vector2(x, margin), Vector2(width / ui_scale, minimum.y))
+	return _boss_bar.get_global_rect().end.y + GAP if own_row else margin
 
 
 func _largest_clear_rect(viewport_size: Vector2) -> Rect2:

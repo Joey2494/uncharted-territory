@@ -40,6 +40,7 @@ enum RunState { MENU, PLAYING, DEAD, VICTORY, DYING, PAUSED, GUIDE, REVIVE, CODE
 var _transition_queued: bool = false
 var _transition_executing: bool = false
 var _transition_snapshot: Dictionary = {}
+var _story: Node
 var _run_state: RunState = RunState.MENU
 var _elapsed_seconds: float = 0.0
 var _boss_defeated: bool = false
@@ -62,15 +63,17 @@ func _ready() -> void:
 	PROFILE.ensure_loaded()
 	# Formal campaigns and character purchases share the saved wallet.
 	if not practice_run: _items.bind_shared_wallet()
-	if level_id == 2:
+	if level_id == 1:
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "你是替人探路的穿行者。边城的裂隙把不同时代的路接在一起。半尺说，门后有枚能指引归途的泊星针。"
+	elif level_id == 2:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 导能遗迹\n击败灾厄巨蝎，从开启的出口离开。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "循着金线，唤醒沉寂的遗迹。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "石阶下是矿轨。半尺却在地图的同一个地方，画了一处海湾。"
 	elif level_id == 3:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐回流工坊\n调节潮位、回流泄压，清除最终守卫后抵达远航出口。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "循着潮汐与回流，开启远航之路。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "河水能涨进矿井。可水能把一座码头也搬进去吗？"
 	elif level_id == 4:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，从北侧升降台离站。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "沿着观测记录，寻找通往穹顶的路。"
+		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，在北侧升降台收起泊星针。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "翻过山就是日晷观测站。当年动过那枚针的人，留下了一张救难图。"
 	_hud.get_node("LevelObjective").world = _dungeon
 	_overlay.resume_requested.connect(_resume_playing)
 	_overlay.restart_requested.connect(_on_restart_requested)
@@ -80,7 +83,7 @@ func _ready() -> void:
 	_hud.total_rooms = _dungeon.get_room_count()
 	_hud.update_room_label(_dungeon.get_visited_count() - 1)
 	_dungeon.room_changed.connect(_on_room_changed)
-	_dungeon.progression_feedback.connect(_hud.show_item_message)
+	_dungeon.progression_feedback.connect(_on_world_feedback)
 	_dungeon.exit_reached.connect(_on_exit_reached)
 	_dungeon.exit_unlocked.connect(_on_exit_unlocked)
 	_dungeon.exit_opening_started.connect(_on_exit_opening_started)
@@ -93,7 +96,7 @@ func _ready() -> void:
 	_start_screen.shop_requested.connect(_commerce.open_menu_shop)
 	_start_screen.backpack_requested.connect(_commerce.open_menu_backpack)
 	if _rune_puzzle != null:
-		_rune_puzzle.feedback.connect(_hud.show_item_message)
+		_rune_puzzle.feedback.connect(_on_world_feedback)
 		_rune_puzzle.solved.connect(_on_rune_puzzle_solved)
 	_hud.update_weapon_status(true)
 	_hud.bind_combat_actions(_player)
@@ -108,7 +111,7 @@ func _ready() -> void:
 	_items.inventory_changed.connect(_hud.update_inventory)
 	_items.buff_changed.connect(_hud.update_attack_buff)
 	_items.pickup_prompt_changed.connect(_hud.update_pickup_prompt)
-	_items.feedback.connect(_hud.show_item_message)
+	_items.feedback.connect(_on_world_feedback)
 	_hud.use_potion_requested.connect(_items.try_use_potion)
 	_hud.use_rune_requested.connect(_items.try_use_rune)
 	# 地图可提供动态生成的真实首领；无首领的地图仍可使用自身完成协议。
@@ -133,6 +136,10 @@ func _ready() -> void:
 	var enemy_codex := preload("res://scripts/integration/enemy_codex_controller.gd").new()
 	enemy_codex.name = "EnemyCodexController"
 	add_child(enemy_codex)
+	_story = preload("res://scripts/integration/campaign_story.gd").new()
+	_story.name = "CampaignStory"
+	add_child(_story)
+	_story.bind(self)
 	var victory_presentation := preload("res://scenes/ui/victory_battlefield.gd").new()
 	victory_presentation.name = "VictoryPresentation"
 	add_child(victory_presentation)
@@ -177,10 +184,15 @@ func _on_run_started() -> void:
 	_dungeon.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_hud.show()
 	_dungeon.begin_run()
+	_story.begin()
 	if not practice_run:
 		get_node("MenuNavigation").progress.mark_played(level_id)
 	_commerce.set_run_active(true)
 	_refresh_overlay()
+
+
+func _on_world_feedback(message: String) -> void:
+	_hud.show_item_message(message, -1, "", _items.is_dispatching_interaction())
 
 
 func _on_room_changed(room_name: String, visited_count: int) -> void:
@@ -219,7 +231,7 @@ func _on_exit_opening_started() -> void:
 
 func _on_exit_unlocked() -> void:
 	if _run_state == RunState.PLAYING:
-		_hud.show_item_message("地牢出口已开启 · 进入出口区域即可通关")
+		_hud.show_item_message("主穹顶已解封 · 去北侧升降台收针归岸" if level_id == 4 else "地牢出口已开启 · 进入出口区域即可通关")
 
 
 func _on_exit_reached() -> void:
@@ -231,6 +243,7 @@ func _on_exit_reached() -> void:
 		return
 	if _dungeon.has_method("is_completion_ready") and not _dungeon.is_completion_ready():
 		return
+	if _dungeon.has_method("is_departure_confirmed") and not _dungeon.is_departure_confirmed(): return
 	if not _dungeon.is_exit_open() or not _dungeon.is_player_in_exit_area():
 		return
 	# Set the terminal state before any UI signals; death/exit cannot replace it.
@@ -263,8 +276,7 @@ func _on_exit_reached() -> void:
 	_dungeon.process_mode = Node.PROCESS_MODE_DISABLED
 	_boss_bar.hide()
 	_refresh_overlay()
-	if not practice_run:
-		get_node("MenuNavigation").progress.complete(level_id)
+	_story.settle()
 	_hud.show_win_screen(_run_result, not practice_run and LEVEL_PATHS.has(level_id + 1))
 	_hud.get_result_screen().settlement_retry_requested.connect(retry_settlement)
 
@@ -276,10 +288,11 @@ func _get_completion_snapshot() -> Dictionary:
 	if _rune_puzzle != null:
 		var snapshot := {"puzzle_solved": _rune_puzzle.is_solved(), "reward_claimed": _rune_puzzle.is_reward_claimed()}
 		if level_id == 1 and preload("res://scenes/ui/castle_objective_presenter.gd").read(_dungeon).complete:
-			snapshot.completion_summary = "失落石堡 · 主线目标已全部完成"
+			snapshot.completion_summary = "北门的箭头断了，水沟里的细沙还在往下走。你把台阶画进图背，跟着它下到矿井。"
 		return snapshot
 	if level_id == 2:
-		return {"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
+		return {"completion_summary": "巨蝎身后只剩半个巢。暗河尽头的石门上刻着水位。你要去上游看一次退潮，再决定这条岸能不能画进地图。",
+			"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
 			"reward_claimed": _dungeon.puzzle.get_state() == _dungeon.puzzle.State.CLAIMED}
 	return {}
 
@@ -399,7 +412,7 @@ func _resume_playing() -> void:
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
 	var codex := get_node_or_null("EnemyCodexController")
-	return (codex != null and codex.is_open()) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
+	return (codex != null and codex.is_open()) or (_story != null and _story.reader != null and _story.reader.is_open()) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:

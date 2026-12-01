@@ -1,5 +1,5 @@
 extends SceneTree
-## 墓穴专用相机继承共享构图，验证高墙淡出、原生敌人轮廓和隔离存档。
+## 正式入口验证 D 房视距、固定视点高度与屏幕上的玩家位置。
 ## 实战截图另由 test_level03_enemy_integration.gd -- --capture 验证。
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Progress = preload("res://scripts/integration/campaign_progress.gd")
@@ -21,17 +21,19 @@ func check(ok: bool, message: String) -> void:
 func fits(point: Vector3) -> bool:
 	return not camera.is_position_behind(point) and camera.get_safe_frame().grow(0.001).has_point(camera.unproject_position(point) / camera.get_viewport().get_visible_rect().size)
 
-func check_actors(label: String) -> void:
-	var actors: Array[Node3D] = camera._get_actors()
-	for actor in actors:
-		var dimensions: Vector2 = camera._actor_dimensions(actor)
-		var radius: float = dimensions.x + camera.actor_padding
-		var visible := true
-		for x: float in [-radius, radius]:
-			for z: float in [-radius, radius]:
-				for y: float in [0.0, dimensions.y + camera.actor_padding]:
-					visible = visible and fits(actor.global_transform * Vector3(x,y,z))
-		check(visible, label + " 完整角色轮廓在可视范围内：" + actor.name)
+func check_player_camera(player: CharacterBody3D, label: String, eye_height: float) -> void:
+	var at := player.global_position + Vector3.UP
+	var screen := camera.unproject_position(at) / root.get_visible_rect().size
+	check(is_equal_approx(camera._distance, 15.0) and is_equal_approx(camera.rotation_degrees.x, -55.0), label + " 保持折流廊的机位和俯角")
+	var fighting := false
+	for actor in camera._get_actors():
+		if actor != player and actor.is_encounter_active():
+			fighting = true
+			check(camera.is_position_in_frustum(actor.global_position + Vector3.UP), label + " 交战敌人在画面内")
+	if not fighting:
+		check(is_equal_approx(camera.fov, 60.0), label + " 探索时使用默认视场")
+	check(absf(camera.get_camera_transform().origin.y - eye_height) < 0.001, label + " keeps the D height")
+	check(screen.distance_to(Vector2(0.5, 0.5)) < 0.09 and fits(at), label + " keeps the player near screen center")
 
 func run() -> void:
 	root.mode = Window.MODE_WINDOWED
@@ -43,7 +45,7 @@ func run() -> void:
 	var preview: Node3D = load("res://scenes/dungeon/level03/Level03Preview.tscn").instantiate()
 	var preview_camera: Camera3D = preview.get_node("Camera3D")
 	var tomb_script = load("res://scenes/dungeon/level03/tomb_camera.gd")
-	check(preview_camera.get_script() == tomb_script and tomb_script.get_base_script() == load("res://scenes/dungeon/level03/tide_camera.gd") and tomb_script.get_base_script().get_base_script() == reference.get_script(), "墓穴专用相机继承共享相机")
+	check(preview_camera.get_script() == tomb_script and tomb_script.get_base_script() == load("res://scenes/dungeon/level03/tide_camera.gd") and tomb_script.get_base_script().get_base_script() == preload("res://scenes/dungeon/fixed_follow_camera.gd"), "墓穴专用相机继承共享相机")
 	for key in ["near","far","follow_speed","zoom_speed","actor_padding"]:
 		check(is_equal_approx(float(preview_camera.get(key)),float(reference.get(key))), "预览相机参数与第一关相同：" + key)
 	check(is_equal_approx(preview_camera.pitch_degrees,55.0) and is_equal_approx(preview_camera.minimum_distance,15.0) and is_equal_approx(preview_camera.fov,60.0),"恢复墓穴相机俯角、最短距离与视场")
@@ -67,22 +69,18 @@ func run() -> void:
 		for key in ["near","far","follow_speed","zoom_speed","actor_padding"]:
 			check(is_equal_approx(float(camera.get(key)),float(reference.get(key))), "正式入口参数与第一关相同：" + key)
 		camera.reset_follow()
-		var before: Vector3 = camera._focus
-		player.global_position += Vector3(1.5,0,-1.5)
-		var destination: Vector3 = camera._desired_focus(camera._get_actors())
-		await frames(8)
-		check(camera._focus.distance_to(destination) < before.distance_to(destination) and not camera._focus.is_equal_approx(before), "探索使用第一关的缓动跟随")
-		for id in [&"C",&"E",&"F",&"I",&"G"]:
-			player.global_position = map.get_node("Rooms/" + String(id)).global_position + Vector3(0,0.05,3)
+		var eye_height := camera.get_camera_transform().origin.y
+		for id in [&"D",&"A",&"B",&"H",&"J",&"C",&"E",&"F",&"I",&"G"]:
+			player.global_position = map.get_node("Rooms/" + String(id)).global_position + Vector3(3,0.05,1)
 			await frames()
 			if id == &"G":
 				host._boss._pursue(0.0)
 				host._boss.take_damage(host._boss.max_hp / 2)
 				await frames()
-				check(host._boss_bar.visible and host._boss._phase_two and map._summons.is_empty(), "第一关镜头下首领栏与半血狂暴正常")
+				check(host._boss_bar.visible and host._boss._phase_two and map._summons.is_empty(), "首领栏与半血狂暴正常")
 			camera.reset_follow()
 			await frames(12)
-			check_actors("%s %s" % [size,id])
+			check_player_camera(player, "%s %s" % [size,id], eye_height)
 			check(camera._get_actors().all(func(actor: Node3D) -> bool: return actor == player or actor.get_meta("room", &"") == id), "取景只包含当前战斗房的敌人")
 			for enemy in map.get_node("Enemies").get_children():
 				if enemy.get_meta("room", &"") == id and not enemy.get_meta("summoned",false) and not enemy.is_dead(): enemy.take_damage(999)

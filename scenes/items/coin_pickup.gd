@@ -32,6 +32,7 @@ func try_collect(player: CharacterBody3D) -> bool:
 	var inventory := player.get_node("ItemInventory")
 	if not inventory.add_gold(amount, source_id if not source_id.is_empty() else str(get_path())):
 		_collected = false
+		inventory.feedback.emit("金币无法入账，仍留在原处。")
 		return false
 	inventory.feedback.emit("获得 %d 金币" % amount)
 	hide()

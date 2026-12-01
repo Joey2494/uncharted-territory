@@ -1,14 +1,16 @@
 extends SceneTree
 ## Shared UI entry points, live objectives, compact layouts and result copy.
+const SurveySteps = preload("res://tests/dungeon/archive_survey_steps.gd")
 const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
 var checks := 0
 var failures := 0
 
 func _initialize() -> void:
-	PROFILE.override_path = "res://.godot/level02_ui_profile.cfg"
-	PROGRESS.override_path = "res://.godot/level02_ui_progress.cfg"
+	PROFILE.override_path = "user://level02-ui-profile-%d.cfg" % Time.get_ticks_usec()
+	PROGRESS.override_path = "user://level02-ui-progress-%d.cfg" % Time.get_ticks_usec()
 	preload("res://scenes/player/character_catalog.gd").selected_id = "knight"
+	PROGRESS.new().complete(1)
 	run.call_deferred()
 
 func check(ok: bool, label: String) -> void:
@@ -25,6 +27,11 @@ func capture(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://.godot/level02_ui_%s.png" % label)
 
+func go(world: Node, point: Vector3) -> void:
+	world.player.global_position = Vector3(point.x, 0.05, point.z)
+	for step in 5: await physics_frame
+	await frames()
+
 func run() -> void:
 	for path in ["res://scenes/dungeon/Level02Run.tscn", "res://tests/scenes/Level02Preview.tscn"]:
 		change_scene_to_file(path)
@@ -38,12 +45,16 @@ func run() -> void:
 		var objective := hud.get_node("LevelObjective")
 		var boss_bar := host.get_node("UILayer/BossHealthBar")
 		check(host.level_id == 2, "both entry points run second campaign")
-		check(host._start_screen.start_button.text == "进入第二关", "second level menu copy")
-		check(host._start_screen.theme == load("res://scenes/ui/menu_theme.tres"), "first level menu theme reused")
-		host._on_run_started()
+		check(host._start_screen.start_button.text == "开始游戏", "second level uses shared campaign entry")
+		var menu_theme: Theme = load("res://scenes/ui/menu_theme.tres")
+		check(host._start_screen.scene_file_path == "res://scenes/ui/start_screen.tscn" and host._start_screen.theme.get_color("font_color", "Button") == menu_theme.get_color("font_color", "Button"), "both entries reuse the styled campaign menu")
+		host._start_screen.start_button.pressed.emit()
+		var nav = host.get_node("MenuNavigation")
+		nav.character_select.get_node("%ConfirmButton").pressed.emit()
+		nav.level_select.get_level_button(&"level2").pressed.emit()
 		await frames()
 		check(objective.is_visible_in_tree(), "persistent objective shown after starting")
-		check(objective.get_node("%ObjectiveTask").text.contains("向北"), "arrival objective from map")
+		check(objective.get_node("%QuestTask").text.contains("北门"), "arrival objective from map")
 		check(objective.get_node("%ObjectiveDetail").text.contains("1/8"), "actual exploration displayed")
 		check(not objective.get_rect().intersects(hud.get_node("Panel").get_rect()), "objective clears health panel")
 		await capture("wide")
@@ -61,38 +72,47 @@ func run() -> void:
 		root.size = Vector2i(720, 720)
 		await frames(20)
 		check(objective.get_rect().end.x <= root.get_visible_rect().size.x, "compact objective stays in viewport")
-		check(not objective.get_rect().intersects(host._overlay.get_node("Corner").get_rect()), "compact objective clears pause buttons")
+		check(not objective.get_global_rect().intersects(hud.get_node("ResourcesPanel").get_global_rect()), "compact objective clears resource panel")
 		check(not host._commerce.shop_button.get_global_rect().intersects(hud.get_node("ResourcesPanel").get_global_rect()), "compact shop shortcut clears ammo and gold")
 		await capture("compact")
 		boss_bar.begin_encounter("灾厄巨蝎", 36, 36)
 		await frames()
-		check(not objective.visible, "compact Boss encounter reserves combat space")
-		check(not boss_bar.get_rect().intersects(host._overlay.get_node("Corner").get_rect()), "compact Boss clears pause buttons")
+		check(objective.visible and not objective.get_global_rect().intersects(boss_bar.get_global_rect()), "compact Boss and current objective occupy separate space")
+		check(not boss_bar.get_global_rect().intersects(hud.get_node("Panel").get_global_rect()), "compact Boss clears player health panel")
 		await capture("compact_boss")
 		boss_bar.hide()
 		await frames()
 		check(objective.visible, "objective returns after Boss bar closes")
-		world.player.global_position = world.get_node("Regions/Archive").global_position
-		world.get_node("Camera3D").reset_follow()
-		await frames()
-		check(objective.get_node("%ObjectiveTask").text.contains("校准符文"), "branch objective follows actual puzzle")
-		for control in [&"sun", &"moon", &"star", &"a", &"b", &"b", &"confirm"]:
-			check(world.puzzle.perform_control(control, world.player), "puzzle interaction accepted")
+		var puzzle: Node = world.puzzle
+		world.player._invulnerability_remaining = 10000
+		for room in ["Hub", "Relay"]:
+			await go(world, world.get_node("Regions/" + room).global_position)
+			for index in [1,2]:
+				check(world.get_node("Enemies/%s%d" % [room,index]).take_damage(999), "guard defeat for supply: %s%d" % [room,index])
+		await go(world, world.get_node("Devices/Relay").global_position + Vector3.BACK*1.35)
+		check(host._items.try_interact_nearest() and world.relay_activated, "actual relay powers survey and northern gate")
+		await go(world, puzzle.get_node("SurveyBench").global_position + Vector3.BACK*1.35)
+		check(objective.get_node("%ObjectiveTask").text.contains("拼合三段岩芯") and objective.get_node("%QuestTask").text.contains("前厅"), "survey task displayed separately from main route")
+		check(host._items.try_interact_nearest() and puzzle.is_modal_open(), "E interaction opens survey board")
+		check(SurveySteps.unlock(puzzle) and not puzzle.is_modal_open(), "fitted cores and matching sample start opening vault")
 		await create_timer(1.1).timeout
-		check(world.puzzle.perform_control(&"reward", world.player), "real branch reward claimed")
+		await go(world, puzzle.get_node("Reward").global_position + Vector3.BACK*1.35)
+		check(host._items.try_interact_nearest() and puzzle.get_state() == puzzle.State.CLAIMED, "real branch reward claimed")
 		await frames()
-		check(objective.get_node("%ObjectiveTask").text.contains("支线完成"), "objective reflects claimed reward")
-		world.player.global_position = world.get_node("Regions/Boss").global_position
-		await frames()
-		check(objective.get_node("%ObjectiveTask").text.contains("灾厄巨蝎"), "Boss objective names actual second Boss")
+		check(objective.get_node("%ObjectiveTask").text.contains("已领取") and objective.get_node("%ObjectiveDetail").text.contains("支线完成"), "objective reflects claimed reward")
+		await go(world, world.get_node("Regions/Antechamber").global_position)
+		for index in [1,2,3]:
+			check(world.get_node("Enemies/Antechamber%d" % index).take_damage(999), "antechamber guard defeat")
+		await go(world, world.get_node("Regions/Boss").global_position)
+		check(objective.get_node("%QuestTask").text.contains(world.boss.boss_name), "Boss objective names actual second Boss")
 		paused = true
 		host._commerce.finish_run()
 		hud.show_win_screen({"level_id": 2, "boss_name": "灾厄巨蝎", "player_hp": world.player.hp, "player_max_hp": world.player.max_hp, "rooms_total": 8, "rooms_visited": 8, "puzzle_solved": true, "reward_claimed": true}, false)
 		await frames()
 		var result: Control = hud.get_result_screen()
-		check(result.get_node("%PuzzleLabel").text == "档案机关：已解开", "result names correct second puzzle")
+		check(result.get_node("%PuzzleLabel").text == "岩芯勘验：已解开", "result names correct second puzzle")
 		check(result.get_node("%RewardLabel").text == "密室奖励：已领取", "result shows reward state")
-		check(not result.next_level_button.visible, "final level has no third-level button")
+		check(not result.next_level_button.visible, "result with advancement disabled hides next-level button")
 		await capture("result")
 		paused = false
 		current_scene = null

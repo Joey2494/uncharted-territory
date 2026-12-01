@@ -1,5 +1,5 @@
 extends SceneTree
-## 在正式第三关验证房间唤醒、真实近战/专属法杖、奖励、暂停和首领召唤生命周期。
+## 在正式第三关验证四职业按键、敌人受击、奖励、暂停和首领生命周期。
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Progress = preload("res://scripts/integration/campaign_progress.gd")
 const Catalog = preload("res://addons/ziyuan_level03/catalog.gd")
@@ -19,6 +19,17 @@ func go(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	await frames()
+
+## 从窗口派发物理按键，让正式 InputMap 和玩家的输入处理器决定执行哪个动作。
+func key_event(key: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = pressed
+	root.push_input(event)
+
+func tap(key: Key) -> void:
+	key_event(key, true)
+	key_event(key, false)
 
 func run() -> void:
 	if "--capture" in OS.get_cmdline_user_args():
@@ -59,9 +70,15 @@ func run() -> void:
 	await go(axe.global_position + Vector3(0, 0, 1.5))
 	host._player.visuals.rotation.y = 0
 	var before: int = axe.hp
-	check(host._player.get_node("MeleeAttack").try_attack(), "真实 J 接受攻击")
-	await frames(15)
-	check(axe.hp < before, "真实 J 命中字远敌人")
+	var weapons: Node = host._player.get_node("WeaponLoadout")
+	var ability: Node = host._player.get_node("CharacterAbility")
+	tap(KEY_J)
+	check(weapons.slots[weapons.active].id == "traveler" and weapons.slots[weapons.active].cooldown > 0, "旅人按 J 挥短剑")
+	await frames(24)
+	check(axe.hp == before - 1, "短剑命中骨斧斥候")
+	tap(KEY_I)
+	check(weapons.slots[weapons.active].id == "rune", "旅人按 I 切至符文短杖")
+	await frames(14)
 	before = axe.hp
 	# The shared loadout owns attacks; K replenishes resources in the current main.
 	await frames(30)
@@ -70,9 +87,19 @@ func run() -> void:
 	check(loadout.try_switch(), "真实 I 切换至角色专属法杖")
 	await frames(20)
 	var energy: float = host._player.energy
-	check(loadout.try_attack() and host._player.energy == energy - 5, "真实法杖攻击保持每次五点能量")
-	await frames(12)
-	check(axe.hp < before, "真实专属法杖投射物命中字远敌人")
+	tap(KEY_J)
+	check(host._player.energy == energy - 5, "符文短杖按 J 发射，每发消耗五点法力")
+	await frames(15)
+	check(axe.hp == before - 2, "符文弹通过第三关敌人的实体命中并造成两点伤害")
+	tap(KEY_L)
+	check(host._player.energy == host._player.max_energy and ability.cooldown_remaining == 12.0, "旅人按 L 战斗补给，回满所缺法力并进入十二秒冷却")
+	# 为 K 补给准备可观察的缺口，和符文弹的独立耗蓝断言分开。
+	host._items.add_item(preload("res://data/item_catalog.gd").ENERGY_POTION)
+	host._player.spend_energy(25.0)
+	energy = host._player.energy
+	var potions: int = host._items.energy_potion_count
+	tap(KEY_K)
+	check(host._player.energy == energy + 20 and host._items.energy_potion_count == potions - 1, "法杖按 K 使用一瓶星蓝药剂恢复二十点法力")
 	check(axe.take_damage(999) and not map.get_node("Progress").is_complete(&"C"), "只击败一名守卫不能提前清场")
 	var coins := map.get_node("EnemyRewards").get_child_count()
 	check(not axe.take_damage(999) and map.get_node("EnemyRewards").get_child_count() == coins, "重复伤害不会重复生成金币")
@@ -128,7 +155,51 @@ func run() -> void:
 	check(map.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n.has_method("is_encounter_active") and n.is_encounter_active()).is_empty(), "停止本局停用全部存活敌人")
 	host.queue_free()
 	await frames(3)
+	await verify_other_character_skills()
 	root.get_node("MusicManager").stop_music()
 	await create_timer(0.15).timeout
 	print("LEVEL03_ENEMY_INTEGRATION: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+## 三名可解锁角色各自从正式存档选择进入第三关，对同一个已唤醒的敌人验证 L。
+func verify_other_character_skills() -> void:
+	Profile.set_coins(1000)
+	for role: String in ["lan", "iron", "astra"]:
+		check(Profile.unlock_character(role) and Profile.set_selected_character(role), role + " 可在隔离存档选择")
+		change_scene_to_file("res://scenes/dungeon/Level03Run.tscn")
+		await frames()
+		host = current_scene
+		host._on_run_started()
+		check(host._player.character_id == role and host.get_run_state() == host.RunState.PLAYING, role + " 进入第三关")
+		host._player._invulnerability_remaining = 1000
+		var map: Node3D = host._dungeon
+		await go(map.get_node("Rooms/C").global_position + Vector3(0, 0.05, 3))
+		var target: Node3D = map.get_node("Enemies/C_Guard2")
+		target.apply_control(4.0)
+		await go(target.global_position + Vector3.BACK * (6.0 if role == "astra" else 1.5))
+		host._player.visuals.rotation.y = 0
+		var ability: Node = host._player.get_node("CharacterAbility")
+		var weapons: Node = host._player.get_node("WeaponLoadout")
+		var hp: int = target.hp
+		match role:
+			"lan":
+				tap(KEY_L)
+				check(ability.is_focused(), "游侠按 L 开启专注")
+				tap(KEY_J)
+				check(is_equal_approx(weapons.slots[0].cooldown, weapons.current().interval / 1.3), "专注提高当前手枪实际射速")
+				await frames(12)
+				check(target.hp == hp - 1, "专注期间的手枪命中骨斧斥候")
+			"iron":
+				key_event(KEY_L, true)
+				check(ability.is_guarding(), "守卫按住 L 举盾")
+				key_event(KEY_L, false)
+				check(not ability.is_guarding() and target.hp == hp - 2 and ability.cooldown_remaining > 0, "松开 L 对前方斥候反击并进入冷却")
+			"astra":
+				tap(KEY_L)
+				check(ability.is_casting(), "术士按 L 凝聚引力印记")
+				await frames(22)
+				check(not get_nodes_in_group("gravity_fields").is_empty() and ability.cooldown_remaining > 0, "凝聚后放置实际引力场并进入冷却")
+				await frames(60)
+				check(target.hp < hp, "第三关被引力场覆盖的斥候受到周期伤害")
+		host.queue_free()
+		await frames(3)

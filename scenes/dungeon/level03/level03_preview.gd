@@ -3,6 +3,8 @@ extends Node3D
 
 @export var standalone_hud := true
 
+signal pressure_released
+signal tide_changed(high: bool)
 signal feedback(message: String)
 signal finished(won: bool)
 
@@ -252,6 +254,7 @@ func _use_tide_control(action: StringName) -> String:
 	if action == &"tide":
 		_reset_armed = 0.0
 		_high = not _high
+		tide_changed.emit(_high)
 		return "高水位 · 东侧浮栈升起，西侧地沟关闭。" if _high else "低水位 · 西侧地沟露出，东侧浮栈收回。"
 	if _reset_armed <= 0.0:
 		_reset_armed = 4.0
@@ -312,7 +315,10 @@ func _release() -> String:
 		return "泄压条件不足 · " + " / ".join(missing)
 	_storage = Storage.RELEASED
 	Rewards.spawn_task(self, "level03_release", "l3_release", $Stations/release.global_position + Vector3(0, 0.05, 2))
-	return "回流成功 · G 闸门永久解锁。"
+	pressure_released.emit()
+	if not has_node("ShoreExperiment"):
+		return "回流成功 · G 中心闸已开。"
+	return "水线落了，缺角岸石却朝井口移了一格。石座里露出一封信。G 中心闸已开。"
 
 
 func _garden_reward() -> String:

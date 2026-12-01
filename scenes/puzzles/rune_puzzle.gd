@@ -52,7 +52,7 @@ func is_reward_claimed() -> bool:
 
 
 func is_interaction_available(kind: int) -> bool:
-	return state == State.OPEN if kind == 3 else state == State.READY
+	return state == State.OPEN if kind == 3 else state == State.READY and _input_remaining <= 0.0
 
 
 func get_interaction_prompt(kind: int) -> String:

@@ -43,18 +43,26 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Padding" type="Control" parent="Center/Card"]
+[node name="CompactVeil" type="ColorRect" parent="Center/Card"]
 unique_name_in_owner = true
-anchors_preset = 15
+visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+color = Color(0.055, 0.052, 0.044, 0.72)
 
-[node name="Content" type="Control" parent="Center/Card/Padding"]
+[node name="Padding" type="ScrollContainer" parent="Center/Card"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Content" type="Control" parent="Center/Card/Padding"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
 mouse_filter = 2
 
 [node name="Eyebrow" type="Label" parent="Center/Card/Padding/Content"]
@@ -138,6 +146,13 @@ autowrap_mode = 2
 [node name="RestartButton" type="Button" parent="Center/Card/Padding/Content"]
 unique_name_in_owner = true
 text = "再次挑战"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="ReturnJournalButton" type="Button" parent="Center/Card/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+text = "展开归途手记"
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 15
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## 同一碰撞隔断在房内、门槛、通道应始终可辨，不能再产生视觉上的空地。
+## 同一勘验设施在房内、门槛、通道应始终可辨，不能再产生视觉上的空地。
 var checks := 0
 var failures := 0
 func _initialize() -> void: run.call_deferred()
@@ -16,22 +16,22 @@ func run() -> void:
 	host._on_run_started()
 	var puzzle: Node3D=host._dungeon.puzzle
 	var player: CharacterBody3D=host._player
-	for local: Vector3 in [Vector3(0,0.05,0),Vector3(1,0.05,-5.8),Vector3(7.9,0.05,0),Vector3(10,0.05,0),Vector3(0,0.05,0)]:
+	for local: Vector3 in [Vector3(2,0.05,0),Vector3(1,0.05,-5.8),Vector3(7.9,0.05,0),Vector3(10,0.05,0),Vector3(2,0.05,0)]:
 		player.global_position=puzzle.to_global(local)
 		await frames(55)
-		for name in ["NorthPartition","CenterPartition","SouthPartition"]:
-			var body: StaticBody3D=puzzle.get_node(name)
+		for name in ["SurveyBench", "SurveyPlate"]:
+			var body: StaticBody3D=puzzle.get_node(name+"/Base")
 			var mesh: MeshInstance3D=body.get_node("Mesh")
-			check(mesh.is_visible_in_tree() and mesh.get_active_material(0).albedo_color.a>0.95,"进出档案室隔断不消失："+name)
+			check(mesh.is_visible_in_tree() and mesh.get_active_material(0).albedo_color.a>0.95,"进出档案室设施不消失："+name)
 			var shape: BoxShape3D=body.get_node("CollisionShape3D").shape
-			check(shape.size.is_equal_approx(mesh.mesh.get_aabb().size),"隔断视觉占地对应碰撞："+name)
+			check(shape.size.is_equal_approx(mesh.mesh.get_aabb().size),"设施视觉占地对应碰撞："+name)
 			var pose:=player.global_transform
 			pose.origin=body.global_position+Vector3(shape.size.x/2+0.8,0,0)
 			pose.origin.y=0.05
-			check(player.test_move(pose,Vector3.LEFT*(shape.size.x+1.6)),"可见隔断仍阻挡穿行："+name)
-	check(puzzle.get_node("Lever/Caption").text=="步道开关","开关名称直接说明对象")
+			check(player.test_move(pose,Vector3.LEFT*(shape.size.x+1.6)),"可见设施仍阻挡穿行："+name)
+	check(puzzle.get_node("SurveyBench/Caption").text == "岩芯勘验台" and puzzle.get_control_prompt(&"survey").contains("等待供电"), "断电时仍能辨认取样台并查看台灯")
 	puzzle.enable_supply()
-	check(puzzle.get_control_prompt(&"lever").contains("返回") and puzzle.get_control_prompt(&"lever").contains("门锁"),"提示说明返回通路和门锁双重作用")
+	check(puzzle.get_control_prompt(&"survey").contains("勘验岩芯") and puzzle.get_control_prompt(&"inspect").contains("取样方向"), "勘验台与铸牌分别说明操作和线索")
 	viewport.queue_free()
 	await frames(3)
 	root.get_node("MusicManager").stop_music()

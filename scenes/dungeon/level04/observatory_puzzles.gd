@@ -11,11 +11,9 @@ const CYAN := Color("#84e9db")
 const BRASS := Color("#8d7150")
 const BLUE := Color("#253d4d")
 const PHASES := ["晨", "午", "暮"]
-const STARS := [
-	[Vector2(-0.61, -0.32), Vector2(-0.22, 0.29), Vector2(0.31, -0.27), Vector2(0.63, 0.22)],
-	[Vector2(-0.53, 0.24), Vector2(0.48, -0.26)],
-	[Vector2(-0.69, 0.26), Vector2(-0.39, -0.32), Vector2(0, 0.27), Vector2(0.32, -0.15), Vector2(0.68, 0.16)]
-]
+const HANDOVERS := ["晨交午", "午交暮", "暮交晨"]
+const STAR_CELLS := [[1, 2, 5, 8], [2, 4, 5, 9], [5, 6, 8, 9]]
+const TRAIL := [2, 9, 8]
 const MIRRORS := [Vector2(-1.8, 2.35), Vector2(-1.8, -2.6)]
 const SOURCE := Vector2(-6.5, 2.35)
 const TABLET := Vector2(-1.8, 5.6)
@@ -32,7 +30,14 @@ var film_claimed := false
 var inscription_lit := false
 var exposure := 0
 var comparison_powered := false
-var _read_phases: Array[int] = []
+var dusk_aligned := false
+var pinned: Array[int] = []
+var reader_page := &"plate"
+var paper_phase := 0
+var handover := 0
+var cabinet := preload("res://scenes/dungeon/level04/night_shift_cabinet.gd").new()
+var registration_click := AudioStreamPlayer.new()
+var calibrated_trail := Node3D.new()
 var _table_lamp: MeshInstance3D
 var digits := [0, 0, 0]
 var hint_depth := 0
@@ -88,7 +93,12 @@ func _build_exposure() -> void:
 	for i in 3:
 		var grip: MeshInstance3D = layout.block(hub, Vector3(sin(i*TAU/3)*0.47, 0.12, cos(i*TAU/3)*0.47), Vector3(0.14, 0.18, 0.14), GOLD)
 		grip.rotation.y = i * TAU/3
-	# 三块试片实际摆成暮、午、晨。刻十字的是定位标，不参加数数。
+	# 墙片、手台和纸样按同一套九宫格冲孔。镜像时缺角随底片一起移动。
+	registration_click.stream = preload("res://assets/audio/sfx/item_use_0-2s.wav")
+	registration_click.pitch_scale = 1.45
+	registration_click.volume_db = -12
+	registration_click.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(registration_click)
 	var locations := [Vector3(-5.5, 0.95, -3.1), Vector3(-0.3, 0.95, -5.3), Vector3(5.2, 0.95, -4.6)]
 	for slot in 3:
 		var phase := 2 - slot
@@ -97,13 +107,15 @@ func _build_exposure() -> void:
 		board.position = _center(&"E") + locations[slot]
 		board.rotation.x = -0.42
 		layout.block(board, Vector3.ZERO, Vector3(2.1, 1.14, 0.15), BLUE)
-		layout.block(board, Vector3(0, 0, 0.09), Vector3(0.34, 0.025, 0.02), BRASS)
-		layout.block(board, Vector3(0, 0, 0.09), Vector3(0.025, 0.34, 0.02), BRASS)
 		var constellation := Node3D.new()
 		board.add_child(constellation)
-		for p: Vector2 in STARS[phase]:
-			var bulb: MeshInstance3D = layout.block(constellation, Vector3(p.x, -p.y, 0.11), Vector3(0.12, 0.12, 0.05), GOLD, true)
-			bulb.rotation.z = PI/4
+		layout.block(constellation, Vector3(-0.82, 0.44, 0.10), Vector3(0.16, 0.05, 0.04), CYAN, true)
+		for cell in range(1, 10):
+			var pos := wall_cell(cell)
+			var lit: bool = cell in STAR_CELLS[phase]
+			var bulb: MeshInstance3D = layout.block(constellation, pos, Vector3(0.11, 0.11, 0.05), GOLD if lit else BRASS, lit)
+			if lit: bulb.rotation.z = PI / 4
+		if phase == 2: constellation.scale.x = -1
 		phase_displays.push_front(constellation)
 		constellation.visible = phase == exposure
 		layout.caption(board, PHASES[phase], Vector3(0, 0.84, 0))
@@ -111,6 +123,23 @@ func _build_exposure() -> void:
 	hood = layout.block(safe, Vector3(0, 0.96, 0), Vector3(1.22, 0.68, 0.8), BRASS)
 	for i in 3:
 		layout.block(hood, Vector3((i-1)*0.29, 0, 0.43), Vector3(0.17, 0.29, 0.06), GOLD)
+
+	# 开柜后，柜顶的投影将三个交接点连成闭合轨迹。
+	safe.add_child(calibrated_trail)
+	calibrated_trail.position.y = 1.9
+	calibrated_trail.hide()
+	for i in TRAIL.size():
+		var start := wall_cell(TRAIL[i])
+		var end := wall_cell(TRAIL[(i + 1) % TRAIL.size()])
+		layout.block(calibrated_trail, start, Vector3.ONE * 0.12, GOLD, true)
+		var ray: MeshInstance3D = layout.block(calibrated_trail, (start + end) / 2, Vector3(start.distance_to(end), 0.035, 0.045), CYAN, true)
+		ray.rotation.z = atan2(end.y - start.y, end.x - start.x)
+
+func mirror_cell(cell: int) -> int:
+	return cell + 2 - 2 * ((cell - 1) % 3)
+
+func wall_cell(cell: int) -> Vector3:
+	return Vector3(((cell - 1) % 3 - 1) * 0.43, (1 - floori((cell - 1) / 3.0)) * 0.29, 0.11)
 
 func _build_mirrors() -> void:
 	add_child(beams)
@@ -137,8 +166,9 @@ func _build_mirrors() -> void:
 	var seals := [GOLD, CYAN, Color("#d48e85"), Color("#bb9ce1")]
 	for i in 4:
 		layout.block(chart, Vector3((i-1.5)*0.29, 0.07, 0.28), Vector3(0.19, 0.06, 0.19), seals[i], true)
-	for p: Vector2 in STARS[0]:
-		layout.block(chart, Vector3(p.x, 0.07, p.y-0.15), Vector3(0.09, 0.03, 0.09), GOLD, true)
+	for cell: int in STAR_CELLS[0]:
+		var p := wall_cell(cell)
+		layout.block(chart, Vector3(p.x, 0.07, -p.y-0.15), Vector3(0.09, 0.03, 0.09), GOLD, true)
 	chart.hide()
 
 func _framed_photo(parent: Node3D, offset: Vector3, frame: int, width: float) -> Sprite3D:
@@ -180,17 +210,40 @@ func _build_darkroom() -> void:
 func modal_open() -> bool:
 	return display != &""
 
-## 发电恢复后，可把转轮上实际看过的片留在灯台。按查看顺序摆放，柜子的顺序仍由玩家读刻字。
+## 西翼只给并排的第二盏灯供电。手动转轮和纸样一直可用。
 func restore_comparison_lamp() -> void:
 	comparison_powered = true
 	_table_lamp.show()
 
 func comparison_phases() -> Array[int]:
-	if comparison_powered: return _read_phases.duplicate()
-	return []
+	var pair: Array[int] = []
+	if comparison_powered:
+		pair.assign([handover, (handover + 1) % 3])
+	return pair
 
-func _record_exposure() -> void:
-	if exposure not in _read_phases: _read_phases.append(exposure)
+func _operate_reader(action: StringName, delta: int) -> void:
+	match action:
+		&"turn":
+			exposure = posmod(exposure + delta, 3)
+			for i in 3: phase_displays[i].visible = exposure == i
+			if exposure != 2 or dusk_aligned: registration_click.play()
+		&"flip":
+			if exposure == 2:
+				dusk_aligned = not dusk_aligned
+				phase_displays[2].scale.x = 1 if dusk_aligned else -1
+				if dusk_aligned: registration_click.play()
+		&"pin":
+			if (exposure != 2 or dusk_aligned) and exposure not in pinned:
+				pinned.append(exposure)
+		&"plate_view": reader_page = &"plate"
+		&"paper_view":
+			paper_phase = exposure
+			reader_page = &"paper"
+		&"paper_turn": paper_phase = posmod(paper_phase + delta, 3)
+		&"sample_view": reader_page = &"sample"
+		&"pair_view":
+			if comparison_powered: reader_page = &"pair"
+		&"pair_turn": handover = posmod(handover + delta, 3)
 
 func available(id: StringName) -> bool:
 	if modal_open(): return false
@@ -217,6 +270,7 @@ func interact(id: StringName) -> bool:
 			film_claimed = true
 			print_sprite.hide()
 			window_photo.frame = 3
+			progress_changed.emit()
 			# 成片先更新结局；留下的值班补给可分别拾取，满包也能完成合影。
 			Rewards.spawn_task(self, "observatory_film", "l4_film", _center(&"L") + Vector3(0, 0.05, 3.7))
 			level.note("完整合影已送往照相窗。显影盘旁的星蓝药剂 ×1 与金币可按 E 拾取。")
@@ -235,8 +289,8 @@ func _claim_chart_reward() -> bool:
 	return true
 
 func _open_display(id: StringName) -> void:
-	display = id
-	if id == &"p_dial": _record_exposure()
+	display = &"p_cabinet" if id == &"p_lightbox" and not cabinet.found else id
+	if id in [&"p_dial", &"p_safe"]: reader_page = &"plate"
 	status = ""
 	plate_zoom = -1
 	get_tree().paused = true
@@ -246,33 +300,40 @@ func _open_display(id: StringName) -> void:
 func operate(action: StringName, index := 0, delta := 1) -> void:
 	if not modal_open(): return
 	if action == &"close":
+		registration_click.stop()
 		display = &""
 		bench.dismiss()
 		get_tree().paused = false
 		return
 	match display:
 		&"p_dial":
-			if action == &"turn":
-				exposure = posmod(exposure + delta, 3)
-				_record_exposure()
-				for i in 3: phase_displays[i].visible = exposure == i
+			_operate_reader(action, delta)
 		&"p_safe":
 			match action:
 				&"digit":
 					if index >= 0 and index < 3: digits[index] = posmod(digits[index] + delta, 10)
 					status = ""
-				&"hint": hint_depth = mini(2, hint_depth+1)
+				&"hint":
+					hint_depth = mini(3, hint_depth+1)
+					status = ""
+				&"sample_view": reader_page = &"sample"
+				&"plate_view": reader_page = &"plate"
 				&"submit":
-					if digits == [4, 2, 5]:
+					if digits == TRAIL:
 						calibrated = true
+						calibrated_trail.show()
 						Rewards.spawn_task(level, "observatory_calibration", "l4_calibration", _center(&"E") + Vector3(0, 0.05, 3.5))
 						operate(&"close")
 						hood.create_tween().tween_property(hood, "rotation:y", -1.1, 0.42)
 						_refresh_optics()
 						progress_changed.emit()
-						level.note("校准完成 · 试车门已开，可从东翼直达 H。" if comparison_powered else "校准完成 · 横桥通往 F，观察窗已照亮东北增援门。")
+						level.note("三段星迹指向穹顶，岸线也跟着缩短。两翼就绪，可前往 H。" if comparison_powered else "三段星迹指向穹顶，岸线也跟着缩短。横桥已开，先过 F 清场。")
 						return
-					status = "锁舌没有松动。可离台复看墙片。"
+					status = "校准轨迹未闭合。"
+		&"p_cabinet":
+			if cabinet.operate(action, index):
+				display = &"p_lightbox"
+				status = "已取出合影原片，可以调节三道遮片。"
 		&"p_lightbox":
 			if action == &"zoom":
 				plate_zoom = -1 if plate_zoom == index else clampi(index, -1, 2)

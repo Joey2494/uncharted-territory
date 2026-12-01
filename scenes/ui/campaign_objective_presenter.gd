@@ -33,13 +33,6 @@ static func _context(world: Node3D) -> Dictionary:
 		var conductor: String = ["导体在沉沙库","导体已取用","导体接入蓄能工房","导体接入维修井"][world._conductor]
 		var energy: String = ["未蓄能","已蓄能","已泄压"][world._storage]
 		context.resource_summary = "%s · %s\n%s" % ["高水位" if world._high else "低水位",conductor,energy]
-	elif world.get_current_room_id() in [world.ARCHIVE,world.VAULT]:
-		match world.puzzle.get_state():
-			0: context.title = "检查断流档案室供能"
-			1: context.title = "观察档案室机关与线路"
-			2: context.title = "等待奖励密室暗门开启"
-			3: context.title = "进入奖励密室领取奖励"
-			4: context.title = "断流档案室奖励已领取"
 	return context
 
 static func _fourth(world: Node3D) -> Dictionary:
@@ -82,7 +75,7 @@ static func _second(world: Node3D) -> Dictionary:
 		_battle(p,world.HUB,"hub","击败分流中庭守卫","击败中庭守卫 ×%d" % p.get_total_enemies(world.HUB)),
 		_arrival(world,p,world.RELAY,"relay_arrival","进入东侧导能回廊","穿过中庭东侧闸门，进入导能回廊","进入导能回廊 ×1"),
 		_battle(p,world.RELAY,"relay_guards","击败导能回廊守卫","击败导能守卫 ×%d" % p.get_total_enemies(world.RELAY)),
-		_task("relay","启动导能核心","在导能回廊靠近导能核心，按 E 启动主路供能","[E] 启动导能核心 ×1",int(world.relay_activated),1,world.relay_activated),
+		_task("relay","启动导能核心","在导能回廊靠近导能核心，按 E 为前厅闸门和西侧取样灯供电","[E] 启动导能核心 ×1",int(world.relay_activated),1,world.relay_activated),
 		_arrival(world,p,world.ANTECHAMBER,"ante_arrival","进入共鸣前厅","沿导能回廊北侧主路进入共鸣前厅","进入共鸣前厅 ×1"),
 		_battle(p,world.ANTECHAMBER,"ante","击败共鸣前厅守卫","击败前厅守卫 ×%d" % p.get_total_enemies(world.ANTECHAMBER)),
 		_arrival(world,p,world.BOSS,"boss_arrival","进入北侧巨蝎大厅","穿过前厅北侧闸门，进入巨蝎大厅","进入巨蝎大厅 ×1"),

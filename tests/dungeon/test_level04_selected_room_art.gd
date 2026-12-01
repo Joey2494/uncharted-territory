@@ -69,8 +69,8 @@ func run() -> void:
 		if audit.before.has(id): continue
 		var node := instance_from_id(id)
 		if not node is Node3D and not node is SubViewport: additions_are_visual = false
-		if node is CollisionObject3D and (not node is StaticBody3D or not node.is_in_group("observatory_art_colliders") or node.collision_layer != 1 or node.collision_mask != 0): additions_are_visual = false
-		if node is CollisionShape3D and not node.get_parent().is_in_group("observatory_art_colliders"): additions_are_visual = false
+		if node is CollisionObject3D and (not node is StaticBody3D or not (node.is_in_group("observatory_art_colliders") or node.is_in_group("observatory_fixed_structures")) or node.collision_layer != 1 or node.collision_mask != 0): additions_are_visual = false
+		if node is CollisionShape3D and not (node.get_parent().is_in_group("observatory_art_colliders") or node.get_parent().is_in_group("observatory_fixed_structures")): additions_are_visual = false
 		if node is CollisionPolygon3D: additions_are_visual = false
 	check(additions_are_visual,"Room additions use only visuals and tagged static scenery collision")
 	check(audit.floors.size() == 28,"Audit covers twelve room floors and sixteen corridor floors")

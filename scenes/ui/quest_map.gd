@@ -12,6 +12,7 @@ var location: Label
 var objective: Label
 var legend: Label
 var note: Label
+var journal_button: Button
 var close_button: Button
 var view: Control
 var _owns_pause := false
@@ -43,6 +44,10 @@ func _ready() -> void:
 	content.add_child(header)
 	title = _label(header,"关卡地图",22,Color("f3ce78"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	journal_button = Button.new()
+	journal_button.text = "翻到纸背"
+	journal_button.pressed.connect(_open_journal)
+	header.add_child(journal_button)
 	close_button = Button.new()
 	close_button.text = "返回游戏 · Esc"
 	close_button.add_theme_font_size_override("font_size",14)
@@ -98,6 +103,17 @@ func open_map() -> bool:
 	close_button.grab_focus()
 	return true
 
+func _open_journal() -> void:
+	if not root.visible or not _owns_pause or host._story == null: return
+	root.hide()
+	host._story.reader.closed.connect(_return_from_journal,CONNECT_ONE_SHOT)
+	host._story.open_journal()
+
+func _return_from_journal() -> void:
+	if _owns_pause and host.get_run_state() == host.RunState.PAUSED:
+		root.show()
+		journal_button.grab_focus()
+
 func close_map() -> void:
 	if not root.visible: return
 	root.hide()
@@ -125,7 +141,7 @@ func _refresh() -> void:
 	var dimensions := Vector2(minf(1100,viewport.x-32),viewport.y-40)
 	card.position = (viewport-dimensions)*0.5
 	card.size = dimensions
-	for pair in [[title,22],[location,14],[objective,15],[legend,12],[note,12],[close_button,14]]:
+	for pair in [[title,22],[location,14],[objective,15],[legend,12],[note,12],[close_button,14],[journal_button,14]]:
 		var font_size := roundi(pair[1]*factor)
 		if pair[0].get_theme_font_size("font_size") != font_size: pair[0].add_theme_font_size_override("font_size",font_size)
 	view.custom_minimum_size = Vector2(0,maxf(100,dimensions.y-270*factor))

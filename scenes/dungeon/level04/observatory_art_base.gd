@@ -61,6 +61,23 @@ func _box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal :=
 	shape.size = dimensions
 	return _mesh(parent,shape,at,ink,metal,0,occluder)
 
+## 固定结构直接复用可见构件的位置与尺寸。碰撞形状独立于网格，合批后仍在原位。
+func _fixed_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
+	var body := parent.get_node_or_null("FixedStructure") as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
+		body.name = "FixedStructure"
+		body.collision_mask = 0
+		body.add_to_group("observatory_fixed_structures")
+		parent.add_child(body)
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	var collider := CollisionShape3D.new()
+	collider.shape = box
+	collider.position = at
+	body.add_child(collider)
+	return _box(parent, at, dimensions, ink, metal, occluder)
+
 ## 实体外壳使用简单形状，跟随网格的旋转和父节点变换；批处理不会移除它。
 func _solid_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
 	var view := _box(parent,at,dimensions,ink,metal,occluder)

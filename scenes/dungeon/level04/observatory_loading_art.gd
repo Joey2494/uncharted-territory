@@ -269,7 +269,7 @@ func _cargo_rack(at: Vector3) -> void:
 		_ring(rack,Vector3(0,0.49,z),0.29,0.045,BRASS).rotation.x = PI/2
 	_rod(rack,Vector3(0,0.49,-0.66),Vector3(0,0.49,0.66),0.205,IRON)
 	_disc(rack,Vector3(0,0.49,0.68),0.18,0.012,Color(0.40,0.64,0.72,0.45)).rotation.x = PI/2
-	var case_view := _box(rack,Vector3(0,1.28,0),Vector3(0.86,0.36,1.65),STONE)
+	var case_view := _solid_box(rack,Vector3(0,1.28,0),Vector3(0.86,0.36,1.65),STONE)
 	case_view.material_override = _timber
 	for z: float in [-0.57,0.57]:
 		_box(rack,Vector3(0,1.475,z),Vector3(0.89,0.035,0.08),IRON,true)

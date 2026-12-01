@@ -25,7 +25,7 @@ func run() -> void:
 		if level == 2: await archive_copy_checks()
 		if level == 3: await reset_copy_checks()
 		var object: Node3D = host._dungeon.get_node("EntrancePotion" if level == 1 else ("Devices/Relay" if level == 2 else "Stations/model"))
-		if level == 2: object = host._dungeon.get_node("EnergyRelayPuzzle/Inspect")
+		if level == 2: object = host._dungeon.get_node("EnergyRelayPuzzle/SurveyPlate")
 		await go(object.global_position+Vector3(0,0.05,1.1))
 		host._hud.show_item_message("")
 		await frames(6)
@@ -34,7 +34,7 @@ func run() -> void:
 			root.size = size
 			await frames(10)
 			check(bubbles.interaction.visible,"Nearby object bubble is visible: level%d %s" % [level,size])
-			check(not host._hud.pickup_prompt.is_visible_in_tree() and (not host._hud.feedback_panel.visible or not bubbles.has_keys(host._hud._feedback_active.get("text",""))),"Key instructions are absent from the fixed left panel; ordinary state feedback remains separate")
+			check(not host._hud.pickup_prompt.is_visible_in_tree() ,"Key instructions are absent from the fixed left panel; ordinary state feedback remains separate")
 			if bubbles.interaction.visible:
 				var rect: Rect2 = bubbles.interaction.get_global_rect()
 				check(root.get_visible_rect().encloses(rect),"Bubble remains inside viewport")
@@ -43,9 +43,9 @@ func run() -> void:
 				var point := camera.unproject_position(bubbles.target.global_position+Vector3.UP*1.5)
 				check(rect.get_center().distance_to(point) < maxf(400,rect.size.x),"Bubble stays adjacent to actual projected object")
 			await capture("level%d-object-%dx%d" % [level,size.x,size.y])
-		await go(Vector3(3,0.05,3) if level == 1 else (host._dungeon.get_node("Regions/Arrival").global_position+Vector3.UP*0.05 if level == 2 else host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2)))
+		await go(Vector3(1,0.05,-2.8) if level == 1 else (host._dungeon.get_node("Regions/Arrival").global_position+Vector3.UP*0.05 if level == 2 else host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2)))
 		await frames(6)
-		check(not bubbles.interaction.visible,"Leaving the actual reach hides the bubble")
+		check(not bubbles.interaction.visible,"Leaving the actual reach hides the bubble: level %d" % level)
 		root.size = Vector2i(1280,720)
 		var button: Button = host._hud.get_node("LevelObjective/%MapButton")
 		button.grab_focus()
@@ -60,15 +60,91 @@ func run() -> void:
 		check(not bubbles.interaction.visible and not bubbles.map_tip.visible,"Opening map/pause hides bubbles")
 		host._hud.get_node("LevelObjective").quest_map.close_map()
 		await go(object.global_position+Vector3(0,0.05,1.1))
-		check(host._items.try_interact_nearest(),"Original object still accepts actual E interaction")
-		await frames(4)
-		if level == 1: check(not host._dungeon.has_node("EntrancePotion"),"Actual pickup and inventory lifecycle are retained")
+		host._hud.show_item_message("环境提示稍后继续",35)
+		check(bubbles.interaction.visible,"按键前实体显示交互气泡")
+		if level == 1:
+			var old_count: int = host._items.potion_count
+			host._items.potion_count = host._items.Catalog.MAX_STACK
+			await press_interact()
+			check(object.is_inside_tree() and host._hud.feedback_panel.visible and host._hud.item_message.text.contains("背包空间不足"),"拾取失败当场提示，地上道具仍在")
+			host._items.potion_count = old_count
+		await press_interact()
+		var expected: String = ["获得 生命药剂", "取样从井口到井底", "低水位走西侧地沟"][level-1]
+		check(host._hud.feedback_panel.visible and host._hud.item_message.text.contains(expected),"按实体 E 后立即看见实际结果：第 %d 关，当前文案 %s" % [level,host._hud.item_message.text])
+		if level == 1:
+			check(not host._dungeon.has_node("EntrancePotion"),"Actual pickup and inventory lifecycle are retained")
+			await first_coin_capacity()
+			await first_rune_cooldown()
+		if level == 2:
+			for dimensions in [Vector2i(1280,720),Vector2i(640,360),Vector2i(480,800)]:
+				root.size = dimensions
+				await press_interact()
+				check(host._hud.feedback_panel.visible and host._hud.item_message.text.contains(expected),"取样说明在窗口变化后仍可见 %s" % dimensions)
+				await capture("第二关-矿工铸牌回应-%dx%d" % [dimensions.x,dimensions.y])
+	await fourth_feedback_checks()
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()
 	await frames(3)
 	print("INTERACTION_BUBBLE_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+func press_interact() -> void:
+	for down in [true,false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_E
+		event.pressed = down
+		root.push_input(event,true)
+		await frames(2)
+
+func first_coin_capacity() -> void:
+	var coin := preload("res://scenes/items/coin_pickup.gd").spawn(
+		host._dungeon, host._player.global_position + Vector3(0.6,0,0), 1, "test:coin-capacity")
+	await frames(6)
+	check(bubbles.target == coin and bubbles.interaction.visible,"金币提示对应地上的实体")
+	var gold_before: int = host._items.gold
+	host._items.gold = PROFILE.MAX_COINS if host._items.uses_shared_wallet else host._items.Catalog.MAX_GOLD
+	await press_interact()
+	check(is_instance_valid(coin) and host._hud.feedback_panel.visible and host._hud.item_message.text.contains("金币无法入账"),"金币上限立即显示原因，并保留拾取物")
+	host._items.gold = gold_before
+	await press_interact()
+	check(not is_instance_valid(coin) and host._items.gold == gold_before + 1,"恢复容量后金币只入账一次")
+
+func first_rune_cooldown() -> void:
+	var puzzle: Node3D = host._dungeon.get_node("RunePuzzle")
+	var moon: Node3D = puzzle.get_node("MoonRune")
+	await go(moon.global_position+Vector3(0,0.05,1.2))
+	check(bubbles.target == moon and bubbles.interaction.visible,"冷却前月纹可交互")
+	await press_interact()
+	check(puzzle.progress == 1 and not bubbles.interaction.visible,"符文输入冷却期间不再显示可执行的 E")
+	await frames(20)
+	check(bubbles.target == moon and bubbles.interaction.visible,"冷却结束后可继续操作符文")
+
+func fourth_feedback_checks() -> void:
+	change_scene_to_file("res://scenes/dungeon/Level04Run.tscn")
+	await frames(12)
+	host = current_scene
+	host._on_run_started()
+	host._player._invulnerability_remaining = 10000
+	var hud: Control = host._hud
+	bubbles = hud.hint_dock.bubbles
+	var route_tip := "向北前往 B 装卸场。按 Tab 可查看观测站路线。"
+	hud.show_item_message("")
+	host._dungeon.note(route_tip)
+	await frames(4)
+	check(hud.feedback_panel.visible and hud.item_message.text == route_tip,"观测站保留完整路线说明和 Tab 提示")
+	var aid: Node3D = host._dungeon.get_node("Stations/supply")
+	await go(aid.global_position+Vector3(0,0.05,1.1))
+	check(bubbles.target == aid and bubbles.interaction.visible,"试车场药箱显示真实交互")
+	host._items.potion_count = host._items.Catalog.MAX_STACK
+	hud.show_item_message("")
+	hud.show_item_message("环境提示稍后继续",35)
+	await press_interact()
+	check(hud.feedback_panel.visible and hud.item_message.text.contains("背包已满"),"满包按 E 当场说明药箱为何没有入袋")
+	check(not host._items.has_claimed("observatory_aid"),"满包没有消耗药箱")
+	host._items.potion_count -= 1
+	await press_interact()
+	check(host._items.has_claimed("observatory_aid") and hud.feedback_panel.visible and hud.item_message.text.contains("已收起生命药剂"),"腾出格子后同一实体当场领取且覆盖上次反馈")
+
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
@@ -87,35 +163,19 @@ func visible_copy(expected: String, context: String) -> void:
 
 func archive_copy_checks() -> void:
 	var puzzle: Node = host._dungeon.puzzle
-	await go(puzzle.get_node("BridgeSocket").global_position+Vector3(1.25,0.05,0))
-	# Allow the actual archive room camera to finish its entrance framing.
+	await go(puzzle.get_node("SurveyBench").global_position + Vector3(0, 0.05, 1.6))
 	await frames(60)
-	visible_copy("桥台插槽 · 主供能中断\n检查供能来源","Archive offline")
+	visible_copy("断层取样台 · 等待供电\n检查台灯","断电时显示可执行的检查动作")
 	puzzle.enable_supply()
-	await frames(3)
-	visible_copy("桥台插槽 · 空槽\n检查空槽（手持为空）","Archive empty hands")
-	await archive_use("CoreRack")
-	await go(puzzle.get_node("BridgeSocket").global_position+Vector3(1.25,0.05,0))
-	visible_copy("桥台插槽 · 空槽\n放入一枚能源","Archive insert")
-	check(host._items.try_interact_nearest(),"Actual bridge insertion")
-	await frames(3)
-	visible_copy("桥台插槽 · 已供能\n撤回能源","Archive retrieve")
-	await go(puzzle.get_node("BridgeSocket").global_position+Vector3(-1.2,0.05,0))
-	visible_copy("桥台插槽 · 已供能\n检查插槽（先离开桥面）","Archive bridge safety")
+	await frames(4)
+	visible_copy("断层取样台\n勘验岩芯","供电后显示勘验操作")
+	await go(puzzle.get_node("SurveyPlate").global_position + Vector3(0, 0.05, 1.25))
 	for dimensions in [Vector2i(1280,720),Vector2i(720,720),Vector2i(480,800),Vector2i(640,360)]:
 		root.size = dimensions
-		await go(puzzle.get_node("Lever").global_position+Vector3(0,0.05,1.35))
-		visible_copy("步道开关 · 检修线断开\n拉下开关，展开返回步道并接通门锁","Archive long action %s" % dimensions)
-		var label: Label = bubbles.interaction.get_child(0).get_child(1)
-		check(label.get_line_count() >= 2,"Real action retains its explicit newline")
-		if dimensions.x == 480: check(label.get_line_count() > 2,"Narrow viewport naturally wraps the real long action")
+		await frames(8)
+		visible_copy("矿工铸牌\n辨认取样方向","矿工铸牌 %s" % dimensions)
 		await capture("archive-full-action-%dx%d" % [dimensions.x,dimensions.y])
 	root.size = Vector2i(1280,720)
-
-func archive_use(name: String) -> void:
-	await go(host._dungeon.puzzle.get_node(name).global_position+Vector3(0,0.05,1.35))
-	check(host._items.try_interact_nearest(),"Archive actual interaction: "+name)
-	await frames(3)
 
 func station_use(id: String) -> void:
 	await go(host._dungeon.get_node("Stations/"+id).global_position+Vector3(0,0.05,1.1))

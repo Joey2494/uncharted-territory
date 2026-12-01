@@ -13,7 +13,7 @@ func _ready() -> void:
 
 
 func can_interact(player: CharacterBody3D) -> bool:
-	if not can_process() or not player.can_process() or player.is_dead() or not level.station_available(action):
+	if not is_visible_in_tree() or not can_process() or not player.can_process() or player.is_dead() or not level.station_available(action):
 		return false
 	var offset := player.global_position - global_position
 	if absf(offset.y) > 1.25 or Vector2(offset.x, offset.z).length() > REACH:
