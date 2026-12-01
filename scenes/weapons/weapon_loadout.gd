@@ -32,12 +32,24 @@ func _ready() -> void:
 	actor.get_node("Firearm").set_physics_process(false)
 	actor.get_node("Firearm")._gun.hide()
 	_show_weapon()
+	refresh_upgrades()
 
 func current() -> Dictionary:
-	return CATALOG.definition(slots[active].id)
+	return slots[active].definition
+
+func refresh_upgrades(fill_magazines: bool = false) -> void:
+	for slot in slots:
+		slot.definition = CATALOG.definition(slot.id)
+		slot.ammo = slot.definition.magazine if fill_magazines else mini(slot.ammo,slot.definition.magazine)
+	var melee := actor.get_node("MeleeAttack")
+	var sword: Dictionary = slots[0].definition
+	if sword.melee:
+		melee.attack_range = sword.range
+		melee._build_attack_shape()
+		melee._swing.scale.z = sword.range/2.2
 
 func cost() -> int:
-	return CATALOG.energy_cost(slots[active].id,actor.character_id)
+	return maxi(0,current().cost-2) if actor.character_id == "astra" and slots[active].id == "fire" else current().cost
 
 func available() -> bool:
 	if not is_node_ready() or not can_process() or actor.is_dead() or actor.is_dodging(): return false
@@ -121,6 +133,8 @@ func try_attack() -> bool:
 	if actor.energy < cost():
 		actor.feedback.emit("法力不足")
 		return false
+	# Aim only when an attack can begin; an empty search never blocks casting.
+	_aim_at_nearest_enemy(d.range)
 	if d.melee:
 		melee.attack_damage = d.damage
 		melee.attack_cooldown = d.interval
@@ -132,6 +146,7 @@ func try_attack() -> bool:
 		projectile.global_position = actor.global_position + Vector3.UP*0.95
 		projectile.scale = Vector3.ONE*0.52
 		projectile.weapon_id = slots[active].id
+		projectile.weapon_stats = d.duplicate(true)
 		projectile.set_tint(d.color)
 		var bonus := 0
 		if active == 1: bonus = actor.get_node("CharacterAbility").consume_prepared_shot()
@@ -148,6 +163,47 @@ func try_attack() -> bool:
 	slots[active].cooldown = d.interval / (1.3 if actor.get_node("CharacterAbility").is_focused() else 1.0)
 	changed.emit()
 	return true
+
+func _aim_at_nearest_enemy(reach: float) -> void:
+	var sphere := SphereShape3D.new()
+	sphere.radius = reach
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	var origin := actor.global_position + Vector3.UP * 0.95
+	query.transform = Transform3D(Basis.IDENTITY, origin)
+	query.collision_mask = 4
+	query.collide_with_areas = true
+	query.exclude = [actor.get_rid()]
+	var space := get_world_3d().direct_space_state
+	var nearest_distance := reach * reach
+	var aim := Vector3.ZERO
+	for hit in space.intersect_shape(query, 256):
+		var collider := hit.collider as Node3D
+		if not is_instance_valid(collider): continue
+		var enemy: Node3D = collider
+		if enemy.has_method("get_combat_actor"):
+			enemy = enemy.get_combat_actor()
+		elif enemy is Area3D:
+			enemy = enemy.get_parent() as Node3D
+		if not is_instance_valid(enemy) or enemy == actor or enemy.is_queued_for_deletion(): continue
+		if not enemy.has_method("is_dead") or enemy.is_dead() or not enemy.can_process(): continue
+		if not enemy.has_method("take_damage"): continue
+		if enemy.has_method("is_encounter_active") and not enemy.is_encounter_active(): continue
+		if actor.get_parent().has_method("get_region_at"):
+			if actor.get_parent().get_region_at(actor.global_position) != actor.get_parent().get_region_at(collider.global_position): continue
+		# Use the physical hitbox position: some bosses have a remote combat actor.
+		var offset := collider.global_position - actor.global_position
+		if absf(offset.y) > actor.get_node("MeleeAttack").attack_height: continue
+		offset.y = 0.0
+		var distance := offset.length_squared()
+		if distance > nearest_distance or distance < 0.000001: continue
+		var end := origin + offset
+		var ray := PhysicsRayQueryParameters3D.create(origin, end, 1, [actor.get_rid()])
+		if not space.intersect_ray(ray).is_empty(): continue
+		nearest_distance = distance
+		aim = offset
+	if not aim.is_zero_approx():
+		actor.visuals.global_rotation.y = atan2(-aim.x, -aim.z)
 
 func _physics_process(delta: float) -> void:
 	for slot in slots: slot.cooldown = maxf(0,slot.cooldown-delta)
@@ -192,7 +248,7 @@ func _on_melee_hit(target: Node, _amount: int) -> void:
 		var offset: Vector3 = target.global_position-actor.global_position
 		offset.y = 0
 		# Swept motion cannot push through walls.
-		target.move_and_collide(offset.normalized()*0.12)
+		target.move_and_collide(offset.normalized()*current().knockback)
 
 func replace_current(_incoming: Dictionary) -> bool:
 	actor.feedback.emit("角色专属武器不可替换")

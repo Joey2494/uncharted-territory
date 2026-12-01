@@ -32,6 +32,14 @@ func apply_control(duration: float) -> void:
 	_control_remaining = maxf(_control_remaining, duration)
 	_attack.cancel_attack()
 
+var _weapon_slow_remaining: float = 0.0
+var _weapon_slow_factor: float = 1.0
+func apply_weapon_slow(duration: float, factor: float) -> void:
+	if is_in_group("bosses") or (has_method("is_boss") and call("is_boss")): return
+	_weapon_slow_remaining = maxf(_weapon_slow_remaining,duration)
+	_weapon_slow_factor = minf(_weapon_slow_factor,clampf(factor,0.6,1.0))
+func weapon_speed_factor(base: float) -> float:
+	return minf(base,_weapon_slow_factor) if _weapon_slow_remaining > 0 else base
 func apply_slow(duration: float) -> void:
 	_slow_remaining = maxf(_slow_remaining, duration)
 var _dead: bool = false
@@ -45,6 +53,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
+	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	_control_remaining = maxf(0.0, _control_remaining - delta)
 	_slow_remaining = maxf(0.0, _slow_remaining - delta)
 	velocity.x = 0.0
@@ -90,7 +100,7 @@ func _update_pursuit(delta: float) -> void:
 		return
 	state = State.CHASE
 	direction = direction.normalized()
-	var speed_scale := 0.7 if _slow_remaining > 0.0 else 1.0
+	var speed_scale := weapon_speed_factor(0.7 if _slow_remaining > 0.0 else 1.0)
 	velocity.x = direction.x * move_speed * speed_scale
 	velocity.z = direction.z * move_speed * speed_scale
 	_visuals.rotation.y = lerp_angle(

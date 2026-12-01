@@ -48,7 +48,9 @@ func _shell() -> void:
 		for n in 6:
 			_rod(self,_dome_point(angle,n*0.19),_dome_point(angle,(n+1)*0.19),0.095,BRASS,true)
 		var foot := _dome_point(angle,0)
-		if i not in [0,3,4,8]: # Leave the IJ doorway and capsule side clearance open.
+		# Keep the north lift doorway clear for the full player capsule.
+		if i == 3: foot.x -= 0.65
+		if i not in [0,4,8]:
 			_solid_box(self,Vector3(foot.x,1.15,foot.z),Vector3(0.64,2.3,0.68),STONE,false,true)
 			_solid_box(self,Vector3(foot.x,2.48,foot.z),Vector3(0.86,0.22,0.89),PALE,false,true)
 	for tier in [0.0,0.48,0.9]:

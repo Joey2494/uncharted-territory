@@ -61,6 +61,27 @@ func _box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal :=
 	shape.size = dimensions
 	return _mesh(parent,shape,at,ink,metal,0,occluder)
 
+## 实体外壳使用简单形状，跟随网格的旋转和父节点变换；批处理不会移除它。
+func _solid_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
+	var view := _box(parent,at,dimensions,ink,metal,occluder)
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	_attach_collision(view,shape)
+	return view
+
+func _attach_collision(view: MeshInstance3D, shape: Shape3D) -> void:
+	var body := StaticBody3D.new()
+	body.name = "ArtBody"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_to_group("observatory_art_colliders")
+	body.add_to_group("observatory_fixed_structures")
+	view.add_child(body)
+	var collision := CollisionShape3D.new()
+	collision.name = "Shape"
+	collision.shape = shape
+	body.add_child(collision)
+
 ## 固定结构直接复用可见构件的位置与尺寸。碰撞形状独立于网格，合批后仍在原位。
 func _fixed_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
 	var body := parent.get_node_or_null("FixedStructure") as StaticBody3D
@@ -77,26 +98,6 @@ func _fixed_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, me
 	collider.position = at
 	body.add_child(collider)
 	return _box(parent, at, dimensions, ink, metal, occluder)
-
-## 实体外壳使用简单形状，跟随网格的旋转和父节点变换；批处理不会移除它。
-func _solid_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
-	var view := _box(parent,at,dimensions,ink,metal,occluder)
-	var shape := BoxShape3D.new()
-	shape.size = dimensions
-	_attach_collision(view,shape)
-	return view
-
-func _attach_collision(view: MeshInstance3D, shape: Shape3D) -> void:
-	var body := StaticBody3D.new()
-	body.name = "ArtBody"
-	body.collision_layer = 1
-	body.collision_mask = 0
-	body.add_to_group("observatory_art_colliders")
-	view.add_child(body)
-	var collision := CollisionShape3D.new()
-	collision.name = "Shape"
-	collision.shape = shape
-	body.add_child(collision)
 
 func _ring(parent: Node3D, at: Vector3, radius: float, width: float, ink: Color, occluder := false) -> MeshInstance3D:
 	var shape := TorusMesh.new()

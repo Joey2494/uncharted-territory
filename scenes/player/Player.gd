@@ -22,7 +22,7 @@ var max_shield: int = 0
 @export_range(0.1, 30.0, 0.1) var move_speed: float = 8.0
 @export_range(0.1, 30.0, 0.1) var walk_speed: float = 5.0
 @export_range(0.1, 30.0, 0.1) var turn_speed: float = 12.0
-@export_range(1, 100, 1) var max_hp: int = 5
+@export_range(1, 100, 1) var max_hp: int = 10
 @export_range(0.0, 2.0, 0.05) var hit_invulnerability: float = 0.6
 @export_range(0.5, 6.0, 0.1) var dodge_distance: float = 3.0
 @export_range(0.05, 0.5, 0.01) var dodge_duration: float = 0.2
@@ -92,6 +92,20 @@ func _ready() -> void:
 	move_speed = data.run
 	_attack.attack_damage = data.attack
 	hp = max_hp
+	refresh_upgrade_stats(true)
+
+## Called only before a run or by the menu upgrade screen, never during combat.
+func refresh_upgrade_stats(fill_resources: bool = false) -> void:
+	var data := CATALOG.definition(character_id)
+	max_hp = data.hp
+	max_energy = data.energy
+	max_shield = data.shield
+	hp = max_hp
+	energy = max_energy if fill_resources else minf(energy,max_energy)
+	shield = max_shield if fill_resources else mini(shield,max_shield)
+	hp_changed.emit(hp,max_hp)
+	energy_changed.emit(energy,max_energy)
+	shield_changed.emit(shield,max_shield)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -200,6 +214,9 @@ func get_dodge_cooldown_remaining() -> float:
 
 func is_invulnerable() -> bool:
 	return _invulnerability_remaining > 0.0 or _dodge_invulnerability_remaining > 0.0
+
+func is_dodge_invulnerable() -> bool:
+	return is_dodging() and _dodge_invulnerability_remaining > 0.0
 
 
 func is_dead() -> bool:

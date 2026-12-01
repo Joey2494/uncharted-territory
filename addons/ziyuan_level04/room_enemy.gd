@@ -133,6 +133,8 @@ func _clamp(at: Vector3) -> Vector3:
 	var half := arena_size * 0.5 - Vector2.ONE * 1.5
 	return Vector3(clampf(at.x, arena_center.x - half.x, arena_center.x + half.x), arena_center.y + 0.05, clampf(at.z, arena_center.z - half.y, arena_center.z + half.y))
 func _physics_process(delta: float) -> void:
+	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
+	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	if not is_encounter_active(): return
 	if not is_instance_valid(_target) or _target.is_dead():
 		_clear_owned()
@@ -171,7 +173,7 @@ func _physics_process(delta: float) -> void:
 	var direction := offset.normalized()
 	velocity = Vector3.ZERO
 	if _control <= 0 and _attack_phase == 0:
-		var speed: float = definition.speed * (0.7 if _slow > 0 else 1)
+		var speed: float = definition.speed * weapon_speed_factor(0.7 if _slow > 0 else 1)
 		var desired := direction
 		if enemy_id in ["dawn_shade", "dawn_echo"]:
 			desired = direction.rotated(Vector3.UP, 1.2) if offset.length() < 6 else direction
@@ -340,6 +342,14 @@ func apply_control(duration: float) -> void:
 	_attack_remaining = definition.recovery
 	_attack_cd = maxf(_attack_cd, definition.recovery)
 	_dive_age = -1.0
+var _weapon_slow_remaining: float = 0.0
+var _weapon_slow_factor: float = 1.0
+func apply_weapon_slow(duration: float, factor: float) -> void:
+	if is_in_group("bosses") or (has_method("is_boss") and call("is_boss")): return
+	_weapon_slow_remaining = maxf(_weapon_slow_remaining,duration)
+	_weapon_slow_factor = minf(_weapon_slow_factor,clampf(factor,0.6,1.0))
+func weapon_speed_factor(base: float) -> float:
+	return minf(base,_weapon_slow_factor) if _weapon_slow_remaining > 0 else base
 func apply_slow(duration: float) -> void:
 	if is_encounter_active(): _slow = maxf(_slow, minf(duration, 4))
 func _clear_owned() -> void:
