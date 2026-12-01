@@ -12,6 +12,11 @@ const BRASS := Color("#8d7150")
 const BLUE := Color("#253d4d")
 const PHASES := ["晨", "午", "暮"]
 const HANDOVERS := ["晨交午", "午交暮", "暮交晨"]
+const STARS := [
+	[Vector2(-0.61, -0.32), Vector2(-0.22, 0.29), Vector2(0.31, -0.27), Vector2(0.63, 0.22)],
+	[Vector2(-0.53, 0.24), Vector2(0.48, -0.26)],
+	[Vector2(-0.69, 0.26), Vector2(-0.39, -0.32), Vector2(0, 0.27), Vector2(0.32, -0.15), Vector2(0.68, 0.16)]
+]
 const STAR_CELLS := [[1, 2, 5, 8], [2, 4, 5, 9], [5, 6, 8, 9]]
 const TRAIL := [2, 9, 8]
 const MIRRORS := [Vector2(-1.8, 2.35), Vector2(-1.8, -2.6)]
@@ -321,6 +326,7 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 				&"submit":
 					if digits == TRAIL:
 						calibrated = true
+						Rewards.spawn_task(level, "observatory_calibration", "l4_calibration", _center(&"E") + Vector3(0, 0.05, 3.5))
 						calibrated_trail.show()
 						Rewards.spawn_task(level, "observatory_calibration", "l4_calibration", _center(&"E") + Vector3(0, 0.05, 3.5))
 						operate(&"close")

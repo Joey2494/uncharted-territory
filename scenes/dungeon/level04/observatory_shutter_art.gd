@@ -62,8 +62,8 @@ func _platform() -> void:
 func _shutter_bank() -> void:
 	var rig := Node3D.new()
 	rig.name = "BrassLouverRig"
-	# 北门位于 x=-3；让门口中线通过两根实心立柱之间。
-	rig.position = Vector3(-3,0,-5.9)
+	# 北门中心位于 x=-3，落地机架向东让出门内的进出空间。
+	rig.position = Vector3(3.2,0,-5.9)
 	add_child(rig)
 	# More than 2.5 m clearance above the original north-bound player route.
 	for side: float in [-1,1]:

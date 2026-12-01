@@ -177,6 +177,9 @@ func _on_run_started() -> void:
 		request_scene_change("", {"character_id": _start_screen.selected_character_id, "start_run": true})
 		return
 	_settlement_id = "%d-%d" % [Time.get_unix_time_from_system() * 1000000, Time.get_ticks_usec()]
+	PROFILE.upgrade_menu_open = false
+	_player.refresh_upgrade_stats(true)
+	_player.get_node("WeaponLoadout").refresh_upgrades(true)
 	_run_state = RunState.PLAYING
 	MusicManager.play_level(level_id)
 	_elapsed_seconds = 0.0

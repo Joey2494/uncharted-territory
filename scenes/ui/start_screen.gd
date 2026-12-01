@@ -72,7 +72,11 @@ func show_status(message: String) -> void:
 
 func _focus_action() -> void:
 	if is_node_ready() and is_visible_in_tree():
-		start_button.grab_focus.call_deferred()
+		_grab_start_focus.call_deferred()
+
+func _grab_start_focus() -> void:
+	if is_inside_tree() and is_visible_in_tree() and is_instance_valid(start_button):
+		start_button.grab_focus()
 
 func _update_preview() -> void:
 	var active := is_visible_in_tree()

@@ -3,7 +3,7 @@ extends RefCounted
 const CATALOG = preload("res://scenes/player/character_catalog.gd")
 const RANGES := {
 	"attack": {"maximum": 2.0, "step": 1.0},
-	"hp": {"maximum": 6.0, "step": 2.0},
+	"hp": {"maximum": 12.0, "step": 4.0},
 	"shield": {"maximum": 2.0, "step": 1.0},
 	"speed": {"maximum": 6.0, "step": 1.0},
 }

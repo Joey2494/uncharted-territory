@@ -19,12 +19,14 @@ var _result_labels := {}
 var _content: VBoxContainer
 var status: Label
 var cancel: Button
+var title: Label
+var tabs: TabContainer
 
 func _ready() -> void:
 	name = "CharacterGrowth"
 	add_theme_constant_override("separation",8)
 	add_child(HSeparator.new())
-	UI.label(self,"角色升级",19,UI.EDGE)
+	title = UI.label(self,"角色升级",19,UI.EDGE)
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation",8)
 	add_child(_content)
@@ -77,11 +79,13 @@ func _valid(data: Dictionary) -> bool:
 	return true
 
 func _render(data: Dictionary) -> void:
+	var active_tab := tabs.current_tab if is_instance_valid(tabs) else 0
 	_invalidate()
 	_completed.clear()
 	_result_labels.clear()
 	selected = {}
 	snapshot = data.duplicate(true)
+	title.text = str(data.get("title_text","角色升级"))
 	buttons.clear()
 	for child in _content.get_children():
 		_content.remove_child(child)
@@ -98,21 +102,35 @@ func _render(data: Dictionary) -> void:
 	progress.add_theme_stylebox_override("background",UI.box(Color("10191d"),Color("383d37"),0))
 	progress.add_theme_stylebox_override("fill",UI.box(UI.BRASS,UI.BRASS,0))
 	_content.add_child(progress)
+	experience.visible = data.get("show_experience",true)
+	progress.visible = experience.visible
 	for text in [data.get("growth_text",""),data.get("resource_text","升级资源 —")]:
 		var label := UI.label(_content,str(text),13,UI.MUTED)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tabs = null
+	if data.get("tabbed",false):
+		tabs = TabContainer.new()
+		_content.add_child(tabs)
 	for kind in ["attributes","skills"]:
-		UI.label(_content,"属性升级" if kind == "attributes" else "技能升级",16,UI.EDGE)
-		if data.get(kind,[]).is_empty(): UI.label(_content,"暂无升级项目",13,UI.MUTED)
-		for item: Dictionary in data.get(kind,[]): _item(kind,item)
+		var group_title: String = data.get("group_titles",{}).get(kind,"属性升级" if kind == "attributes" else "技能升级")
+		var target: VBoxContainer = _content
+		if is_instance_valid(tabs):
+			target = VBoxContainer.new()
+			target.name = group_title
+			target.add_theme_constant_override("separation",8)
+			tabs.add_child(target)
+		else: UI.label(target,group_title,16,UI.EDGE)
+		if data.get(kind,[]).is_empty(): UI.label(target,"暂无升级项目",13,UI.MUTED)
+		for item: Dictionary in data.get(kind,[]): _item(kind,item,target)
+	if is_instance_valid(tabs): tabs.current_tab = active_tab
 	status.text = str(data.get("status_text","选择需要升级的属性或技能"))
 	cancel.hide()
 	_refresh_buttons()
 
-func _item(kind: String, item: Dictionary) -> void:
+func _item(kind: String, item: Dictionary, parent: VBoxContainer) -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel",UI.box(Color("172126"),Color("5d5543"),10))
-	_content.add_child(card)
+	parent.add_child(card)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation",4)
 	card.add_child(content)

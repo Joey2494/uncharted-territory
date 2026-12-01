@@ -189,7 +189,7 @@ func _update_combat_cooldowns() -> void:
 	var dodge_block := blocked
 	if dodge_block.is_empty():
 		if _combat_player.is_dodging():
-			dodge_block = "闪避中"
+			dodge_block = "闪避无敌" if _combat_player.is_dodge_invulnerable() else "闪避中"
 		elif not _combat_player.is_on_floor():
 			dodge_block = "空中"
 	var dodge_duration := maxf(_combat_player.dodge_cooldown, _combat_player.dodge_duration)

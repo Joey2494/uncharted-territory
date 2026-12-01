@@ -21,9 +21,8 @@ func build(room: Node3D, mail: Node3D) -> void:
 	_gantry(-5.1,3.75)
 	_hook(Vector3(0,2.45,2.6))
 	_transmission()
-	# 工具柜分置五米宽的西门两侧，门槛至轨道之间保留整条通行线。
-	_tool_cabinet(Vector3(-6.3,0,-3.25))
-	_tool_cabinet(Vector3(-6.1,0,3.25))
+	_tool_cabinet(Vector3(-6.3,0,-2.3))
+	_tool_cabinet(Vector3(-6.1,0,1.9))
 	_workbench()
 	_controls()
 	_cart_details()
@@ -67,7 +66,7 @@ func _gantry(z: float, height: float) -> void:
 		for y: float in [0.45,height-0.35]:
 			_box(frame,Vector3(side*2.80,y,0),Vector3(0.34,0.09,0.37),BRASS,true)
 		_rod(frame,Vector3(side*2.80,height-0.8,0),Vector3(side*1.8,height,0),0.055,RUST)
-	_fixed_box(frame,Vector3(0,height,0),Vector3(6.04,0.23,0.40),BRASS,true)
+	_box(frame,Vector3(0,height,0),Vector3(6.04,0.23,0.40),BRASS,true)
 	_box(frame,Vector3(0,height+0.15,0),Vector3(6.20,0.065,0.47),IRON,true)
 	_fade_batch(frame)
 

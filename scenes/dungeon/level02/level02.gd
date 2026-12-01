@@ -109,11 +109,11 @@ func stop_run() -> void:
 func is_run_active() -> bool:
 	return _active
 
-func is_modal_open() -> bool:
-	return puzzle.is_modal_open()
-
 func _on_player_died() -> void:
 	if not death_is_recoverable: stop_run()
+
+func is_modal_open() -> bool:
+	return puzzle.is_modal_open()
 
 func get_region_at(point: Vector3) -> Node3D:
 	for region in _regions:
