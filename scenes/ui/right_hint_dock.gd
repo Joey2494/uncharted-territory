@@ -110,7 +110,7 @@ func refresh_layout() -> void:
 		current.visible = bubbles.place_world(current,host._player.global_position+Vector3.UP*2.4)
 		return
 	if local != null and current == local.card and bubbles.has_keys(local.get_node("%HintBody").text):
-		var anchor: Node3D = local._active.get("anchor")
+		var anchor: Node3D = local.get_active_anchor()
 		current.visible = is_instance_valid(anchor) and bubbles.place_world(current,anchor.global_position+Vector3.UP*1.8)
 		return
 	if current == hud.feedback_panel: _decorate()
