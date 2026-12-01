@@ -80,6 +80,12 @@ func run() -> void:
 	check(weapons.slots[weapons.active].id == "rune", "旅人按 I 切至符文短杖")
 	await frames(14)
 	before = axe.hp
+	# The shared loadout owns attacks; K replenishes resources in the current main.
+	await frames(30)
+	axe.apply_control(3.0)
+	var loadout: Node = host._player.get_node("WeaponLoadout")
+	check(loadout.try_switch(), "真实 I 切换至角色专属法杖")
+	await frames(20)
 	var energy: float = host._player.energy
 	tap(KEY_J)
 	check(host._player.energy == energy - 5, "符文短杖按 J 发射，每发消耗五点法力")

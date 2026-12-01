@@ -73,7 +73,7 @@ func get_control_prompt(id: StringName) -> String:
 		&"inspect": return "矿工铸牌\n[E] 辨认取样方向"
 		&"survey":
 			return "断层取样台 · 等待供电\n[E] 检查台灯" if _state == State.SUPPLY_OFF else "断层取样台\n[E] 勘验岩芯"
-		&"reward": return "强化符文、生命药剂、星蓝药剂各一份\n[E] 领取样本库补给"
+		&"reward": return "生命药剂、守护符文各一份，金币 ×20\n[E] 领取样本库补给"
 	return ""
 
 func is_control_available(id: StringName, player: CharacterBody3D) -> bool:
@@ -137,13 +137,12 @@ func _on_gate_opened(_id: StringName) -> void:
 func _claim_reward(player: CharacterBody3D) -> bool:
 	_claiming = true
 	var inventory := player.get_node_or_null("ItemInventory") as Inventory
-	var delivered := inventory != null and inventory.grant_reward("level02_archive", {
-		Inventory.ATTACK_RUNE:1, Inventory.HEALTH_POTION:1, Inventory.Catalog.ENERGY_POTION:1})
+	var delivered := inventory != null and preload("res://data/reward_balance.gd").grant(inventory, "level02_archive", "l2_archive")
 	if delivered:
 		_state = State.CLAIMED
 		_refresh_devices()
 		reward_claimed.emit()
-		feedback.emit("获得强化符文、生命药剂、星蓝药剂各一份。")
+		feedback.emit("获得生命药剂、守护符文各一，金币 ×20。")
 	else:
 		feedback.emit("背包空间不足，补给仍留在样本库。")
 	_claiming = false

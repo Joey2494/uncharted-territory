@@ -91,7 +91,7 @@ func run() -> void:
 	await frames(5)
 	check(camera.global_transform.is_equal_approx(position),"Map pause freezes camera")
 	tracker.quest_map.close_map()
-	check(world.has_node("RouteMap"),"Existing Tab route map remains installed")
+	check(not world.has_node("RouteMap"),"Only the shared M map remains installed")
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	host.queue_free()

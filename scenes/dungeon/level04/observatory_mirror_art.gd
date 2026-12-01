@@ -1,5 +1,5 @@
 extends "res://scenes/dungeon/level04/observatory_art_base.gd"
-## No collision or puzzle state. Reflection cameras exclude all mirror surfaces.
+## 实体镜框与石台阻挡移动；反射相机排除镜面，不参与谜题状态。
 const MIRROR_SHADER = preload("res://scenes/dungeon/level04/antique_mirror.gdshader")
 const MIRROR_LAYER := 1 << 19
 var _instrument: Node3D
@@ -58,9 +58,16 @@ func _wall_mirror() -> void:
 	glass.name = "FracturedReflection"
 	glass.mesh = surface.commit()
 	frame.add_child(glass)
+	# 按镜框轮廓挤出薄凸体，避免用整块包围盒填满尖顶两侧。
+	var backing := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	for p: Vector2 in outline:
+		for z: float in [-0.07,0.10]: points.append(Vector3(p.x,p.y,z))
+	backing.points = points
+	_attach_collision(glass,backing)
 	_reflector(glass,frame,Vector2i(256,320))
-	_box(self,Vector3(3.4,0.26,-6.6),Vector3(4.15,0.5,0.85),STONE,false,true)
-	_box(self,Vector3(3.4,0.55,-6.6),Vector3(4.38,0.09,1.0),PALE.darkened(0.18),false,true)
+	_solid_box(self,Vector3(3.4,0.26,-6.6),Vector3(4.15,0.5,0.85),STONE,false,true)
+	_solid_box(self,Vector3(3.4,0.55,-6.6),Vector3(4.38,0.09,1.0),PALE.darkened(0.18),false,true)
 	for side: float in [-1,1]:
 		_box(self,Vector3(3.4+side*1.5,0.3,-6.38),Vector3(0.19,0.48,0.14),BRASS,true,true)
 	# A faint fractured pool beside the antique, clear of the active puzzle rays.
@@ -92,10 +99,13 @@ func _working_mirror(index: int) -> void:
 	glass.mesh = plane
 	glass.position.z = 0.135
 	art.add_child(glass)
+	var face := BoxShape3D.new()
+	face.size = Vector3(1.32,1.01,0.16)
+	_attach_collision(glass,face)
 	_reflector(glass,glass,Vector2i(192,128))
 	var station: Node3D = head.get_parent()
-	_box(station,Vector3(0,0.28,0),Vector3(1.01,0.53,0.94),STONE,false,true)
-	_box(station,Vector3(0,0.58,0),Vector3(1.12,0.09,1.02),PALE.darkened(0.22),false,true)
+	_solid_box(station,Vector3(0,0.28,0),Vector3(1.01,0.53,0.94),STONE,false,true)
+	_solid_box(station,Vector3(0,0.58,0),Vector3(1.12,0.09,1.02),PALE.darkened(0.22),false,true)
 	for side: float in [-1,1]:
 		_box(station,Vector3(side*0.38,0.33,0.48),Vector3(0.055,0.32,0.04),BRASS,true,true)
 	_batch(art)
@@ -156,8 +166,8 @@ func _process(_delta: float) -> void:
 	reflection.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _records() -> void:
-	_fixed_box(self,Vector3(6.2,0.36,5.6),Vector3(2.0,0.68,0.95),STONE,false,true)
-	_fixed_box(self,Vector3(6.2,0.73,5.6),Vector3(2.18,0.07,1.05),PALE.darkened(0.18),false,true)
+	_solid_box(self,Vector3(6.2,0.36,5.6),Vector3(2.0,0.68,0.95),STONE,false,true)
+	_solid_box(self,Vector3(6.2,0.73,5.6),Vector3(2.18,0.07,1.05),PALE.darkened(0.18),false,true)
 	for i in 5:
 		var page := Node3D.new()
 		add_child(page)

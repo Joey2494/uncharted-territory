@@ -63,11 +63,11 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if level.finished or event.is_echo() or level.puzzles.modal_open() or level.commerce.view != level.commerce.View.NONE: return
-	var tab: bool = event is InputEventKey and event.keycode == KEY_TAB and event.pressed
-	if not event.is_action_pressed("pause") and not tab: return
+	var map_key: bool = event is InputEventKey and event.pressed and (event.physical_keycode == KEY_M or event.keycode == KEY_M)
+	if not event.is_action_pressed("pause") and not map_key: return
 	get_viewport().set_input_as_handled()
 	if overlay.visible: _resume()
-	elif tab: _open_map()
+	elif map_key: _open_map()
 	else: _show_overlay("观测暂停","J 攻击   K 换弹 / 补蓝   L 角色技能   空格闪避\nR 回血   F 强化   G 守护   I 换武器   P 商店",true)
 
 func _open_map() -> void:

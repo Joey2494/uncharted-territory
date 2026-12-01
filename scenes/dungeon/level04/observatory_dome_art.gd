@@ -1,5 +1,5 @@
 extends "res://scenes/dungeon/level04/observatory_art_base.gd"
-## Visual-only ancient observatory, cut away toward the combat camera.
+## Ancient observatory with solid perimeter columns, cut away toward the combat camera.
 func build(room: Node3D, island: Node3D) -> void:
 	name = "DomeArt"
 	room.add_child(self)
@@ -48,9 +48,9 @@ func _shell() -> void:
 		for n in 6:
 			_rod(self,_dome_point(angle,n*0.19),_dome_point(angle,(n+1)*0.19),0.095,BRASS,true)
 		var foot := _dome_point(angle,0)
-		if i not in [0,4,8]:
-			_box(self,Vector3(foot.x,1.15,foot.z),Vector3(0.64,2.3,0.68),STONE,false,true)
-			_box(self,Vector3(foot.x,2.48,foot.z),Vector3(0.86,0.22,0.89),PALE,false,true)
+		if i not in [0,3,4,8]: # Leave the IJ doorway and capsule side clearance open.
+			_solid_box(self,Vector3(foot.x,1.15,foot.z),Vector3(0.64,2.3,0.68),STONE,false,true)
+			_solid_box(self,Vector3(foot.x,2.48,foot.z),Vector3(0.86,0.22,0.89),PALE,false,true)
 	for tier in [0.0,0.48,0.9]:
 		for i in 24:
 			_rod(self,_dome_point(PI+i*PI/24,tier),_dome_point(PI+(i+1)*PI/24,tier),0.06,BRASS,true)

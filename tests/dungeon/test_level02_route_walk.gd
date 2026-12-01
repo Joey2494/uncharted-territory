@@ -124,12 +124,12 @@ func survey_and_claim() -> void:
 	await walk(-34, -30)
 	await walk(-34, -50.65)
 	var inventory = player.get_node("ItemInventory")
-	inventory.energy_potion_count = inventory.Catalog.MAX_STACK
+	inventory.guard_count = inventory.Catalog.MAX_STACK
 	await interact("EnergyRelayPuzzle/Reward")
 	check(feedback.contains("空间不足") and puzzle.get_state() == puzzle.State.OPEN, "满包保留整份奖励")
-	inventory.energy_potion_count = 0
+	inventory.guard_count = 0
 	await interact("EnergyRelayPuzzle/Reward")
-	check(puzzle.get_state() == puzzle.State.CLAIMED and inventory.rune_count == 1, "回收容量后可在原地领奖")
+	check(puzzle.get_state() == puzzle.State.CLAIMED and inventory.guard_count == 1, "回收容量后可在原地领奖")
 
 func defeat(paths: Array) -> void:
 	await frames(3)

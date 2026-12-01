@@ -33,6 +33,10 @@ var energy_potion_count: int = 0
 var potion_count: int = 0
 var rune_count: int = 0
 var guard_count: int = 0
+var revive_card_count: int = 0
+var revival_card_count: int:
+	get: return revive_card_count
+	set(value): revive_card_count = value
 var uses_shared_wallet := false
 var _local_gold := 0
 var _starter_ammo: Dictionary = {}
@@ -90,6 +94,7 @@ func _change_gold(delta: int) -> bool:
 
 func _set_count(id: int, count: int) -> void:
 	match id:
+		Catalog.REVIVE_CARD: revive_card_count = count
 		HEALTH_POTION: potion_count = count
 		ATTACK_RUNE: rune_count = count
 		GUARD_RUNE: guard_count = count
@@ -117,6 +122,22 @@ func discard_run() -> void:
 	if uses_shared_wallet:
 		for id in Profile.BAG_IDS: _set_count(id,int(Profile.inventory.get(id,0)))
 	_publish_state()
+
+
+## Roll back this run; saved gold and the saved bag remain the source of truth.
+func forfeit_run(_run_id: String) -> bool:
+	discard_run()
+	return true
+
+
+## Legacy entry point delegates to the same authorized service transaction.
+func try_use_revival_card(host: Node) -> bool:
+	if host != _player.revival_host or not is_instance_valid(host) or host.get("_revive") == null:
+		return false
+	if host._run_state != host.RunState.REVIVE or host._transition_queued: return false
+	var was_dead: bool = _player.is_dead()
+	host._revive.request_use()
+	return was_dead and not _player.is_dead()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -321,6 +342,7 @@ func _on_player_died() -> void:
 
 func get_count(item_id: int) -> int:
 	match item_id:
+		Catalog.REVIVE_CARD: return revive_card_count
 		Catalog.PISTOL_AMMO: return pistol_ammo
 		Catalog.COIL_AMMO: return coil_ammo
 		Catalog.ENERGY_POTION: return energy_potion_count
@@ -334,7 +356,7 @@ func get_count(item_id: int) -> int:
 
 func get_snapshot() -> Dictionary:
 	return {
-		"gold": gold, "items": {Catalog.PISTOL_AMMO:pistol_ammo,Catalog.COIL_AMMO:coil_ammo,Catalog.ENERGY_POTION: energy_potion_count, HEALTH_POTION: potion_count, ATTACK_RUNE: rune_count,
+		"gold": gold, "items": {Catalog.REVIVE_CARD:revive_card_count,Catalog.PISTOL_AMMO:pistol_ammo,Catalog.COIL_AMMO:coil_ammo,Catalog.ENERGY_POTION: energy_potion_count, HEALTH_POTION: potion_count, ATTACK_RUNE: rune_count,
 		GUARD_RUNE: guard_count, FIREARM: get_count(FIREARM), Catalog.AMMO: ammo},
 		"equipped_weapon": equipped_weapon, "ammo": ammo, "guard_active": guard_active,
 		"attack_multiplier": get_multiplier(), "buff_remaining": _buff_remaining,
@@ -378,6 +400,7 @@ func _can_receive(items: Dictionary, coins: int) -> bool:
 
 
 func _receive_items(items: Dictionary) -> void:
+	revive_card_count += int(items.get(Catalog.REVIVE_CARD,0))
 	pistol_ammo += int(items.get(Catalog.PISTOL_AMMO,0))
 	coil_ammo += int(items.get(Catalog.COIL_AMMO,0))
 	if _player.has_node("WeaponLoadout"):
@@ -457,9 +480,74 @@ func try_purchase(item_id: int, quantity: int = 1, menu: Node = null) -> bool:
 	_publishing = false
 	return true
 
+func get_revive_card_count() -> int:
+	return revive_card_count
+
+## Death purchase is immediately consumed, so it requires no free inventory slot.
+## Spend pending earnings first; the saved-wallet portion stays spent after a failed run.
+func purchase_immediate_revival() -> bool:
+	var cost: int = Catalog.get_item(Catalog.REVIVE_CARD).price
+	var run: Node = get_tree().current_scene
+	if _publishing or not is_instance_valid(run) or run.get("_items") != self or run.get("_revive") == null:
+		return false
+	if run._run_state != run.RunState.REVIVE or run._transition_queued or not _player.can_revive() or gold < cost:
+		return false
+	var previous_local := _local_gold
+	var previous_saved := Profile.coins
+	var pending_cost := mini(cost,maxi(0,_local_gold)) if uses_shared_wallet else cost
+	_publishing = true
+	if uses_shared_wallet and not Profile.set_coins(previous_saved-(cost-pending_cost)):
+		_publishing = false
+		return false
+	_local_gold -= pending_cost
+	var ok: bool = _player.revive()
+	if not ok:
+		_local_gold = previous_local
+		if uses_shared_wallet: Profile.set_coins(previous_saved)
+	_publishing = false
+	_publish_state()
+	return ok
+
+## Menu purchase persists only this product; in-run purchases follow the existing run economy.
+func purchase_revive_card(menu: Node) -> bool:
+	if not _can_use_menu(menu,true) or not get_purchase_error(Catalog.REVIVE_CARD,1,menu).is_empty(): return false
+	if not uses_shared_wallet or menu._playing:
+		return try_purchase(Catalog.REVIVE_CARD,1,menu)
+	_publishing = true
+	var product := Catalog.get_item(Catalog.REVIVE_CARD)
+	var ok := Profile.change_backpack_item(Catalog.REVIVE_CARD,1,-int(product.price))
+	if ok: revive_card_count += 1
+	_publishing = false
+	if ok:
+		_publish_state()
+		_publishing = true
+		purchase_completed.emit(Catalog.REVIVE_CARD,1,int(product.price))
+		_publishing = false
+	return ok
+
+## Consume pending cards first. Saved cards are deducted durably before revival.
+func consume_revive_card() -> bool:
+	if _publishing or revive_card_count <= 0 or not _player.can_revive(): return false
+	_publishing = true
+	var saved: int = Profile.inventory.get(Catalog.REVIVE_CARD,0) if uses_shared_wallet else 0
+	if uses_shared_wallet and revive_card_count <= saved:
+		if not Profile.change_backpack_item(Catalog.REVIVE_CARD,-1):
+			_publishing = false
+			return false
+	revive_card_count -= 1
+	_publishing = false
+	_publish_state()
+	_publishing = true
+	item_used.emit(Catalog.REVIVE_CARD)
+	_publishing = false
+	return true
+
 
 func try_use_item(item_id: int, menu: Node = null) -> bool:
 	match item_id:
+		Catalog.REVIVAL_CARD:
+			feedback.emit("复活卡在倒下后使用，当前未消耗")
+			return false
 		Catalog.ENERGY_POTION: return try_use_energy_potion(menu)
 		HEALTH_POTION: return try_use_potion(menu)
 		ATTACK_RUNE: return try_use_rune(menu)

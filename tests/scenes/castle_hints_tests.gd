@@ -215,7 +215,7 @@ func verify_supply_discovery() -> void:
 	check(host._hud.pickup_prompt.text.contains("生命药剂 ×3"),"At interaction range the E prompt keeps the actual potion quantity")
 	check(host._items.try_interact_nearest(),"The potion keeps its original pickup behavior")
 	await frames(4)
-	await go(Vector3(-27,0.05,-21.8))
+	await go(host._dungeon.get_node("AttackRune").global_position + Vector3.BACK * 0.2)
 	check(host._hud.pickup_prompt.text.contains("强化符文 ×2"),"At interaction range the E prompt keeps the actual rune quantity")
 	check(host._items.try_interact_nearest(),"The rune keeps its original pickup behavior")
 	await frames(4)
@@ -289,6 +289,11 @@ func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
 		await process_frame
+		# 首遇图鉴会暂停战斗，像试玩者一样选择「稍后阅读」再继续跑图。
+		if current_scene != null:
+			var codex := current_scene.get_node_or_null("EnemyCodexController")
+			if codex != null and codex.is_open() and codex.screen.encounter_mode:
+				codex.close()
 func capture(label: String) -> void:
 	if not captures: return
 	await process_frame

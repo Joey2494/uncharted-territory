@@ -8,25 +8,25 @@ const ABYSS := preload("res://scenes/dungeon/level04/observatory_abyss.gdshader"
 const IDS := ["A","B","C","D","E","F","G","H","I","J","K","L"]
 # Stone, aged brass, ambient colour, energy, paving size.
 const THEMES := [
-	["697579","8c7853","a3b7c6",0.68,Vector2(1.7,1.2)],
-	["616b70","8c704d","b0b6bd",0.65,Vector2(2.4,1.65)],
-	["626e75","9a8050","9eafc2",0.67,Vector2(1.45,1.15)],
-	["53656d","7b6c50","88a7bd",0.67,Vector2(2.0,0.95)],
-	["697273","918365","b1bfc8",0.72,Vector2(1.20,2.20)],
-	["536b77","8b7a54","8db4cd",0.70,Vector2(1.65,1.25)],
-	["606d71","89734e","9dabbc",0.65,Vector2(1.2,2.6)],
-	["646b74","8e7952","9aaec3",0.70,Vector2(2.3,1.0)],
-	["646c77","a58b5c","a4b8d1",0.73,Vector2(1.75,1.3)],
-	["5d6a70","9b8053","a6b8c5",0.68,Vector2(1.8,1.1)],
-	["5f707f","88795e","8facca",0.70,Vector2(1.45,1.45)],
-	["595b70","7b685c","9a9bb8",0.65,Vector2(1.15,1.7)],
+	["667175","967d53","a9b6bf",0.69,Vector2(1.7,1.2)],
+	["626d71","967d53","adb6bc",0.69,Vector2(2.4,1.65)],
+	["657076","967d53","a7b5bf",0.70,Vector2(1.45,1.15)],
+	["5d6a70","967d53","a1b2be",0.69,Vector2(2.0,0.95)],
+	["6b716e","967d53","adb8bd",0.70,Vector2(1.20,2.20)],
+	["606f77","967d53","a3b5c1",0.70,Vector2(1.65,1.25)],
+	["626e72","967d53","a7b3bc",0.69,Vector2(1.2,2.6)],
+	["657076","967d53","a7b5bf",0.70,Vector2(2.3,1.0)],
+	["667078","967d53","a7b7c4",0.71,Vector2(1.75,1.3)],
+	["637075","967d53","a9b6bf",0.69,Vector2(1.8,1.1)],
+	["606e78","967d53","a3b4c1",0.70,Vector2(1.45,1.45)],
+	["63696f","967d53","a0adba",0.68,Vector2(1.15,1.7)],
 ]
 
 var _walls: Array[StandardMaterial3D] = []
 var _brass: StandardMaterial3D
 var _environment: Environment
-var _ambient := Color("a3b7c6")
-var _energy := 0.68
+var _ambient := Color("a9b6bf")
+var _energy := 0.69
 var _applied := false
 
 func apply(level: Node3D) -> void:
@@ -89,8 +89,8 @@ func apply(level: Node3D) -> void:
 	_environment.ambient_light_color = _ambient
 	_environment.ambient_light_energy = _energy
 	var sun: DirectionalLight3D = level.get_node("Sun")
-	sun.light_color = Color("e4d2b3")
-	sun.light_energy = 0.94
+	sun.light_color = Color("e0d4bc")
+	sun.light_energy = 0.88
 
 func update(position: Vector3, delta: float) -> void:
 	if _environment == null: return

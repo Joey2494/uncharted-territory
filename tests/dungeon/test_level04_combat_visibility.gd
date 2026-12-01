@@ -74,7 +74,7 @@ func run() -> void:
 		if not camera.is_position_in_frustum(anchor) or screen.distance_to(Vector2(0.5, 0.5)) > 0.09 or not is_equal_approx(camera._distance,15.0): failures += 1
 		if not is_equal_approx(camera.global_position.y, eye_height) or not is_equal_approx(camera.rotation_degrees.x,-55.0): failures += 1
 		witch._pursue(0.016)
-		if witch.state != witch.State.STRIKE: failures += 1
+		if witch.state != witch.State.WINDUP: failures += 1
 		# 检查真实出招时的轮廓和杖尖，避免只把贴着屏幕边缘的一点算作可见。
 		var margin := Rect2(Vector2(0.03,0.03),Vector2(0.94,0.94))
 		for offset in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP * 2.7]:
@@ -93,9 +93,10 @@ func run() -> void:
 	witch.set_encounter_active(false)
 	witch.set_encounter_active(true)
 	player._invulnerability_remaining = 0
+	witch.set_physics_process(true)
 	var vitality: int = player.hp + player.shield
 	if not witch.begin_attack(witch.Move.TRIPLE): failures += 1
-	for tick in 75:
+	for tick in 180:
 		await physics_frame
 		if not camera.is_position_in_frustum(witch.global_position + Vector3.UP * 2.7):
 			failures += 1

@@ -3,6 +3,7 @@ render_mode diffuse_burley;
 #include "res://scenes/dungeon/level04/background_surface.gdshaderinc"
 uniform bool background_finish = true;
 uniform bool bridge_mode = false;
+uniform bool walkway_finish = false;
 uniform int room_theme = 5;
 uniform vec2 room_center = vec2(0.0);
 uniform vec2 room_extent = vec2(11.0,7.0);
@@ -44,7 +45,7 @@ void fragment() {
  float roughness;
  float metallic;
  if (bridge_mode) {
-  stone = bg_stone(paving,vec2(1.25,1.8),vec3(0.15,0.20,0.23));
+  stone = bg_stone(paving,vec2(1.25,1.8),vec3(0.22,0.27,0.29));
   float trim = bg_line(abs(paving.x)-2.08,0.022);
   stone = mix(stone,vec3(0.26,0.21,0.14),trim*0.58);
   roughness = 0.92-trim*0.16;
@@ -64,6 +65,16 @@ void fragment() {
   EMISSION = vec3(0.025,0.062,0.078)*cool_pool*0.12;
   roughness = clamp(0.91+oil*0.08-engraving*0.22,0.66,0.99);
   metallic = engraving*0.24;
+  if (walkway_finish) {
+   float partition = exp(-pow((p.x-0.8)*5.0,2.0))*smoothstep(2.2,2.7,abs(p.y));
+   float mounts = max(exp(-dot((p-vec2(-6.5,0.25))*1.7,(p-vec2(-6.5,0.25))*1.7)),exp(-dot((p-vec2(6.6,0.1))*1.7,(p-vec2(6.6,0.1))*1.7)));
+   stone *= vec3(0.91,0.96,1.01)*(1.0-partition*0.18-mounts*0.20);
+   roughness = clamp(0.88+bg_noise(p*3.0)*0.09-mounts*0.12,0.70,0.99);
+   // Shallow mineral relief only; vertices and glass-lane masks never move.
+   float grain = bg_noise(p*34.0);
+   vec2 slope = vec2(bg_noise((p+vec2(0.015,0))*34.0)-grain,bg_noise((p+vec2(0,0.015))*34.0)-grain)*0.045;
+   NORMAL = normalize(NORMAL-(VIEW_MATRIX*vec4(slope.x,0,slope.y,0)).xyz);
+  }
  }
  bool lane = bridge_mode ? abs(paving.x)<1.20 : (abs(abs(p.x)-3.8)<0.82 && abs(p.y)<5.15);
  float lengthwise = bridge_mode ? paving.y : p.y;
@@ -76,10 +87,15 @@ void fragment() {
  if (glass) {
   vec2 optical = bridge_mode ? paving : p;
   float facet = abs(fract((optical.x+optical.y*0.48)*0.9)-0.5);
+  if (walkway_finish) {
+   float pane = floor((lengthwise+0.35)/1.7);
+   facet = abs(fract((optical.x+optical.y*0.48)*0.9+bg_hash(vec2(pane,sign(optical.x)))*0.35)-0.5);
+  }
   float glint = 1.0-smoothstep(0.006,0.023,facet);
   ALBEDO = mix(vec3(0.10,0.25,0.31),vec3(0.48,0.72,0.78),facet*0.6+glint*0.4);
   EMISSION = vec3(0.10,0.29,0.36)*(0.15+glint*0.25);
   ROUGHNESS = 0.16;
+  if (walkway_finish) ROUGHNESS = 0.13+bg_noise(optical*19.0)*0.15;
   METALLIC = 0.0;
   SPECULAR = 0.70;
   ALPHA = 0.30+glint*0.28;

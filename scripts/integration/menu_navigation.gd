@@ -6,6 +6,7 @@ var settings: RefCounted
 var level_select: Control
 var settings_screen: Control
 var character_select: Control
+var bestiary: Control
 var load_error: Control
 var _failed_transition: Dictionary = {}
 var _levels_from_characters := false
@@ -58,6 +59,7 @@ func _ready() -> void:
 	host._start_screen.start_requested.connect(_open_characters)
 	host._start_screen.continue_requested.connect(_continue_campaign)
 	host._start_screen.settings_requested.connect(open_settings)
+	host._start_screen.bestiary_requested.connect(open_bestiary)
 	host._start_screen.quit_requested.connect(func() -> void: get_tree().quit())
 	if pending_level_select:
 		pending_level_select = false
@@ -84,6 +86,14 @@ func _open_characters() -> void:
 	host._start_screen.hide()
 	level_select.hide()
 	character_select.show_selection(host._start_screen.selected_character_id)
+
+func open_bestiary() -> void:
+	var codex := host.get_node_or_null("EnemyCodexController")
+	if codex != null: codex.open_library()
+
+func _close_bestiary() -> void:
+	var codex := host.get_node_or_null("EnemyCodexController")
+	if codex != null: codex.close()
 
 func _character_confirmed(id: StringName) -> void:
 	if host._transition_queued or not character_select.visible or not host.PROFILE.owns(String(id)):

@@ -3,6 +3,8 @@ extends CharacterBody3D
 signal hp_changed(current: int, maximum: int)
 signal damage_received(amount: int)
 signal died
+signal run_failed
+signal revived
 signal death_animation_finished
 signal dodge_started
 signal dodge_finished
@@ -34,6 +36,9 @@ var max_shield: int = 0
 
 var hp: int
 var _dead: bool = false
+var revival_host: Node
+var revival_pending := false
+var _failure_confirmed := false
 var web_remaining := 0.0
 var _web_visual: Node3D
 var _sand_slow_remaining := 0.0
@@ -200,6 +205,42 @@ func is_invulnerable() -> bool:
 func is_dead() -> bool:
 	return _dead
 
+func can_revive() -> bool:
+	return is_node_ready() and _dead and not _failure_confirmed and max_hp > 0 and $DeathAnimation._completed
+
+## Replaceable basic revival: same position, full HP by default, no map or ability cooldown reset.
+func revive(restored_hp: int = -1, protection_seconds: float = preload("res://data/item_catalog.gd").REVIVE_PROTECTION_SECONDS) -> bool:
+	if not can_revive(): return false
+	$DeathAnimation.reset_for_revival()
+	_dead = false
+	revival_pending = false
+	_failure_confirmed = false
+	web_remaining = 0.0
+	_sand_slow_remaining = 0.0
+	_dodge_cooldown_remaining = 0.0
+	hp = clampi(max_hp if restored_hp < 0 else restored_hp,1,max_hp)
+	velocity = Vector3.ZERO
+	_invulnerability_remaining = maxf(0.0,protection_seconds)
+	_dodge_remaining = 0.0
+	_dodge_invulnerability_remaining = 0.0
+	_attack.process_mode = Node.PROCESS_MODE_INHERIT
+	_attack.attack_enabled = true
+	set_physics_process(true)
+	set_process_unhandled_input(true)
+	$EnergyShock.set_process_unhandled_input(true)
+	_items.set_process_unhandled_input(true)
+	$LocomotionAnimation.reset_for_revival()
+	hp_changed.emit(hp,max_hp)
+	revived.emit()
+	return true
+
+
+func confirm_death() -> void:
+	if not _dead or _failure_confirmed: return
+	revival_pending = false
+	_failure_confirmed = true
+	run_failed.emit()
+
 
 func heal(amount: int, menu: Node = null) -> int:
 	var menu_healing: bool = is_instance_valid(menu) and menu.is_in_group("commerce_controllers") \
@@ -268,6 +309,7 @@ func take_damage(amount: int) -> bool:
 	hp_changed.emit(hp, max_hp)
 	damage_received.emit(applied)
 	if _dead:
+		revival_pending = is_instance_valid(revival_host)
 		if is_dodging():
 			_finish_dodge()
 		velocity = Vector3.ZERO
@@ -281,4 +323,5 @@ func take_damage(amount: int) -> bool:
 		web_remaining = 0
 		if is_instance_valid(_web_visual): _web_visual.hide()
 		died.emit()
+		if not revival_pending: confirm_death()
 	return true

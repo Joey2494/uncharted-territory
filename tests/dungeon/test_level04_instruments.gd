@@ -119,6 +119,7 @@ func run() -> void:
 	host.add_child(puzzles)
 	puzzles.setup(host)
 	check(not puzzles.available(&"p_alpha"), "校准前没有入射光")
+	check(not puzzles.interact(&"p_chart") and not puzzles.modal_open(), "未解锁不能查看星图或领取奖励")
 	check(puzzles.interact(&"p_dial") and paused and not host.player.can_process(), "读片时角色和战斗冻结")
 	await key(KEY_ENTER)
 	check(puzzles.exposure == 2, "逆转到暮片")
@@ -181,8 +182,20 @@ func run() -> void:
 	check(puzzles.mirror_solved and puzzles.available(&"p_chart"), "完整的反射光路展开星图")
 	host.inventory.rune_count = host.inventory.Catalog.MAX_STACK
 	check(not puzzles.interact(&"p_chart") and not puzzles.mirror_claimed, "满包保留符文")
+	check(not paused and not puzzles.modal_open() and host.inventory.guard_count == 0, "满包不打开面板或部分发放奖励")
 	host.inventory.rune_count = 0
-	check(puzzles.interact(&"p_chart") and not puzzles.interact(&"p_chart") and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "星图两枚不同符文仅发一次")
+	check(puzzles.interact(&"p_chart") and puzzles.mirror_claimed and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "首次查看星图领取两枚不同符文")
+	check(paused and puzzles.display == &"p_chart" and puzzles.bench.shade.visible and puzzles.bench.note.text == puzzles.CHART_HINT, "首次领取同时打开可阅读的星图提示")
+	check(not puzzles.interact(&"p_chart"), "提示面板打开时不能再次交互")
+	await key(KEY_ESCAPE)
+	check(not paused and puzzles.available(&"p_chart"), "关闭后星图架仍可交互")
+	check(puzzles.interact(&"p_chart") and host.inventory.rune_count == 1 and host.inventory.guard_count == 1, "重看提示不重复发放符文")
+	puzzles.bench.first_button.pressed.emit()
+	host.inventory.rune_count = host.inventory.Catalog.MAX_STACK
+	host.inventory.guard_count = host.inventory.Catalog.MAX_STACK
+	check(not paused and puzzles.interact(&"p_chart") and puzzles.bench.note.text == puzzles.CHART_HINT, "已领取后满包仍能重看相同提示")
+	check(host.inventory.rune_count == host.inventory.Catalog.MAX_STACK and host.inventory.guard_count == host.inventory.Catalog.MAX_STACK, "满包重看不改变道具数量")
+	puzzles.operate(&"close")
 	await verify_cabinet(puzzles)
 	puzzles.bench.rails[1].grab_focus()
 	await key(KEY_RIGHT)
@@ -209,11 +222,11 @@ func run() -> void:
 	check(puzzles.interact(&"p_print") and not puzzles.interact(&"p_print"), "从台边单次取片")
 	check(puzzles.window_photo.frame == 3, "升降台窗换上完整四人合影")
 	var drops := get_nodes_in_group("item_pickups")
-	check(drops.size() == 2, "两次取片仅在显影盘旁留下一对药剂")
+	check(drops.size() == 3, "校准与显影金币、星蓝药剂各生成一次")
 	for drop in drops:
 		host.player.global_position = drop.global_position + Vector3.BACK * 0.6
 		check(drop.try_collect(host.player) and not drop.try_collect(host.player), "值班补给实际入包且不可重复拾取")
-	check(host.inventory.potion_count == 1 and host.inventory.energy_potion_count == 1, "成片保留，生命和能量补给分别领取")
+	check(host.inventory.potion_count == 0 and host.inventory.energy_potion_count == 1 and host.inventory.gold == 60, "领取星蓝药剂与校准/星图/显影共60金币")
 	host.queue_free()
 	# 让声部在退出音频服务前完成回收。
 	await create_timer(0.15).timeout

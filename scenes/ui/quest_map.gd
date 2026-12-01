@@ -16,7 +16,6 @@ var journal_button: Button
 var close_button: Button
 var view: Control
 var _owns_pause := false
-var _prior_focus: Control
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -92,7 +91,6 @@ func _can_open() -> bool:
 
 func open_map() -> bool:
 	if root.visible or not _can_open(): return false
-	_prior_focus = get_viewport().gui_get_focus_owner()
 	if not host.set_paused(true): return false
 	_owns_pause = true
 	host._commerce.pause_menu.hide()
@@ -122,11 +120,15 @@ func close_map() -> void:
 	var resume: bool = _owns_pause and host.get_run_state() == host.RunState.PAUSED and host._commerce.view == host._commerce.View.NONE
 	_owns_pause = false
 	if resume: host.set_paused(false)
-	if is_instance_valid(_prior_focus) and _prior_focus.is_visible_in_tree(): _prior_focus.grab_focus()
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo: return
+	if not event is InputEventKey: return
 	var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+	# 地图保留 Enter 确认；空格的按下、重复和松开均不交给按钮。
+	if root.visible and key == KEY_SPACE:
+		get_viewport().set_input_as_handled()
+		return
+	if not event.pressed or event.echo: return
 	if root.visible:
 		if key in [KEY_M,KEY_ESCAPE]: close_map()
 		# Modal map consumes action/shop keys, retaining the close button's Enter.

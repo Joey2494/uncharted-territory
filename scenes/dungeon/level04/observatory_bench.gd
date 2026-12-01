@@ -141,6 +141,11 @@ func refresh() -> void:
 				_button(bottom, "提示 %d/3" % state.hint_depth, &"hint").disabled = state.hint_depth == 3
 				_button(bottom, "离台", &"close")
 		&"p_cabinet": state.cabinet.build_view(self)
+		&"p_chart":
+			title.text = "观测星图"
+			note.text = state.CHART_HINT
+			line.text = "强化符文与守护符文已领取，可随时回到星图架重看提示。"
+			_button(_row(), "收起星图", &"close")
 		&"p_lightbox":
 			title.text = "夜班冲洗灯台"
 			note.text = "先透过放大镜观察三张试片，再移动遮片。试片与灯台边缘有成组的定位缺口。"
@@ -257,6 +262,16 @@ func _draw_art() -> void:
 	art.draw_rect(Rect2(Vector2.ZERO, size), Color("#09151c"))
 	art.draw_rect(Rect2(Vector2.ZERO, size), FRAME, false, 1)
 	match instrument.display:
+		&"p_chart":
+			var center := Vector2(size.x/2, 78)
+			for cell: int in instrument.STAR_CELLS[0]:
+				var star := Vector2((cell-1)%3-1, (cell-1)/3-1)
+				art.draw_circle(center + star*24, 5, GOLD, true, -1, true)
+			var seals := [GOLD, TEAL, Color("#d48e85"), Color("#bb9ce1")]
+			for i in 4:
+				var pos := Vector2(size.x/2+(i-1.5)*54, 152)
+				art.draw_rect(Rect2(pos-Vector2(13,13),Vector2(26,26)),seals[i],false,2)
+				art.draw_circle(pos,5,seals[i],true,-1,true)
 		&"p_dial":
 			match instrument.reader_page:
 				&"sample": _draw_sample()
