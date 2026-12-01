@@ -82,8 +82,9 @@ func run() -> void:
 		peak_screen_gap = maxf(peak_screen_gap, normalized.distance_to(Vector2(0.5, 0.5)))
 		height_drift = maxf(height_drift, absf(camera.get_camera_transform().origin.y - eye_height))
 		if tick == 40: forward_lead = -lead.z
-		if tick == 139: initial_stop_lead = Vector2(lead.x, lead.z).length()
-		if tick == 159: stopped_lead = Vector2(lead.x, lead.z).length()
+		# 停步后应消退的是移动前瞻，此时镜头仍可为存活的首领向侧面留位。
+		if tick == 139: initial_stop_lead = camera._smoothed_lead.length()
+		if tick == 159: stopped_lead = camera._smoothed_lead.length()
 		var distance: float = camera._distance
 		peak = maxf(peak, distance)
 		maximum_step = maxf(maximum_step, absf(distance - previous))

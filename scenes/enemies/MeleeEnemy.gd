@@ -105,6 +105,11 @@ func _can_see_target() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+## 仅已与玩家交战的单位参与战斗取景。
+func is_camera_threat() -> bool:
+	return _aggro and not is_dead()
+
+
 func is_dead() -> bool:
 	return _dead
 

@@ -24,8 +24,14 @@ func fits(point: Vector3) -> bool:
 func check_player_camera(player: CharacterBody3D, label: String, eye_height: float) -> void:
 	var at := player.global_position + Vector3.UP
 	var screen := camera.unproject_position(at) / root.get_visible_rect().size
-	check(is_equal_approx(camera._distance, 15.0) and is_equal_approx(camera.fov, 60.0)
-		and is_equal_approx(camera.rotation_degrees.x, -55.0), label + " keeps the D perspective")
+	check(is_equal_approx(camera._distance, 15.0) and is_equal_approx(camera.rotation_degrees.x, -55.0), label + " 保持折流廊的机位和俯角")
+	var fighting := false
+	for actor in camera._get_actors():
+		if actor != player and actor.is_encounter_active():
+			fighting = true
+			check(camera.is_position_in_frustum(actor.global_position + Vector3.UP), label + " 交战敌人在画面内")
+	if not fighting:
+		check(is_equal_approx(camera.fov, 60.0), label + " 探索时使用默认视场")
 	check(absf(camera.get_camera_transform().origin.y - eye_height) < 0.001, label + " keeps the D height")
 	check(screen.distance_to(Vector2(0.5, 0.5)) < 0.09 and fits(at), label + " keeps the player near screen center")
 
