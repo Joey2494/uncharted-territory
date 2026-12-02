@@ -105,12 +105,14 @@ func _console(at: Vector3, yaw: float) -> void:
 	console.position = at
 	console.rotation.y = yaw
 	add_child(console)
-	_solid_box(console,Vector3(0,0.3,0),Vector3(1.15,0.6,0.78),STONE,false,true)
+	_box(console,Vector3(0,0.3,0),Vector3(1.15,0.6,0.78),STONE,false,true)
 	var top := Node3D.new()
 	console.add_child(top)
 	top.position = Vector3(0,0.70,0)
 	top.rotation.x = 0.28
-	_solid_box(top,Vector3.ZERO,Vector3(1.38,0.11,0.95),BRASS,true,true)
+	_box(top,Vector3.ZERO,Vector3(1.38,0.11,0.95),BRASS,true,true)
+	# Close the undercut below the tilted top, as in the index hall consoles.
+	_grounded_console_shell(console,Vector3(1.38,0.89,0.95))
 	_box(top,Vector3(0,0.065,0),Vector3(1.22,0.025,0.77),DARK,false,true)
 	for side: float in [-1,1]:
 		_ring(top,Vector3(side*0.32,0.085,-0.1),0.19,0.026,GOLD,true)

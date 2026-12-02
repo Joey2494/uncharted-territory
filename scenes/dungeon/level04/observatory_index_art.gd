@@ -195,12 +195,16 @@ func _console(at: Vector3, yaw: float, telescope: bool) -> void:
 	console.position = at
 	console.rotation.y = yaw
 	console.set_meta("survey_station","telescope" if telescope else "micrometer")
-	_solid_box(console,Vector3(0,0.29,0),Vector3(1.38,0.58,0.70),STONE,false,true)
+	_box(console,Vector3(0,0.29,0),Vector3(1.38,0.58,0.70),STONE,false,true)
 	var panel := Node3D.new()
 	console.add_child(panel)
 	panel.position.y = 0.67
 	panel.rotation.x = 0.27
-	_solid_box(panel,Vector3.ZERO,Vector3(1.55,0.10,0.85),BRASS,true,true)
+	_box(panel,Vector3.ZERO,Vector3(1.55,0.10,0.85),BRASS,true,true)
+	# One ground-supported shell closes the recess beneath the sloping lip.
+	# Separate base/top colliders can push the capsule into the floor margin,
+	# exhausting move_and_slide on floor contacts even when walking away.
+	_grounded_console_shell(console,Vector3(1.55,0.84,0.85))
 	_box(panel,Vector3(0,0.058,0),Vector3(1.40,0.022,0.70),DARK,false,true)
 	for i in 3:
 		var at_gauge := Vector3((i-1)*0.40,0.08,-0.06)

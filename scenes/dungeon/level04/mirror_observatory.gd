@@ -32,6 +32,7 @@ var _wing_lights := -1
 @onready var needle := preload("res://scenes/dungeon/level04/observatory_needle.gd").new()
 
 func _ready() -> void:
+	player.floor_contact_recovery_enabled = true
 	$Camera3D.set_safe_frame(Rect2(0.04,0.18,0.91,0.74))
 	layout.build()
 	puzzles.setup(self)
