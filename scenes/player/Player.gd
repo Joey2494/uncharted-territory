@@ -68,6 +68,7 @@ var _dodge_direction: Vector3 = Vector3.ZERO
 var _dodge_speed: float = 0.0
 var _dodge_total_duration: float = 0.0
 var _attack_was_enabled: bool = true
+var floor_contact_recovery_enabled := false
 
 
 func _enter_tree() -> void:
@@ -143,7 +144,7 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	else:
 		velocity.y = 0.0
-	move_and_slide()
+	_move_with_floor_recovery(delta)
 
 	if dodging:
 		_dodge_remaining = maxf(0.0, _dodge_remaining - delta)
@@ -157,6 +158,39 @@ func _physics_process(delta: float) -> void:
 			visuals.rotation.y, target_yaw, 1.0 - exp(-turn_speed * delta)
 		)
 
+
+## Fourth-level prop corners can consume every slide on the floor margin.
+## Retry only a completely stalled, floor-only contact. Validate a tiny
+## vertical skin correction, then use normal sliding/snap for all movement.
+func _move_with_floor_recovery(delta: float) -> void:
+	var before := global_position
+	var requested_velocity := velocity
+	var motion := Vector3(velocity.x,0,velocity.z)*delta
+	move_and_slide()
+	if not floor_contact_recovery_enabled or motion.is_zero_approx(): return
+	if Vector2(global_position.x-before.x,global_position.z-before.z).length_squared() > 0.00000001: return
+	if not is_on_floor() or get_slide_collision_count() < max_slides: return
+	var floor_bodies: Array[RID] = [get_rid()]
+	for i in get_slide_collision_count():
+		var contact := get_slide_collision(i)
+		if contact.get_normal().dot(Vector3.UP) < 0.999: return
+		if not contact.get_collider() is StaticBody3D or contact.get_collider().name != "Deck": return
+		if not contact.get_collider_rid() in floor_bodies: floor_bodies.append(contact.get_collider_rid())
+	var lift := Vector3.UP*0.005
+	# A normal sweep can repeat the false floor hit even when moving up.
+	# Sweep the correction with only those support bodies excluded.
+	# Exclude only the already-confirmed support contacts; their convex margin
+	# is precisely the false overlap being corrected, never the prop/walls.
+	var query := PhysicsTestMotionParameters3D.new()
+	query.from = global_transform
+	query.motion = lift
+	query.margin = safe_margin
+	query.exclude_bodies = floor_bodies
+	if PhysicsServer3D.body_test_motion(get_rid(),query): return
+	global_position += lift
+	velocity = requested_velocity
+	move_and_slide()
+	apply_floor_snap()
 
 func _get_move_direction() -> Vector3:
 	var direction := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")

@@ -82,6 +82,23 @@ func _attach_collision(view: MeshInstance3D, shape: Shape3D) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 
+## 台沿下方不能留可挤入的凹缝；实体从地面撑到斜台面包围盒顶端。
+## 与可见网格分开创建，保留原有美术，避开薄斜面把胶囊挤向地板。
+func _grounded_console_shell(parent: Node3D, dimensions: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "ConsoleBody"
+	body.collision_mask = 0
+	body.add_to_group("observatory_fixed_structures")
+	parent.add_child(body)
+	var shell := BoxShape3D.new()
+	shell.size = dimensions
+	var collision := CollisionShape3D.new()
+	collision.name = "Shape"
+	collision.shape = shell
+	collision.position.y = dimensions.y*0.5
+	body.add_child(collision)
+	return body
+
 ## 固定结构直接复用可见构件的位置与尺寸。碰撞形状独立于网格，合批后仍在原位。
 func _fixed_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
 	var body := parent.get_node_or_null("FixedStructure") as StaticBody3D
