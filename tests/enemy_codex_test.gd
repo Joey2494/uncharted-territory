@@ -82,7 +82,7 @@ func test_menu_and_first_level() -> void:
 	controller.screen.select_enemy("witch")
 	check(controller.screen.detail_name.text == "尚未辨明" and not controller.screen.detail_attacks.text.contains("孢弹"), "locked entry hides its identity and abilities")
 	controller.screen.select_category("首领 Boss")
-	check(controller.screen.cards.size() == 4, "accepted category tabs filter the four actual bosses")
+	check(controller.screen.cards.size() == 5, "category tabs include the fifth-level boss")
 	await dismiss()
 	check(host._run_state == host.RunState.MENU and not paused and host._start_screen.visible, "closing title bestiary restores the menu")
 	await press_b()
@@ -143,7 +143,7 @@ func test_third_level() -> void:
 	check("sand_king" not in Profile.discovered_enemies, "preloaded third-level boss remains locked")
 	await go(Vector3(-25, 0.05, 0))
 	await wait_popup("bone_axe")
-	check("生命    4" in controller.screen.detail_attributes.text, "discovery displays real enemy health")
+	check("生命    10" in controller.screen.detail_attributes.text, "discovery displays rebalanced enemy health")
 	await dismiss()
 	await go(Vector3(0, 0.05, 0))
 	await go(Vector3(-25, 0.05, 0))
@@ -205,7 +205,7 @@ func test_persistence_and_practice() -> void:
 	actor.queue_free()
 
 func test_models() -> void:
-	check(Catalog.IDS.size() == 17, "all seventeen species have distinct entries")
+	check(Catalog.IDS.size() == 21, "all twenty-one species have distinct entries")
 	for id in Catalog.IDS:
 		check(not Catalog.entry(id).lore.is_empty() and not Catalog.entry(id).tips.is_empty(), "complete dossier: " + id)
 		controller.open_library()
