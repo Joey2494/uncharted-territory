@@ -42,8 +42,17 @@ static func change_backpack_item(item_id: int, quantity_delta: int, gold_delta: 
 	events.changed.emit(coins)
 	return true
 
+static func _save_path() -> String:
+	return override_path if not override_path.is_empty() else "user://player_profile.cfg"
+
+
+static func has_saved_profile() -> bool:
+	var path := _save_path()
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
 static func ensure_loaded() -> void:
-	var path := override_path if not override_path.is_empty() else "user://player_profile.cfg"
+	var path := _save_path()
 	if _loaded_path == path: return
 	_loaded_path = path
 	coins = 0

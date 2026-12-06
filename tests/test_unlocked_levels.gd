@@ -11,10 +11,21 @@ func check(ok: bool, label: String) -> void:
 	if not ok:
 		failures += 1
 		print("FAIL ", label)
+func wait_for_run(level: int, playing: bool) -> void:
+	var deadline := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < deadline:
+		await physics_frame
+		var scene := current_scene
+		if not is_instance_valid(scene) or not scene.is_node_ready(): continue
+		var expected: int = scene.RunState.PLAYING if playing else scene.RunState.MENU
+		if scene.level_id == level and scene.get_run_state() == expected and not scene._transition_queued:
+			return
+	check(false, "native asynchronous scene transition completes")
 func run() -> void:
 	var token := str(Time.get_ticks_usec())
 	Profile.override_path = "res://.godot/unlocked-profile-" + token + ".cfg"
 	Progress.override_path = "res://.godot/unlocked-campaign-" + token + ".cfg"
+	check(Profile.save(), "existing-profile fixture with no previous campaign runs")
 	change_scene_to_file("res://Main.tscn")
 	await frames()
 	var host := current_scene
@@ -31,18 +42,18 @@ func run() -> void:
 		check(not button.disabled and button.icon == null, id + " has an enabled tile without a lock icon")
 	check(not nav.progress.is_unlocked(&"level0") and not nav.progress.is_unlocked(&"level5"), "unknown levels remain invalid")
 	nav.level_select.get_level_button(&"level4").pressed.emit()
-	await frames(12)
+	await wait_for_run(4, true)
 	host = current_scene
 	nav = host.get_node("MenuNavigation")
 	check(host.level_id == 4 and not host.practice_run and host.get_run_state() == host.RunState.PLAYING, "fresh save directly starts the fourth campaign level")
 	check(nav.progress.completed.is_empty() and nav.progress.played == ["level4"], "direct entry records only the level actually played")
 	check(nav.progress.get_last_played_level() == &"level4", "direct entry becomes the real continue target")
 	nav.host.get_node("RunBindings").return_to_menu()
-	await frames(12)
+	await wait_for_run(1, false)
 	host = current_scene
 	check(not host._start_screen.get_node("%ContinueButton").disabled, "returning home enables Continue after playing")
 	host._start_screen.get_node("%ContinueButton").pressed.emit()
-	await frames(12)
+	await wait_for_run(4, true)
 	host = current_scene
 	check(host.level_id == 4 and not host.practice_run and host.get_run_state() == host.RunState.PLAYING, "Continue directly reopens the fourth campaign level")
 	host.queue_free()

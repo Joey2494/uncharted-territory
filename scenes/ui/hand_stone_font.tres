@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" load_steps=2 format=3]
+
+[sub_resource type="SystemFont" id="HandStoneBase"]
+font_names = PackedStringArray("KaiTi", "STKaiti", "SimKai", "STSong")
+allow_system_fallback = true
+
+[resource]
+base_font = SubResource("HandStoneBase")
+variation_embolden = 0.22

@@ -72,7 +72,9 @@ func _finish(won: bool) -> void:
 	exit_reached.emit()
 
 func get_completion_snapshot() -> Dictionary:
-	return {"completion_summary": "沙缚王和守卫倒下，北闸开了。你划掉图上的宝箱。\n「先查怎么把岸送回去。回家的事，别指望那枚针。」",
+	var acquired: bool = get_parent().get_node("MenuNavigation").progress.has_acquired("lamp_machine")
+	return {"completion_summary": "沙缚王和守卫倒下，潮汐机关泄压完成，北闸开了。" + ("灯机已经取回。" if acquired else "灯机仍留在工坊。") + "\n白鸦：「这枚针就在山顶。日晷观测站里，或许还留着她的信。去找黎。」",
+		"lamp_machine_acquired": acquired,
 		"puzzle_name": "潮汐机关", "reward_name": "溢流花园奖励",
 		"puzzle_solved": _storage == Storage.RELEASED, "reward_claimed": _inventory.has_claimed(REWARD_ID)}
 
