@@ -3,6 +3,7 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const FOURTH := "res://scenes/dungeon/Level04Run.tscn"
+const PALACE := "res://scenes/dungeon/Level05Run.tscn"
 var host: Node
 var progress
 
@@ -117,7 +118,8 @@ func play_campaign() -> void:
 	var result: Control = hud.get_result_screen()
 	check(host.get_run_state() == host.RunState.VICTORY and is_instance_valid(result),"登台打开正式胜利结算")
 	if not result: return
-	check(not result.next_level_button.visible and not host.advance_to_next_level(),"第四关作为末关收尾")
+	check(not result.next_level_button.visible and not host.advance_to_next_level(),"第五关体验与正式战役的四关进度隔离")
+	check(result.get_node("%PalaceDescentButton").visible,"重燃圣灯后的结算可随白鸦下潜")
 	check(host._run_result.rooms_visited == 8 and host._run_result.rooms_total == 12,"零支线结算显示探索八房")
 	var disk := ConfigFile.new()
 	check(disk.load(PROGRESS.override_path) == OK,"能从磁盘重新打开穿行者手记")
@@ -130,6 +132,10 @@ func play_campaign() -> void:
 	check(tracker._snapshot.complete and tracker.get_node("%QuestTask").text == "关卡目标已完成", "实际登台同步更新统一任务栏完成状态")
 	host._on_exit_reached()
 	check(PROFILE.coins == earnings,"重复出口信号不重复发奖")
+	result.get_node("%PalaceDescentButton").pressed.emit()
+	await wait_handoff(PALACE)
+	check(current_scene.scene_file_path == PALACE and current_scene.practice_run and current_scene._story.reader.is_open(), "从第四关结算进入王城，当天故事使用正式读物")
+	check(progress.get_last_played_level() == &"level4" and PROFILE.coins == earnings and PROFILE.inventory == carried, "下潜体验不改动前四关的钱包、背包和最近进度")
 
 func continue_and_lose() -> void:
 	var wallet: int = PROFILE.coins

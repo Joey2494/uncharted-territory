@@ -3,7 +3,7 @@ extends RefCounted
 
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
 const WARNING_TIME := 1.05
-const SWEEP_TIME := 1.15
+const SWEEP_TIME := 1.45
 const CYCLE := 4.2
 const SHELTER_HALF_WIDTH := 1.1
 const SWEEP_HALF_DEPTH := 0.55
@@ -43,6 +43,7 @@ func is_sheltered(x: float) -> bool:
 func tick(delta: float, player: CharacterBody3D) -> void:
 	_shield.position.x = move_toward(_shield.position.x, target_x, 10.0 * delta)
 	_shadow.position.x = _shield.position.x
+	_shadow.visible = active
 	_warning.hide()
 	_sweep.hide()
 	if not active:
@@ -60,4 +61,4 @@ func tick(delta: float, player: CharacterBody3D) -> void:
 	var point := Vector2(player.position.x, player.position.z)
 	if not pulse_hit and area.has_point(point) and absf(point.y - _sweep.position.z) <= SWEEP_HALF_DEPTH and not is_sheltered(point.x):
 		pulse_hit = true
-		player.take_direct_damage(1, _sweep.global_position, "crown_siphon", false)
+		player.take_direct_damage(2, _sweep.global_position, "crown_siphon", false)

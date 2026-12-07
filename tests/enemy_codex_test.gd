@@ -82,7 +82,7 @@ func test_menu_and_first_level() -> void:
 	controller.screen.select_enemy("witch")
 	check(controller.screen.detail_name.text == "尚未辨明" and not controller.screen.detail_attacks.text.contains("孢弹"), "locked entry hides its identity and abilities")
 	controller.screen.select_category("首领 Boss")
-	check(controller.screen.cards.size() == 4, "accepted category tabs filter the four actual bosses")
+	check(controller.screen.cards.size() == 5, "the boss tab includes the Lightless King")
 	await dismiss()
 	check(host._run_state == host.RunState.MENU and not paused and host._start_screen.visible, "closing title bestiary restores the menu")
 	await press_b()
@@ -205,7 +205,7 @@ func test_persistence_and_practice() -> void:
 	actor.queue_free()
 
 func test_models() -> void:
-	check(Catalog.IDS.size() == 17, "all seventeen species have distinct entries")
+	check(Catalog.IDS.size() == 21, "all twenty-one species have distinct entries")
 	for id in Catalog.IDS:
 		check(not Catalog.entry(id).lore.is_empty() and not Catalog.entry(id).tips.is_empty(), "complete dossier: " + id)
 		controller.open_library()

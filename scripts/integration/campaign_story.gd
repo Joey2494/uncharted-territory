@@ -4,6 +4,7 @@ const SITE = preload("res://scripts/integration/adventure_site.gd")
 const READER = preload("res://scripts/integration/adventure_reader.gd")
 const EARLY = preload("res://scripts/integration/adventure_early.gd")
 const LATE = preload("res://scripts/integration/adventure_late.gd")
+const PALACE = preload("res://scripts/integration/adventure_palace.gd")
 const COPY = preload("res://scripts/integration/expedition_text.gd")
 const SPEECH = preload("res://scripts/integration/traveler_speech.gd")
 var host: Node
@@ -28,7 +29,7 @@ func bind(run: Node) -> void:
 	reader.record_read.connect(_mark_read)
 	speech = SPEECH.new()
 	speech.setup(self)
-	chapter = EARLY.new() if host.level_id <= 2 else LATE.new()
+	chapter = PALACE.new() if host.level_id == 5 else (EARLY.new() if host.level_id <= 2 else LATE.new())
 	chapter.setup(self)
 
 func begin() -> void:
@@ -43,6 +44,7 @@ func begin() -> void:
 	host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
 
 	if level == 1: speech.offer("departure", COPY.AT_BOARD.get(String(host._player.character_id), ""))
+	if level == 5: chapter.begin(self)
 
 func add_page(id: String, kind: String) -> void:
 	assert(not records.has(id), "Duplicate expedition record: "+id)
@@ -76,6 +78,8 @@ func react(id: String) -> void:
 	var line: String = COPY.REACTIONS.get(id, "")
 	if id == "castle_board":
 		line = COPY.AT_BOARD.get(String(host._player.character_id), "")
+	elif id == "field_note_5":
+		line = COPY.AT_DESCENT.get(String(host._player.character_id), "")
 	elif id == "cave_rescue_letter" and host._player.character_id == "lan":
 		line = "矿难后第九天……原来你也等过我。哥再往前找一段。"
 	elif id == "mirror_log" and host._player.character_id == "astra":
@@ -108,6 +112,7 @@ func can_inspect() -> bool:
 				if encounter._active and not encounter._completed: return false
 		3: return world._active_room == &""
 		4: return world.combat.active_room.is_empty() and not world.needle.is_folding
+		5: return world.combat.active_room.is_empty()
 	return true
 
 func inspect(id: String) -> bool:
@@ -134,6 +139,7 @@ func _on_close() -> void:
 		_owns_pause = false
 		if host.get_run_state() == host.RunState.PAUSED: host.set_paused(false)
 		react(_reading_site)
+		if host.level_id == 5: chapter.record_closed(self, _reading_site)
 		_reading_site = ""
 		if is_instance_valid(_focus) and _focus.is_visible_in_tree(): _focus.grab_focus()
 	_focus = null

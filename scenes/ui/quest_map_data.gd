@@ -9,6 +9,8 @@ static func clean_name(value: String) -> String:
 	return parts[1] if parts.size() == 2 and parts[0].length() == 1 else value
 
 static func read(world: Node3D, status: Dictionary, level: int) -> Dictionary:
+	if world.has_method("get_map_snapshot"):
+		return world.get_map_snapshot(status)
 	if level == 4:
 		var snapshot: Dictionary = FOURTH.read(world)
 		snapshot.target = goal(world,status,level)

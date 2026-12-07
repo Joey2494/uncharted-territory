@@ -147,7 +147,7 @@ func _refresh() -> void:
 	view.custom_minimum_size = Vector2(0,maxf(100,dimensions.y-270*factor))
 	view.text_scale = factor
 	view.snapshot = DATA.read(tracker.world,tracker._snapshot,host.level_id)
-	if host.level_id == 4:
+	if view.snapshot.get("observatory", false):
 		view.mouse_filter = Control.MOUSE_FILTER_STOP
 		view.clip_contents = true
 		legend.text = "● 你的位置　◇ 主线目标　□ 机关　红点：敌人　× 封锁"

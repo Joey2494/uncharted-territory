@@ -26,6 +26,9 @@ func _ready() -> void:
 		_run_result["potions_remaining"] = items.potion_count
 		_run_result["runes_remaining"] = items.rune_count
 		%LevelSelectButton.pressed.connect(host.get_node("MenuNavigation").return_to_level_select)
+		if host.can_descend_to_palace():
+			%PalaceDescentButton.show()
+			%PalaceDescentButton.pressed.connect(host.descend_to_palace)
 		if host.level_id == 4 and host._story.has_evidence("lamp_lit"):
 			%ReturnJournalButton.show()
 			%ReturnJournalButton.pressed.connect(host._story.open_journal.bind("lamp_lit"))
@@ -107,6 +110,7 @@ func _refresh_result() -> void:
 func _focus_action() -> void:
 	if is_node_ready() and is_visible_in_tree():
 		var target: Control = next_level_button if next_level_button.visible and not next_level_button.disabled else restart_button
+		if %PalaceDescentButton.visible: target = %PalaceDescentButton
 		if is_instance_valid(_retry) and _retry.visible:
 			target = _retry
 		target.grab_focus.call_deferred()
@@ -169,6 +173,8 @@ func _layout_result() -> void:
 		buttons.push_front(%ReturnJournalButton)
 	if offer_next_level:
 		buttons.push_front(next_level_button)
+	if %PalaceDescentButton.visible:
+		buttons.push_front(%PalaceDescentButton)
 	if is_instance_valid(_retry) and _retry.visible:
 		buttons.push_front(_retry)
 	if compact_journal:

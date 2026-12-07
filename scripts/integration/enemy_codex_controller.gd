@@ -64,6 +64,7 @@ func record_actor(actor: Node) -> void:
 	var numbers := Catalog.stats(id).duplicate()
 	if actor.get("max_hp") != null: numbers.hp = actor.max_hp
 	if actor.get("move_speed") != null: numbers.speed = actor.move_speed
+	if actor.get("damage_override") != null and actor.damage_override > 0: numbers.damage = actor.damage_override
 	if id == "broodling" and actor.get("_speed") != null: numbers.speed = actor._speed
 	_snapshots[id] = numbers
 	if id in get_known(): return

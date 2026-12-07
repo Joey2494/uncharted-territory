@@ -4,6 +4,7 @@ extends Node3D
 const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
 const LEVEL03_PATH := "res://scenes/dungeon/Level03Run.tscn"
 const LEVEL04_PATH := "res://scenes/dungeon/Level04Run.tscn"
+const PALACE_PREVIEW_PATH := "res://scenes/dungeon/Level05Run.tscn"
 const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH}
 
 @export var level_id: int = 1
@@ -69,7 +70,8 @@ func _ready() -> void:
 		"太阳坠落后，王国用圣灯照亮了千年。百年前灯灭了，如今余烬镇的最后一座灯塔也快烧尽。你带着火种，从旧王城出发。",
 		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
 		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
-		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台点亮圣灯。"
+		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台点亮圣灯。",
+		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。"
 	]
 	_start_screen.get_node("Center/Card/Padding/Content/Description").text = descriptions[level_id - 1]
 	_hud.get_node("LevelObjective").world = _dungeon
@@ -239,7 +241,8 @@ func _on_exit_unlocked() -> void:
 			"铜卫交岗。白鸦：王族先拆了圣灯，后来才有矿难。去深矿找星煤。",
 			"白鸦：只剩这车星煤，只够圣灯亮七天。下一站去工坊找灯机。",
 			"警报残影：钻井凿穿夜层，黑潮正流向王城！拾火者取回灯机，准备上山。",
-			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。"
+			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。",
+			"白鸦：顺着地缝里的光下去。夜炉还在吞光，我们得先让它停下。"
 		]
 		_hud.show_item_message(next[level_id - 1], 65, "拾火者")
 
@@ -469,6 +472,8 @@ func advance_to_next_level() -> bool:
 func get_next_level_block_reason() -> String:
 	if practice_run:
 		return "已完成独立试玩 · 可再次挑战，或返回关卡选择"
+	if can_descend_to_palace():
+		return "第一幕已完成。可随白鸦下潜，体验沉没王城。"
 	var progress: RefCounted = get_node("MenuNavigation").progress
 	if not LEVEL_PATHS.has(level_id + 1):
 		# 测试版允许从第四关直接开局，只有四个真实通关记录才算全战役完成。
@@ -479,6 +484,16 @@ func get_next_level_block_reason() -> String:
 	if not progress.is_unlocked(StringName("level%d" % (level_id + 1))):
 		return "下一关尚未解锁 · 请先完成本关，或返回关卡选择"
 	return ""
+
+
+## 同一体验入口也放在点亮圣灯的结算页。第四关通关记录仍属于正式战役。
+func can_descend_to_palace() -> bool:
+	return level_id == 4 and not practice_run and _run_state == RunState.VICTORY and _dungeon.is_departure_confirmed()
+
+
+func descend_to_palace() -> bool:
+	if not can_descend_to_palace(): return false
+	return request_scene_change(PALACE_PREVIEW_PATH, {"character_id": _player.character_id, "start_run": true})
 
 
 ## Compatibility for existing callers; never loops the final level back to level two.

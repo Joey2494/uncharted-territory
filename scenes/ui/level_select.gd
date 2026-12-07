@@ -7,6 +7,7 @@ const MAX_COLUMNS: int = 4
 
 signal back_requested
 signal preview_requested
+signal palace_preview_requested
 signal level_selected(level_id: StringName)
 
 @onready var start_button: Button = %BackButton
@@ -20,6 +21,7 @@ var _buttons: Dictionary = {}
 
 func _ready() -> void:
 	%PreviewButton.pressed.connect(func() -> void: preview_requested.emit())
+	%PalacePreviewButton.pressed.connect(func() -> void: palace_preview_requested.emit())
 	start_button.pressed.connect(func() -> void: back_requested.emit())
 	visibility_changed.connect(_focus_action)
 	%LevelScroll.resized.connect(_update_grid_layout)
