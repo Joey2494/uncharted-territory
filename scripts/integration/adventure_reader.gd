@@ -6,8 +6,7 @@ signal record_read(id: String)
 
 const FONT := preload("res://scenes/ui/dungeon_font.tres")
 const SURFACE := preload("res://assets/shaders/adventure_record_surface.gdshader")
-const ROUTE_SKETCH := preload("res://scripts/integration/adventure_route_sketch.gd")
-const CHAPTERS := ["城堡", "洞窟", "陵墓", "观测站"]
+const CHAPTERS := ["旧王城", "深矿", "潮汐工坊", "日晷观测站"]
 # 材质名、基色、磨损色、正文墨色和题签色。墨色与整页纹理保持对比。
 const STOCK := [
 	["纸页", "#f0e2c3", "#bc9869", "#30251d", "#794522"],
@@ -37,7 +36,6 @@ var _on_index := false
 var _selected_id := ""
 var _index_scroll := 0
 var _page_text := ""
-var _has_sketch := false
 var _from_victory := false
 var _stock := 0
 var _ink := Color.BLACK
@@ -158,7 +156,7 @@ func _resize() -> void:
 	var height := 442.0
 	if not _on_index and not _page_text.is_empty():
 		var body_height := FONT.get_multiline_string_size(_page_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(30, width - inset * 2 - 18), 20).y
-		height = clampf(body_height * 1.3 + 176 + (180 if _has_sketch else 0), 285, 480)
+		height = clampf(body_height * 1.3 + 176, 285, 480)
 	var area := Vector2(width, minf(height, viewport_size.y - 24))
 	_sheet.offset_left = -area.x * 0.5
 	_sheet.offset_top = -area.y * 0.5
@@ -215,7 +213,6 @@ func _prepare(stock: int, title: String, tag: String) -> void:
 
 func _display(kind: String, title: String, body: String) -> void:
 	_on_index = false
-	_has_sketch = false
 	_page_text = body
 	_resize()
 	var stock := _stock_for(kind)
@@ -234,7 +231,7 @@ func _display(kind: String, title: String, body: String) -> void:
 func _show_index() -> void:
 	_on_index = true
 	_resize()
-	_prepare(0, "地图纸背", "探险手记")
+	_prepare(0, "拾火者手记", "章节档案")
 	_footer.text = "返回结算   Esc" if _from_victory else "合上地图   Esc"
 	var selected: Button
 	var first: Button
@@ -276,13 +273,6 @@ func _select(entry: Dictionary) -> void:
 	_selected_id = str(entry["id"])
 	entry["read"] = true
 	_display(str(entry["kind"]), str(entry["title"]), str(entry["body"]))
-	if _selected_id == "return_bay" and entry.get("rooms", []) is Array and not entry.get("rooms", []).is_empty():
-		var sketch := ROUTE_SKETCH.new()
-		var links: Variant = entry.get("links", [])
-		sketch.configure(entry["rooms"], links if links is Array else [])
-		_column.add_child(sketch)
-		_has_sketch = true
-		_resize()
 	record_read.emit(_selected_id)
 
 

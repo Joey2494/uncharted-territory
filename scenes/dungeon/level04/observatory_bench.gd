@@ -167,10 +167,10 @@ func refresh() -> void:
 			_button(bottom, "离台取片" if state.film_developed and not state.film_claimed else "离台", &"close")
 		_:
 			var final_print: bool = state.display == &"p_window" and state.film_claimed
-			title.text = "照相窗" if state.display == &"p_window" else "交班合影"
+			title.text = "档案窗" if state.display == &"p_window" else "下潜搜救档案"
 			note.text = "相纸背面印着一把小剪刀。有人用铅笔写：「交班前，再拍一张。」"
-			line.text = "铜镜映出绫砂的湿袖口。她一手握快门线，另一手还攥着在海滩捡回的镜头盖。" if final_print else "三个人挤在镜头前。窗下挂着四枚工牌，最后一枚刻着小剪刀和「镜师·绫砂」。照片的右下角正好压在窗框底下。"
-			_button(_row(), "放回照片", &"close")
+			line.text = "显影后的路线到检修井中断。白鸦：下潜队在这里失联。待圣灯压退黑潮，沉城正路才能露出来。" if final_print else "原图缺了最后一段。白鸦的补记：搜救队改走工坊检修井，井下原有通路需用底片补齐。"
+			_button(_row(), "放回档案", &"close")
 	art.queue_redraw()
 	if key != "":
 		for row in actions.get_children():
@@ -359,7 +359,7 @@ func _draw_photo_view() -> void:
 			frame = state.plate_zoom if state.plate_zoom >= 0 else 3
 		elif state.display == &"p_window" and state.film_claimed: frame = 3
 		if state.display == &"p_lightbox" and state.plate_zoom >= 0:
-			# 放大该片最有辨识力的部位，细看脸、相机镜头与持线的手。
+			# 放大该片最有辨识力的部位，核对局部的矿轨、断路和检修井标记。
 			var crops := [Rect2(15,42,231,108), Rect2(259,38,180,84), Rect2(311,78,125,59)]
 			var src: Rect2 = crops[frame]
 			src.position.x += frame*440

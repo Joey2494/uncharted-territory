@@ -122,9 +122,9 @@ func play_campaign() -> void:
 	var disk := ConfigFile.new()
 	check(disk.load(PROGRESS.override_path) == OK,"能从磁盘重新打开穿行者手记")
 	var pages: Dictionary = disk.get_value("expedition","pages",{})
-	check(pages.has("coast_projection") and pages.has("needle_folded") and pages.has("return_bay"),"真实校准、收针、湾名均已写入正式存档")
-	check(not pages.has("fourth_portrait") and host._run_result.completion_summary.contains("三个人"),"跳过暗房时保留合影空位")
-	check("这段可以抄" in result.summary_label.text and "边城驿站" in pages.return_bay.body and pages.return_bay.body.contains(pages.return_bay.traveler), "零支线结局也在驿站交图，由本次穿行者署名")
+	check(pages.has("coast_projection") and pages.has("lamp_lit") and not pages.has("return_bay"),"真实校准和重燃已写入正式新手记")
+	check(not pages.has("fourth_portrait") and host._run_result.completion_summary.contains("七天"),"跳过暗房仍可获得主线结局，支线档案未解锁")
+	check("七天" in result.summary_label.text and "沉城" in pages.lamp_lit.body, "跳过可选手记也能交代救援窗口")
 	check(progress.is_completed(&"level4") and PROFILE.coins == earnings,"通关写进度且不重复入账金币")
 	check(PROFILE.inventory == carried,"成功通关将全部剩余道具保存到永久背包")
 	check(tracker._snapshot.complete and tracker.get_node("%QuestTask").text == "关卡目标已完成", "实际登台同步更新统一任务栏完成状态")
@@ -133,6 +133,7 @@ func play_campaign() -> void:
 
 func continue_and_lose() -> void:
 	var wallet: int = PROFILE.coins
+	var backpack: Dictionary = PROFILE.inventory.duplicate(true)
 	change_scene_to_file("res://Main.tscn")
 	await frames(14)
 	current_scene._start_screen.get_node("%ContinueButton").pressed.emit()
@@ -149,7 +150,7 @@ func continue_and_lose() -> void:
 	check(host.get_run_state() == host.RunState.REVIVE,"死亡后先提供复活或重新开始的选择")
 	host._revive.abandon()
 	check(host.get_run_state() == host.RunState.DEAD and is_instance_valid(host._hud.get_result_screen()),"死亡显示统一失败面板")
-	check(PROFILE.coins == 0 and level.inventory.gold == 0 and level.inventory.potion_count == 0 and progress.is_completed(&"level4"),"最终失败清空所有携带金币道具，保留已完成记录")
+	check(PROFILE.coins == wallet and PROFILE.inventory == backpack and level.inventory.pending_gold() == 0 and progress.is_completed(&"level4"),"最终失败只丢弃当局变动，保留已存金币、背包与通关记录")
 
 func key_press(code: Key) -> void:
 	var event := InputEventKey.new()

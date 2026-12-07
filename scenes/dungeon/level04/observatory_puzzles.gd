@@ -2,7 +2,7 @@ extends Node3D
 ## 曝光盘、双镜和暗房共享本局状态。面板只发操作，世界中的读数与光路取自同一份数据。
 signal progress_changed
 const PANEL := preload("res://scenes/dungeon/level04/observatory_bench.gd")
-const PHOTO := preload("res://scenes/dungeon/level04/night_shift_plates.png")
+const PHOTO := preload("res://scenes/dungeon/level04/rescue_records.png")
 const REWARD := "level04_starlight_register"
 const Rewards := preload("res://data/reward_balance.gd")
 const CHART_HINT := "星图边缘盖着夜班四人的印记。"
@@ -191,7 +191,7 @@ func _framed_photo(parent: Node3D, offset: Vector3, frame: int, width: float) ->
 	return picture
 
 func _build_darkroom() -> void:
-	var entry := _station(&"p_photo", &"A", -3.3, -2, "查看值班合影")
+	var entry := _station(&"p_photo", &"A", -3.3, -2, "查看下潜搜救图")
 	_framed_photo(entry, Vector3(0, 1.34, 0), 0, 2.25)
 	for i in 4:
 		layout.block(entry, Vector3((i-1.5)*0.36, 0.76, 0.28), Vector3(0.21, 0.26, 0.06), [GOLD, CYAN, Color("#d48e85"), Color("#bb9ce1")][i])
@@ -204,12 +204,12 @@ func _build_darkroom() -> void:
 		var pos := _center(&"L") + Vector3((i-1)*3.35, 1.23, -4.5)
 		_framed_photo(self, pos, i, 2.76)
 		layout.caption(self, ["欠曝片", "长曝片", "侧光片"][i], pos + Vector3(0, 0.97, 0))
-	var reprint := _station(&"p_negative", &"L", -4.2, -1.6, "翻看交班合影")
+	var reprint := _station(&"p_negative", &"L", -4.2, -1.6, "翻看显影档案")
 	_framed_photo(reprint, Vector3(0, 1.22, 0), 0, 1.68)
 	var tray := _station(&"p_print", &"L", 4, 1.6, "从显影盘取成片")
 	print_sprite = _framed_photo(tray, Vector3(0, 0.96, 0), 3, 1.3)
 	print_sprite.hide()
-	var window := _station(&"p_window", &"J", -3, -1, "看照相窗")
+	var window := _station(&"p_window", &"J", -3, -1, "看档案窗")
 	window_photo = _framed_photo(window, Vector3(0, 1.34, 0), 0, 2.3)
 
 func modal_open() -> bool:
@@ -276,9 +276,9 @@ func interact(id: StringName) -> bool:
 			print_sprite.hide()
 			window_photo.frame = 3
 			progress_changed.emit()
-			# 成片先更新结局；留下的值班补给可分别拾取，满包也能完成合影。
+			# 成片先更新结局；留下的值班补给可分别拾取，满包也能完成显影。
 			Rewards.spawn_task(self, "observatory_film", "l4_film", _center(&"L") + Vector3(0, 0.05, 3.7))
-			level.note("完整合影已送往照相窗。显影盘旁的星蓝药剂 ×1 与金币可按 E 拾取。")
+			level.note("完整搜救图已送往档案窗。显影盘旁的星蓝药剂 ×1 与金币可按 E 拾取。")
 		_:
 			_open_display(id)
 	return true
@@ -333,13 +333,13 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 						hood.create_tween().tween_property(hood, "rotation:y", -1.1, 0.42)
 						_refresh_optics()
 						progress_changed.emit()
-						level.note("三段星迹指向穹顶，岸线也跟着缩短。两翼就绪，可前往 H。" if comparison_powered else "三段星迹指向穹顶，岸线也跟着缩短。横桥已开，先过 F 清场。")
+						level.note("三段星迹指向穹顶，圣灯的供光回路已对准。两翼就绪，可前往 H。" if comparison_powered else "三段星迹指向穹顶，圣灯的供光回路已对准。横桥已开，先过 F 清场。")
 						return
 					status = "校准轨迹未闭合。"
 		&"p_cabinet":
 			if cabinet.operate(action, index):
 				display = &"p_lightbox"
-				status = "已取出合影原片，可以调节三道遮片。"
+				status = "已取出搜救原片，可以调节三道遮片。"
 		&"p_lightbox":
 			if action == &"zoom":
 				plate_zoom = -1 if plate_zoom == index else clampi(index, -1, 2)

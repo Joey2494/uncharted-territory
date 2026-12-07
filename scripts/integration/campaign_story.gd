@@ -1,18 +1,11 @@
 extends Node
 ## Run-local evidence is merged into the campaign journal at the real exit.
-const PLAN = preload("res://scenes/dungeon/level04/observatory_plan.gd")
 const SITE = preload("res://scripts/integration/adventure_site.gd")
 const READER = preload("res://scripts/integration/adventure_reader.gd")
 const EARLY = preload("res://scripts/integration/adventure_early.gd")
 const LATE = preload("res://scripts/integration/adventure_late.gd")
 const COPY = preload("res://scripts/integration/expedition_text.gd")
 const SPEECH = preload("res://scripts/integration/traveler_speech.gd")
-const ARRIVALS := [
-	"昨夜在边城，抄图人问：「半尺从哪儿出来？」你答应找到泊星针，亲自画回程给她。",
-	"从城堡顺着细沙走下来，脚下已是矿轨。半尺却把这里画成海湾。",
-	"下游少了半个蝎巢。要知道是水在涨，还是岸在动，得在工坊亲眼看一次退潮。",
-	"针就在山上。到达台的救难图里，夹着守镜人绫砂留下的一封信。"
-]
 var host: Node
 var world: Node
 var reader: Node
@@ -21,9 +14,6 @@ var _reading_site := ""
 var chapter: RefCounted
 var records: Dictionary = {}
 var evidence: Dictionary = {}
-var _rooms: Array[String] = []
-var _links: Array[String] = []
-var _last_room := ""
 var _started := false
 var _owns_pause := false
 var _focus: Control
@@ -40,7 +30,6 @@ func bind(run: Node) -> void:
 	speech.setup(self)
 	chapter = EARLY.new() if host.level_id <= 2 else LATE.new()
 	chapter.setup(self)
-	if host.level_id == 4: world.room_changed.connect(_trace_room)
 
 func begin() -> void:
 	if _started: return
@@ -48,22 +37,12 @@ func begin() -> void:
 	var level: int = host.level_id
 	if not host.practice_run:
 		evidence = host.get_node("MenuNavigation").progress.story_pages.duplicate(true)
-	if level == 4: _trace_room("",0)
 	var id := "field_note_%d" % level
 	add_page(id, "paper")
 	discover(id)
-	host._hud.show_item_message(ARRIVALS[level-1],35,"探险手记")
+	host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
 
-## Corridors are only inked once both ends have been walked in succession.
-func _trace_room(_label: String, _count: int) -> void:
-	var room := String(world.current_room)
-	if not _started or not PLAN.CENTERS.has(room): return
-	if room not in _rooms: _rooms.append(room)
-	if _last_room != "" and _last_room != room:
-		var link := _last_room + room
-		if link not in PLAN.LINKS: link = room + _last_room
-		if link in PLAN.LINKS and link not in _links: _links.append(link)
-	_last_room = room
+	if level == 1: speech.offer("departure", COPY.AT_BOARD.get(String(host._player.character_id), ""))
 
 func add_page(id: String, kind: String) -> void:
 	assert(not records.has(id), "Duplicate expedition record: "+id)
@@ -97,9 +76,10 @@ func react(id: String) -> void:
 	var line: String = COPY.REACTIONS.get(id, "")
 	if id == "castle_board":
 		line = COPY.AT_BOARD.get(String(host._player.character_id), "")
-	elif id == "tide_ruler":
-		if records[id].get("variant", "") == "released": return
-		if has_evidence("castle_cliff"): line = COPY.REACTIONS.rubbing_match
+	elif id == "cave_rescue_letter" and host._player.character_id == "lan":
+		line = "矿难后第九天……原来你也等过我。哥再往前找一段。"
+	elif id == "mirror_log" and host._player.character_id == "astra":
+		line = "老师，原来那些笔记是和粮车一起走过夜路的。"
 	speech.offer(id, line)
 
 func discover(id: String) -> void:
@@ -158,16 +138,15 @@ func _on_close() -> void:
 		if is_instance_valid(_focus) and _focus.is_visible_in_tree(): _focus.grab_focus()
 	_focus = null
 
+## 出口的推进行为负责解锁手记与结算，跳过所有可选读物也能获得主线信息。
 func settle() -> void:
-	if host.level_id == 4 and has_evidence("needle_folded"):
-		var traveler: String = host.CHARACTERS.definition(host._player.character_id).name
-		var id := "return_bay"
-		add_page(id, "paper")
-		records[id].traveler = traveler
-		records[id].body = COPY.body(id, "", traveler)
-		records[id]["rooms"] = _rooms.duplicate()
-		records[id]["links"] = _links.duplicate()
-		discover(id)
-		host._run_result["completion_summary"] = "%s\n边城驿站 · %s把图翻到背面：「从升降台到还岸湾，这段可以抄。」" % [host._run_result.get("completion_summary","归途已绘入地图纸背。"),traveler]
+	if host.level_id == 3:
+		discover("workshop_alarm")
+	var summary: String = COPY.SUMMARIES[host.level_id - 1]
+	if host.level_id == 1 and host._player.character_id == "iron":
+		summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
+	if host.level_id == 4:
+		summary += "\n支线 %d/4" % world.optional_count()
+	host._run_result["completion_summary"] = summary
 	if not host.practice_run:
 		host.get_node("MenuNavigation").progress.complete(host.level_id,evidence)

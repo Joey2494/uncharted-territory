@@ -8,11 +8,6 @@ const TRANSCRIPTS := [
 	"冲洗员：“听了你这一句，我现在能定了。”",
 	"保管员：“那我现在也能定了。”",
 ]
-const RECORDINGS := [
-	preload("res://assets/audio/voice/night_shift/keeper_first.wav"),
-	preload("res://assets/audio/voice/night_shift/developer.wav"),
-	preload("res://assets/audio/voice/night_shift/keeper_last.wav"),
-]
 const HINTS := [
 	"先看整张柜表，找出只出现一次的槽号。哪几个柜的保管员敢说对方一定猜不到？",
 	"下一位说话时，只看当时仍可能的柜位。留意他掌握的是柜号还是槽号。",
@@ -26,7 +21,6 @@ var selecting := false
 var feedback := ""
 var crossed := 0
 var _history: Array[int] = []
-var _voice: AudioStreamPlayer
 
 ## 位掩码只保存十个柜位的划除状态；清空也是一次可撤销的编辑。
 func is_crossed(index: int) -> bool:
@@ -40,9 +34,6 @@ func operate(action: StringName, index: int) -> bool:
 			if index >= 0 and index < TRANSCRIPTS.size():
 				heard = index
 				feedback = ""
-				if is_instance_valid(_voice):
-					_voice.stream = RECORDINGS[index]
-					_voice.play()
 		&"mark_mode", &"select_mode":
 			selecting = action == &"select_mode"
 			feedback = ""
@@ -74,22 +65,15 @@ func operate(action: StringName, index: int) -> bool:
 			if selected >= 0 and not is_crossed(selected):
 				found = POSITIONS[selected] == "丙4"
 				if found:
-					if is_instance_valid(_voice):
-						_voice.stop()
 					return true
-				feedback = "%s 的封套里没有合影原片。可以重听通话，再选一次。" % POSITIONS[selected]
+				feedback = "%s 的封套里没有搜救原片。可以重读通话，再选一次。" % POSITIONS[selected]
 	return false
 
 ## 同一列对应同一槽号，空位保留间距，方便逐列核对两位值班员掌握的信息。
 func build_view(bench) -> void:
-	if not is_instance_valid(_voice):
-		_voice = AudioStreamPlayer.new()
-		_voice.name = "NightShiftRecording"
-		bench.add_child(_voice)
-		bench.shade.hidden.connect(_voice.stop)
 	bench.title.text = "遗失底片的柜位"
-	bench.note.text = "合影原片只在下表的一格。保管员只知道柜号，冲洗员只知道槽号。两人都看过整张表，听得到之前的通话，且都说真话。"
-	var subtitle: String = TRANSCRIPTS[heard] if heard >= 0 else "按顺序听三段交班通话，可随时重放。"
+	bench.note.text = "搜救原片只在下表的一格。保管员只知道柜号，冲洗员只知道槽号。两人都看过整张表，听得到之前的通话，且都说真话。"
+	var subtitle: String = TRANSCRIPTS[heard] if heard >= 0 else "按顺序读取三段交班记录，可随时重读。"
 	bench.line.text = subtitle + ("\n" + feedback if not feedback.is_empty() else "")
 	var tapes: HBoxContainer = bench._row()
 	for i in TRANSCRIPTS.size():

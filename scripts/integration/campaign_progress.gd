@@ -41,12 +41,21 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 	# replace unsaved completions, visits or the warning with an older disk snapshot.
 	var config := ConfigFile.new()
 	if config.load(path) == OK:
-		var pages: Variant = config.get_value("expedition","pages",{})
-		if pages is Dictionary:
+		# 旧海岸手记及路线附加字段从新故事清退；章节、钱包和背包用各自的存档字段。
+		var pages: Variant = config.get_value("expedition", "pages", {})
+		if config.get_value("expedition", "revision", "") == STORY_TEXT.REVISION and pages is Dictionary:
 			for key: Variant in pages:
 				var page: Variant = pages[key]
-				if key is String and page is Dictionary and page.has_all(["id","kind","title","body","level","read"]) and page.id == key and page.level in [1,2,3,4] and page.title is String and page.body is String and page.kind is String:
-					_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
+				if not key is String or not STORY_TEXT.PAGES.has(key) or not page is Dictionary:
+					continue
+				if page.get("id") != key or page.get("level") not in [1, 2, 3, 4]:
+					continue
+				_state.story_pages[key] = {
+					"id": key, "level": page.level, "kind": page.get("kind", "paper"),
+					"title": STORY_TEXT.PAGES[key][0], "body": STORY_TEXT.body(key, str(page.get("variant", ""))),
+					"read": page.get("read", false), "variant": page.get("variant", ""),
+					"mark": page.get("mark", "实测"),
+				}
 		var stored: Variant = config.get_value("campaign", "completed", [])
 		if stored is Array: completed = stored.filter(func(v: Variant) -> bool: return str(v) in LEVEL_IDS)
 		stored = config.get_value("campaign", "played", [])
@@ -91,6 +100,7 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	# Retain unrelated fields already present in the save.
 	config.load(path)
+	config.set_value("expedition", "revision", STORY_TEXT.REVISION)
 	config.set_value("expedition","pages",story_pages)
 	config.set_value("campaign", "completed", completed)
 	config.set_value("campaign", "played", played)

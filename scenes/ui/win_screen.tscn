@@ -152,7 +152,7 @@ theme_override_font_sizes/font_size = 15
 [node name="ReturnJournalButton" type="Button" parent="Center/Card/Padding/Content"]
 unique_name_in_owner = true
 visible = false
-text = "展开归途手记"
+text = "展开拾火者手记"
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 15
 

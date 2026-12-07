@@ -63,17 +63,15 @@ func _ready() -> void:
 	PROFILE.ensure_loaded()
 	# Formal campaigns and character purchases share the saved wallet.
 	if not practice_run: _items.bind_shared_wallet()
-	if level_id == 1:
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "你是替人探路的穿行者。边城的裂隙把不同时代的路接在一起。半尺说，门后有枚能指引归途的泊星针。"
-	elif level_id == 2:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 导能遗迹\n击败灾厄巨蝎，从开启的出口离开。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "石阶下是矿轨。半尺却在地图的同一个地方，画了一处海湾。"
-	elif level_id == 3:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐回流工坊\n调节潮位、回流泄压，清除最终守卫后抵达远航出口。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "河水能涨进矿井。可水能把一座码头也搬进去吗？"
-	elif level_id == 4:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，在北侧升降台收起泊星针。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "翻过山就是日晷观测站。当年动过那枚针的人，留下了一张救难图。"
+	var story_copy = preload("res://scripts/integration/expedition_text.gd")
+	_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = story_copy.ARRIVALS[level_id - 1]
+	var descriptions := [
+		"太阳坠落后，王国用圣灯照亮了千年。百年前灯灭了，如今余烬镇的最后一座灯塔也快烧尽。你带着火种，从旧王城出发。",
+		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
+		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
+		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台点亮圣灯。"
+	]
+	_start_screen.get_node("Center/Card/Padding/Content/Description").text = descriptions[level_id - 1]
 	_hud.get_node("LevelObjective").world = _dungeon
 	_overlay.resume_requested.connect(_resume_playing)
 	_overlay.restart_requested.connect(_on_restart_requested)
@@ -211,6 +209,9 @@ func _on_rune_puzzle_solved() -> void:
 
 func _on_boss_battle_started() -> void:
 	_boss_bar.begin_encounter(_boss.boss_name, _boss.hp, _boss.max_hp)
+	var line: String = preload("res://scripts/integration/expedition_text.gd").BOSS_START[level_id - 1]
+	if not line.is_empty():
+		_hud.show_item_message(line, 45, "拾火者")
 
 
 func _on_boss_died() -> void:
@@ -234,7 +235,13 @@ func _on_exit_opening_started() -> void:
 
 func _on_exit_unlocked() -> void:
 	if _run_state == RunState.PLAYING:
-		_hud.show_item_message("主穹顶已解封 · 去北侧升降台收针归岸" if level_id == 4 else "地牢出口已开启 · 进入出口区域即可通关")
+		var next := [
+			"铜卫交岗。白鸦：王族先拆了圣灯，后来才有矿难。去深矿找星煤。",
+			"白鸦：只剩这车星煤，只够圣灯亮七天。下一站去工坊找灯机。",
+			"警报残影：钻井凿穿夜层，黑潮正流向王城！拾火者取回灯机，准备上山。",
+			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。"
+		]
+		_hud.show_item_message(next[level_id - 1], 65, "拾火者")
 
 
 func _on_exit_reached() -> void:
@@ -289,13 +296,9 @@ func _get_completion_snapshot() -> Dictionary:
 	if _dungeon.has_method("get_completion_snapshot"):
 		return _dungeon.get_completion_snapshot()
 	if _rune_puzzle != null:
-		var snapshot := {"puzzle_solved": _rune_puzzle.is_solved(), "reward_claimed": _rune_puzzle.is_reward_claimed()}
-		if level_id == 1 and preload("res://scenes/ui/castle_objective_presenter.gd").read(_dungeon).complete:
-			snapshot.completion_summary = "北门的箭头断了，水沟里的细沙还在往下走。你把台阶画进图背，跟着它下到矿井。"
-		return snapshot
+		return {"puzzle_solved": _rune_puzzle.is_solved(), "reward_claimed": _rune_puzzle.is_reward_claimed()}
 	if level_id == 2:
-		return {"completion_summary": "巨蝎身后只剩半个巢。暗河尽头的石门上刻着水位。你要去上游看一次退潮，再决定这条岸能不能画进地图。",
-			"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
+		return {"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
 			"reward_claimed": _dungeon.puzzle.get_state() == _dungeon.puzzle.State.CLAIMED}
 	return {}
 

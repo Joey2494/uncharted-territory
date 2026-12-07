@@ -15,12 +15,12 @@ const ENTRIES := {
 	"bone_spike": {"name":"枯筋腐尸", "level":3, "role":"远程封路", "lore":"潮气让腐尸的筋骨绷得更紧。它在水线后徘徊，用腐质弹赶走每一个靠近工坊的人。", "skills":"腐质弹：保持距离并发射弹丸，也会横移或后撤。", "tips":"利用墙柱接近，等一轮射击结束再追击。", "model":"res://addons/ziyuan_level03/models/BoneSpikeModel.tscn"},
 	"tomb_sword": {"name":"长剑墓卫", "level":3, "role":"直线突刺", "lore":"墓卫的剑刃比它的记忆更完整。它把蓄能工房当成墓室，将每个闯入者都视作盗墓人。", "skills":"长剑突刺：蓄势后沿直线出剑。", "tips":"横向错开突刺；引它撞上障碍，在收招破绽中进攻。", "model":"res://addons/ziyuan_level03/models/TombSwordModel.tscn"},
 	"chain_jailer": {"name":"双链执刑官", "level":3, "role":"精英 · 环形扫场", "lore":"维修井里回荡着锁链拖过地面的声音。执刑官已分不清囚徒与访客，只剩下挥链的本能。", "skills":"双链扫击：连续正反挥动锁链，覆盖周围空间。", "tips":"不要在链鞭外圈久留，找准连击间隙穿入或后撤。", "model":"res://addons/ziyuan_level03/models/ChainJailerModel.tscn"},
-	"sand_king": {"name":"沙缚王", "level":3, "role":"首领 · 三式沙咒", "lore":"沙缚王坐镇最后一道闸庭。每一次潮汐回流，都在它的裹尸布上留下一层新的细沙。", "skills":"飞行沙咒、近身重踏与咒术连攻；半血后节奏加快。", "tips":"保持侧向移动躲沙咒，贴身时预留闪避；低血阶段更要耐心等待收招。", "model":"res://addons/ziyuan_level03/models/SandKingModel.tscn"},
+	"sand_king": {"name":"沙缚王", "level":3, "role":"首领 · 三式沙咒", "lore":"被潮沙掩埋的工坊坊主一直守在最后一道闸庭。", "skills":"飞行沙咒、近身重踏与咒术连攻；半血后节奏加快。", "tips":"保持侧向移动躲沙咒，贴身时预留闪避；低血阶段更要耐心等待收招。", "model":"res://addons/ziyuan_level03/models/SandKingModel.tscn"},
 	"dawn_shade": {"name":"曦影", "level":4, "role":"虚影 · 分身迷惑", "lore":"清晨的薄光在旧观测窗里凝成模糊的人影。没有实体的它，仿佛还在重复某次未完成的值班。", "skills":"镜像迷惑：受击分出假身；晨光致盲：短暂扰乱视野。", "tips":"辨认真身，击散假身后集中攻击；视线受扰时继续移动。"},
 	"sun_puppet": {"name":"赤阳傀儡", "level":4, "role":"热浪压迫", "lore":"烈阳把木傀儡的纹路烧成金红色。头顶那团摇晃的日斑，是观测站正午时刻遗留的余温。", "skills":"热浪冲击：蓄力后向周围释放扩散的热浪。", "tips":"观察木躯蓄力，留出距离；侧移或闪避穿过波前。"},
 	"iron_thistle": {"name":"白芒尖蓟", "level":4, "role":"扎根阻挡", "lore":"尖蓟在暴晒中疯长，铁一般的茎秆拦住了栈道。刺尖反射白光，像一排永不熄灭的警戒灯。", "skills":"飞刺弹幕；近身刺丛爆发。", "tips":"借掩体挡飞刺，绕开正面；近身时注意刺丛，分段进攻。"},
 	"raven_roost": {"name":"群鸦归巢", "level":4, "role":"群体 · 分散偷袭", "lore":"暮色落在空巢上，归鸦却迟迟不肯安静。它们散成黑影，又在同一声啼鸣里聚成一支箭。", "skills":"四散偷袭与聚拢冲击交替进行，整群共用生命。", "tips":"留意聚拢方向，别被夹在鸦群中心；击中任意乌鸦都可削减共享生命。"},
-	"witch": {"name":"袍冠女巫", "level":4, "role":"首领 · 孢子咒术", "lore":"黑袍压住银发，金饰映着穹顶中最后一束光。她从观测记录之外归来，肩上的乌鸦记得每一个访客。", "skills":"孢弹与毒池、三点孢弹、召唤孢子守卫、藤蔓横扫；半血后进入二阶段。", "tips":"连续移动躲孢弹，尽快离开毒池；处理守卫后抓住施法收招，利用障碍躲藤蔓。"},
+	"witch": {"name":"袍冠女巫", "level":4, "role":"首领 · 孢子咒术", "lore":"她是日晷观测站的守灯人黎。她在穹顶试炼带火种上山的旅人。", "skills":"孢弹与毒池、三点孢弹、召唤孢子守卫、藤蔓横扫；半血后进入二阶段。", "tips":"连续移动躲孢弹，尽快离开毒池；处理守卫后抓住施法收招，利用障碍躲藤蔓。"},
 	"spore_guard": {"name":"孢子守卫", "level":4, "role":"召唤物 · 近身扑咬", "lore":"女巫的孢子在地面结成短命的守卫。它们循着召唤者的意志行动，消散后只留下一阵干燥的尘息。", "skills":"近身扑咬：短暂蓄力后扑向目标。", "tips":"侧移避开扑击，在扑空后的停顿清理；召唤物不掉落金币。"},
 }
 const ALIASES := {"res://scenes/enemies/MeleeEnemy.gd":"ruin_guard", "res://scenes/bosses/RuinGatekeeper.gd":"gatekeeper", "res://scenes/bosses/ruin_colossus.gd":"scorpion"}

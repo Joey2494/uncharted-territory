@@ -45,7 +45,7 @@ func _ready() -> void:
 	title = _label(header,"关卡地图",22,Color("f3ce78"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	journal_button = Button.new()
-	journal_button.text = "翻到纸背"
+	journal_button.text = "拾火者手记"
 	journal_button.pressed.connect(_open_journal)
 	header.add_child(journal_button)
 	close_button = Button.new()

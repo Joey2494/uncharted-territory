@@ -132,13 +132,10 @@ func run() -> void:
 	reader.open_journal([])
 	check(reader._column.get_child_count() == 1, "空档案有可读提示")
 	reader.close()
-	var page := {"id":"return_bay", "kind":"paper", "title":"还岸湾", "body":"把实际走过的路留给后来的人。", "read":false, "level":4,
-		"rooms":["A","B","C","E","F","H","I","J"], "links":["BA","BC","CE","EF","FH","HI","IJ","CD"]}
-	reader.open_journal([page], "return_bay")
-	var sketch := reader._column.get_child(1)
-	check(sketch.rooms.size() == 8 and sketch.links.size() == 7 and "CD" not in sketch.links, "归途图按走过的通道落墨，不补相邻支路")
-	check("AB" in sketch.links and reader._footer.text.contains("结算"), "返向经过的通道和结算返回键")
-	await capture("return_bay")
+	var page := {"id":"lamp_lit", "kind":"metal", "title":"圣灯重燃", "body":"重燃为灯岛争取七天。", "read":false, "level":4}
+	reader.open_journal([page], "lamp_lit")
+	check(reader._selected_id == "lamp_lit" and reader._footer.text.contains("结算"), "结算可重新查阅重燃记录")
+	await capture("lamp_lit")
 	send_key(KEY_ESCAPE)
 	check(not reader.is_open(), "从结算打开归途后可直接返回")
 	reader.queue_free()

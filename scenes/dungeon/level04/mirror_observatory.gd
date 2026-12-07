@@ -29,6 +29,7 @@ var elapsed := 0.0
 var _gate_state := {}
 var _labels := {}
 var _wing_lights := -1
+var _relight_briefed := false
 @onready var needle := preload("res://scenes/dungeon/level04/observatory_needle.gd").new()
 
 func _ready() -> void:
@@ -44,8 +45,8 @@ func _ready() -> void:
 		var station := add_station(data[0], at, data[4])
 		var handle = layout.block(station, Vector3(0,0.85,0),Vector3(0.22,0.56,0.22),Color("#e1aa63"))
 		handle.rotation.z = -0.42
-	var console := add_station(&"needle",layout.room_center("J")+Vector3(1.22,0,-1.95),"收针，沿已探明的路撤离")
-	needle.name = "NeedleLift"
+	var console := add_station(&"needle",layout.room_center("J")+Vector3(1.22,0,-1.95),"与黎确认重燃圣灯")
+	needle.name = "BeaconLift"
 	add_child(needle)
 	needle.build(layout,console)
 	needle.folded.connect(_depart)
@@ -185,11 +186,16 @@ func use_station(id: StringName) -> bool:
 	if String(id).begins_with("mail_"): return mail.interact(id)
 	match id:
 		&"needle":
+			if not _relight_briefed:
+				_relight_briefed = true
+				$Stations/needle.caption = "确认使用库存点亮圣灯"
+				note(preload("res://scripts/integration/expedition_text.gd").LIGHT_DISCLOSURE)
+				return true
 			if not needle.is_folding:
 				player.velocity = Vector3.ZERO
 				player.set_physics_process(false)
-				$Stations/needle.caption = "跳过收针演出"
-				note("轨舌咬合。针尖折回镜座，海平线上缺的那块岸终于归位。再按 E 可跳过。")
+				$Stations/needle.caption = "跳过点灯演出"
+				note("星煤入炉，灯机调压。黎开启镜阵供光，圣灯缓缓亮起。再按 E 可跳过。")
 			needle.fold()
 			return true
 		&"left",&"right":
@@ -253,7 +259,7 @@ func objective() -> String:
 		return ("过横桥去西翼 F" if current_room == "E" else "前往西翼 F") + " · 清除栈道守卫"
 	if not combat.is_clear("H"): return "两侧试车门已开 · 前往 H 观察扫光，跨内线迎战"
 	if not combat.is_clear("I"): return "去 I 主穹顶，击败袍冠女巫与尖蓟近卫"
-	return "穿过北门，在 J 升降台收针撤离"
+	return "穿过北门，在 J 重燃台点亮圣灯"
 
 func _record_location() -> void:
 	current_room = layout.room_at(player.position)
@@ -289,10 +295,7 @@ func _depart() -> void:
 	completed.emit()
 
 func return_postcard() -> String:
-	var photo := "照相窗里有三个人，第四枚工牌贴在空处。"
-	if puzzles.film_claimed:
-		photo = "铜镜中是手握快门线的绫砂。原来那天是她给大家拍的照。"
-	return "轨道先扣紧，针尖才收回。两段岸重新接上，升降台载你抵达还岸湾。\n" + photo
+	return preload("res://scripts/integration/expedition_text.gd").SUMMARIES[3]
 
 ## 到达升降台中央的同一组几何边界也供战役结算独立复核。
 func is_player_in_exit_area() -> bool:

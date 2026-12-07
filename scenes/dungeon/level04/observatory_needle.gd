@@ -1,67 +1,57 @@
 extends Node3D
-## J 升降台的机械终点。轨舌先接通，针尖再收回，最后补齐观景窗上的岸线。
+## J 台的供光演出。保留原升降台边界和通关信号，灯芯继续锁在镜阵。
+
 signal folded
 
 var is_folding := false
 var is_folded := false
-var _track: Node3D
-var _pivot: Node3D
-var _lamp: Node3D
-var _last_cliff: Node3D
+var _shutter: Node3D
+var _lamp: OmniLight3D
+var _core_material: StandardMaterial3D
 var _motion: Tween
 
 func build(layout: Node3D, console: Node3D) -> void:
-	position = layout.room_center("J") + Vector3(0,0,-1.8)
-	for side in [-1,1]:
-		layout.block(self,Vector3(side*0.76,0.055,-0.22),Vector3(0.09,0.06,2.7),Color("#ae9463"))
-	_track = layout.block(self,Vector3(0,0.10,0.75),Vector3(1.63,0.08,0.26),Color("#d2a759"))
-	_pivot = Node3D.new()
-	console.add_child(_pivot)
-	_pivot.position = Vector3(0,0.65,0)
-	var point := CylinderMesh.new()
-	point.radial_segments = 6
-	point.top_radius = 0.0
-	point.bottom_radius = 0.14
-	point.height = 0.98
-	var pointer := MeshInstance3D.new()
-	pointer.mesh = point
-	pointer.material_override = layout.material(Color("#e2c897"),true)
-	_pivot.add_child(pointer)
-	pointer.position.y = 0.48
-	_lamp = layout.block(console,Vector3(0,0.72,0),Vector3(0.32,0.22,0.32),Color("#86e0e6"),true)
-	# 观景窗位于台面北侧，镜座和缺口在同一屏。只用原场景材质与照明。
-	var sky := Color("#abcfd2")
-	var sea := Color("#4c8690")
-	var shore := Color("#48686f")
-	layout.block(self,Vector3(0,1.54,-2.55),Vector3(4.4,1.48,0.13),Color("#826a4b"))
-	layout.block(self,Vector3(0,1.56,-2.46),Vector3(4.16,1.25,0.035),sky)
-	layout.block(self,Vector3(0,1.12,-2.41),Vector3(4.16,0.36,0.035),sea)
-	layout.block(self,Vector3(-1.33,1.36,-2.39),Vector3(1.50,0.26,0.035),shore)
-	layout.block(self,Vector3(1.18,1.34,-2.39),Vector3(1.80,0.22,0.035),shore)
-	_last_cliff = layout.block(self,Vector3(-0.15,1.36,-2.39),Vector3(0.88,0.26,0.035),shore)
-	_last_cliff.scale.y = 0.001
+	position = layout.room_center("J") + Vector3(0, 0, -1.8)
+	for side: float in [-1.0, 1.0]:
+		layout.block(self, Vector3(side * 0.76, 0.055, -0.22), Vector3(0.09, 0.06, 2.7), Color("#ae9463"))
+	layout.block(self, Vector3(0, 1.25, -2.55), Vector3(3.5, 1.7, 0.2), Color("#665640"))
+	var core: MeshInstance3D = layout.block(self, Vector3(0, 1.38, -2.38), Vector3(1.05, 1.12, 0.18), Color("#916439"), true)
+	_core_material = core.material_override as StandardMaterial3D
+	_core_material = _core_material.duplicate()
+	core.material_override = _core_material
+	_core_material.emission = Color("#ffd173")
+	_core_material.emission_energy_multiplier = 0.1
+	_shutter = layout.block(self, Vector3(0, 1.39, -2.23), Vector3(1.20, 1.22, 0.10), Color("#494138"))
+	layout.block(console, Vector3(0, 0.74, 0), Vector3(0.30, 0.20, 0.32), Color("#ffcb71"), true)
+	_lamp = OmniLight3D.new()
+	_lamp.position = Vector3(0, 1.65, -1.9)
+	_lamp.light_color = Color("#ffcb71")
+	_lamp.light_energy = 0.0
+	_lamp.omni_range = 10.0
+	add_child(_lamp)
 
 func fold() -> void:
-	if is_folded: return
+	if is_folded:
+		return
 	if is_folding:
 		_finish()
 		return
 	is_folding = true
-	_motion = create_tween()
-	_motion.tween_property(_track,"position:z",0.10,0.32)
-	_motion.tween_property(_pivot,"rotation:z",-1.52,0.48)
-	_motion.tween_callback(_lamp.hide)
-	_motion.tween_property(_last_cliff,"scale:y",1.0,0.42)
-	_motion.tween_interval(0.30)
+	_motion = create_tween().set_trans(Tween.TRANS_SINE)
+	_motion.tween_property(_shutter, "position:y", 2.62, 0.52)
+	_motion.tween_property(_lamp, "light_energy", 2.6, 0.82)
+	_motion.parallel().tween_property(_core_material, "emission_energy_multiplier", 2.4, 0.82)
+	_motion.tween_interval(0.28)
 	_motion.tween_callback(_finish)
 
 func _finish() -> void:
-	if is_folded: return
+	if is_folded:
+		return
 	is_folded = true
 	is_folding = false
-	if _motion: _motion.kill()
-	_track.position.z = 0.10
-	_pivot.rotation.z = -1.52
-	_lamp.hide()
-	_last_cliff.scale.y = 1.0
+	if _motion:
+		_motion.kill()
+	_shutter.position.y = 2.62
+	_lamp.light_energy = 2.6
+	_core_material.emission_energy_multiplier = 2.4
 	folded.emit()

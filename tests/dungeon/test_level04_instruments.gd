@@ -73,7 +73,7 @@ func verify_cabinet(puzzles) -> void:
 	var cabinet = puzzles.cabinet
 	verify_cabinet_table(cabinet.POSITIONS)
 	await key(KEY_ENTER)
-	check(cabinet.heard == 0 and cabinet._voice.playing, "回车重放第一句通话及字幕")
+	check(cabinet.heard == 0 and puzzles.bench.line.text.contains("保管员"), "回车查看第一句交班记录")
 	for i in [2, 1, 2]:
 		puzzles.operate(&"replay", i)
 		check(puzzles.bench.line.text.contains(cabinet.TRANSCRIPTS[i]) and cabinet.crossed == 0, "逐句重听不会自动划除")
@@ -89,11 +89,11 @@ func verify_cabinet(puzzles) -> void:
 	puzzles.operate(&"select_mode")
 	puzzles.operate(&"cabinet_slot", 0)
 	puzzles.operate(&"cabinet_submit")
-	check(not cabinet.found and not puzzles.film_developed and puzzles.bench.line.text.contains("没有合影原片"), "错柜保留笔记，允许立即重试")
+	check(not cabinet.found and not puzzles.film_developed and puzzles.bench.line.text.contains("没有搜救原片"), "错柜保留笔记，允许立即重试")
 	puzzles.operate(&"plate", 0, -1)
 	check(puzzles.plates == [1, 0, 0], "未找到原片无法提前显影")
 	await key(KEY_ESCAPE)
-	check(not paused and not cabinet._voice.playing, "离台恢复角色并停止通话")
+	check(not paused and not puzzles.modal_open(), "离台恢复角色并关闭记录")
 	puzzles.interact(&"p_lightbox")
 	check(cabinet.is_crossed(1) and cabinet.heard == 2 and cabinet.selected == 0, "重访保留划除、选择和上句字幕")
 	for i in 2:
