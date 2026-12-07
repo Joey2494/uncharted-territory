@@ -22,7 +22,12 @@ func _project_polygon(points: PackedVector2Array) -> PackedVector2Array:
 	return result
 
 func _floor(entry: Dictionary, fill: Color, edge: Color) -> void:
-	if entry.has("polygon"):
+	if entry.has("footprints"):
+		for footprint: Rect2i in entry.footprints:
+			var rect := Rect2(project(footprint.position), Vector2(footprint.size) * _factor)
+			draw_rect(rect, fill)
+			draw_rect(rect, edge, false, 1.2)
+	elif entry.has("polygon"):
 		var points := _project_polygon(entry.polygon)
 		draw_colored_polygon(points,fill)
 		points.append(points[0])

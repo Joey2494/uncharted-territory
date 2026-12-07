@@ -14,15 +14,15 @@ const ROSTERS := {
 		{"id": "headless_guard", "position": Vector3(-23.0, 0.05, 8.9), "hp": 17, "damage": 3},
 	],
 	&"K": [
-		{"id": "headless_guard", "position": Vector3(-1.8, 0.05, -37.0), "hp": 20, "damage": 3},
-		{"id": "crown_shadow", "position": Vector3(4.8, 0.05, -39.0), "hp": 22, "damage": 3},
+		{"id": "headless_guard", "position": Vector3(-1.8, 0.05, -52.0), "hp": 20, "damage": 3},
+		{"id": "crown_shadow", "position": Vector3(4.8, 0.05, -54.0), "hp": 22, "damage": 3},
 	],
-	&"G": [{"id": "lightless_king", "position": Vector3(0, 0.05, -59.8), "hp": 76, "damage": 3}],
+	&"G": [{"id": "lightless_king", "position": Vector3(0, 0.05, -74.8), "hp": 76, "damage": 3}],
 }
 const LOCKS := {
 	&"B": [&"AB", &"BC", &"BE"],
 	&"C": [&"BC", &"CI"],
-	&"K": [&"DK", &"KG", &"KL"],
+	&"K": [&"MK", &"KG", &"KL"],
 	&"G": [&"KG", &"GH"],
 }
 var active_room: StringName

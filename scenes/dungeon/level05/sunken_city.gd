@@ -10,6 +10,7 @@ signal exit_opening_started
 
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
 const Siphon = preload("res://scenes/dungeon/level05/light_siphon.gd")
+const Sluice = preload("res://scenes/dungeon/level05/palace_sluice.gd")
 const Circuit = preload("res://scenes/dungeon/level05/palace_circuit.gd")
 const CircuitPanel = preload("res://scenes/dungeon/level05/palace_circuit_panel.gd")
 const Station = preload("res://scenes/dungeon/level05/palace_station.gd")
@@ -26,11 +27,15 @@ const STATIONS := {
 	&"collection": [Vector2(-30.3, -10.2), "打开藏品箱", &"chest"],
 	&"west_latch": [Vector2(-21.5, -6.65), "从背面打开宴厅北门", &"lever"],
 	&"circuit": [Vector2(-1, -19.85), "检查配灯盘", &"desk"],
-	&"watch_lamp": [Vector2(-3.6, -34.05), "补亮祭灯所宫灯", &"lamp"],
-	&"store": [Vector2(15.5, -36.4), "开启储烬箱", &"chest"],
-	&"king_left": [Vector2(-4.05, -53.4), "补亮西侧宫灯", &"lamp"],
-	&"king_right": [Vector2(4.1, -53.4), "补亮东侧宫灯", &"lamp"],
-	&"verdict": [Vector2(4.75, -60.7), "调查碎裂的日蚀冠", &"crown"],
+	&"west_gear": [Vector2(-7.65, -35.9), "拨动两组闸门", &"lever"],
+	&"south_gear": [Vector2(1.85, -28.3), "拨动两组闸门", &"lever"],
+	&"north_gear": [Vector2(1.4, -41.5), "拨动两组闸门", &"lever"],
+	&"drain_gear": [Vector2(7.65, -34.15), "打开回水阀", &"lever"],
+	&"watch_lamp": [Vector2(-3.6, -49.05), "补亮祭灯所宫灯", &"lamp"],
+	&"store": [Vector2(15.5, -51.4), "开启储烬箱", &"chest"],
+	&"king_left": [Vector2(-4.05, -68.4), "补亮西侧宫灯", &"lamp"],
+	&"king_right": [Vector2(4.1, -68.4), "补亮东侧宫灯", &"lamp"],
+	&"verdict": [Vector2(4.75, -75.7), "调查碎裂的日蚀冠", &"crown"],
 }
 const CACHES := {
 	&"cache": {Items.HEALTH_POTION: 1},
@@ -50,6 +55,7 @@ var visited := {}
 var circuit := Circuit.new()
 var panel := CircuitPanel.new()
 var gallery := Siphon.new()
+var sluice := Sluice.new()
 var inspect_verdict: Callable
 var active := false
 var lamp_lit := false
@@ -72,19 +78,23 @@ func _ready() -> void:
 		marker.position = Vector3(center.x, 0, center.y)
 		$Rooms.add_child(marker)
 	for id: StringName in Layout.GATES: _add_gate(id)
+	sluice.build(architecture, gates)
 	for id: StringName in STATIONS:
 		if id != &"verdict": _add_station(id)
 	panel.circuit = circuit
 	add_child(panel)
 	gallery.build(architecture, Rect2(12.17, -13.5, 10.66, 24.6), Vector2(15, 20))
-	_service_conduit = Layout.block(architecture, Vector3(0.9, 0.045, -26.1), Vector3(0.18, 0.045, 11.8), Color("#e8bd76"), true)
-	_store_conduit = Layout.block(architecture, Vector3(8.95, 0.045, -35.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
+	_service_conduit = Layout.block(architecture, Vector3(0.9, 0.045, -25.4), Vector3(0.18, 0.045, 7.7), Color("#e8bd76"), true)
+	_store_conduit = Layout.block(architecture, Vector3(8.95, 0.045, -50.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
 	_service_conduit.hide()
 	_store_conduit.hide()
 	_sign("← 翻覆宴厅 · 宫卫", Vector3(-4.25, 0.5, 13.5))
 	_sign("东侍从廊 · 借闸影 →", Vector3(4.4, 0.5, 13.5))
 	_sign("救援龛 · 换轨 →", Vector3(22, 0.65, 3.7))
-	_sign("↑ 祭灯所", Vector3(2.8, 0.6, -22.5))
+	_sign("↑ 回水闸室", Vector3(2.2, 0.6, -22.5))
+	_sign("西台", Vector3(-7.7, 0.6, -32.6))
+	_sign("北台 · 祭灯所", Vector3(-1.45, 0.6, -41.0))
+	_sign("东台 · 回水阀", Vector3(8.55, 0.6, -32.7))
 	combat.setup(self)
 	combat.cleared.connect(_on_clear)
 	combat.dialogue.connect(func(speaker: String, text: String) -> void: dialogue.emit(speaker, text))
@@ -146,8 +156,8 @@ func _refresh_gates() -> void:
 	if circuit.solved:
 		if not _service_conduit.visible:
 			_service_conduit.show()
-			progression_feedback.emit("检修灯已亮。沿地面的亮管进入祭灯所。")
-		gates[&"DK"].open_gate()
+			progression_feedback.emit("检修灯已亮。循亮管到回水闸室，排掉积水后才能进祭灯所。")
+		gates[&"DM"].open_gate()
 	if circuit.store_lit: _store_conduit.show()
 	if combat.is_clear(&"K"):
 		gates[&"KG"].open_gate()
@@ -169,6 +179,7 @@ func has_station_action(id: StringName) -> bool:
 	if id == &"verdict": return is_completion_ready() and not revelation_confirmed and inspect_verdict.is_valid()
 	if id == &"circuit": return combat.active_room == &""
 	if id == &"lamp": return not lamp_lit
+	if id in [&"west_gear", &"south_gear", &"north_gear", &"drain_gear"]: return circuit.solved and not sluice.drained
 	if id == &"west_latch": return not west_link_opened and not combat.is_clear(&"C")
 	if lamps.has(id): return lamps[id].charge < 0.99
 	if CACHES.has(id): return not claimed.has(id)
@@ -181,6 +192,17 @@ func perform_control(id: StringName) -> bool:
 			if lamp_lit: progression_feedback.emit("宫灯已亮。西路经宴厅，东路可借闸影穿过抽光。")
 			return lamp_lit
 		&"circuit": return panel.open()
+		&"west_gear", &"south_gear", &"north_gear":
+			if not sluice.swap_tracks(): return false
+			var opened := "南岸到东台、西台到北台" if sluice.reversed else "南岸到西台、北台到东台"
+			progression_feedback.emit("亮轨接通：%s。" % opened)
+			return true
+		&"drain_gear":
+			if sluice.drain():
+				progression_feedback.emit("积水已排走。北门和各台之间的通路全部开启。")
+			else:
+				progression_feedback.emit("阀口无压。回水管经过北台，先让北台和东台之间的闸通水。")
+			return true
 		&"verdict": return inspect_verdict.call()
 		&"west_latch":
 			west_link_opened = true
@@ -244,7 +266,7 @@ func is_camera_target_relevant(actor: Node3D, _target: Node3D) -> bool:
 	return actor.is_visible_in_tree() and combat.get_encounter_enemies().has(actor)
 
 func get_completion_snapshot() -> Dictionary:
-	return {"puzzle_name": "王城配灯盘", "puzzle_solved": circuit.solved,
+	return {"puzzle_name": "王城回水机关", "puzzle_solved": circuit.solved and sluice.drained,
 		"reward_name": "储烬间补给", "reward_claimed": claimed.has(&"store")}
 
 func get_campaign_objectives() -> Dictionary: return ProgressView.objectives(self)
@@ -252,7 +274,7 @@ func get_hud_objective() -> Dictionary: return ProgressView.context(self)
 func get_map_snapshot(status: Dictionary) -> Dictionary: return ProgressView.map_snapshot(self, status)
 
 func get_route_reference() -> Dictionary:
-	return {"title": "沉没王城 · 路线", "body": "从搜救碑向北到前庭，清场并点灯。西宴厅可借木箱掩护，东侍从廊可从救援龛切换闸影。两边都通向配灯司。\n\n定线后进入祭灯所，宫灯可驱离冠影。王座厅的两盏宫灯同亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
+	return {"title": "沉没王城 · 路线", "body": "从搜救碑向北到前庭，清场并点灯。西宴厅可借木箱掩护，东侍从廊可从救援龛切换闸影。两边都通向配灯司。\n\n定线后穿过回水闸室。拨杆会成对开合闸门，东台回水阀需要经过北台的那条管路。祭灯所的宫灯可驱离冠影。王座厅的两盏宫灯同亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
 
 func _player_point() -> Vector2:
 	return Vector2(player.global_position.x, player.global_position.z)

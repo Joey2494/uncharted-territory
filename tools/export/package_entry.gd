@@ -8,7 +8,7 @@ const SUITES := ["test_secret_door", "test_room_progress", "test_gate_lifecycle"
 	"test_level04_geometry", "test_level04_instruments", "test_level04_dome_visibility", "test_level04_campaign",
 	"test_level04_campaign_routes", "test_campaign_story", "test_adventure_early", "adventure_reader_tests", "test_level02_route_walk", "continue_progress_tests",
 	"test_level03_campaign", "test_level03_enemy_integration", "boss_header_tests", "interaction_bubble_tests",
-	"test_level05_campaign", "test_level05_circuit"]
+	"test_level05_campaign", "test_level05_circuit", "test_level05_projectile_cover", "test_level03_projectile_occlusion"]
 
 func _ready() -> void:
 	_launch.call_deferred()

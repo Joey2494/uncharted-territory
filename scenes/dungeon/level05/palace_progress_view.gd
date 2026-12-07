@@ -9,10 +9,11 @@ static func objectives(world: Node3D) -> Dictionary:
 		_task("lamp", "点亮前庭宫灯", "走近宫灯按 E，清场并点灯后开放东西两路。", world.lamp_lit, world.STATIONS[&"lamp"][0], "沉城前庭"),
 		_task("junction", "选择一路抵达配灯司", "西宴厅需要清敌。东侍从廊可跟着闸影，到救援龛换轨。", world.visited.has(&"D"), Vector2(-1, -17), "配灯司"),
 		_task("circuit", "在配灯盘切断王冠来光", "夹断两处，保住救援灯与检修灯。可先模拟试流再确认。", world.circuit.solved, world.STATIONS[&"circuit"][0], "配灯司"),
+		_task("sluice", "打开东台回水阀，进入祭灯所", "闸杆一次切换两组门。看地上的亮轨，回水阀要接通北台的管路。", world.sluice.drained, Vector2(7.65, -34.15), "回水闸室"),
 		_battle(world, &"K", "清除祭灯所的宫卫和冠影", "亮着的宫灯可以逼退冠影，借祭柜分开两只守卫。"),
 		_battle(world, &"G", "击败无光之王", "国王会吸走两侧宫灯的光。双灯同亮时，攻击王冠可造成双倍伤害。"),
 		_task("verdict", "调查碎裂的日蚀冠", "走近王座右侧的碎冠，听国王和白鸦说完。", world.revelation_confirmed, world.STATIONS[&"verdict"][0], "王座厅"),
-		_task("exit", "沿引管进入夜炉地缝", "王座北门开启后，循着仍在流动的光离开。", world.finished, Vector2(0, -73), "夜炉地缝"),
+		_task("exit", "沿引管进入夜炉地缝", "王座北门开启后，循着仍在流动的光离开。", world.finished, Rect2(Layout.ROOMS[&"H"]).get_center(), "夜炉地缝"),
 	]
 	var result := {"tasks": tasks, "chapter": "追查夺光的王冠", "ending": "已抵达夜炉地缝"}
 	if world.combat.active_room == &"C":
@@ -41,17 +42,22 @@ static func map_snapshot(world: Node3D, status: Dictionary) -> Dictionary:
 	for id: StringName in Layout.ROOMS:
 		var rect := Rect2(Layout.ROOMS[id])
 		bounds = bounds.merge(rect)
-		rooms.append({"id":String(id), "name":Layout.NAMES[id], "bounds":rect, "visited":world.visited.has(id),
+		var entry := {"id":String(id), "name":Layout.NAMES[id], "bounds":rect, "visited":world.visited.has(id),
 			"polygon": PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
 			"optional":id in Layout.OPTIONAL, "done":world.combat.is_clear(id),
-			"zone":"交战中" if world.combat.active_room == id else ""})
-	for id: StringName in Layout.PASSAGES:
-		paths.append({"id":String(id), "bounds":Rect2(Layout.PASSAGES[id]),
+			"zone":"交战中" if world.combat.active_room == id else ""}
+		if id == &"M":
+			entry.footprints = Layout.SLUICE_LANDINGS
+			entry.done = world.sluice.drained
+		rooms.append(entry)
+	var passages := Layout.PASSAGES.merged(Layout.SLUICE_PASSAGES)
+	for id: StringName in passages:
+		paths.append({"id":String(id), "bounds":Rect2(passages[id]),
 			"open":not world.gates.has(id) or world.gates[id].is_open(), "optional":id in [&"IJ", &"KL"]})
 	for id: StringName in Layout.GATES:
 		var gate: Node3D = world.gates[id]
 		locks.append({"point":_point(gate), "open":gate.is_open(),
-			"name": Layout.NAMES[StringName(String(id).right(1))] + "通路", "reason":Layout.GATES[id][4]})
+			"name": Layout.NAMES.get(StringName(String(id).right(1)), "回水闸室") + "通路", "reason":Layout.GATES[id][4]})
 	for enemy: Node3D in world.combat.get_encounter_enemies():
 		enemies.append({"name":enemy.boss_name,"point":_point(enemy)})
 	for id: StringName in world.stations:
