@@ -8,9 +8,13 @@ const MAX_FOCUS_OFFSET := 1.6
 const EXPLORE_FOV := 60.0
 const EXPLORE_TANGENT := tan(deg_to_rad(EXPLORE_FOV) * 0.5)
 const LENS_RESPONSE := 3.5
+const LENS_RELEASE_DELAY := 0.34
 const SCREEN_EDGES := Rect2(0.025, 0.025, 0.95, 0.95)
 
 var _smoothed_lead := Vector3.ZERO
+var _lens_target := EXPLORE_FOV
+var _lens_release := 0.0
+var _combat_bias := Vector3.ZERO
 
 # 四关使用同一组镜头参数，沿用折流廊的近景。
 func _init() -> void:
@@ -28,9 +32,12 @@ func reset_follow() -> void:
 	_smoothed_lead = Vector3.ZERO
 	_focus = _player_anchor()
 	fov = EXPLORE_FOV
+	_lens_target = EXPLORE_FOV
+	_lens_release = 0.0
+	_combat_bias = Vector3.ZERO
 	# 父场景完成初始化后，传送、重新开局也要在首次绘制前完成构图。
 	if get_parent().is_node_ready():
-		_frame_combat(_get_actors(), 1.0, 1.0)
+		_frame_combat(_get_actors(), 1.0, 1.0, 0.0)
 	_apply_view()
 
 
@@ -49,13 +56,13 @@ func _process(delta: float) -> void:
 	# 只对前瞻单独缓动，短促折返或擦墙时的瞬时速度不会直接甩动画面。
 	_smoothed_lead = _smoothed_lead.lerp(lead, 1.0 - exp(-LEAD_RESPONSE * delta))
 	var actors := _get_actors()
-	_frame_combat(actors, 1.0 - exp(-follow_speed * delta), 1.0 - exp(-LENS_RESPONSE * delta))
+	_frame_combat(actors, 1.0 - exp(-follow_speed * delta), 1.0 - exp(-LENS_RESPONSE * delta), delta)
 	_apply_view()
 	_update_labels(actors)
 	_update_occluders(actors, delta)
 
 
-func _frame_combat(actors: Array[Node3D], follow_weight: float, lens_weight: float) -> void:
+func _frame_combat(actors: Array[Node3D], follow_weight: float, lens_weight: float, delta: float) -> void:
 	var anchor := _player_anchor()
 	var threats: Array[Node3D] = []
 	for actor in actors:
@@ -75,14 +82,24 @@ func _frame_combat(actors: Array[Node3D], follow_weight: float, lens_weight: flo
 	var overflow := (bounds.position - safe.position).min(Vector2.ZERO) + (bounds.end - safe.end).max(Vector2.ZERO)
 	var half_height := minimum_distance * EXPLORE_TANGENT
 	var bias := Vector3(overflow.x * aspect, 0.0, overflow.y / sin(deg_to_rad(pitch_degrees))) * (2.0 * half_height)
-	var next_focus := _focus.lerp(desired_focus + bias.limit_length(1.0), follow_weight)
+	if not threats.is_empty() or _lens_release <= delta:
+		_combat_bias = bias.limit_length(1.0)
+	var next_focus := _focus.lerp(desired_focus + _combat_bias, follow_weight)
 	# 翻滚、传送或掉帧时也将角色限制在画面中央附近。
 	_focus = anchor + (next_focus - anchor).limit_length(MAX_FOCUS_OFFSET)
 	bounds = _combat_bounds(points, _focus, aspect)
 	var desired_fov := _fit_fov(bounds, safe)
+	# 目标擦过房间边界或短暂丢失仇恨时，保留刚借出的视野，避免立即收回又撑开。
+	if desired_fov >= _lens_target:
+		_lens_target = desired_fov
+		_lens_release = LENS_RELEASE_DELAY
+	else:
+		_lens_release = maxf(0.0, _lens_release - delta)
+		if is_zero_approx(_lens_release):
+			_lens_target = desired_fov
 	# 通常在屏内留白内平滑调整。攻击者刚出现或窗口突变时，当前帧至少要看得到出招。
 	var edge_fov := _fit_fov(bounds, SCREEN_EDGES)
-	fov = maxf(edge_fov, lerpf(fov, desired_fov, lens_weight))
+	fov = maxf(edge_fov, lerpf(fov, _lens_target, lens_weight))
 
 
 ## 取得攻击者在默认视场中的投影范围，与正在缓动的镜头视场无关。
