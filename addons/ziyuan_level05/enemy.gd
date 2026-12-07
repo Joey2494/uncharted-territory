@@ -288,8 +288,8 @@ func _release() -> void:
 func _fire(kind: String, direction: Vector3, drain := 0.0) -> void:
 	var projectile := Projectile.new()
 	get_parent().add_child(projectile)
-	# Start inside the source's excluded body, so a nearby thin wall cannot be skipped.
-	projectile.global_position = global_position + Vector3.UP * (1.4 if is_boss() else 1.0)
+	# 从发射者的胶囊内部扫掠，贴墙时同样从墙的这一侧起步。
+	projectile.global_position = global_position + Vector3.UP * Sweep.PROJECTILE_HEIGHT
 	projectile.launch(self, _target, direction, kind, definition.damage, drain)
 	_track(projectile)
 
