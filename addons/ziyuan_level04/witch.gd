@@ -329,7 +329,7 @@ func _tick_strike(delta: float) -> void:
 			var b := Bolt.new()
 			get_parent().add_child(b)
 			b.global_position = global_position + Vector3.UP * 1.4
-			b.launch(self, _target, dir, 1)
+			b.launch(self, _target, dir, definition.pulse_damage)
 		FX.burst(get_parent(), global_position + Vector3.UP * 1.4, Color("c8f08a"), 1.0)
 	elif _mode == Move.GUARD and _strike_index == 0:
 		_strike_index = 1

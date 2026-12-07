@@ -30,7 +30,7 @@ func run() -> void:
 		host._commerce.open_shop()
 		await frames()
 		var products := preload("res://scenes/items/commerce_presenter.gd").products(items,host._commerce)
-		check(products.size() == 6,"four supplies and two ammo types")
+		check(products.size() == 7,"four supplies, two ammo types and revival card")
 		check(preload("res://data/item_catalog.gd").get_item(102).is_empty(),"weapons removed from catalog")
 		for product in products: check(product.category != "装备" and not String(product.id).begins_with("weapon_"),"no weapon shop entry")
 		check(items.try_purchase(6,1,host._commerce),"pistol ammo purchase while paused")

@@ -95,7 +95,7 @@ func run() -> void:
 	await clear_lab()
 	# ---------- 数值表与契约 ----------
 	check(Catalog.ENEMIES.size() == 2, "catalog registers witch boss and spore guard minion")
-	check(Catalog.ENEMIES.witch.hp == 52 and Catalog.ENEMIES.witch.gold == 160, "witch boss stats scaled to campaign baseline")
+	check(Catalog.ENEMIES.witch.hp == 120 and Catalog.ENEMIES.witch.gold == 150, "witch boss stats scaled to upgraded campaign baseline")
 	check(Catalog.ENEMIES.spore_guard.gold == 0, "spore guard drops no coins")
 	witch = await fresh_witch()
 	check(witch.has_signal("died") and witch.has_signal("reward_requested") and witch.has_signal("summon_requested") and witch.has_signal("minions_dissolved"), "witch exposes boss contract signals")
@@ -144,7 +144,7 @@ func run() -> void:
 	check(count_kind("mark") == 3, "finished triple shot never duplicates projectiles")
 	# 测试同步生成的三枚标记同时爆炸，受击保护只结算一次。
 	await frames(62)
-	check(player.hp == 22, "locked marks explode and hit protection settles one hit")
+	check(player.hp == 20, "locked marks explode for four damage and hit protection settles one hit")
 	check(count_kind("pool") == 3, "three marks leave three poison pools")
 	# ---------- 毒池上限与替换 ----------
 	witch._spawn_pool(player.global_position)
@@ -179,7 +179,7 @@ func run() -> void:
 	strike(witch)
 	check(count_kind("bolt") == 8, "pulse seed fires eight ring bolts")
 	await frames(40)
-	check(player.hp == 23, "ring bolt deals one damage on swept contact")
+	check(player.hp == 22, "ring bolt deals two damage on swept contact")
 	# ---------- 孢子守卫召唤规则 ----------
 	await clear_lab()
 	witch = await fresh_witch()
@@ -236,7 +236,7 @@ func run() -> void:
 	strike(witch)
 	check(count_kind("vine") == 1, "vine sweep hazard is live")
 	await frames(110)
-	check(player.hp == 22, "wave passing the player inside the band deals two damage")
+	check(player.hp == 20, "wave passing the player inside the band deals four damage")
 	check(count_kind("vine") == 0, "vine hazard clears after one pass")
 	await clear_lab()
 	witch = await fresh_witch()
@@ -278,7 +278,7 @@ func run() -> void:
 	await frames(20)
 	check(count_kind("pool") == 0, "pool blocking the band dissolves before the sweep")
 	await frames(110)
-	check(player.hp == 21, "sweep still resolves after the safe-path fix")
+	check(player.hp == 19, "sweep still resolves after the safe-path fix")
 	# ---------- 二阶段转换 ----------
 	await clear_lab()
 	witch = await fresh_witch()

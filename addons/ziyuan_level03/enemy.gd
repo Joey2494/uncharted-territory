@@ -351,7 +351,7 @@ func take_damage(amount: int) -> bool:
 
 ## 保留最新主分支的子类硬直挂钩；普通命中不打断已执行的动作。
 func _stagger_on_hit() -> bool:
-	return not is_boss() and enemy_id!="tomb_sword" and state!=State.STRIKE
+	return not is_boss() and enemy_id!="tomb_sword" and state in [State.IDLE,State.CHASE]
 
 ## 主分支第四关观测站的机关行进标记仍调用此方法。
 ## 第三关普通攻击不调用它，不会生成预警或攻击范围。

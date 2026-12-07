@@ -38,11 +38,13 @@ func run() -> void:
 	var token := "%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	Profile.override_path = "user://tide-enemy-profile-" + token + ".cfg"
 	Progress.override_path = "user://tide-enemy-progress-" + token + ".cfg"
+	Profile.ensure_loaded()
+	Profile.discovered_enemies.assign(preload("res://data/enemy_codex.gd").IDS)
 	change_scene_to_file("res://scenes/dungeon/Level03Run.tscn")
 	await frames()
 	host = current_scene
 	var map: Node3D = host._dungeon
-	check(host._player.max_hp == 5 and host._player.max_energy == 50, "正式入口保持俞的角色属性，不采用原型实验室属性")
+	check(host._player.max_hp == 10 and host._player.max_energy == 50, "正式入口保持翻倍后的角色属性，不采用原型实验室属性")
 	check(map.get_node("Enemies").get_child_count() == 8, "五个单一兵种战斗房登记八名正式敌人")
 	for room in map.ENEMY_ROSTER:
 		var species: Dictionary = {}
@@ -84,11 +86,11 @@ func run() -> void:
 	await frames(30)
 	axe.apply_control(3.0)
 	var loadout: Node = host._player.get_node("WeaponLoadout")
-	check(loadout.try_switch(), "真实 I 切换至角色专属法杖")
+	check(loadout.slots[loadout.active].id == "rune", "真实 I 已切换至角色专属法杖")
 	await frames(20)
 	var energy: float = host._player.energy
 	tap(KEY_J)
-	check(host._player.energy == energy - 5, "符文短杖按 J 发射，每发消耗五点法力")
+	check(host._player.energy == energy - 10, "符文短杖按 J 发射，每发消耗十点法力")
 	await frames(15)
 	check(axe.hp == before - 2, "符文弹通过第三关敌人的实体命中并造成两点伤害")
 	tap(KEY_L)
@@ -106,7 +108,7 @@ func run() -> void:
 	var pickup: Node3D = map.get_node("EnemyRewards").get_child(0)
 	await go(pickup.global_position + Vector3(0, 0, 0.8))
 	var wallet: int = Profile.coins
-	check(pickup.try_collect(host._player) and host._items.gold == 12 and Profile.coins == wallet, "拾取按字远数值进入本局金币，永久钱包保持到出口再结算")
+	check(pickup.try_collect(host._player) and host._items.gold == 14 and Profile.coins == wallet, "拾取按新数值进入本局金币，永久钱包保持到出口再结算")
 	check(second.take_damage(999) and map.get_node("Progress").is_complete(&"C"), "全部静态守卫死亡后 C 才完成")
 	await go(map.get_node("Rooms/E").global_position + Vector3(0, 0.05, 3))
 	var spike: Node3D = map.get_node("Enemies/E_Guard2")
