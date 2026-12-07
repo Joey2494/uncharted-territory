@@ -367,7 +367,10 @@ gate_id = &"Vault"
 locked_message = "样本库 · 请先在取样台核对岩芯"
 
 [node name="Player" parent="." instance=ExtResource("player")]
-position = Vector3(0, 0.05, -3)
+position = Vector3(0, 0.05, -8.5)
+
+[node name="ArrivalSpawn" type="Marker3D" parent="Regions/Arrival"]
+position = Vector3(0, 0.05, -3.5)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
@@ -463,7 +466,7 @@ position = Vector3(0, 0.34, -41)
 visible = false
 
 [node name="ArrivalPotion" parent="Supplies" instance=ExtResource("potion")]
-position = Vector3(-2, 0.34, -4)
+position = Vector3(-1.8, 0.34, -8.5)
 
 [node name="RelayPotion" parent="Supplies" instance=ExtResource("potion")]
 position = Vector3(32, 0.34, -23)
@@ -474,7 +477,7 @@ position = Vector3(17, 0.34, -50)
 [node name="Devices" type="Node3D" parent="."]
 
 [node name="Relay" parent="Devices" instance=ExtResource("control")]
-position = Vector3(28, 0, -29)
+position = Vector3(29.25, 0, -28.6)
 receiver_path = NodePath("../..")
 control_id = &"relay"
 caption = "导能核心"
