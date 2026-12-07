@@ -247,6 +247,7 @@ func develop() -> void:
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)
+	level.puzzles.operate(&"film_submit")
 	level.puzzles.operate(&"close")
 	await frames(75)
 	check(level.puzzles.film_developed and not level.puzzles.film_claimed and level.layout.passage_open("L","I"),"成片仍留在盘中时 I 侧门已开")

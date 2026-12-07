@@ -46,7 +46,10 @@ var calibrated_trail := Node3D.new()
 var _table_lamp: MeshInstance3D
 var digits := [0, 0, 0]
 var hint_depth := 0
-var plates := [1, 0, 0]
+const FILM_ATTEMPT_LIMIT := 3
+const INITIAL_PLATES := [1, 0, 0]
+var film_attempts := FILM_ATTEMPT_LIMIT
+var plates := INITIAL_PLATES.duplicate()
 var previous_plates: Array = []
 var plate_zoom := -1
 var display := &""
@@ -296,7 +299,7 @@ func _claim_chart_reward() -> bool:
 func _open_display(id: StringName) -> void:
 	display = &"p_cabinet" if id == &"p_lightbox" and not cabinet.found else id
 	if id in [&"p_dial", &"p_safe"]: reader_page = &"plate"
-	status = ""
+	status = "本轮试剂用完。复位灯台可开始下一轮。" if display == &"p_lightbox" and film_attempts == 0 else ""
 	plate_zoom = -1
 	get_tree().paused = true
 	bench.present()
@@ -343,18 +346,30 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 		&"p_lightbox":
 			if action == &"zoom":
 				plate_zoom = -1 if plate_zoom == index else clampi(index, -1, 2)
-			elif action == &"undo" and not film_developed and not previous_plates.is_empty():
+			elif action == &"undo" and not film_developed and film_attempts > 0 and not previous_plates.is_empty():
 				plates = previous_plates.pop_back()
 				status = ""
-			elif action == &"plate" and not film_developed and index >= 0 and index < 3:
+			elif action == &"plate" and not film_developed and film_attempts > 0 and index >= 0 and index < 3:
 				previous_plates.append(plates.duplicate())
 				plates[index] = posmod(plates[index]+delta, 3)
 				plate_zoom = -1
-				film_developed = plates == [0, 1, 2]
-				status = "显影完成。侧门已开，可到台边取片。" if film_developed else ""
-				if film_developed:
+				status = ""
+			elif action == &"film_submit" and not film_developed and film_attempts > 0:
+				plate_zoom = -1
+				if plates == [0, 1, 2]:
+					film_developed = true
+					status = "显影完成。侧门已开，可到台边取片。"
 					print_sprite.show()
 					progress_changed.emit()
+				else:
+					film_attempts -= 1
+					status = "快门线仍有断口。请再检查遮片。" if film_attempts > 0 else "本轮试剂用完。复位灯台可开始下一轮。"
+			elif action == &"film_reset" and film_attempts == 0 and not film_developed:
+				film_attempts = FILM_ATTEMPT_LIMIT
+				plates = INITIAL_PLATES.duplicate()
+				previous_plates.clear()
+				plate_zoom = -1
+				status = "已换上试剂。可以重新试片。"
 			for i in 3: slide_knobs[i].position.x = (plates[i]-1)*0.64
 			if action in [&"plate",&"undo"] and not film_developed:
 				bench.update_rails()

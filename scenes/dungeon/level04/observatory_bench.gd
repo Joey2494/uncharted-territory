@@ -149,21 +149,26 @@ func refresh() -> void:
 		&"p_lightbox":
 			title.text = "夜班冲洗灯台"
 			note.text = "先透过放大镜观察三张试片，再移动遮片。试片与灯台边缘有成组的定位缺口。"
+			if not state.film_developed:
+				note.text += "\n本轮剩余显影 %d 次。观察和移动遮片不消耗试剂。" % state.film_attempts
 			if state.plate_zoom >= 0:
 				line.text = ["Ⅰ  欠曝片  ·  三张脸在暗处留下清晰轮廓。", "Ⅱ  长曝片  ·  人脸过曝，铜镜里浮出相机。", "Ⅲ  侧光片  ·  握着快门线的手露了出来。"][state.plate_zoom]
 			elif state.film_developed:
 				line.text = "铜镜里，第四名值班员正替同伴按下快门。通往穹顶的侧门已开。"
 			else:
-				line.text = "拖动滑轨，或选中滑轨后按左右键，把快门线接到相机上。"
+				line.text = state.status if not state.status.is_empty() else "拖动滑轨或按左右键，接好快门线后确认显影。"
 			var zoom_row := _row()
 			for i in 3: _button(zoom_row, CUTS[i] + "  放大" + PLATES[i] + "片", &"zoom", i)
-			if not state.film_developed:
+			if not state.film_developed and state.film_attempts > 0:
 				var track := _row()
 				for i in 3: _add_rail(track, i)
 			var bottom := _row()
-			if not state.film_developed:
+			if not state.film_developed and state.film_attempts > 0:
 				undo_button = _button(bottom, "撤销上次移动", &"undo")
 				undo_button.disabled = state.previous_plates.is_empty()
+				_button(bottom, "确认显影", &"film_submit")
+			elif not state.film_developed:
+				_button(bottom, "复位灯台", &"film_reset")
 			_button(bottom, "离台取片" if state.film_developed and not state.film_claimed else "离台", &"close")
 		_:
 			var final_print: bool = state.display == &"p_window" and state.film_claimed
@@ -253,7 +258,7 @@ func update_rails() -> void:
 		refresh()
 		return
 	for i in 3: _sync_rail(i)
-	line.text = "拖动滑轨，或选中滑轨后按左右键，把快门线接到相机上。"
+	line.text = "拖动滑轨或按左右键，接好快门线后确认显影。"
 	undo_button.disabled = instrument.previous_plates.is_empty()
 	art.queue_redraw()
 
