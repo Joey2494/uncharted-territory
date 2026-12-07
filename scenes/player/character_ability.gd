@@ -14,6 +14,7 @@ var _aura: MeshInstance3D
 var _shield_visual: MeshInstance3D
 var prepared_remaining: float = 0.0
 var _preparation_idle: float = 0.0
+var _prepared_this_idle := false
 var _preparation_cooldown: float = 0.0
 var _blocked_attacks: Dictionary = {}
 var _shield_restored: Dictionary = {}
@@ -90,10 +91,16 @@ func try_activate() -> bool:
 func _physics_process(delta: float) -> void:
 	if actor.is_dead(): return
 	if actor.character_id == "lan":
-		_preparation_idle += delta
+		var velocity_xz := Vector2(actor.velocity.x, actor.velocity.z)
+		if velocity_xz.length_squared() > 0.01 or actor.is_dodging():
+			_preparation_idle = 0.0
+			_prepared_this_idle = false
+		else:
+			_preparation_idle += delta
 		_preparation_cooldown = maxf(0.0, _preparation_cooldown - delta)
 		prepared_remaining = maxf(0.0, prepared_remaining - delta)
-		if prepared_remaining == 0.0 and _preparation_idle >= 1.5 and _preparation_cooldown == 0.0:
+		if not _prepared_this_idle and prepared_remaining == 0.0 and _preparation_idle >= 1.5 and _preparation_cooldown == 0.0:
+			_prepared_this_idle = true
 			prepared_remaining = 5.0
 			_preparation_cooldown = 6.0
 			feedback.emit("整备完成")
@@ -196,6 +203,7 @@ func cancel() -> void:
 
 func record_attack() -> void:
 	_preparation_idle = 0.0
+	_prepared_this_idle = false
 
 func consume_prepared_shot() -> int:
 	var bonus := 1 if prepared_remaining > 0.0 else 0
