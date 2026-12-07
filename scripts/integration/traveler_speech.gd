@@ -1,5 +1,5 @@
 extends Label
-## 独白属于当前穿行者。字幕不接管输入，停顿、战斗和换场均让出声音。
+## 独白只显示为字幕，不接管输入。暂停、战斗和换场时收起。
 
 var story: Node
 var spoken := {}
@@ -9,9 +9,6 @@ var _next_line := ""
 var _remaining := 0.0
 var _gap := 0.0
 var _expiry := 0.0
-var _tts_id := -1
-var _voice := ""
-var _can_speak := false
 
 func setup(owner_story: Node) -> void:
 	story = owner_story
@@ -36,7 +33,6 @@ func setup(owner_story: Node) -> void:
 	get_parent().resized.connect(_place)
 	_place()
 	hide()
-	_can_speak = DisplayServer.get_name() != "headless" and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
 
 func _place() -> void:
 	var extent: Vector2 = get_parent().size
@@ -68,7 +64,7 @@ func _process(delta: float) -> void:
 	_gap = maxf(0.0, _gap - delta)
 	if not current_id.is_empty():
 		_remaining -= delta
-		if _remaining <= 0 and (_tts_id == -1 or not DisplayServer.tts_is_speaking() or _remaining < -6): _finish()
+		if _remaining <= 0: _finish()
 		return
 	if _next_id.is_empty() or _gap > 0: return
 	current_id = _next_id
@@ -81,26 +77,8 @@ func _process(delta: float) -> void:
 	_place()
 	_place.call_deferred()
 	_remaining = clampf(1.5 + _next_line.length() * 0.22, 4.0, 9.0)
-	if _can_speak:
-		if _voice.is_empty():
-			var voices := DisplayServer.tts_get_voices_for_language("zh")
-			if not voices.is_empty(): _voice = voices[0]
-		var master := AudioServer.get_bus_index("Master")
-		var volume := roundi(clampf(db_to_linear(AudioServer.get_bus_volume_db(master)), 0, 1) * 90)
-		if not _voice.is_empty() and volume > 0 and not AudioServer.is_bus_mute(master):
-			_tts_id = get_instance_id() & 0x3fffffff
-			DisplayServer.tts_speak(_next_line, _voice, volume, 1.0, 1.05, _tts_id)
 
 func _finish() -> void:
 	hide()
 	current_id = ""
 	_gap = 1.2
-	_stop_voice()
-
-func _stop_voice() -> void:
-	if _tts_id != -1:
-		DisplayServer.tts_stop()
-		_tts_id = -1
-
-func _exit_tree() -> void:
-	_stop_voice()

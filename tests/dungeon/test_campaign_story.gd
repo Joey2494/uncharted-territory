@@ -5,6 +5,7 @@ const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const PATHS := ["res://Main.tscn", "res://scenes/dungeon/Level02Run.tscn", "res://scenes/dungeon/Level03Run.tscn", "res://scenes/dungeon/Level04Run.tscn"]
 
 func run() -> void:
+	check(not bool(ProjectSettings.get_setting("audio/general/text_to_speech", false)), "游玩配置关闭系统语音合成")
 	var token := str(OS.get_process_id())
 	PROFILE.override_path = "user://story-profile-" + token + ".cfg"
 	PROGRESS.override_path = "user://story-progress-" + token + ".cfg"
