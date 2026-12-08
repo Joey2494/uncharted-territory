@@ -3,6 +3,8 @@ extends CharacterBody3D
 signal hp_changed(current: int, maximum: int)
 signal damage_received(amount: int)
 signal died
+signal run_failed
+signal revived
 signal death_animation_finished
 signal dodge_started
 signal dodge_finished
@@ -34,6 +36,9 @@ var max_shield: int = 0
 
 var hp: int
 var _dead: bool = false
+var revival_host: Node
+var revival_pending := false
+var _failure_confirmed := false
 var web_remaining := 0.0
 var _web_visual: Node3D
 var _sand_slow_remaining := 0.0
@@ -63,6 +68,7 @@ var _dodge_direction: Vector3 = Vector3.ZERO
 var _dodge_speed: float = 0.0
 var _dodge_total_duration: float = 0.0
 var _attack_was_enabled: bool = true
+var floor_contact_recovery_enabled := false
 
 
 func _enter_tree() -> void:
@@ -138,7 +144,7 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	else:
 		velocity.y = 0.0
-	move_and_slide()
+	_move_with_floor_recovery(delta)
 
 	if dodging:
 		_dodge_remaining = maxf(0.0, _dodge_remaining - delta)
@@ -152,6 +158,39 @@ func _physics_process(delta: float) -> void:
 			visuals.rotation.y, target_yaw, 1.0 - exp(-turn_speed * delta)
 		)
 
+
+## Fourth-level prop corners can consume every slide on the floor margin.
+## Retry only a completely stalled, floor-only contact. Validate a tiny
+## vertical skin correction, then use normal sliding/snap for all movement.
+func _move_with_floor_recovery(delta: float) -> void:
+	var before := global_position
+	var requested_velocity := velocity
+	var motion := Vector3(velocity.x,0,velocity.z)*delta
+	move_and_slide()
+	if not floor_contact_recovery_enabled or motion.is_zero_approx(): return
+	if Vector2(global_position.x-before.x,global_position.z-before.z).length_squared() > 0.00000001: return
+	if not is_on_floor() or get_slide_collision_count() < max_slides: return
+	var floor_bodies: Array[RID] = [get_rid()]
+	for i in get_slide_collision_count():
+		var contact := get_slide_collision(i)
+		if contact.get_normal().dot(Vector3.UP) < 0.999: return
+		if not contact.get_collider() is StaticBody3D or contact.get_collider().name != "Deck": return
+		if not contact.get_collider_rid() in floor_bodies: floor_bodies.append(contact.get_collider_rid())
+	var lift := Vector3.UP*0.005
+	# A normal sweep can repeat the false floor hit even when moving up.
+	# Sweep the correction with only those support bodies excluded.
+	# Exclude only the already-confirmed support contacts; their convex margin
+	# is precisely the false overlap being corrected, never the prop/walls.
+	var query := PhysicsTestMotionParameters3D.new()
+	query.from = global_transform
+	query.motion = lift
+	query.margin = safe_margin
+	query.exclude_bodies = floor_bodies
+	if PhysicsServer3D.body_test_motion(get_rid(),query): return
+	global_position += lift
+	velocity = requested_velocity
+	move_and_slide()
+	apply_floor_snap()
 
 func _get_move_direction() -> Vector3:
 	var direction := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
@@ -216,6 +255,42 @@ func is_dodge_invulnerable() -> bool:
 
 func is_dead() -> bool:
 	return _dead
+
+func can_revive() -> bool:
+	return is_node_ready() and _dead and not _failure_confirmed and max_hp > 0 and $DeathAnimation._completed
+
+## Replaceable basic revival: same position, full HP by default, no map or ability cooldown reset.
+func revive(restored_hp: int = -1, protection_seconds: float = preload("res://data/item_catalog.gd").REVIVE_PROTECTION_SECONDS) -> bool:
+	if not can_revive(): return false
+	$DeathAnimation.reset_for_revival()
+	_dead = false
+	revival_pending = false
+	_failure_confirmed = false
+	web_remaining = 0.0
+	_sand_slow_remaining = 0.0
+	_dodge_cooldown_remaining = 0.0
+	hp = clampi(max_hp if restored_hp < 0 else restored_hp,1,max_hp)
+	velocity = Vector3.ZERO
+	_invulnerability_remaining = maxf(0.0,protection_seconds)
+	_dodge_remaining = 0.0
+	_dodge_invulnerability_remaining = 0.0
+	_attack.process_mode = Node.PROCESS_MODE_INHERIT
+	_attack.attack_enabled = true
+	set_physics_process(true)
+	set_process_unhandled_input(true)
+	$EnergyShock.set_process_unhandled_input(true)
+	_items.set_process_unhandled_input(true)
+	$LocomotionAnimation.reset_for_revival()
+	hp_changed.emit(hp,max_hp)
+	revived.emit()
+	return true
+
+
+func confirm_death() -> void:
+	if not _dead or _failure_confirmed: return
+	revival_pending = false
+	_failure_confirmed = true
+	run_failed.emit()
 
 
 func heal(amount: int, menu: Node = null) -> int:
@@ -285,6 +360,7 @@ func take_damage(amount: int) -> bool:
 	hp_changed.emit(hp, max_hp)
 	damage_received.emit(applied)
 	if _dead:
+		revival_pending = is_instance_valid(revival_host)
 		if is_dodging():
 			_finish_dodge()
 		velocity = Vector3.ZERO
@@ -298,4 +374,5 @@ func take_damage(amount: int) -> bool:
 		web_remaining = 0
 		if is_instance_valid(_web_visual): _web_visual.hide()
 		died.emit()
+		if not revival_pending: confirm_death()
 	return true

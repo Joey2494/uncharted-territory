@@ -81,6 +81,7 @@ text = "当前目标"
 [node name="HistoryToggle" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 mouse_filter = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 11
@@ -91,6 +92,7 @@ tooltip_text = "展开已完成的主线任务记录"
 [node name="MapButton" type="Button" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 mouse_filter = 0
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.95,0.81,0.47,1)

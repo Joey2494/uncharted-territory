@@ -19,7 +19,7 @@ func begin_run() -> bool:
 	if _running or finished or get_tree().paused or player.is_dead(): return false
 	_running = true
 	_record_location()
-	note("向北前往 B 装卸场。按 Tab 可查看观测站路线。")
+	note("向北前往 B 装卸场。按 M 可打开或关闭地图。")
 	return true
 
 func is_run_active() -> bool:
@@ -52,6 +52,7 @@ func get_visited_count() -> int: return visited.size()
 func get_campaign_boss() -> CharacterBody3D:
 	return combat.prepared_dome_boss if is_instance_valid(combat.prepared_dome_boss) else null
 func is_completion_ready() -> bool: return combat.is_clear("I")
+func is_departure_confirmed() -> bool: return won and needle.is_folded
 func is_exit_open() -> bool: return is_completion_ready() and layout.passage_open("I","J")
 func is_exit_opening() -> bool: return is_completion_ready() and not is_exit_open()
 
@@ -59,11 +60,10 @@ func is_exit_opening() -> bool: return is_completion_ready() and not is_exit_ope
 func unlock_exit() -> bool: return is_completion_ready()
 
 func is_modal_open() -> bool:
-	return puzzles.modal_open() or $RouteMap.is_open()
+	return puzzles.modal_open()
 
 func get_completion_snapshot() -> Dictionary:
-	var photo := "照相窗亮起，快门线后的人也回到了合影里。" if puzzles.film_claimed else "照相窗里有三个人，窗边挂着四枚工牌。"
-	return {"completion_summary": "已抵达北侧升降台 · 支线 %d/4\n%s" % [optional_count(), photo],
+	return {"completion_summary": "收针撤离 · 支线 %d/4\n%s" % [optional_count(), return_postcard()],
 		"puzzle_name": "曝光记录室密码柜", "puzzle_solved": puzzles.calibrated,
 		"reward_name": "旧镜室星图符文", "reward_claimed": puzzles.mirror_claimed}
 
@@ -90,4 +90,4 @@ func get_hud_objective() -> Dictionary:
 	return {"id":title, "title":title, "category":category, "progress":detail, "completed":steps}
 
 func get_route_reference() -> Dictionary:
-	return {"title":"日晷观测站 · 路线", "body":"A 到达台 → B 装卸场 → C 分度大厅。东去 E 校准曝光柜，西去 F 清除栈道守卫，两翼可任选先后。\n完成一翼可过横桥，完成两翼可从任一侧进 H 试车场。H 清场后直达 I 主穹顶，或在 L 显影后经侧门前往。穹顶清场后登上 J 升降台。\n可选探索：D 配重井通往栈道，G 邮轨检修台连通双翼，K 旧镜室藏有星图。Tab 查看路线图，M 查看任务地图。"}
+	return {"title":"日晷观测站 · 路线", "body":"A 到达台 → B 装卸场 → C 分度大厅。东去 E 校准曝光柜，西去 F 清除栈道守卫，两翼可任选先后。\n完成一翼可过横桥，完成两翼可从任一侧进 H 试车场。H 清场后直达 I 主穹顶，或在 L 显影后经侧门前往。穹顶清场后登上 J 升降台。\n可选探索：D 配重井通往栈道，G 邮轨检修台连通双翼，K 旧镜室藏有星图。M 打开或关闭地图。"}

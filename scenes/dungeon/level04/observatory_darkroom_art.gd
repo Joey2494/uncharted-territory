@@ -58,11 +58,11 @@ func _rack(at: Vector3) -> void:
 	add_child(rack)
 	racks.append(rack)
 	for side: float in [-1,1]:
-		_box(rack,Vector3(side*2.40,0.10,0),Vector3(0.42,0.20,0.55),DARK)
-		_rod(rack,Vector3(side*2.40,0.20,0),Vector3(side*2.40,3.25,0),0.052,BRASS)
+		_solid_box(rack,Vector3(side*2.40,0.10,0),Vector3(0.42,0.20,0.55),DARK)
+		_solid_rod(rack,Vector3(side*2.40,0.20,0),Vector3(side*2.40,3.25,0),0.052,BRASS)
 		_box(rack,Vector3(side*2.40,3.24,0),Vector3(0.20,0.09,0.22),GOLD,true)
 	_rod(rack,Vector3(-2.40,3.18,0),Vector3(2.40,3.18,0),0.055,BRASS)
-	_rod(rack,Vector3(-2.40,1.43,0),Vector3(2.40,1.43,0),0.024,BRASS)
+	_solid_rod(rack,Vector3(-2.40,1.43,0),Vector3(2.40,1.43,0),0.024,BRASS)
 	for n in 4:
 		var x := -1.72+n*1.14
 		_rod(rack,Vector3(x,3.18,0),Vector3(x,2.95,0),0.012,GOLD)
@@ -90,8 +90,8 @@ func _cabinet(at: Vector3) -> void:
 	cabinet.position = at
 	cabinet.rotation.y = -PI/2
 	add_child(cabinet)
-	_box(cabinet,Vector3(0,1.02,0),Vector3(1.42,2.04,0.77),STONE.darkened(0.22))
-	_box(cabinet,Vector3(0,2.09,0),Vector3(1.56,0.10,0.86),BRASS,true)
+	_solid_box(cabinet,Vector3(0,1.02,0),Vector3(1.42,2.04,0.77),STONE.darkened(0.22))
+	_solid_box(cabinet,Vector3(0,2.09,0),Vector3(1.56,0.10,0.86),BRASS,true)
 	for n in 6:
 		var y := 0.24+n*0.29
 		_box(cabinet,Vector3(0,y,0.40),Vector3(1.21,0.23,0.025),DARK)
@@ -106,8 +106,8 @@ func _exposure_unit(at: Vector3) -> void:
 	unit.name = "PrecisionExposureHead"
 	unit.position = at
 	add_child(unit)
-	_box(unit,Vector3(0,0.28,0),Vector3(0.92,0.56,0.85),STONE.darkened(0.24))
-	_box(unit,Vector3(0,0.59,0),Vector3(1.05,0.07,0.96),BRASS,true)
+	_solid_box(unit,Vector3(0,0.28,0),Vector3(0.92,0.56,0.85),STONE.darkened(0.24))
+	_solid_box(unit,Vector3(0,0.59,0),Vector3(1.05,0.07,0.96),BRASS,true)
 	_rod(unit,Vector3(-0.22,0.63,0),Vector3(-0.22,1.17,0),0.055,BRASS)
 	var barrel := _cylinder(unit,Vector3(0.10,1.14,0),0.20,0.56,BRASS,true)
 	barrel.rotation.z = PI/2
@@ -121,10 +121,10 @@ func _exposure_unit(at: Vector3) -> void:
 func _sink() -> void:
 	var bench := Node3D.new()
 	bench.name = "StoneRinseBench"
-	bench.position = Vector3(-6.3,0,3.65)
+	bench.position = Vector3(-6.3,0,1.5)
 	add_child(bench)
-	_box(bench,Vector3(0,0.30,0),Vector3(1.80,0.60,1.00),STONE.darkened(0.25))
-	_box(bench,Vector3(0,0.63,0),Vector3(1.97,0.07,1.12),BRASS,true)
+	_solid_box(bench,Vector3(0,0.30,0),Vector3(1.80,0.60,1.00),STONE.darkened(0.25))
+	_solid_box(bench,Vector3(0,0.63,0),Vector3(1.97,0.07,1.12),BRASS,true)
 	_box(bench,Vector3(0,0.674,0),Vector3(1.63,0.02,0.79),DARK)
 	_box(bench,Vector3(0,0.69,0),Vector3(1.43,0.008,0.62),Color(0.12,0.26,0.35,0.5))
 	for side: float in [-1,1]:
@@ -142,7 +142,7 @@ func _original_tables() -> void:
 	var stone := Node3D.new()
 	stone.name = "StoneDevelopingTable"
 	box.add_child(stone)
-	_box(stone,Vector3(0,0.30,0),Vector3(2.02,0.60,1.11),STONE.darkened(0.20))
+	_solid_box(stone,Vector3(0,0.30,0),Vector3(2.02,0.60,1.11),STONE.darkened(0.20))
 	for side: float in [-1,1]:
 		_box(stone,Vector3(side*1.04,0.68,0),Vector3(0.055,0.08,1.16),BRASS,true)
 		_box(stone,Vector3(0,0.68,side*0.57),Vector3(2.06,0.08,0.05),BRASS,true)
@@ -154,8 +154,8 @@ func _original_tables() -> void:
 	var support := Node3D.new()
 	support.name = "StonePrintTray"
 	tray.add_child(support)
-	_box(support,Vector3(0,0.26,0),Vector3(1.48,0.52,0.91),STONE.darkened(0.22))
-	_box(support,Vector3(0,0.55,0),Vector3(1.63,0.06,1.00),BRASS,true)
+	_solid_box(support,Vector3(0,0.26,0),Vector3(1.48,0.52,0.91),STONE.darkened(0.22))
+	_solid_box(support,Vector3(0,0.55,0),Vector3(1.63,0.06,1.00),BRASS,true)
 	_box(support,Vector3(0,0.59,0),Vector3(1.44,0.015,0.82),DARK)
 	_fade_batch(support)
 
@@ -179,7 +179,7 @@ func _lighting() -> void:
 		add_child(light)
 		local_lights.append(light)
 	var blue := OmniLight3D.new()
-	blue.position = Vector3(-5.7,1.15,3.65)
+	blue.position = Vector3(-5.7,1.15,1.5)
 	blue.light_color = Color("5d9ac5")
 	blue.light_energy = 0.30
 	blue.omni_range = 2.7
@@ -187,7 +187,7 @@ func _lighting() -> void:
 	add_child(blue)
 	local_lights.append(blue)
 	for n in 2:
-		var view := _box(self,Vector3(-5.95+n*0.42,0.72,3.7),Vector3(0.03,0.008,0.42),Color(0.34,0.65,0.86,0.18))
+		var view := _box(self,Vector3(-5.95+n*0.42,0.72,1.55),Vector3(0.03,0.008,0.42),Color(0.34,0.65,0.86,0.18))
 		view.rotation.y = -0.35
 
 func _process(_delta: float) -> void:

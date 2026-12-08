@@ -33,7 +33,7 @@ func _rebuild_geometry() -> void:
 
 func _add_model(parent: Node3D, key: String, label: String, position: Vector3, yaw: float = 0.0, scale_value: Vector3 = Vector3.ONE) -> Node3D:
 	var pose := Transform3D(Basis(Vector3.UP, yaw).scaled_local(scale_value), position)
-	return _visuals.add_model(parent, MODELS[key], label, parent.global_transform.affine_inverse() * global_transform * pose)
+	return _visuals.add_model(parent, MODELS[key], label, parent.global_transform.affine_inverse() * global_transform * pose, key)
 
 
 func _build_floor(body: StaticBody3D) -> void:

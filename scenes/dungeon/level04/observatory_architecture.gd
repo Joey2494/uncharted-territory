@@ -23,11 +23,11 @@ static func dress(layout) -> void:
 	for east in [false,true]:
 		var x := 5.75 if east else -5.75
 		var ink := CYAN if east else COPPER
-		var post = layout.block(c,Vector3(x,1.12,-4.85),Vector3(4.05,0.72,0.17),NIGHT)
+		var post = layout.solid(c,Vector3(x,1.12,-4.85),Vector3(4.05,0.72,0.17),NIGHT)
 		var title = layout.caption(post,"东 · 校准曝光柜 →" if east else "← 西 · 清除栈道守卫",Vector3(0,0.26,0.51))
 		title.modulate = ink.lightened(0.2)
 		title.pixel_size = 0.011
-		layout.block(c,Vector3(x,0.45,-4.85),Vector3(0.16,0.9,0.16),BRONZE)
+		layout.solid(c,Vector3(x,0.45,-4.85),Vector3(0.16,0.9,0.16),BRONZE)
 		if east:
 			for k in 3:
 				layout.block(post,Vector3((k-1)*0.36,0.50,0),Vector3(0.23,0.44,0.09),ink,true)
@@ -44,7 +44,7 @@ static func dress(layout) -> void:
 		layout.block(layout,at,Vector3(0.18,0.07,1.05),COPPER).rotation.y = theta
 	for n in 2:
 		var x := (n-0.5)*1.75
-		var pedestal = layout.block(c,Vector3(x,0.65,-6.05),Vector3(1.32,1.24,0.43),STONE)
+		var pedestal = layout.solid(c,Vector3(x,0.65,-6.05),Vector3(1.32,1.24,0.43),STONE)
 		var lamp: MeshInstance3D = layout.block(pedestal,Vector3(0,0.7,0),Vector3(0.95,0.28,0.35),NIGHT)
 		layout._wing_beacons.append(lamp)
 		layout.caption(pedestal,"校准" if n == 0 else "供能",Vector3(0,0.23,0.56))

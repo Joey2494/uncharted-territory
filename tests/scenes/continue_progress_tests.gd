@@ -126,7 +126,7 @@ func write_phase() -> void:
 		disk.load(CAMPAIGN_PATH)
 		check(disk.get_value("campaign","last_played")==String(level),"actual start persists recent target immediately")
 		host.get_node("RunBindings").return_to_menu()
-		await frames(10)
+		await wait_for_screen(1, false)
 		host = current_scene
 		check(host.get_node("MenuNavigation").progress.get_last_played_level()==level,"loading the first-level menu does not count as playing it")
 		print("PLAYED_SEQUENCE_ENTRY ",level," recent=",host.get_node("MenuNavigation").progress.get_last_played_level())
@@ -152,7 +152,7 @@ func resume_phase() -> void:
 	check(not host._start_screen.get_node("%ContinueButton").disabled and host._start_screen.status_label.text=="上次探索：第1关","fresh home screen enables Continue with the correct level caption")
 	var selected: String = host._start_screen.selected_character_id
 	host._start_screen.get_node("%ContinueButton").pressed.emit()
-	await frames(10)
+	await wait_for_screen(1, true)
 	host = current_scene
 	check(host.level_id==1 and host.get_run_state()==host.RunState.PLAYING,"Continue after a real process restart enters level one")
 	check(host._player.character_id==selected,"Continue retains the current character-selection behavior")
@@ -173,9 +173,21 @@ func enter_level(level: StringName) -> void:
 	nav.character_select.get_node("%ConfirmButton").pressed.emit()
 	check(nav.progress.get_last_played_level()==recent_before,"character confirmation alone does not record a new level entry")
 	nav.level_select.get_level_button(level).pressed.emit()
-	await frames(10)
+	await wait_for_screen(2 if level == &"level2" else 1, true)
 	host = current_scene
 	if host.level_id==1: host.get_node("RunBindings").tutorial.skip()
+# 场景异步加载及淡出按真实状态完成；渲染帧数随机器和缓存而变化。
+func wait_for_screen(number: int, playing: bool) -> void:
+	var deadline := Time.get_ticks_msec() + 45000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		var scene := current_scene
+		if not is_instance_valid(scene) or root.get_node_or_null("LoadingScreen"): continue
+		if scene._transition_queued or scene._transition_executing or scene.level_id != number: continue
+		var expected: int = scene.RunState.PLAYING if playing else scene.RunState.MENU
+		if scene.get_run_state() == expected: return
+	check(false, "等待正式入口完成超时")
+
 func frames(count: int) -> void:
 	for i in count:
 		await physics_frame

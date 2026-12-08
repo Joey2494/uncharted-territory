@@ -1,5 +1,5 @@
 extends Control
-## Tab 路线图按实际桥廊绘制，悬停闸门可查看当前封锁原因。
+## 预览地图按实际桥廊绘制，悬停闸门可查看当前封锁原因。
 const FONT := preload("res://scenes/ui/dungeon_font.tres")
 const PLAN := preload("res://scenes/dungeon/level04/observatory_plan.gd")
 const SHORT_NAMES := {"A":"到达台","B":"装卸场","C":"分度厅","D":"配重井","E":"曝光室","F":"折光栈道","G":"邮轨台","H":"试车场","I":"主穹顶","J":"升降台","K":"旧镜室","L":"底片室"}

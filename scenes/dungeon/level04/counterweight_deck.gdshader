@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley;
 #include "res://scenes/dungeon/level04/background_surface.gdshaderinc"
+#include "res://scenes/dungeon/level04/observatory_sample_floor.gdshaderinc"
+uniform float sample_finish = 0.0;
 // Original shaft opening, with the target background palette and surface finish.
 uniform vec2 well_center = vec2(-1.0,0.0);
 uniform float well_radius = 2.11;
@@ -35,8 +37,15 @@ void fragment() {
 	stone *= bg_roof_shadow(p,room_theme)*(1.0-perimeter*0.15);
 	stone = mix(stone,stone*vec3(0.85,0.98,1.15),cool_pool*0.65);
 	stone = mix(stone,stone*vec3(1.15,1.01,0.81),warm_pool*0.55);
+	if (sample_finish > 0.5) {
+		stone = sample_stone_colour(stone,p,room_theme);
+		float h = sample_relief(p,slab_size,room_theme);
+		vec2 slope = vec2(sample_relief(p+vec2(0.012,0),slab_size,room_theme)-h,sample_relief(p+vec2(0,0.012),slab_size,room_theme)-h)/0.012;
+		NORMAL = normalize(NORMAL-(VIEW_MATRIX*vec4(slope.x,0,slope.y,0)).xyz*0.48);
+	}
 	ALBEDO = stone;
 	ROUGHNESS = clamp(0.91+oil*0.08-engraving*0.22,0.66,0.99);
+	if (sample_finish > 0.5) ROUGHNESS = clamp(0.94-sample_use(p,room_theme)*0.17+bg_noise(p*3.7)*0.04-engraving*0.12,0.68,0.99);
 	METALLIC = engraving*0.24;
 	SPECULAR = 0.18;
 	EMISSION = vec3(0.025,0.062,0.078)*cool_pool*0.12;

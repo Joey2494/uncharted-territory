@@ -2,7 +2,8 @@ extends SceneTree
 ## 运行时画面取证。固定点位与直接伤害仅用于重复采样，不代表手动难度测试。
 ## 用法：Godot --path . --windowed -s res://tests/dungeon/capture_level02.gd -- --output <绝对目录> [--full-hd]
 
-const PREVIEW := preload("res://tests/scenes/Level02Preview.tscn")
+const SurveySteps = preload("res://tests/dungeon/archive_survey_steps.gd")
+const PREVIEW := "res://tests/scenes/Level02Preview.tscn"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 var _viewport: SubViewport
@@ -34,6 +35,7 @@ func _run() -> void:
 		return
 	PROFILE.override_path = _output.path_join("capture-profile.cfg")
 	PROGRESS.override_path = _output.path_join("capture-progress.cfg")
+	PROGRESS.new().complete(1)
 	var sizes := [Vector2i(1920, 1080)] if args.has("--full-hd") else [Vector2i(1280, 720), Vector2i(1920, 1080)]
 	for size in sizes:
 		await _record(size)
@@ -49,13 +51,16 @@ func _record(size: Vector2i) -> void:
 	_viewport.size_2d_override_stretch = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_viewport)
-	_preview = PREVIEW.instantiate()
+	_preview = load(PREVIEW).instantiate()
 	_viewport.add_child(_preview)
 	_map = _preview.get_node("DungeonTest")
 	_player = _map.get_node("Player")
 	_camera = _map.get_node("Camera3D")
 	await _capture("01-menu")
 	_preview._start_screen.start_button.pressed.emit()
+	var nav = _preview.get_node("MenuNavigation")
+	nav.character_select.get_node("%ConfirmButton").pressed.emit()
+	nav.level_select.get_level_button(&"level2").pressed.emit()
 	await create_timer(1.02).timeout
 	_preview.open_guide()
 	var settings: Control = _preview.get_node("MenuNavigation").settings_screen
@@ -72,14 +77,11 @@ func _record(size: Vector2i) -> void:
 	await _use("Devices/Relay")
 	await _capture("04-relay")
 	var archive := _map.get_node("EnergyRelayPuzzle") as Node3D
-	await _use("EnergyRelayPuzzle/CoreRack")
-	await _use("EnergyRelayPuzzle/BridgeSocket", Vector3(1.25, 0.05, 0))
-	await _go(archive.to_global(Vector3(1.0, 0.05, 0.0)))
-	await _capture("05-archive")
-	await _use("EnergyRelayPuzzle/Lever")
-	await _use("EnergyRelayPuzzle/BridgeSocket", Vector3(1.25, 0.05, 0))
-	await _use("EnergyRelayPuzzle/ReceiverA")
-	await _use("EnergyRelayPuzzle/ReceiverB")
+	await _use("EnergyRelayPuzzle/SurveyBench")
+	await _capture("05-archive-survey")
+	if not archive.is_modal_open() or not SurveySteps.unlock(archive):
+		push_error("岩芯勘验画面采集失败")
+		_failed = true
 	await create_timer(1.03).timeout
 	await _use("EnergyRelayPuzzle/Reward")
 	await _go(_room("Antechamber") + Vector3(0, 0, 2))

@@ -1,0 +1,200 @@
+{
+	"cases": 122,
+	"failures": [
+		{
+			"angle": 8,
+			"contact": "(-8.566118, 0.000944, -2.372414)",
+			"distance": 0.0,
+			"end": "(-8.566118, 0.000944, -2.372414)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 16,
+			"start": "(-8.941586, 0.05, -2.400002)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@MeshInstance3D@6729/ArtBody"
+		},
+		{
+			"angle": 0,
+			"contact": "(-6.126983, 0.000941, -2.400002)",
+			"distance": 0.0,
+			"end": "(-6.126983, 0.000941, -2.400002)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 16,
+			"start": "(-5.618323, 0.05, -2.400002)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@Node3D@6730/@MeshInstance3D@6731/ArtBody"
+		},
+		{
+			"angle": 6,
+			"contact": "(-8.540704, 0.000941, -2.306709)",
+			"distance": 0.0,
+			"end": "(-8.540704, 0.000941, -2.306709)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 16,
+			"start": "(-8.774614, 0.05, -0.975388)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@Node3D@6730/@MeshInstance3D@6731/ArtBody"
+		},
+		{
+			"angle": 0,
+			"contact": "(7.432462, 0.000941, 4.767517)",
+			"distance": 0.0,
+			"end": "(7.432462, 0.000941, 4.767517)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 16,
+			"start": "(7.944049, 0.05, 4.699997)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/@Node3D@6739/@MeshInstance3D@6740/ArtBody"
+		}
+	],
+	"rooms": {
+		"A": {
+			"cases": 0,
+			"props": 0
+		},
+		"B": {
+			"cases": 0,
+			"props": 0
+		},
+		"C": {
+			"cases": 0,
+			"props": 0
+		},
+		"D": {
+			"cases": 0,
+			"props": 0
+		},
+		"E": {
+			"cases": 0,
+			"props": 0
+		},
+		"F": {
+			"cases": 0,
+			"props": 0
+		},
+		"G": {
+			"cases": 0,
+			"props": 0
+		},
+		"H": {
+			"cases": 122,
+			"props": 8
+		},
+		"I": {
+			"cases": 0,
+			"props": 0
+		},
+		"J": {
+			"cases": 0,
+			"props": 0
+		},
+		"K": {
+			"cases": 0,
+			"props": 0
+		},
+		"L": {
+			"cases": 0,
+			"props": 0
+		}
+	},
+	"targets": 8
+}

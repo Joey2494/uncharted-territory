@@ -27,7 +27,11 @@ func run() -> void:
 	quit(1 if failures else 0)
 
 func start() -> void:
-	change_scene_to_file(CAMPAIGN)
+	# Instantiate the real host before advancing physics: physics frames can
+	# precede deferred scene replacement during a heavy first resource load.
+	var host: Node = load(CAMPAIGN).instantiate()
+	root.add_child(host)
+	current_scene = host
 	await frames(6)
 	level = current_scene.get_node("DungeonTest")
 	check(level.get_visited_count() == 0 and not level.is_run_active(), "等候开始时地图处于未探索状态")

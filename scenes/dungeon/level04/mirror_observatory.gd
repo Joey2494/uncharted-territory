@@ -3,7 +3,7 @@ extends Node3D
 const CHARACTERS := preload("res://scenes/player/character_catalog.gd")
 const STATION := preload("res://scenes/dungeon/level03/tide_station.gd")
 const CATALOG := preload("res://data/item_catalog.gd")
-const MAINTENANCE_POTION := preload("res://scenes/items/HealthPotion.tscn")
+const Rewards := preload("res://data/reward_balance.gd")
 const PLAN := preload("res://scenes/dungeon/level04/observatory_plan.gd")
 const MAIN := ["A","B","C","E","F","H","I","J"]
 const EDGES := PLAN.LINKS
@@ -12,6 +12,7 @@ const NAMES := PLAN.NAMES
 signal feedback(message: String)
 signal completed
 signal failed
+signal needle_folded
 
 @onready var player := $Player
 @onready var layout := $Layout
@@ -22,13 +23,16 @@ signal failed
 var current_room := ""
 var visited := {}
 var finished := false
+var death_is_recoverable := false
 var won := false
 var elapsed := 0.0
 var _gate_state := {}
 var _labels := {}
 var _wing_lights := -1
+@onready var needle := preload("res://scenes/dungeon/level04/observatory_needle.gd").new()
 
 func _ready() -> void:
+	player.floor_contact_recovery_enabled = true
 	$Camera3D.set_safe_frame(Rect2(0.04,0.18,0.91,0.74))
 	layout.build()
 	puzzles.setup(self)
@@ -40,16 +44,18 @@ func _ready() -> void:
 		var station := add_station(data[0], at, data[4])
 		var handle = layout.block(station, Vector3(0,0.85,0),Vector3(0.22,0.56,0.22),Color("#e1aa63"))
 		handle.rotation.z = -0.42
-	var pad: Vector3 = layout.room_center("J") + Vector3(0,0.025,-1.8)
-
-	layout.caption(layout,"登台离站",pad+Vector3(0,0.8,-0.8))
+	var console := add_station(&"needle",layout.room_center("J")+Vector3(1.22,0,-1.95),"收针，沿已探明的路撤离")
+	needle.name = "NeedleLift"
+	add_child(needle)
+	needle.build(layout,console)
+	needle.folded.connect(_depart)
 
 	combat.feedback.connect(note)
 	combat.battle_started.connect(_battle_started)
 	combat.battle_cleared.connect(_battle_cleared)
 	combat.cage_landed.connect(_cage_landed)
 	puzzles.progress_changed.connect(_puzzle_changed)
-	player.died.connect(_die)
+	player.run_failed.connect(_die)
 	_refresh_gates()
 
 func _battle_started(id: String) -> void:
@@ -61,8 +67,8 @@ func _battle_cleared(id: String) -> void:
 	if id == "F" and not puzzles.calibrated:
 		puzzles.restore_comparison_lamp()
 	_refresh_gates()
-	inventory.grant_reward("observatory_encounter_"+id,{},12 if id != "I" else 25)
-	var message := "%s清场 · 获得补给金币" % NAMES[id]
+	Rewards.spawn_task(self, "observatory_encounter_" + id, "l4_" + id, layout.room_center(id) + Vector3(0, 0.05, 3))
+	var message := "%s清场 · 通路已开放" % NAMES[id]
 	if id == "F":
 		message += "。横桥通往 E，读片台已恢复供电。" if not puzzles.calibrated else "。北侧试车门已开。"
 	note(message)
@@ -75,18 +81,13 @@ func _puzzle_changed() -> void:
 
 func _cage_landed(first_placement: bool) -> void:
 	if first_placement:
-		var bend: Vector2 = PLAN.maintenance_pickup()
-		var potion := MAINTENANCE_POTION.instantiate() as Node3D
-		potion.position = Vector3(bend.x,0,bend.y)
-		potion.add_to_group("observatory_maintenance_supply")
-		add_child(potion)
 		_refresh_gates()
 	note("吊笼已降在%s廊。" % ("左" if combat.cage_side < 0 else "右"))
 	_claim_rigging()
 
 func _claim_rigging() -> void:
 	if combat.is_clear("F") and not inventory.has_claimed("observatory_rigging"):
-		claim("observatory_rigging",{CATALOG.GUARD_RUNE:1},"检修完成 · 获得守护符文")
+		claim("observatory_rigging",{},"检修完成 · 获得金币 ×12",12)
 
 ## 地图和实体门共用开放条件。战斗封场独立于永久解锁，优先显示当前的封场原因。
 func passage_lock_reason(edge: String) -> String:
@@ -165,6 +166,8 @@ func add_station(id: StringName, point: Vector3, hint: String) -> Node3D:
 
 func station_available(id: StringName) -> bool:
 	if finished or not is_node_ready() or not can_process() or player.is_dead(): return false
+	if id == &"needle": return combat.is_clear("I") and layout.passage_open("I","J") and is_player_in_exit_area()
+	if needle.is_folding: return false
 	if String(id).begins_with("p_"): return puzzles.available(id)
 	if String(id).begins_with("mail_"): return mail.available(id)
 	match id:
@@ -181,6 +184,14 @@ func use_station(id: StringName) -> bool:
 		return used
 	if String(id).begins_with("mail_"): return mail.interact(id)
 	match id:
+		&"needle":
+			if not needle.is_folding:
+				player.velocity = Vector3.ZERO
+				player.set_physics_process(false)
+				$Stations/needle.caption = "跳过收针演出"
+				note("轨舌咬合。针尖折回镜座，海平线上缺的那块岸终于归位。再按 E 可跳过。")
+			needle.fold()
+			return true
 		&"left",&"right":
 			var side := -1 if id == &"left" else 1
 			var already_placed: bool = combat.cage_side == side
@@ -197,8 +208,8 @@ func use_station(id: StringName) -> bool:
 		&"shutter": return combat.operate_shutter()
 	return false
 
-func claim(key: String, items: Dictionary, success: String) -> bool:
-	if inventory.grant_reward(key,items):
+func claim(key: String, items: Dictionary, success: String, coins := 0) -> bool:
+	if inventory.grant_reward(key,items,coins):
 		note(success)
 		return true
 	note("背包已满，物资仍留在原处。")
@@ -224,7 +235,7 @@ func optional_count() -> int:
 func side_hint() -> String:
 	match current_room:
 		"D": return "支线 · 检修左右链轮，选择 F 的掩体位置"
-		"G": return "支线 · 当场取药，或寄到穹顶领取双份物资"
+		"G": return "支线 · 左侧取等值补给包，或右侧寄到穹顶领复活卡"
 		"K": return "支线 · 用两面单向镜照亮星图"
 		"L": return "支线 · 用三张试片找出按下快门的人"
 	return ""
@@ -242,11 +253,15 @@ func objective() -> String:
 		return ("过横桥去西翼 F" if current_room == "E" else "前往西翼 F") + " · 清除栈道守卫"
 	if not combat.is_clear("H"): return "两侧试车门已开 · 前往 H 观察扫光，跨内线迎战"
 	if not combat.is_clear("I"): return "去 I 主穹顶，击败袍冠女巫与尖蓟近卫"
-	return "穿过北门，在 J 升降台中央离站"
+	return "穿过北门，在 J 升降台收针撤离"
 
 func _record_location() -> void:
 	current_room = layout.room_at(player.position)
-	if current_room != "": visited[current_room] = true
+	if current_room != "":
+		if not visited.has(current_room) and current_room in ["A", "C", "E", "G", "K", "L"]:
+			var offset: Vector3 = {"G":Vector3(0, 0.05, -5.4), "K":Vector3(0, 0.05, 5), "L":Vector3(0, 0.05, -4)}.get(current_room, Vector3(2, 0.05, 2.5))
+			Rewards.scatter(self, "observatory_random:" + current_room, 4, layout.room_center(current_room) + offset)
+		visited[current_room] = true
 
 func _physics_process(delta: float) -> void:
 	if finished or player.is_dead(): return
@@ -264,11 +279,20 @@ func _physics_process(delta: float) -> void:
 	_refresh_gates()
 	for station: Node3D in _labels:
 		_labels[station].visible = player.position.distance_squared_to(station.position) < 18.0
-	if combat.is_clear("I") and layout.passage_open("I","J") and is_player_in_exit_area():
-		finished = true
-		won = true
-		combat.stop()
-		completed.emit()
+
+func _depart() -> void:
+	if finished or player.is_dead(): return
+	finished = true
+	won = true
+	combat.stop()
+	needle_folded.emit()
+	completed.emit()
+
+func return_postcard() -> String:
+	var photo := "照相窗里有三个人，第四枚工牌贴在空处。"
+	if puzzles.film_claimed:
+		photo = "铜镜中是手握快门线的绫砂。原来那天是她给大家拍的照。"
+	return "轨道先扣紧，针尖才收回。两段岸重新接上，升降台载你抵达还岸湾。\n" + photo
 
 ## 到达升降台中央的同一组几何边界也供战役结算独立复核。
 func is_player_in_exit_area() -> bool:
@@ -276,6 +300,7 @@ func is_player_in_exit_area() -> bool:
 	return layout.room_at(player.position) == "J" and absf(point.x) < 1.9 and absf(point.z + 1.8) < 1.3 and absf(point.y) < 1.2
 
 func _die() -> void:
+	if death_is_recoverable: return
 	if finished: return
 	finished = true
 	combat.stop()

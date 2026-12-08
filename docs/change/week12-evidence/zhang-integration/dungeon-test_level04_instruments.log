@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Function "_record_exposure()" not found in base self.
+   at: GDScript::reload (res://scenes/dungeon/level04/observatory_puzzles.gd:299)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/dungeon/test_level04_instruments.gd:118)
+ERROR: Failed to load script "res://scenes/dungeon/level04/observatory_puzzles.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/dungeon/test_level04_instruments.gd:118)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: run (res://tests/dungeon/test_level04_instruments.gd:118)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/dungeon/test_level04_instruments.gd:118)

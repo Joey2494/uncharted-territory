@@ -1,0 +1,67 @@
+[
+  {
+    "suite": "dungeon/test_level04_instruments",
+    "exit_code": 1,
+    "seconds": 0.2,
+    "result": [
+      "SCRIPT ERROR: Parse Error: Expected type specifier after \"is\".",
+      "ERROR: Failed to load script \"res://tests/dungeon/test_level04_instruments.gd\" with error \"Parse error\"."
+    ]
+  },
+  {
+    "suite": "dungeon/test_level04_fixed_structures",
+    "exit_code": 0,
+    "seconds": 4.6,
+    "result": [
+      "LEVEL04_FIXED_STRUCTURES: 60 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level03_enemy_integration",
+    "exit_code": 0,
+    "seconds": 19.2,
+    "result": [
+      "LEVEL03_ENEMY_INTEGRATION: 63 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level03_projectile_occlusion",
+    "exit_code": 0,
+    "seconds": 17.0,
+    "result": [
+      "LEVEL03_PROJECTILE_OCCLUSION: 28 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level02_integration",
+    "exit_code": 0,
+    "seconds": 22.1,
+    "result": [
+      "LEVEL02_INTEGRATION: 87 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "scenes/interaction_bubble_tests",
+    "exit_code": 0,
+    "seconds": 33.0,
+    "result": [
+      "INTERACTION_BUBBLE_RESULT 469 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level04_campaign_routes",
+    "exit_code": 0,
+    "seconds": 38.4,
+    "result": [
+      "LEVEL04_CAMPAIGN_ROUTES: 144 checks, 0 failures; input_walk=false"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level04_art_collision",
+    "exit_code": 0,
+    "seconds": 5.5,
+    "result": [
+      "LEVEL04_ART_COLLISION: 665 checks, 0 failures; 203 scenery bodies"
+    ]
+  }
+]

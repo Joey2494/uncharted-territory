@@ -14,6 +14,10 @@ config/name="未知之境"
 run/main_scene="res://scenes/ui/LoadingEntry.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[audio]
+
+general/text_to_speech=true
+
 [autoload]
 
 GameSettings="*res://scripts/settings/settings_service.gd"

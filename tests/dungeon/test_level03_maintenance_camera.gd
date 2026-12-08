@@ -17,18 +17,11 @@ func check(ok: bool, message: String) -> void:
 	if not ok:
 		failures += 1
 		print("FAIL ",message)
-func actors_fit() -> bool:
-	var frame: Rect2 = camera.get_safe_frame().grow(0.002)
-	var viewport := camera.get_viewport().get_visible_rect().size
-	for actor in camera._get_actors():
-		var dims: Vector2 = camera._actor_dimensions(actor)
-		var r: float = dims.x+camera.actor_padding
-		for x in [-r,r]:
-			for z in [-r,r]:
-				for y in [0.0,dims.y+camera.actor_padding]:
-					var at: Vector3 = actor.global_transform*Vector3(x,y,z)
-					if camera.is_position_behind(at) or not frame.has_point(camera.unproject_position(at)/viewport): return false
-	return true
+func player_centered() -> bool:
+	var anchor := player.global_position + Vector3.UP
+	var screen := camera.unproject_position(anchor) / camera.get_viewport().get_visible_rect().size
+	return camera.is_position_in_frustum(anchor) and screen.distance_to(Vector2(0.5, 0.5)) < 0.09
+
 func walk(to: Vector2, label: String) -> void:
 	var previous: float = camera._distance
 	var max_step := 0.0
@@ -49,13 +42,13 @@ func walk(to: Vector2, label: String) -> void:
 		if map._active_room==&"I":
 			active_ticks+=1
 			if active_ticks>36:
-				lost_frame=lost_frame or not actors_fit()
+				lost_frame=lost_frame or not player_centered()
 				combat_low=minf(combat_low,camera._distance)
 				combat_high=maxf(combat_high,camera._distance)
 	for action in ["move_left","move_right","move_forward","move_backward"]: Input.action_release(action)
 	check(Vector2(player.global_position.x,player.global_position.z).distance_to(to)<0.3,label+" reaches destination through real physics")
-	check(max_step<0.6,label+" camera moves continuously without a reset jump")
-	check(not lost_frame,label+" complete actor silhouettes stay inside safe frame during battle")
+	check(max_step<0.001 and is_equal_approx(previous,15.0),label+" keeps the same D distance on the whole path")
+	check(not lost_frame,label+" player stays near screen center during battle")
 	if combat_low<INF: check(combat_high-combat_low<0.15,label+" fixed battle framing stays stable")
 func run() -> void:
 	capture_enabled="--capture" in OS.get_cmdline_user_args()
@@ -82,10 +75,10 @@ func run() -> void:
 		await walk(Vector2(-25,-20),str(size)+" entering I")
 		check(map._active_room==&"I" and map._progress.get_remaining_enemies(&"I")==1,"I encounter activates with one jailer at "+str(size))
 		await frames(100)
-		check(actors_fit(),"I full silhouettes fit after actual entry at "+str(size))
+		check(player_centered(),"I player remains near screen center after actual entry at "+str(size))
 		await walk(Vector2(-21,-20),str(size)+" moving across I")
 		await walk(Vector2(-21,-26),str(size)+" fighting along I side")
-		check(camera._cached_arena==&"I" and is_equal_approx(camera._weight,1),"I selects fixed arena framing at "+str(size))
+		check(is_equal_approx(camera._distance,15.0),"I keeps the D distance in combat at "+str(size))
 		if capture_enabled:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://docs/review/pr18-evidence/maintenance-camera-%dx%d.png" % [size.x,size.y])

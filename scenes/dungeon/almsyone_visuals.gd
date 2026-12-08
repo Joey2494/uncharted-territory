@@ -6,6 +6,27 @@ var stone_brightness: float = 0.40
 var _parts: Dictionary = {}
 var _materials: Dictionary = {}
 
+## 给可达的固定家具和建筑构件装配实体。与各模型同属该段墙，沿用已有的遮挡淡出。
+## 镂空书架、长椅和铁栏使用实际三角面，射线可从空隙穿过。
+static func add_fixture_collision(model: Node3D, key: String) -> void:
+	if key not in ["statue","bench","crate","small_crate","barrel","broken_barrel","pillar","broken_pillar",
+			"throne","altar","shelf","cage","cell_bars","weapon_rack","brazier","torch"]:
+		return
+	var faces := PackedVector3Array()
+	for mesh: MeshInstance3D in model.get_children():
+		var material := mesh.get_active_material(0)
+		if material != null and material.resource_name.begins_with("M_Fire"): continue
+		faces.append_array(mesh.transform * mesh.mesh.get_faces())
+	if faces.is_empty(): return
+	var surface := ConcavePolygonShape3D.new()
+	surface.set_faces(faces)
+	surface.backface_collision = true
+	var collider := CollisionShape3D.new()
+	collider.name = String(model.name)+"Collision"
+	collider.transform = model.transform
+	collider.shape = surface
+	model.get_parent().add_child(collider)
+
 
 func parts(scene: PackedScene) -> Array[Dictionary]:
 	var key := scene.resource_path
@@ -48,7 +69,7 @@ func _material(source: Material) -> Material:
 	return _materials[key]
 
 
-func add_model(parent: Node3D, scene: PackedScene, label: String, transform: Transform3D) -> Node3D:
+func add_model(parent: Node3D, scene: PackedScene, label: String, transform: Transform3D, fixture_key := "") -> Node3D:
 	var model := Node3D.new()
 	model.name = label
 	model.transform = transform
@@ -62,4 +83,5 @@ func add_model(parent: Node3D, scene: PackedScene, label: String, transform: Tra
 		mesh.transform = part.transform
 		model.add_child(mesh)
 		index += 1
+	add_fixture_collision(model,fixture_key)
 	return model

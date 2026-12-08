@@ -2,6 +2,7 @@ extends "res://tests/dungeon/test_level04_selected_room_art.gd"
 const ADAPTER := preload("res://scenes/dungeon/level04/observatory_mechanical_room_art.gd")
 
 func room_specific_checks(world: Node3D) -> void:
+	check(world.has_node("SampleRoomFinish"),"Campaign automatically installs the E/D/I finish")
 	world.set_physics_process(false)
 	world.player._invulnerability_remaining = 100000
 	for path in ["D/CounterweightWellArt","E/ExposureArchiveArt","H/ShutterTestArt","I/DomeArt","I/InstrumentIsland/AstronomicalEngine"]:

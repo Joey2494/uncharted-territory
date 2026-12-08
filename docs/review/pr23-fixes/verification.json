@@ -1,0 +1,137 @@
+{
+  "date": "2026-11-30",
+  "main_base": "bd5e40dc7bc299fb967cc9d27f2711475eb60565",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "total_checks": 1547,
+  "suites": [
+    {
+      "suite": "资产保留与重开",
+      "checks": 76,
+      "passed": true,
+      "result": "FAILURE_ASSET_PRESERVATION_RESULT: 76 checks, 0 failures"
+    },
+    {
+      "suite": "复活卡与奖励",
+      "checks": 214,
+      "passed": true,
+      "result": "REVIVAL_REWARDS_RESULT checks=214 failures=0"
+    },
+    {
+      "suite": "复活真实玩法",
+      "checks": 36,
+      "passed": true,
+      "result": "REVIVE_GAMEPLAY_RESULT: 36 checks, 0 failures"
+    },
+    {
+      "suite": "四关复活后继续战斗",
+      "checks": 64,
+      "passed": true,
+      "result": "REVIVE_WORLD_RESULT: 64 checks, 0 failures"
+    },
+    {
+      "suite": "复活选择",
+      "checks": 23,
+      "passed": true,
+      "result": "DEATH_REVIVE_RESULT: 23 checks, 0 failures"
+    },
+    {
+      "suite": "商城卡牌界面",
+      "checks": 22,
+      "passed": true,
+      "result": "REVIVE_SHOP_RESULT: 22 checks, 0 failures"
+    },
+    {
+      "suite": "图鉴藏卡册美术",
+      "checks": 117,
+      "passed": true,
+      "result": "BESTIARY_CARDS_RESULT: 117 checks, 0 failures"
+    },
+    {
+      "suite": "碰撞与血条",
+      "checks": 45,
+      "passed": true,
+      "result": "ENEMY_IMPACT_RESULT checks=45 failed=0"
+    },
+    {
+      "suite": "第四关四房敌人",
+      "checks": 116,
+      "passed": true,
+      "result": "LEVEL04_FOUR_ROOMS_TEST_RESULT passed=116 failed=0"
+    },
+    {
+      "suite": "女巫原型",
+      "checks": 97,
+      "passed": true,
+      "result": "LEVEL04_TEST_RESULT passed=97 failed=0"
+    },
+    {
+      "suite": "安全召唤",
+      "checks": 20,
+      "passed": true,
+      "result": "WITCH_CLEARANCE_RESULT checks=20 failed=0"
+    },
+    {
+      "suite": "连续召唤",
+      "checks": 17,
+      "passed": true,
+      "result": "WITCH_RESUMMON_RESULT checks=17 failed=0"
+    },
+    {
+      "suite": "第三关正式敌人接入",
+      "checks": 47,
+      "passed": true,
+      "result": "LEVEL03_ENEMY_INTEGRATION: 47 checks, 0 failures"
+    },
+    {
+      "suite": "第四关正式敌人接入",
+      "checks": 101,
+      "passed": true,
+      "result": "LEVEL04_ENEMY_INTEGRATION_RESULT checks=101 failed=0"
+    },
+    {
+      "suite": "第二关战斗",
+      "checks": 50,
+      "passed": true,
+      "result": "REVISION_RESULT checks=50 failed=0"
+    },
+    {
+      "suite": "第四关十二房/全部四支线",
+      "checks": 132,
+      "passed": true,
+      "result": "OBSERVATORY_ROUTES: 132 checks, 0 failures; input_walk=false"
+    },
+    {
+      "suite": "第三关敌人原型",
+      "checks": 81,
+      "passed": true,
+      "result": "LEVEL03_TEST_RESULT passed=81 failed=0"
+    },
+    {
+      "suite": "图鉴真实遭遇/持久化",
+      "checks": 78,
+      "passed": true,
+      "result": "ENEMY_CODEX_RESULT checks=78 failures=0"
+    },
+    {
+      "suite": "永久背包",
+      "checks": 110,
+      "passed": true,
+      "result": "PERMANENT_BACKPACK_RESULT checks=110 failed=0"
+    },
+    {
+      "suite": "Space/M 输入",
+      "checks": 76,
+      "passed": true,
+      "result": "UI_SPACE_FOCUS_RESULT 76 checks, 0 failures"
+    },
+    {
+      "suite": "死亡付费交易",
+      "checks": 25,
+      "passed": true,
+      "result": "DEATH_PURCHASE_RESULT: 25 checks, 0 failures"
+    }
+  ],
+  "visual_captures": 5,
+  "exe_acceptance": false,
+  "excluded": "P2 图鉴掉落金币字段"
+}

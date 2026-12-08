@@ -10,10 +10,21 @@ signal back_requested
 var _index := 0
 var _confirm_sent := false
 var _layout_pending := false
+var growth: VBoxContainer
 
 func _ready() -> void:
+	growth = preload("res://scenes/ui/character_growth_panel.gd").new()
+	%InfoPanel.add_child(growth)
+	var growth_jump := Button.new()
+	growth_jump.name = "GrowthJump"
+	growth_jump.text = "人物与武器升级"
+	growth_jump.custom_minimum_size.y = 32
+	growth_jump.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	growth_jump.add_theme_font_size_override("font_size",14)
+	%SkillJump.get_parent().add_child(growth_jump)
+	growth_jump.pressed.connect(func() -> void: _jump_to(growth))
 	PROFILE.events.changed.connect(func(_balance: int) -> void:
-		if is_visible_in_tree(): _refresh())
+		if is_visible_in_tree(): refresh_upgrade_views.call_deferred())
 	var edge_shader := Shader.new()
 	edge_shader.code = "shader_type canvas_item; void fragment() { vec4 scene = texture(TEXTURE, UV); float edge = smoothstep(0.0, 0.12, UV.x) * smoothstep(0.0, 0.10, 1.0-UV.x) * smoothstep(0.0, 0.10, UV.y) * smoothstep(0.0, 0.14, 1.0-UV.y); COLOR = vec4(scene.rgb, scene.a * edge); }"
 	var edge_material := ShaderMaterial.new()
@@ -37,6 +48,15 @@ func show_selection(id: String = "knight") -> void:
 	show()
 	_refresh()
 	_focus_action.call_deferred(true)
+
+func refresh_upgrade_views() -> void:
+	if not is_inside_tree() or not is_visible_in_tree(): return
+	var scroll: int = %InfoScroll.scroll_vertical
+	_refresh()
+	_restore_upgrade_scroll.call_deferred(scroll)
+
+func _restore_upgrade_scroll(scroll: int) -> void:
+	if is_inside_tree() and is_visible_in_tree(): %InfoScroll.scroll_vertical = scroll
 
 func get_selected_id() -> String:
 	return CATALOG.IDS[_index]
@@ -81,6 +101,7 @@ func _refresh() -> void:
 	%UnlockButton.disabled = PROFILE.coins < int(PROFILE.PRICES.get(id, 0))
 	%StatusLabel.text = "已解锁 · 可出征" if owned else "角色未解锁 · 持有金币 %d" % PROFILE.coins
 	%PreviewStage.show_character(id)
+	growth.show_character(id)
 	_sync_action_focus()
 	_queue_layout()
 
@@ -138,6 +159,7 @@ func _update_preview() -> void:
 	if not is_node_ready():
 		return
 	var active := is_visible_in_tree()
+	if not active and is_instance_valid(growth): growth.cancel_pending()
 	%PreviewViewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	%PreviewStage.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 

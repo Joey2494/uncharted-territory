@@ -1,0 +1,109 @@
+[
+  {
+    "suite": "dungeon/test_campaign_story",
+    "exit_code": 0,
+    "seconds": 25.7,
+    "result": []
+  },
+  {
+    "suite": "dungeon/test_adventure_early",
+    "exit_code": 0,
+    "seconds": 20.5,
+    "result": [
+      "ADVENTURE_EARLY: 35 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "scenes/adventure_reader_tests",
+    "exit_code": 0,
+    "seconds": 0.8,
+    "result": []
+  },
+  {
+    "suite": "dungeon/test_level02_integration",
+    "exit_code": "timeout"
+  },
+  {
+    "suite": "dungeon/test_level03_enemy_integration",
+    "exit_code": 1,
+    "seconds": 20.6,
+    "result": [
+      "FAIL 符文短杖按 J 发射，每发消耗十点法力",
+      "FAIL 符文弹通过第三关敌人的实体命中并造成两点伤害",
+      "FAIL 旅人按 L 战斗补给，回满所缺法力并进入十二秒冷却",
+      "FAIL 法杖按 K 使用一瓶星蓝药剂恢复二十点法力",
+      "LEVEL03_ENEMY_INTEGRATION: 64 checks, 4 failures"
+    ]
+  },
+  {
+    "suite": "upgrade_campaign_test",
+    "exit_code": 0,
+    "seconds": 18.7,
+    "result": [
+      "UPGRADE_CAMPAIGN: 33 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "upgrade_week12_test",
+    "exit_code": 0,
+    "seconds": 3.1,
+    "result": [
+      "UPGRADE_WEEK12: 229 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "enemy_codex_test",
+    "exit_code": 0,
+    "seconds": 31.3,
+    "result": [
+      "ENEMY_CODEX_RESULT checks=78 failures=0"
+    ]
+  },
+  {
+    "suite": "scenes/revive_world_tests",
+    "exit_code": 0,
+    "seconds": 62.9,
+    "result": [
+      "REVIVE_WORLD_RESULT: 64 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "scenes/interaction_bubble_tests",
+    "exit_code": 1,
+    "seconds": 35.3,
+    "result": [
+      "       [1] reset_copy_checks (res://tests/scenes/interaction_bubble_tests.gd:197)",
+      "INTERACTION_BUBBLE_RESULT 469 checks, 4 failures"
+    ]
+  },
+  {
+    "suite": "scenes/boss_header_tests",
+    "exit_code": 0,
+    "seconds": 21.5,
+    "result": [
+      "BOSS_HEADER 144 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_camera_direction_changes",
+    "exit_code": 0,
+    "seconds": 4.9,
+    "result": []
+  },
+  {
+    "suite": "dungeon/test_level04_campaign_routes",
+    "exit_code": 0,
+    "seconds": 40.1,
+    "result": [
+      "SCRIPT ERROR: Invalid access to property or key 'STARS' on a base object of type 'Node3D (observatory_puzzles.gd)'.",
+      "SCRIPT ERROR: Invalid access to property or key 'STARS' on a base object of type 'Node3D (observatory_puzzles.gd)'.",
+      "LEVEL04_CAMPAIGN_ROUTES: 144 checks, 0 failures; input_walk=false"
+    ]
+  },
+  {
+    "suite": "upgrade_readback_test",
+    "exit_code": 0,
+    "seconds": 0.3,
+    "result": []
+  }
+]

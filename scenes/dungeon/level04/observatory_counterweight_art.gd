@@ -98,7 +98,7 @@ func _rear_walls() -> void:
 			for tier in 5:
 				for j in n:
 					var at := a+direction*(span.x+distance*(j+0.5)/n)
-					var brick := _box(section,Vector3(at.x,0.43+tier*0.87,at.y),Vector3(distance/n-0.035,0.82,0.38),STONE.darkened(0.04*((j+tier)%3)))
+					var brick := _solid_box(section,Vector3(at.x,0.43+tier*0.87,at.y),Vector3(distance/n-0.035,0.82,0.38),STONE.darkened(0.04*((j+tier)%3)))
 					brick.rotation.y = -atan2(b.y-a.y,b.x-a.x)
 		_batch(section)
 		for view in section.get_children():
@@ -106,7 +106,7 @@ func _rear_walls() -> void:
 		_mark_blockers(section)
 	for x: float in [-4.3,3.2]:
 		if _near_door(Vector2(x,-6.35),0.5): continue
-		_box(self,Vector3(x,2.65,-6.35),Vector3(0.72,5.3,0.70),DARK,false,true)
+		_solid_box(self,Vector3(x,2.65,-6.35),Vector3(0.72,5.3,0.70),DARK,false,true)
 		for y: float in [0.3,2.6,4.9]:
 			_box(self,Vector3(x,y,-6.35),Vector3(0.86,0.16,0.85),RUST,true,true)
 

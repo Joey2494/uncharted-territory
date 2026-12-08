@@ -83,9 +83,11 @@ func build(rooms: Node3D) -> void:
 	for rect in tiles:
 		_build_edges(rect, tiles)
 	# 岛状矮掩体给 C 和 E 提供两侧走位。中央通道和交互台前方保持净空。
-	box(self, Vector3(-28, 0.48, 1.5), Vector3(1.9, 0.96, 1.2), Color("91816c"), true)
-	box(self, Vector3(23.4, 0.4, -1.5), Vector3(1.7, 0.8, 2.2), Color("6e9392"), true)
-	box(self, Vector3(27.5, 0.4, 1.6), Vector3(1.2, 0.8, 2), Color("6e9392"), true)
+	# 角色及守卫的平射高度约为 0.95–1.25 米，石掩体顶部须高于射线。
+	const COVER_HEIGHT := 1.35
+	box(self, Vector3(-28, COVER_HEIGHT / 2, 1.5), Vector3(1.9, COVER_HEIGHT, 1.2), Color("91816c"), true)
+	box(self, Vector3(23.4, COVER_HEIGHT / 2, -1.5), Vector3(1.7, COVER_HEIGHT, 2.2), Color("6e9392"), true)
+	box(self, Vector3(27.5, COVER_HEIGHT / 2, 1.6), Vector3(1.2, COVER_HEIGHT, 2), Color("6e9392"), true)
 	box(self, Vector3(0, -0.7, -10), Vector3(118, 0.1, 94), Color("1b3037"))
 	_build_conduits()
 

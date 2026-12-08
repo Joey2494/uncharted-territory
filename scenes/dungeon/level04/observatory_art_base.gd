@@ -61,6 +61,61 @@ func _box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal :=
 	shape.size = dimensions
 	return _mesh(parent,shape,at,ink,metal,0,occluder)
 
+## 实体外壳使用简单形状，跟随网格的旋转和父节点变换；批处理不会移除它。
+func _solid_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
+	var view := _box(parent,at,dimensions,ink,metal,occluder)
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	_attach_collision(view,shape)
+	return view
+
+func _attach_collision(view: MeshInstance3D, shape: Shape3D) -> void:
+	var body := StaticBody3D.new()
+	body.name = "ArtBody"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_to_group("observatory_art_colliders")
+	body.add_to_group("observatory_fixed_structures")
+	view.add_child(body)
+	var collision := CollisionShape3D.new()
+	collision.name = "Shape"
+	collision.shape = shape
+	body.add_child(collision)
+
+## 台沿下方不能留可挤入的凹缝；实体从地面撑到斜台面包围盒顶端。
+## 与可见网格分开创建，保留原有美术，避开薄斜面把胶囊挤向地板。
+func _grounded_console_shell(parent: Node3D, dimensions: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "ConsoleBody"
+	body.collision_mask = 0
+	body.add_to_group("observatory_fixed_structures")
+	parent.add_child(body)
+	var shell := BoxShape3D.new()
+	shell.size = dimensions
+	var collision := CollisionShape3D.new()
+	collision.name = "Shape"
+	collision.shape = shell
+	collision.position.y = dimensions.y*0.5
+	body.add_child(collision)
+	return body
+
+## 固定结构直接复用可见构件的位置与尺寸。碰撞形状独立于网格，合批后仍在原位。
+func _fixed_box(parent: Node3D, at: Vector3, dimensions: Vector3, ink: Color, metal := false, occluder := false) -> MeshInstance3D:
+	var body := parent.get_node_or_null("FixedStructure") as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
+		body.name = "FixedStructure"
+		body.collision_mask = 0
+		body.add_to_group("observatory_fixed_structures")
+		parent.add_child(body)
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	var collider := CollisionShape3D.new()
+	collider.shape = box
+	collider.position = at
+	body.add_child(collider)
+	return _box(parent, at, dimensions, ink, metal, occluder)
+
 func _ring(parent: Node3D, at: Vector3, radius: float, width: float, ink: Color, occluder := false) -> MeshInstance3D:
 	var shape := TorusMesh.new()
 	shape.inner_radius = radius-width
@@ -78,6 +133,14 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, ink: Color, occ
 	shape.rings = 0
 	var view := _mesh(parent,shape,(a+b)*0.5,ink,true,0,occluder)
 	view.quaternion = Quaternion(Vector3.UP,(b-a).normalized())
+	return view
+
+func _solid_rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, ink: Color, occluder := false) -> MeshInstance3D:
+	var view := _rod(parent,a,b,radius,ink,occluder)
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = a.distance_to(b)
+	_attach_collision(view,shape)
 	return view
 
 func _gear(parent: Node3D, at: Vector3, radius: float, teeth: int, width: float) -> void:

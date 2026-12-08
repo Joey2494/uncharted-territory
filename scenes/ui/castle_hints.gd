@@ -82,7 +82,7 @@ func _puzzle_candidate() -> Dictionary:
 	if puzzle.is_solved():
 		var chest: Node3D = puzzle.get_node("RewardChest")
 		if not _near_visible(chest,NEAR) or chest.can_interact(player): return {}
-		return {"kind":"puzzle","key":"puzzle:reward","anchor":chest,"states":[puzzle.State.OPEN],
+		return {"kind":"puzzle","key":"puzzle:reward","anchor_id":chest.get_instance_id(),"states":[puzzle.State.OPEN],
 			"title":"可选密室","body":"暗门已开启，可查看门后的宝箱补给。"}
 	var anchor: Node3D
 	var distance := INF
@@ -93,12 +93,12 @@ func _puzzle_candidate() -> Dictionary:
 			distance = gap
 	if anchor == null: return {}
 	if _retry_pending and puzzle.state in [puzzle.State.READY,puzzle.State.RESETTING]:
-		return {"kind":"puzzle","key":"puzzle:retry","anchor":anchor,"states":[puzzle.State.READY,puzzle.State.RESETTING],
+		return {"kind":"puzzle","key":"puzzle:retry","anchor_id":anchor.get_instance_id(),"states":[puzzle.State.READY,puzzle.State.RESETTING],
 			"title":"机关观察","body":"检查门楣石刻与符文图案的联系，再尝试操作。"}
 	if puzzle.state == puzzle.State.OPENING:
-		return {"kind":"puzzle","key":"puzzle:opening","anchor":anchor,"states":[puzzle.State.OPENING],
+		return {"kind":"puzzle","key":"puzzle:opening","anchor_id":anchor.get_instance_id(),"states":[puzzle.State.OPENING],
 			"title":"机关响应","body":"石门正在升起，等待通路完全打开。"}
-	return {"kind":"puzzle","key":"puzzle:observe","anchor":anchor,"states":[puzzle.State.READY],
+	return {"kind":"puzzle","key":"puzzle:observe","anchor_id":anchor.get_instance_id(),"states":[puzzle.State.READY],
 		"title":"机关观察 · 可选","body":"先观察门楣上的石刻，再对照符文石上的图案。"}
 
 func _supply_candidate() -> Dictionary:
@@ -116,7 +116,7 @@ func _supply_candidate() -> Dictionary:
 				nearest = node
 				distance = gap
 	if nearest == null: return {}
-	return {"kind":"supply","key":"supply:"+str(nearest.name),"anchor":nearest,
+	return {"kind":"supply","key":"supply:"+str(nearest.name),"anchor_id":nearest.get_instance_id(),
 		"title":"可选补给","body":"附近有%s ×%d，靠近后可选择按 E 拾取。" % [nearest.get_display_name(),nearest.quantity]}
 
 func _remaining_supplies(group: String) -> Array[Node3D]:
@@ -209,8 +209,15 @@ func _near_visible(node: Node3D, radius: float) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP*0.8,end,1,excluded)
 	return world.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
+## 补给拾取后会在帧末释放；提示卡与 HUD 每次定位时只解析仍然存活的节点。
+func get_active_anchor() -> Node3D:
+	if _active.is_empty(): return null
+	var node := instance_from_id(_active.anchor_id) as Node3D
+	if node == null or node.is_queued_for_deletion(): return null
+	return node
+
 func _valid_active() -> bool:
-	var node: Node3D = _active.anchor
+	var node := get_active_anchor()
 	if not _near_visible(node,LEAVE): return false
 	if _active.kind == "puzzle":
 		return puzzle.state in _active.states and not (node == puzzle.get_node("RewardChest") and node.can_interact(player))
@@ -224,7 +231,8 @@ func _display(delta: float) -> void:
 	if _active.kind == "puzzle":
 		%HintProgress.text = "符文机关 %d/%d" % [puzzle.progress,puzzle.CORRECT_SEQUENCE.size()]
 		if puzzle.is_solved(): %HintProgress.text = "机关已解开 · 宝箱未领取"
-	if not _place_near(_active.anchor):
+	var anchor := get_active_anchor()
+	if anchor == null or not _place_near(anchor):
 		card.hide()
 		return
 	card.modulate.a = minf(1.0,_remaining/0.3)

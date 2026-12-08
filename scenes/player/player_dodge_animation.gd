@@ -15,7 +15,7 @@ const RIGHT: StringName = &"dodge/Dodge_Right"
 
 var _playing: bool = false
 var _clip: StringName = &""
-var _previous_callback_mode: int
+var _previous_callback_mode: AnimationMixer.AnimationCallbackModeProcess
 const DODGE_OPACITY := 0.45
 const GHOST_INTERVAL := 0.04
 const GHOST_LIFETIME := 0.22
@@ -106,7 +106,7 @@ func _on_dodge_finished() -> void:
 
 func _exit_tree() -> void:
 	_restore_opacity()
-	_clear_ghosts()
+	_clear_ghosts(true)
 	if _playing and is_instance_valid(_animator):
 		_animator.callback_mode_process = _previous_callback_mode
 
@@ -194,9 +194,14 @@ func _update_ghosts(delta: float) -> void:
 			binding.material.albedo_color.a = binding.alpha * ghost.remaining/GHOST_LIFETIME
 
 
-func _clear_ghosts() -> void:
+func _clear_ghosts(defer_release: bool = false) -> void:
 	for ghost in _ghosts:
-		if is_instance_valid(ghost.node): ghost.node.free()
+		if not is_instance_valid(ghost.node): continue
+		if defer_release:
+			# The actor can already be removing children during scene replacement.
+			ghost.node.hide()
+			ghost.node.queue_free()
+		else: ghost.node.free()
 	_ghosts.clear()
 
 

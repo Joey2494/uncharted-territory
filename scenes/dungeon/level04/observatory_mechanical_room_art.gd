@@ -1,9 +1,10 @@
 extends RefCounted
-## Visual-only adapter. The target architecture, puzzles and sweeps are intact.
+## Mechanical scenery with static equipment shells; live puzzles and sweeps retain ownership.
 const COUNTERWEIGHT := preload("res://scenes/dungeon/level04/observatory_counterweight_art.gd")
 const EXPOSURE := preload("res://scenes/dungeon/level04/observatory_exposure_art.gd")
 const SHUTTER := preload("res://scenes/dungeon/level04/observatory_shutter_art.gd")
 const DOME := preload("res://scenes/dungeon/level04/observatory_dome_art.gd")
+const SAMPLE_FINISH := preload("res://scenes/dungeon/level04/observatory_sample_room_finish.gd")
 
 func apply(level: Node3D) -> void:
 	var layout: Node3D = level.get_node("Layout")
@@ -12,6 +13,7 @@ func apply(level: Node3D) -> void:
 	if not layout.has_node("H/ShutterTestArt"): SHUTTER.new().build(layout)
 	if not layout.has_node("I/DomeArt"): DOME.new().build(layout.get_node("I"),layout.get_node("I/InstrumentIsland"))
 	_finish_surfaces(level)
+	if not level.has_node("SampleRoomFinish"): SAMPLE_FINISH.new().apply(level)
 	sync_warning_surfaces(level)
 
 func _finish_surfaces(level: Node3D) -> void:

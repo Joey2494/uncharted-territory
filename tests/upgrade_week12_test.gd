@@ -28,7 +28,8 @@ func run() -> void:
 	var legacy := ConfigFile.new()
 	legacy.set_value("profile","coins",10000)
 	legacy.set_value("profile","characters",["lan"])
-	legacy.set_value("profile","inventory",{0:2})
+	legacy.set_value("profile","inventory",{0:2,8:1})
+	legacy.set_value("profile","discovered_enemies",[P.EnemyCodex.IDS[0]])
 	legacy.set_value("profile","selected_character","lan")
 	legacy.save(P.override_path)
 	P.ensure_loaded()
@@ -38,6 +39,7 @@ func run() -> void:
 	migrated.load(P.override_path)
 	check(migrated.get_value("profile","upgrade_version",0) == 1,"migration persisted")
 	check(FileAccess.file_exists(P.override_path+".bak"),"pre-migration backup")
+	check(P.discovered_enemies.has(P.EnemyCodex.IDS[0]) and P.inventory.get(8) == 1,"migration preserves codex and revival card")
 	check(not P.purchase_upgrade("character","knight","hp",0) and P.coins == 10000,"combat/menu guard")
 	P.upgrade_menu_open = true
 	var reentrant := []
@@ -78,7 +80,7 @@ func run() -> void:
 	check(W.definition("traveler").range == 2.5 and W.definition("guard").knockback == 0.24,"sword cap")
 	check(W.definition("pistol").magazine == 10 and W.definition("pistol").reload == 1.0,"pistol cap")
 	check(W.definition("practice").speed == 15.0 and W.definition("practice").interval == 0.45,"practice cap")
-	check(W.definition("coil").cost == 9 and W.definition("coil").magazine == 8,"coil cap")
+	check(W.definition("coil").cost == 0 and W.definition("coil").magazine == 8,"coil cap stays ammo-only")
 	check(W.definition("frost").slow_factor == 0.6 and W.definition("frost").slow_duration == 2.5,"frost cap")
 	check(W.definition("fire").ember_damage == 2 and W.energy_cost("fire","astra") == 2,"ember and astra passive")
 	var saved_coins := P.coins
@@ -178,15 +180,7 @@ func run() -> void:
 	var enhanced := []
 	guns.fired.connect(func(bolt: Node3D) -> void: enhanced.append(bolt))
 	check(guns.try_attack() and enhanced.size() == 1 and enhanced[0]._damage == 4,"Lan preparation adds to upgraded damage")
-	check(lan.energy == lan.max_energy-9 and guns.slots[1].ammo == 7,"upgraded coil consumes energy and ammo")
-	var screen := preload("res://scenes/ui/upgrade_screen.gd").new()
-	root.add_child(screen)
-	screen.open()
-	check(screen.visible and screen.tabs.get_tab_count() == 2,"upgrade UI tabs")
-	screen._request("weapon","fire","level",3,"test",1)
-	screen.close()
-	check(screen.pending.is_empty() and not P.upgrade_menu_open,"close cancels pending and permission")
-	screen.queue_free()
+	check(lan.energy == lan.max_energy and guns.slots[1].ammo == 7,"upgraded coil consumes only ammo")
 	world.queue_free()
 	await process_frame
 	print("UPGRADE_WEEK12: ",checks," checks, ",failures," failures")

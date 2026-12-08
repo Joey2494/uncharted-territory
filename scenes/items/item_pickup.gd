@@ -2,7 +2,7 @@ extends Area3D
 
 const Catalog = preload("res://data/item_catalog.gd")
 
-@export_enum("生命药剂", "攻击强化符文", "守护符文", "旧手炮奖励", "旧弹药奖励", "星蓝药剂", "黄铜手枪弹", "线圈磁芯弹") var item_type: int = 0
+@export_enum("生命药剂", "攻击强化符文", "守护符文", "旧手炮奖励", "旧弹药奖励", "星蓝药剂", "黄铜手枪弹", "线圈磁芯弹", "复活卡") var item_type: int = 0
 @export_range(1, 99, 1) var quantity: int = 1
 @export_range(0.5, 3.0, 0.1) var interaction_distance: float = 1.5
 @export var show_prompt_quantity: bool = false
@@ -63,8 +63,10 @@ func try_collect(player: CharacterBody3D) -> bool:
 		return false
 	# Reserve before emitting inventory signals, so repeat requests cannot dupe it.
 	_collected = true
-	if not player.get_node("ItemInventory").add_item(item_type, quantity):
+	var inventory := player.get_node("ItemInventory")
+	if not inventory.add_item(item_type, quantity):
 		_collected = false
+		inventory.feedback.emit("背包空间不足，%s仍留在原处。" % get_display_name())
 		return false
 	hide()
 	set_deferred("monitorable", false)

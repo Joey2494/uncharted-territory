@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL bone_spike at x=20.4 z=-4.25, expected blocked=false
+FAIL sand_king at x=20.4 z=-4.25, expected blocked=false
+LEVEL03_PROJECTILE_OCCLUSION: 28 checks, 2 failures

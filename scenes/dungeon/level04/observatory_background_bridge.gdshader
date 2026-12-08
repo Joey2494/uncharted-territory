@@ -23,7 +23,7 @@ void fragment() {
 			paving = vec2(dot(offset,vec2(-direction.y,direction.x)),segment_starts[index]+t*sqrt(length_squared));
 		}
 	}
-	vec3 stone = bg_stone(paving,vec2(1.25,1.8),vec3(0.15,0.20,0.23));
+	vec3 stone = bg_stone(paving,vec2(1.25,1.8),vec3(0.22,0.27,0.29));
 	float trim = bg_line(abs(paving.x)-2.08,0.022);
 	ALBEDO = mix(stone,vec3(0.26,0.21,0.14),trim*0.58);
 	ROUGHNESS = 0.92-trim*0.16;

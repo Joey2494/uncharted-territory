@@ -36,15 +36,19 @@ func wait_handoff(path: String, previous_id := 0) -> void:
 
 func run() -> void:
 	var masks := range(16)
+	var focused := false
 	west_first = "--west-first" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only-mask="):
+			focused = true
+			masks = [int(arg.get_slice("=",1))]
 		if arg.begins_with("--walk-mask="):
 			walking = true
 			masks = [int(arg.get_slice("=",1))]
 	for mask: int in masks:
 		await route(mask)
 		if failures: break
-	if not walking and not failures:
+	if not walking and not failures and not focused:
 		west_first = true
 		await route(0)
 		keep_print_in_tray = true
@@ -61,7 +65,9 @@ func run() -> void:
 
 func start() -> void:
 	paused = false
+	var previous_id := current_scene.get_instance_id() if is_instance_valid(current_scene) else 0
 	change_scene_to_file(PREVIEW)
+	await wait_handoff(PREVIEW, previous_id)
 	await frames(5)
 	level = current_scene
 
@@ -199,17 +205,34 @@ func check_trial_gates(open: bool) -> void:
 		check(solid != open, wing+" 到 H 的实体门与授权一致")
 
 func calibrate() -> void:
+	if walking:
+		await use(&"p_dial")
+		if failures: return
+		check(level.puzzles.display == &"p_dial", "可从房内实走到读片手台")
+		level.puzzles.operate(&"turn", 0, -1)
+		level.puzzles.operate(&"flip")
+		level.puzzles.operate(&"pin")
+		check(2 in level.puzzles.pinned, "双翼两种走法都能在台边钉下暮片")
+		level.puzzles.operate(&"close")
 	await use(&"p_safe")
 	if failures: return
-	for pair in [[0,4],[1,2],[2,5]]: level.puzzles.operate(&"digit",pair[0],pair[1])
+	for pair in [[0,2],[1,9],[2,8]]: level.puzzles.operate(&"digit",pair[0],pair[1])
 	level.puzzles.operate(&"submit")
 	check(level.puzzles.calibrated and not paused,"数字柜开门")
 	await frames(75)
 
 func mirrors() -> void:
 	await cross("E","K")
+	var runes: int = level.inventory.rune_count
+	var guards: int = level.inventory.guard_count
 	for action: StringName in [&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_beta",&"p_chart"]:
 		await use(action,Vector2(1,0))
+	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text == level.puzzles.CHART_HINT, "E 领取后显示星图提示")
+	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 领取强化和守护各一枚")
+	level.puzzles.operate(&"close")
+	await use(&"p_chart",Vector2(1,0))
+	check(level.puzzles.display == &"p_chart" and level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 重看提示且奖励不重复入包")
+	level.puzzles.operate(&"close")
 	await cross("K","E")
 
 func develop() -> void:
@@ -217,6 +240,10 @@ func develop() -> void:
 	check(not level.layout.passage_open("L","I"),"显影前侧门锁住")
 	await use(&"p_lightbox")
 	if failures: return
+	level.puzzles.operate(&"select_mode")
+	level.puzzles.operate(&"cabinet_slot", level.puzzles.cabinet.POSITIONS.find("丙4"))
+	level.puzzles.operate(&"cabinet_submit")
+	check(level.puzzles.cabinet.found and not level.layout.passage_open("L","I"),"找到底片后仍须显影才能打开侧门")
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)
@@ -251,7 +278,8 @@ func route(mask: int) -> void:
 		await use(&"left")
 		await frames(75)
 		await use(&"right")
-		check(get_nodes_in_group("observatory_maintenance_supply").size() == 1, "反复换边只放置一瓶检修廊药剂")
+		var drops := get_nodes_in_group("item_pickups").filter(func(n): return n.get("item_type") == level.CATALOG.REVIVAL_CARD)
+		check(drops.is_empty(), "配重井换边不产生复活卡；复活卡由邮轨右侧选项提供")
 		check(level.layout.passage_open("D","F"),"换边保留检修道")
 		approach = "D"
 		expected += "D"
@@ -331,16 +359,37 @@ func route(mask: int) -> void:
 	check(not level.finished,"清场后等待实际登台")
 	await cross("I","J")
 	await go("J",0,-2)
+	await fold_needle(mask == 0)
 	if failures: return
 	expected += "IJ"
 	var bits := 0
 	for i in 4: bits += (mask >> i) & 1
 	var completed := bits - int(keep_print_in_tray and (mask & 8) != 0)
 	check(level.won and level.finished,"实际出口结算 mask=%d" % mask)
+	check(level.return_postcard().contains("握快门线的绫砂") == level.puzzles.film_claimed,"结局只认已经取走的第四人照片")
 	check(level.visited.size() == 8+bits and level.optional_count() == completed,"探索和成果独立 mask=%d" % mask)
 	check("".join(room_history) == expected, "连续房间顺序：实际 %s，预期 %s" % ["".join(room_history),expected])
 	check("".join(battle_history) == ("BDFHI" if mask & 1 else "BFHI"), "按顺序仅触发预期战斗，每场只触发一次")
 	print("ROUTE ",mask," rooms=","".join(room_history)," visited=",level.visited.size()," optional=",level.optional_count()," walk=",walking)
+
+func fold_needle(skip: bool) -> void:
+	if failures: return
+	check(not level.won,"登台后等玩家决定收针")
+	check(level.inventory.try_interact_nearest() and level.needle.is_folding,"E 接通归途轨道")
+	await frames(2)
+	paused = true
+	var hold: Vector3 = level.needle._track.position
+	await frames(4)
+	check(level.needle.is_folding and level.needle._track.position == hold,"暂停保持收针进度")
+	paused = false
+	if skip:
+		check(level.inventory.try_interact_nearest(),"可再次按 E 跳过收针")
+	else:
+		for tick in 180:
+			if level.finished: break
+			await physics_frame
+	await frames(2)
+	check(level.needle.is_folded and not level.use_station(&"needle"),"收针后不能重复撤离")
 
 ## 故意放置到尚未解锁的 H 内场，检验物理路径之外的战斗前置同样拒绝跳关。
 func check_partial_wing(calibrated_first: bool) -> void:
@@ -367,7 +416,7 @@ func failure_case() -> void:
 	check_battle_seals("B")
 	await start()
 	await go("J",0,-2)
-	check(not level.finished,"绕过主线时登台不能结算")
+	check(not level.finished and not level.use_station(&"needle"),"绕过主线时登台不能收针结算")
 	await clear("B",1,3)
 	await clear("F",-2,3)
 	var gold: int = level.inventory.gold
@@ -380,7 +429,7 @@ func failure_case() -> void:
 	check(not level.use_station(&"mail_take") and not level.mail.chosen(),"背包满时可回来取货")
 	level.inventory.energy_potion_count = 0
 	check(level.use_station(&"mail_take") and not level.use_station(&"mail_send"),"直接取药和发车互斥")
-	check(level.inventory.energy_potion_count == 1,"直接取药仅一次")
+	check(level.inventory.energy_potion_count == 2,"补给包中的两瓶星蓝药剂只领取一次")
 	level.player.take_damage(999)
 	await frames(3)
 	check(level.finished and not level.won and paused,"死亡优先并冻结场景")

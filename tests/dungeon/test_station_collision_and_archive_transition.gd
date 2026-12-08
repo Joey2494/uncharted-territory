@@ -76,19 +76,22 @@ func run() -> void:
 	# 门槛处轻微往返时不反复切换固定/跟随构图。
 	player.global_position=puzzle.to_global(Vector3(7.9,0.05,0))
 	camera._process(1.0/60.0)
-	var changes:=0
-	var previous: StringName=camera._framed_room
+	var height := camera.global_position.y
+	var initial_basis := camera.global_basis
 	for i in 12:
 		player.global_position=puzzle.to_global(Vector3(8.05 if i%2==0 else 7.95,0.05,0))
 		camera._process(1.0/60.0)
-		if camera._framed_room!=previous: changes+=1
-		previous=camera._framed_room
-	check(changes==0,"门槛往返不来回切镜")
-	# 门口视线不应被悬空连杆横切；低矮台沿保留可见且实体的边界。
-	var crossbar: MeshInstance3D=puzzle.get_node("Circuit/Linkage/Crossbar")
-	check(crossbar.position.y<0.3,"传动管线贴地，不横跨玩家头部")
-	var rim: MeshInstance3D=puzzle.get_node("PoweredPassage/FrontRim/Panel")
-	check(rim.mesh.get_aabb().size.y<=0.65,"桥台边缘不再呈现高墙")
+		check(is_equal_approx(camera.global_position.y, height) and camera.global_basis.is_equal_approx(initial_basis), "门槛往返保持高度和俯角")
+	# 旧桥槽的两端都应是可走的地面；射线能命中实际的勘验台柜体。
+	for z: float in [-3.5, 3.5]:
+		var pose := player.global_transform
+		pose.origin = puzzle.to_global(Vector3(-5, 0.05, z))
+		check(not player.test_move(pose, Vector3.FORWARD), "取样区西侧空地可以穿行 z=%s" % z)
+	var bench: StaticBody3D = puzzle.get_node("SurveyBench/Base")
+	var point := bench.global_position
+	var ray := PhysicsRayQueryParameters3D.create(point - Vector3.BACK*2, point + Vector3.BACK*2, 1, [player.get_rid()])
+	var hit := puzzle.get_world_3d().direct_space_state.intersect_ray(ray)
+	check(hit.get("collider") == bench, "勘验台可见的柜体拦截弹道")
 	viewport.queue_free()
 	await frames(3)
 	root.get_node("MusicManager").stop_music()

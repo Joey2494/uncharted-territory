@@ -117,7 +117,7 @@ offset_top = -54.0
 offset_bottom = -14.0
 focus_mode = 0
 theme = SubResource("FontTheme")
-text = "路线图 · Tab"
+text = "地图 · M"
 
 [node name="Overlay" type="ColorRect" parent="HUD"]
 visible = false

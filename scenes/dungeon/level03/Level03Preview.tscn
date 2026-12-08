@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/rendering/static_art_provider.gd" id="static_art"]
 [ext_resource type="Script" path="res://scenes/dungeon/level03/level03_preview.gd" id="1"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/items/HealthPotion.tscn" id="arrival_potion"]
 [ext_resource type="PackedScene" path="res://scenes/items/EnergyPotion.tscn" id="workshop_potion"]
 [ext_resource type="PackedScene" path="res://scenes/items/GuardRune.tscn" id="gate_rune"]
+[ext_resource type="PackedScene" path="res://scenes/items/RevivalCard.tscn" id="revival_card"]
 
 [sub_resource type="Environment" id="Environment_preview"]
 background_mode = 1
@@ -44,7 +45,7 @@ script = ExtResource("5")
 position = Vector3(12.5, 0, -18)
 visible = false
 
-[node name="ServicePotion" parent="Supplies" instance=ExtResource("arrival_potion")]
+[node name="ServiceRevivalCard" parent="Supplies" instance=ExtResource("revival_card")]
 position = Vector3(-47.5, 0, -24)
 visible = false
 
@@ -68,10 +69,7 @@ position = Vector3(0, 0.05, 25)
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
 script = ExtResource("3")
-pitch_degrees = 55.0
-minimum_distance = 15.0
 occluder_transparency = 0.97
-fov = 60.0
 near = 0.1
 far = 120.0
 

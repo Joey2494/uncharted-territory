@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Expected type specifier after "is".
+   at: GDScript::reload (res://tests/dungeon/test_level04_instruments.gd:224)
+ERROR: Failed to load script "res://tests/dungeon/test_level04_instruments.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)

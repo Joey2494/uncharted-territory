@@ -13,7 +13,7 @@ const DATA := {
 	"lan": {"name": "Lan · 游侠", "attack": 1, "hp": 10, "shield": 1, "energy": 50.0, "walk": 5.2, "run": 8.5,
 		"model": "res://assets/characters/kaykit/Rogue.glb", "skill": "专注射击", "cooldown": 10.0,
 		"ability": {"kind":"focus", "active":true, "duration":4.0, "icon":preload("res://assets/ui/skill_focus.svg")},
-		"description": "灵活输出 · 10生命 / 1护盾 / 50能量\n停火1.5秒整备战术武器伤害+1（保留5秒，获取间隔6秒）。L 专注4秒，结束后冷却10秒。"},
+		"description": "灵活输出 · 10生命 / 1护盾 / 50能量\n双枪只耗子弹、不耗法力。停火1.5秒整备伤害+1（保留5秒，间隔6秒）；再次攻击后可重新整备。L 专注4秒，结束后冷却10秒。"},
 	"iron": {"name": "Iron · 守卫", "attack": 1, "hp": 12, "shield": 2, "energy": 40.0, "walk": 4.6, "run": 7.4,
 		"model": "res://assets/characters/kaykit/IronGuard.tscn", "skill": "举盾反击", "cooldown": 8.0,
 		"ability": {"kind":"counter", "active":true, "duration":1.2, "control_duration":0.5, "icon":preload("res://assets/ui/skill_counter.svg")},
@@ -42,7 +42,7 @@ static func ability_definition(id: String) -> Dictionary:
 			ability["passive_description"] = "均衡配装：近战短剑零消耗，符文短杖每发耗蓝随武器等级变化（10 → 9）；可先射击消耗法力，再用 L 补给。能量不随时间自然恢复；K 使用星蓝药剂恢复 20 蓝。"
 		"focus":
 			ability["description"] = "按 L 专注 %s 秒，当前武器攻击间隔 ÷ 1.3：手枪 0.50 → 0.38 秒，卡宾枪 0.80 → 0.62 秒。弹匣容量、换弹时间与每发弹药消耗不变。技能消耗 0 蓝；专注结束后开始 %s 秒冷却，闪避不取消专注。" % [seconds(ability.duration),seconds(ability.cooldown)]
-			ability["passive_description"] = "整备射击：停火 1.5 秒获得一次强化，保留 5 秒，两次获得至少间隔 6 秒。下一发线圈卡宾枪在当前武器伤害上 +1，成功发射即消耗；手枪不消耗已获得的强化。"
+			ability["passive_description"] = "双枪只消耗子弹，不消耗法力。整备射击：停火 1.5 秒获得一次强化，保留 5 秒，两次获得至少间隔 6 秒；首次整备后须再次成功攻击才可重新获得，持续停火不会反复提示。下一发线圈卡宾枪在当前武器伤害上 +1，成功发射即消耗；手枪不消耗已获得的强化。"
 		"counter":
 			ability["description"] = "按住 L 最多举盾 %s 秒，格挡正面 120° 的直接攻击；举盾时移速减半，不能按 J 攻击。松开或时限结束时反击正面 120°、半径 2.5 米：基础伤害 2 + 格挡次数，上限 5。前 0.6 秒内成功格挡为精准格挡，使本次反击附带 %s 秒控制。结束后冷却 %s 秒，消耗 0 蓝；闪避会取消举盾，不触发反击。" % [seconds(ability.duration),seconds(ability.control_duration),seconds(ability.cooldown)]
 			ability["passive_description"] = "稳固阵地：用短剑在 2.5 米内击杀普通、非召唤敌人恢复 1 护盾，每个战斗房最多恢复 2 护盾，不超过护盾上限。"

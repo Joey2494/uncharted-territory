@@ -87,7 +87,7 @@ func run() -> void:
 	check(map.view.snapshot.paths.size() == 16 and map.view.snapshot.target.get("markers",[]).size() == 2,"M map retains sixteen corridors and both wing targets")
 	await capture("M-map")
 	map.close_map()
-	check(world.has_node("RouteMap"),"Existing Tab route map remains installed")
+	check(not world.has_node("RouteMap"),"Only the shared M map remains installed")
 	world.set_physics_process(false)
 	for id: String in world.combat.ROSTERS: world.combat._cleared[id] = true
 	world.puzzles.calibrated = true

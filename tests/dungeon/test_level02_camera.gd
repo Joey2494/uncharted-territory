@@ -25,26 +25,19 @@ func run() -> void:
 		await settle()
 		var id: StringName = map.get_current_room_id()
 		check(map.progress.get_room_state(id) == map.progress.RoomState.ACTIVE, room + " 实际触发战斗")
-		check(is_equal_approx(camera.rotation_degrees.x, -44.0), room + " 固定低俯角")
+		check(is_equal_approx(camera.rotation_degrees.x, -55.0), room + " 固定俯角")
 		var bounds: Rect2 = region.get_world_bounds()
-		var corners := [bounds.position, Vector2(bounds.position.x, bounds.end.y),
-			Vector2(bounds.end.x, bounds.position.y), bounds.end]
-		var top := 4.8 if room == "Boss" else 2.8
-		for dimensions in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(720, 720)]:
+		for dimensions in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(720, 1280)]:
 			viewport.size = dimensions
+			player.global_position = region.global_position + Vector3.UP * 0.05
 			await settle()
-			var camera_transform := camera.get_camera_transform()
-			var focus: Vector3 = camera._focus
-			for corner: Vector2 in corners:
-				check(fits(camera, Vector3(corner.x, 0.04, corner.y)), "%s %s 战场地面覆盖 %s" % [room, dimensions, corner])
-				var outer := corner
-				check(fits(camera, Vector3(outer.x, top, outer.y)), "%s %s 角色轮廓覆盖 %s" % [room, dimensions, outer])
+			var previous := camera.global_position
 			player.global_position = Vector3(bounds.position.x + 0.9, 0.05, bounds.end.y - 0.9)
 			await settle()
-			if room == "Boss":
-				check(camera._focus.is_equal_approx(focus), "巨蝎靠墙可扩大视距但房间中心保持稳定")
-			else:
-				check(camera.get_camera_transform().is_equal_approx(camera_transform), room + " 玩家及敌人移动时取景不变")
+			check(camera.global_position.distance_to(previous) > 1.0, room + " 战斗中镜头跟随玩家")
+			check(is_equal_approx(previous.y, camera.global_position.y) and is_equal_approx(camera._distance,15.0), room + " 战斗房边角不拉远")
+			for height in [0.1, 1.9]:
+				check(fits(camera, player.global_position + Vector3.UP * height), room + " 玩家移至房间边缘仍在画面内")
 			if room == "Hub":
 				var wall := map.get_node("Regions/Hub/Geometry/Walls/SouthWall1") as StaticBody3D
 				check(wall.get_node("CollisionShape3D").disabled == false, "前景墙淡出保留碰撞")
@@ -55,6 +48,8 @@ func run() -> void:
 		if room == "Boss":
 			var boss := map.get_node("Boss") as BOSS_SCRIPT
 			boss.set_physics_process(false)
+			player.global_position = boss.global_position + Vector3(2.5, 0.05, 0)
+			await settle()
 			for kind in [BOSS_SCRIPT.Attack.SHOCKWAVE, BOSS_SCRIPT.Attack.ENERGY, BOSS_SCRIPT.Attack.COMBO]:
 				boss.state = BOSS_SCRIPT.State.CHASE
 				check(boss.begin_attack(kind), "真实巨蝎预警启动 %d" % kind)
@@ -63,8 +58,10 @@ func run() -> void:
 						continue
 					for index in 8:
 						var point := mesh.global_transform * mesh.mesh.get_aabb().get_endpoint(index)
-						if bounds.has_point(Vector2(point.x, point.z)):
-							check(fits(camera, point), "巨蝎 %d 预警覆盖 %s" % [kind, point])
+						if point.distance_to(player.global_position) < 3.0:
+							check(fits(camera, point), "玩家附近的巨蝎预警可见")
+				check(fits(camera, boss.global_position + Vector3.UP), "近身巨蝎可见")
+				check(is_equal_approx(camera._distance,15.0), "巨蝎预警不拉高镜头")
 		var enemies := {"Hub": ["Enemies/Hub1", "Enemies/Hub2"],
 			"Relay": ["Enemies/Relay1", "Enemies/Relay2"],
 			"Antechamber": ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"],

@@ -1,0 +1,218 @@
+{
+  "date": "2026-12-01",
+  "source_pr": 25,
+  "source_commit": "1bbb0d7c17d72ad1bf5c8595c644a1ae214f4460",
+  "base": "1498b9d0235cf27bb4604d30ea58d3f0fbba871d",
+  "all_passed": true,
+  "suite_count": 23,
+  "render_passed": true,
+  "suites": [
+    {
+      "suite": "dungeon/test_campaign_story",
+      "exit_code": 0,
+      "result": [
+        "战役剧情与取景：131 项，0 失败"
+      ],
+      "log": "dungeon-test_campaign_story.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_campaign_story.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_adventure_early",
+      "exit_code": 0,
+      "result": [
+        "ADVENTURE_EARLY: 35 checks, 0 failures"
+      ],
+      "log": "dungeon-test_adventure_early.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_adventure_early.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/adventure_reader_tests",
+      "exit_code": 0,
+      "result": [
+        "ADVENTURE_READER_TESTS_PASS"
+      ],
+      "log": "scenes-adventure_reader_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/adventure_reader_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level02_integration",
+      "exit_code": 0,
+      "result": [
+        "LEVEL02_INTEGRATION: 87 checks, 0 failures"
+      ],
+      "log": "dungeon-test_level02_integration.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level02_integration.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level03_enemy_integration",
+      "exit_code": 0,
+      "result": [
+        "LEVEL03_ENEMY_INTEGRATION: 63 checks, 0 failures"
+      ],
+      "log": "dungeon-test_level03_enemy_integration.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level03_enemy_integration.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "upgrade_campaign_test",
+      "exit_code": 0,
+      "result": [
+        "UPGRADE_CAMPAIGN: 33 checks, 0 failures"
+      ],
+      "log": "upgrade_campaign_test.log",
+      "command": "godot --headless --path . --script res://tests/upgrade_campaign_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "upgrade_week12_test",
+      "exit_code": 0,
+      "result": [
+        "UPGRADE_WEEK12: 229 checks, 0 failures"
+      ],
+      "log": "upgrade_week12_test.log",
+      "command": "godot --headless --path . --script res://tests/upgrade_week12_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "enemy_codex_test",
+      "exit_code": 0,
+      "result": [
+        "ENEMY_CODEX_RESULT checks=78 failures=0"
+      ],
+      "log": "enemy_codex_test.log",
+      "command": "godot --headless --path . --script res://tests/enemy_codex_test.gd"
+    },
+    {
+      "suite": "scenes/revive_world_tests",
+      "exit_code": 0,
+      "result": [
+        "REVIVE_WORLD_RESULT: 64 checks, 0 failures"
+      ],
+      "log": "scenes-revive_world_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/revive_world_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/interaction_bubble_tests",
+      "exit_code": 0,
+      "result": [
+        "INTERACTION_BUBBLE_RESULT 469 checks, 0 failures"
+      ],
+      "log": "scenes-interaction_bubble_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/interaction_bubble_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/boss_header_tests",
+      "exit_code": 0,
+      "result": [
+        "BOSS_HEADER 144 checks, 0 failures"
+      ],
+      "log": "scenes-boss_header_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/boss_header_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_camera_direction_changes",
+      "exit_code": 0,
+      "result": [
+        "CAMERA_DIRECTION_CHANGES tap_swing=0.1294 peak_speed_change=3.3290 lead=0.490 reversed_lead=0.483 rest_error=0.0001"
+      ],
+      "log": "dungeon-test_camera_direction_changes.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_camera_direction_changes.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_campaign_routes",
+      "exit_code": 0,
+      "result": [
+        "LEVEL04_CAMPAIGN_ROUTES: 144 checks, 0 failures; input_walk=false"
+      ],
+      "log": "dungeon-test_level04_campaign_routes.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_campaign_routes.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "upgrade_readback_test",
+      "exit_code": 0,
+      "result": [
+        "UPGRADE_READBACK: PASS coins=93150"
+      ],
+      "log": "upgrade_readback_test.log",
+      "command": "godot --headless --path . --script res://tests/upgrade_readback_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_instruments",
+      "exit_code": 0,
+      "result": [
+        "level04 puzzle instruments: 77 checks / 0 failed"
+      ],
+      "log": "dungeon-test_level04_instruments.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_instruments.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_fixed_structures",
+      "exit_code": 0,
+      "result": [
+        "LEVEL04_FIXED_STRUCTURES: 60 checks, 0 failures"
+      ],
+      "log": "dungeon-test_level04_fixed_structures.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_fixed_structures.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level02_route_walk",
+      "exit_code": 0,
+      "result": [
+        "LEVEL02_ROUTE_WALK: 72 checks, 0 failures"
+      ],
+      "log": "dungeon-test_level02_route_walk.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level02_route_walk.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level03_projectile_occlusion",
+      "exit_code": 0,
+      "result": [
+        "LEVEL03_PROJECTILE_OCCLUSION: 28 checks, 0 failures"
+      ],
+      "log": "dungeon-test_level03_projectile_occlusion.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level03_projectile_occlusion.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/ui_space_focus_tests",
+      "exit_code": 0,
+      "result": [
+        "UI_SPACE_FOCUS_RESULT 76 checks, 0 failures"
+      ],
+      "log": "scenes-ui_space_focus_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/ui_space_focus_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/character_skill_consistency_tests",
+      "exit_code": 0,
+      "result": [
+        "CHARACTER_SKILL_CONSISTENCY_RESULT 157 checks, 0 failures"
+      ],
+      "log": "scenes-character_skill_consistency_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/character_skill_consistency_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_art_collision",
+      "exit_code": 0,
+      "result": [
+        "LEVEL04_ART_COLLISION: 665 checks, 0 failures; 203 scenery bodies"
+      ],
+      "log": "dungeon-test_level04_art_collision.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_art_collision.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_combat_visibility",
+      "exit_code": 0,
+      "result": [
+        "LEVEL04_COMBAT_VISIBILITY_RESULT failures=0"
+      ],
+      "log": "dungeon-test_level04_combat_visibility.log",
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_combat_visibility.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/castle_hints_tests",
+      "exit_code": 0,
+      "result": [
+        "CASTLE_HINTS_RESULT 106 checks, 0 failures"
+      ],
+      "log": "scenes-castle_hints_tests.log",
+      "command": "godot --headless --path . --script res://tests/scenes/castle_hints_tests.gd -- --no-bestiary-popup"
+    }
+  ]
+}

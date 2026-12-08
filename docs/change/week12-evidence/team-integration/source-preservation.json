@@ -1,0 +1,343 @@
+{
+  "upstream": "916eaa52cf07621992cb9e538f771e24fdcae3b7",
+  "tang_pr24": "8e8b89aedaabb532a2ac5cd9609a83429590dcb4",
+  "ziyuan_pr23": "20d1b129d95d70b0a2c0f0ef9a5fb1518938be11",
+  "local_recovery": "2ab4602",
+  "files": [
+    {
+      "path": "assets/ui/revival_card.svg",
+      "matches_source": true,
+      "sha256": "390706b6ed9986569df2a1bd508209a6f77a769619f4398457d247e77be502ff"
+    },
+    {
+      "path": "assets/ui/revive_card.svg",
+      "matches_source": true,
+      "sha256": "6afbd38fb12adaf21feca8f997470701386a5e947ab1e034a4485d2d7d1590e5"
+    },
+    {
+      "path": "data/enemy_codex.gd",
+      "matches_source": true,
+      "sha256": "9d16e24b26d67260fa4d8088e821a24f3aec99a838497fb5beba13888e92c912"
+    },
+    {
+      "path": "data/enemy_codex.gd.uid",
+      "matches_source": true,
+      "sha256": "bd85868676879cecd7f989ec7778af73a4b29d74d1b2136b2acabd47de4b9395"
+    },
+    {
+      "path": "scenes/dungeon/CastlePassage.tscn",
+      "matches_source": true,
+      "sha256": "4fcc2619239928968f2f70648d14e0264b37ee051e0cf3be8f5860de1632c30d"
+    },
+    {
+      "path": "scenes/dungeon/DungeonTest.tscn",
+      "matches_source": true,
+      "sha256": "59456aced966e58f55a26a26b0caf3d30cde44df1596f33d2efd893860dad8be"
+    },
+    {
+      "path": "scenes/dungeon/castle_passage.gd",
+      "matches_source": true,
+      "sha256": "b566969cf52d886e433b9a5b95dbd693c78a3a4983df18f6c0511ad87d9a6fcc"
+    },
+    {
+      "path": "scenes/dungeon/castle_passage_frames.gd",
+      "matches_source": true,
+      "sha256": "f0128ecbae46f3d6e7bb35613035f9ae372afc2d95b1fc641047ffb37c7d55ce"
+    },
+    {
+      "path": "scenes/dungeon/castle_stone_finish.gd",
+      "matches_source": true,
+      "sha256": "d2d53dab8da9d91971973d1d9db7291df4f46b0e035d61f28077a448b32622ea"
+    },
+    {
+      "path": "scenes/dungeon/components/combat_room_encounter.gd",
+      "matches_source": true,
+      "sha256": "32df69ebe5663cefe8d4116d27dd9b8ad387b37446289d9bd92fe649b61b6148"
+    },
+    {
+      "path": "scenes/dungeon/dungeon_map.gd",
+      "matches_source": true,
+      "sha256": "1b37a3718c03c51265d87ba114f6f1e37a864e8bba8ccb74b82f6db741900531"
+    },
+    {
+      "path": "scenes/dungeon/level02/level02.gd",
+      "matches_source": true,
+      "sha256": "17f099153681c08ea8e4ed3a5a88723e1b39d4d19ee0d91586a6a1d35809edeb"
+    },
+    {
+      "path": "scenes/dungeon/level03/Level03Preview.tscn",
+      "matches_source": true,
+      "sha256": "da4e96461236ca483e75f2f26d9f33ecc28bf3fb914e31378ae937ea6a30ea9a"
+    },
+    {
+      "path": "scenes/dungeon/level03/level03_preview.gd",
+      "matches_source": true,
+      "sha256": "f8c36598829cfb0e80cb834273219c5da003dec0c75ab8604ca70e5ba26d5cb8"
+    },
+    {
+      "path": "scenes/dungeon/level03/tide_station.gd",
+      "matches_source": true,
+      "sha256": "95e2ba363c509a64afe2e91f9c9097aa8dfceb781dce4697890e4e0f7c3c535b"
+    },
+    {
+      "path": "scenes/dungeon/level04/Level04Campaign.tscn",
+      "matches_source": true,
+      "sha256": "a4f2ae4b6ca97c676e9da6aeb74a3bb2e1b173742c59de7559c9457f673bbbc6"
+    },
+    {
+      "path": "scenes/dungeon/level04/Level04Preview.tscn",
+      "matches_source": true,
+      "sha256": "c0cc36d394cb439a3c795fac3f9953d2b30ad1497c18510d8d4e9f09e972a3cb"
+    },
+    {
+      "path": "scenes/dungeon/level04/campaign_level04.gd",
+      "matches_source": true,
+      "sha256": "f49a7232bd26e97d890a926ff7104f40c8b0b5490606f7e976d57508088bf8f3"
+    },
+    {
+      "path": "scenes/dungeon/level04/counterweight_deck.gdshader",
+      "matches_source": true,
+      "sha256": "1d986784bea641d67e81504d1daa508a946c098a1406b4c5a818197a182f0551"
+    },
+    {
+      "path": "scenes/dungeon/level04/mirror_observatory.gd",
+      "matches_source": true,
+      "sha256": "fe6730aaf40b61984bde7f51d860008d7ca7eebb165b07b49de7055b1335ece6"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_architecture.gd",
+      "matches_source": true,
+      "sha256": "9379fa2dfcdc968365dc7f0b7267446c882ba2f9fcafad3106ead54d487f06bd"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_arrival_art.gd",
+      "matches_source": true,
+      "sha256": "30442047d34398d7260ec4d6ae4fd627fcc62061b0595d7b90e79aa8e9f7f8db"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_art_base.gd",
+      "matches_source": true,
+      "sha256": "f077017d03836842fd2e29b7f265c1f55304bbe8e76fe25c4df25ed68a8e9790"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_background.gd",
+      "matches_source": true,
+      "sha256": "3b9b0fbeac363f8c33ce70519bce03c059b2e009765b4f2f30cf9484ac54343e"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_background_bridge.gdshader",
+      "matches_source": true,
+      "sha256": "248dd1916c1ac417eca9fc46ae27a6306c72e3c0e60ca3bd3492caa5780d8a69"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_background_floor.gdshader",
+      "matches_source": true,
+      "sha256": "8f6982aebd7f5311d5ad8012271ba0bc83040867cd71b15b2ea1b459075fc1da"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_bench.gd",
+      "matches_source": true,
+      "sha256": "2441c86f1a8a32e8e6a284b2f9023bfa0c11a790e193eaeddb492d416549cce2"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_castle_art_base.gd",
+      "matches_source": true,
+      "sha256": "4e7400cfa624bcacbf62fbd484b61c50e2fef9336a706cb372708c89fda04dd1"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_castle_corridors.gd",
+      "matches_source": true,
+      "sha256": "65f9cf363c92d721b762a2de8fba30059f19f2fdd45a0b291cdddf6aae560a51"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_castle_finish.gd",
+      "matches_source": true,
+      "sha256": "043abba7fcc8c1f1ad4944cda2973659ec03b4f7defc6dd3d6002f76f8aff4d1"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_combat.gd",
+      "matches_source": true,
+      "sha256": "0a2c31b28e7d238bf65b91794012e667f1aabb8c3f5f3e32903f81fffbf326e5"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_counterweight_art.gd",
+      "matches_source": true,
+      "sha256": "0ad3bebec42f662367ec227c0c4f516cc2bb9a0b5ab29eac359e21b0d03a77e1"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_darkroom_art.gd",
+      "matches_source": true,
+      "sha256": "bdfbbfb5f409e03b851171cb63d649cb7397ba048f800d8bd79a5835d112fe82"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_dome_art.gd",
+      "matches_source": true,
+      "sha256": "9810775f76bcb86e261e00a8ad22d74caed6f7008c55d67d2620f2e7df6bfd49"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_exposure_art.gd",
+      "matches_source": true,
+      "sha256": "86291c662cfeb0d9f31d6bd071c01cc5cf2754d86c7e1604bd8b266c6ca366de"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_hud.gd",
+      "matches_source": true,
+      "sha256": "c11af7ff6a8a883998eaee244de0a6d504dd528977101a13bb3f4620b5f06ee4"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_index_art.gd",
+      "matches_source": true,
+      "sha256": "ceeeb1812b1ffebf4879dca6283fc97b4d0de4d0d894bdd0f85a9cfdafd4f5ea"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_layout.gd",
+      "matches_source": true,
+      "sha256": "af6975ff7b38d95e2231314718cdda21ea6a97e9918fee25833a716f280ef164"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_loading_art.gd",
+      "matches_source": true,
+      "sha256": "03d1baaefe07a45eb36342a8e7ecdbfa7d7c4fb9bfe843ef9c3c74af1a31209d"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_mail.gd",
+      "matches_source": true,
+      "sha256": "31c311d655cee4bfebab979a41cb6458aeb6abfd036b53c7d076568922e05125"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_mail_art.gd",
+      "matches_source": true,
+      "sha256": "fa0f2d286d349eb5e297f96b5cb02e397f3b4ed9af1d14bcfebc9c3e7d7e0978"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_map.gd",
+      "matches_source": true,
+      "sha256": "e34070eebfc646d0855855413037316008d0fbc39081720fba4b3fc12631d3e7"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_mechanical_room_art.gd",
+      "matches_source": true,
+      "sha256": "c06d50025ace336b6629a4de470ceefc73d90051b7ff500cc97467bc83289ac7"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_mirror_art.gd",
+      "matches_source": true,
+      "sha256": "4a77b61d3cce0a9a4d7650b60576be7c4198e911d75573623340e845debcc1db"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_puzzles.gd",
+      "matches_source": true,
+      "sha256": "9ffa2f3e46f4172a48cca2682c62b364842c55ece7c76af6551c3d5da7781cb4"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_sample_floor.gdshaderinc",
+      "matches_source": true,
+      "sha256": "edc0215c2bbe145f2bea20de7e72edc8f765000ef9309257f507a07ee5dd7442"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_sample_materials.gd",
+      "matches_source": true,
+      "sha256": "fa773a1823c13eeb70e4ec91041b62d3e414d0ae5dff1df5723408568cc51b48"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_sample_room_finish.gd",
+      "matches_source": true,
+      "sha256": "07044792f2d4c96126e2f3f44073c00c6e667e0dd10c50085ef8aa79224b17ff"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_selected_room_art.gd",
+      "matches_source": true,
+      "sha256": "2288b85c9ad5fc199713625d53a6ea99fdfb70b721482aa235bdd16610afb824"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_shutter_art.gd",
+      "matches_source": true,
+      "sha256": "45878f25272f543532de7968599d8bdfb6f4792ce3668eefeea52fd128aafc57"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_unified_ruins.gd",
+      "matches_source": true,
+      "sha256": "7fc6904e2b95c356df6e5bb4ea2ff29bf5cedebcd987e2206b20097b53555d21"
+    },
+    {
+      "path": "scenes/dungeon/level04/observatory_walkway_art.gd",
+      "matches_source": true,
+      "sha256": "fba9341eb56a74b3eac46b14f1ed4a5200b3aee35b72e110756ef43e6c786c60"
+    },
+    {
+      "path": "scenes/dungeon/level04/prismatic_walkway.gdshader",
+      "matches_source": true,
+      "sha256": "f500f2e79702ff9347e1e508bc6878478f0eb2d5c044c52fa9837d01a7643325"
+    },
+    {
+      "path": "scenes/ui/EnemyCodex.tscn",
+      "matches_source": true,
+      "sha256": "b9bfb0b25e5c3d5c025af584be398dd76bba565bc6c1d0e8753a605d46d5cc6e"
+    },
+    {
+      "path": "scenes/ui/bestiary_card.gd",
+      "matches_source": true,
+      "sha256": "84019b90e4e3d04191eb70fc91f59714d802893cc5e6b2c2b7af2e6eb58140b4"
+    },
+    {
+      "path": "scenes/ui/bestiary_card.gd.uid",
+      "matches_source": true,
+      "sha256": "84123767fac8298c1fe0a2e9ea668d9989d2b30fff289a06a67f99f669d7e160"
+    },
+    {
+      "path": "scenes/ui/bestiary_data.gd",
+      "matches_source": true,
+      "sha256": "6ed7ce86c192772d8db0947c624432e3283c6f3bca0f1b430d336912606eb082"
+    },
+    {
+      "path": "scenes/ui/bestiary_data.gd.uid",
+      "matches_source": true,
+      "sha256": "d5f10167265a6407f880237bad378e3ac8c36a4368b59a3773475138931836f8"
+    },
+    {
+      "path": "scenes/ui/bestiary_model_view.gd",
+      "matches_source": true,
+      "sha256": "d9ed1922b7f982aedcf94c27e091eb5dc515387706e64d46f87cd8ef21618989"
+    },
+    {
+      "path": "scenes/ui/bestiary_model_view.gd.uid",
+      "matches_source": true,
+      "sha256": "8909f0a1b88ff5750f2e97e4088f3bc8b15c7727ca1098680a508af3977035d3"
+    },
+    {
+      "path": "scenes/ui/bestiary_ornament.gd",
+      "matches_source": true,
+      "sha256": "c4ddb7a9bd4a21f076f3896ba4286090259f97c224a7b4c9de5ce209e07cebf5"
+    },
+    {
+      "path": "scenes/ui/bestiary_ornament.gd.uid",
+      "matches_source": true,
+      "sha256": "87538181b399c3ef68f3db0b50980893a4359ffad6742599a20c8cf213578af1"
+    },
+    {
+      "path": "scenes/ui/bestiary_screen.gd",
+      "matches_source": true,
+      "sha256": "e4ff4a005b8c55a92f9a7796aee590988127d61084a462e164de288fa2ce0850"
+    },
+    {
+      "path": "scenes/ui/bestiary_screen.gd.uid",
+      "matches_source": true,
+      "sha256": "9fdc259c8f459cf07e746c7600cb6ce3306357578e04614c3e05085f52f1cbed"
+    },
+    {
+      "path": "scenes/ui/bestiary_screen.tscn",
+      "matches_source": true,
+      "sha256": "9e2d6410540d458d75eb943183365d61b0eb4612e4eac3c3d3e9879758285c68"
+    },
+    {
+      "path": "scripts/integration/enemy_codex_controller.gd",
+      "matches_source": true,
+      "sha256": "97dce23caefbba8ef7712a07d6518ac4a23c82033a68332c20684df6ea3ff92f"
+    },
+    {
+      "path": "scripts/integration/enemy_codex_controller.gd.uid",
+      "matches_source": true,
+      "sha256": "15c4dc65c7fc8bd34aa6de279f1e4f9d63b51676d4b8249fc337e054a3ec7c90"
+    }
+  ]
+}

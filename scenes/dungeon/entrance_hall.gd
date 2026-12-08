@@ -1,6 +1,7 @@
 @tool
 extends "res://scenes/dungeon/dungeon_region.gd"
-## Entrance-only visual dressing. The base room still builds every collision.
+## 入口大厅的石构、陈设和实体，门洞与边墙仍从基础房间取得。
+const Visuals = preload("res://scenes/dungeon/almsyone_visuals.gd")
 
 const MODELS := {
 	"floor": preload("res://assets/dungeon/almsyone/SM_Floor_Stone.glb"),
@@ -93,6 +94,7 @@ func _add_model(parent: Node3D, key: String, label: String, position: Vector3, y
 		mesh.transform = part.transform
 		model.add_child(mesh)
 		index += 1
+	Visuals.add_fixture_collision(model,key)
 	return model
 
 

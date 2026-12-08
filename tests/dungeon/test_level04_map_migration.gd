@@ -51,8 +51,18 @@ func run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280,720)
 	await frames(75)
+	await key(KEY_TAB)
+	check(not map.root.visible and not paused,"Tab does not open or pause the fourth-level map")
 	await key(KEY_M)
 	check(map.root.visible and paused,"Actual M key opens the detailed map and pauses play")
+	var repeat := InputEventKey.new()
+	repeat.keycode = KEY_M
+	repeat.physical_keycode = KEY_M
+	repeat.pressed = true
+	repeat.echo = true
+	Input.parse_input_event(repeat)
+	await frames(2)
+	check(map.root.visible and paused,"Holding M cannot repeatedly toggle the map")
 	var data: Dictionary = map.view.snapshot
 	check(data.rooms.size() == 12 and data.paths.size() == 16,"All target rooms and sixteen wing passages remain")
 	for entry in data.rooms+data.paths:
@@ -97,7 +107,8 @@ func run() -> void:
 	check(map.view.zoom == 1 and map.view.pan == Vector2.ZERO,"Right click resets zoom and pan")
 	for lock in data.locks:
 		check(lock.name.contains(" ↔ ") and not lock.reason.contains(" E ") and not lock.reason.contains(" F "),"Locks use full Chinese names and retain target reasons")
-	map.close_map()
+	await key(KEY_M)
+	check(not map.root.visible and not paused,"M closes the same detailed map and resumes play")
 	world.player.global_position = world.layout.room_center("B")+Vector3(1,0.05,3)
 	await frames(6)
 	var active := DATA.read(world,tracker._snapshot,4)
@@ -110,10 +121,42 @@ func run() -> void:
 	check(map.view.snapshot.target.name == "曝光记录室 / 折光栈道","Wing objective names both real rooms in Chinese")
 	await capture("two-wings")
 	map.close_map()
-	check(world.has_node("RouteMap"),"Target Tab route map remains installed")
+	check(not world.has_node("RouteMap"),"Only the shared M map remains installed")
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	host.queue_free()
 	await frames(3)
+	# 直接启动与正式关共用宿主的独立试玩，验证同一套快捷键契约。
+	change_scene_to_file("res://scenes/dungeon/Level04Practice.tscn")
+	await frames(12)
+	var practice: Node = current_scene
+	var practice_map: CanvasLayer = practice._hud.get_node("LevelObjective").quest_map
+	await key(KEY_TAB)
+	check(not paused and not practice_map.root.visible,"Independent practice does not bind Tab to a map")
+	await key(KEY_M)
+	check(paused and practice_map.root.visible,"Independent practice opens the shared map with M")
+	await key(KEY_M)
+	check(not paused and not practice_map.root.visible,"Independent practice closes the same map with M")
+	current_scene.queue_free()
+	await frames(3)
+	change_scene_to_file("res://scenes/dungeon/level04/Level04Preview.tscn")
+	await frames(10)
+	var preview_hud: CanvasLayer = current_scene.get_node("HUD")
+	await key(KEY_TAB)
+	check(not preview_hud.overlay.visible and not paused,"Tab does not open the standalone fourth-level preview map")
+	await key(KEY_M)
+	check(preview_hud.overlay.visible and preview_hud.map.visible and paused,"Standalone preview uses M to open its map")
+	await key(KEY_M)
+	check(not preview_hud.overlay.visible and not paused,"Standalone preview uses M to close its map")
+	current_scene.queue_free()
+	await frames(3)
+	change_scene_to_file("res://scenes/dungeon/level03/Level03Preview.tscn")
+	await frames(12)
+	await key(KEY_TAB)
+	check(current_scene.get_node("HUD")._mode == "guide" and paused,"Third-level standalone preview retains its existing Tab route guide")
+	await key(KEY_ESCAPE)
+	current_scene.queue_free()
+	await frames(3)
+	root.get_node("MusicManager").stop_music()
 	print("LEVEL04_MAP_MIGRATION_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)

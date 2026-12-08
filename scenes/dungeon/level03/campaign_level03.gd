@@ -72,7 +72,7 @@ func _finish(won: bool) -> void:
 	exit_reached.emit()
 
 func get_completion_snapshot() -> Dictionary:
-	return {"completion_summary": "沙缚王与最终守卫已清除 · 成功抵达远航出口",
+	return {"completion_summary": "沙缚王和守卫倒下，北闸开了。你划掉图上的宝箱。\n「先查怎么把岸送回去。回家的事，别指望那枚针。」",
 		"puzzle_name": "潮汐机关", "reward_name": "溢流花园奖励",
 		"puzzle_solved": _storage == Storage.RELEASED, "reward_claimed": _inventory.has_claimed(REWARD_ID)}
 
@@ -103,7 +103,7 @@ func get_hud_objective() -> Dictionary:
 		category = "支线任务"
 		title = "奖励已领取，向西返 F" if _inventory.has_claimed(REWARD_ID) else "可选：领取花园符文，再向西返 F"
 	elif is_completion_ready():
-		title = "步入 J 远航出口" if is_exit_open() else "等待远航出口开启"
+		title = "经 J 远航出口上山收针" if is_exit_open() else "等待远航出口开启"
 	elif _storage == Storage.RELEASED:
 		title = "经 C 回 B，穿过北闸到 G" if _last_room in [&"C", &"I", &"D"] else "穿过 B 北闸，进入 G 闸庭"
 	elif _storage == Storage.STORED:

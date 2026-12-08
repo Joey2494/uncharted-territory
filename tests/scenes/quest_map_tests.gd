@@ -43,6 +43,10 @@ func run() -> void:
 		check(not snapshot.target.is_empty() and snapshot.target.name in ["回廊中庭","分流中庭","中央潮井 · 潮位总控"],"Initial marker names the real current main location")
 		if level == 1:
 			check(not _has_room(snapshot,"HiddenRewardRoom") and not _has_room(snapshot,"SecretPassage"),"The map does not reveal the castle's concealed corridor or reward room")
+		if level == 2:
+			for room in [["Archive","岩芯勘验室"],["Vault","岩芯样本库"]]:
+				var matching: Array = snapshot.rooms.filter(func(r: Dictionary) -> bool: return r.id == room[0])
+				check(matching.size() == 1 and matching[0].name == room[1] and matching[0].optional, "西支线地图标记 " + room[1])
 		for size in SIZES:
 			root.size = size
 			await frames(10)

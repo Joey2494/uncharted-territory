@@ -5,12 +5,12 @@ const LOADOUTS := {"knight": ["traveler", "rune"], "lan": ["pistol", "coil"], "i
 const DATA := {
 	"traveler": {"name":"旅人短剑", "melee":true, "damage":1, "interval":0.5, "range":2.2, "cost":0, "magazine":0, "reload":0.0, "speed":0.0, "effect":"轻微击退", "color":Color("d6c394")},
 	"guard": {"name":"守卫短剑", "melee":true, "damage":1, "interval":0.5, "range":2.2, "cost":0, "magazine":0, "reload":0.0, "speed":0.0, "effect":"轻微击退", "color":Color("9dbbc9")},
-	"pistol": {"name":"制式手枪", "melee":false, "damage":1, "interval":0.5, "range":12.0, "cost":0, "magazine":8, "reload":1.2, "speed":32.0, "effect":"精准单发", "color":Color("ffc776")},
-	"practice": {"name":"练习魔杖", "melee":false, "damage":1, "interval":0.5, "range":11.0, "cost":0, "magazine":0, "reload":0.0, "speed":12.0, "effect":"直线光弹", "color":Color("b5a1fa")},
-	"rune": {"name":"符文短杖", "melee":false, "damage":2, "interval":0.8, "range":10.0, "cost":10, "magazine":0, "reload":0.0, "speed":18.0, "effect":"直线法术小球", "color":Color("7dedd5")},
-	"coil": {"name":"线圈卡宾枪", "melee":false, "damage":2, "interval":0.8, "range":14.0, "cost":10, "magazine":6, "reload":1.5, "speed":45.0, "effect":"高速能量弹", "color":Color("65cfff")},
-	"frost": {"name":"寒晶短杖", "melee":false, "damage":2, "interval":0.8, "range":10.0, "cost":5, "magazine":0, "reload":0.0, "speed":18.0, "effect":"普通敌人减速30% / 2秒", "color":Color("a4eaff")},
-	"fire": {"name":"引火法杖", "melee":false, "damage":2, "interval":0.8, "range":11.0, "cost":5, "magazine":0, "reload":0.0, "speed":16.0, "effect":"余烬：1秒后1伤害，不叠加", "color":Color("ff8c45")}
+	"pistol": {"name":"制式手枪", "melee":false, "damage":1, "interval":0.5, "range":8.0, "cost":0, "magazine":8, "reload":1.2, "speed":32.0, "effect":"精准单发", "color":Color("ffc776")},
+	"practice": {"name":"练习魔杖", "melee":false, "damage":1, "interval":0.5, "range":6.0, "cost":0, "magazine":0, "reload":0.0, "speed":12.0, "effect":"直线光弹", "color":Color("b5a1fa")},
+	"rune": {"name":"符文短杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":10, "magazine":0, "reload":0.0, "speed":18.0, "effect":"直线法术小球", "color":Color("7dedd5")},
+	"coil": {"name":"线圈卡宾枪", "melee":false, "damage":2, "interval":0.8, "range":9.0, "cost":0, "magazine":6, "reload":1.5, "speed":45.0, "effect":"高速能量弹", "color":Color("65cfff")},
+	"frost": {"name":"寒晶短杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":5, "magazine":0, "reload":0.0, "speed":18.0, "effect":"普通敌人减速30% / 2秒", "color":Color("a4eaff")},
+	"fire": {"name":"引火法杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":5, "magazine":0, "reload":0.0, "speed":16.0, "effect":"余烬：1秒后1伤害，不叠加", "color":Color("ff8c45")}
 }
 static func definition(id: String) -> Dictionary:
 	return Profile.UpgradeRules.weapon_stats(id,DATA[id],Profile.weapon_level(id))

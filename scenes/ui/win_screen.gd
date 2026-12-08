@@ -26,6 +26,14 @@ func _ready() -> void:
 		_run_result["potions_remaining"] = items.potion_count
 		_run_result["runes_remaining"] = items.rune_count
 		%LevelSelectButton.pressed.connect(host.get_node("MenuNavigation").return_to_level_select)
+		if host.level_id == 4 and host._story.has_evidence("return_bay"):
+			%ReturnJournalButton.show()
+			%ReturnJournalButton.pressed.connect(host._story.open_journal.bind("return_bay"))
+			var backing := StyleBoxFlat.new()
+			backing.bg_color = Color("#15140fcc")
+			backing.content_margin_top = 5
+			backing.content_margin_bottom = 5
+			summary_label.add_theme_stylebox_override("normal", backing)
 		host.get_node("VictoryPresentation").present()
 		var next_level_message: String = host.get_next_level_block_reason()
 		if not next_level_message.is_empty(): show_progress_message(next_level_message)
@@ -40,6 +48,7 @@ func _ready() -> void:
 	# Text wrapping updates minimum height after a width change.
 	%SettlementLabel.minimum_size_changed.connect(_queue_layout)
 	%ProgressLabel.minimum_size_changed.connect(_queue_layout)
+	summary_label.minimum_size_changed.connect(_queue_layout)
 	# 结算存档失败时出现的重试按钮；默认隐藏，由布局引擎放入按钮行。
 	_retry = Button.new()
 	_retry.text = "重试保存金币和道具"
@@ -87,7 +96,7 @@ func _refresh_result() -> void:
 	%TimeLabel.text = "通关用时：%02d:%02d" % [floori(seconds / 60.0), seconds % 60]
 	%ExplorationLabel.text = "探索区域：%d/%d" % [_run_result.get("rooms_visited", 0), _run_result.get("rooms_total", completed_rooms)]
 	%HealthLabel.text = "剩余生命：%d/%d" % [_run_result.get("player_hp", 0), _run_result.get("player_max_hp", 0)]
-	%PuzzleLabel.text = "%s：%s" % [_run_result.get("puzzle_name", "档案机关" if _run_result.get("level_id", 1) == 2 else "符文机关"), "已解开" if _run_result.get("puzzle_solved", false) else "未解开"]
+	%PuzzleLabel.text = "%s：%s" % [_run_result.get("puzzle_name", "岩芯勘验" if _run_result.get("level_id", 1) == 2 else "符文机关"), "已解开" if _run_result.get("puzzle_solved", false) else "未解开"]
 	%RewardLabel.text = "%s：%s" % [_run_result.get("reward_name", "密室奖励"), "已领取" if _run_result.get("reward_claimed", false) else "未领取"]
 	%SettlementLabel.text = ("通关已存入永久背包 · 共享金币 %d" % _run_result.get("wallet_balance", 0)) if settlement_ok else "金币和道具保存失败，请重试后再离开"
 	if _run_result.get("practice_run", false):
@@ -152,18 +161,28 @@ func _layout_result() -> void:
 	_layout_pending = false
 	var margin := 32.0
 	var wide := size.x >= 1100.0
-	%TitleLabel.add_theme_font_size_override("font_size", 80 if wide else 62)
-	_place(%Eyebrow, Vector2(0, size.y * 0.16), Vector2(size.x, 24))
-	_place(%TitleLabel, Vector2(0, size.y * 0.19), Vector2(size.x, 100))
-	_place(%SummaryLabel, Vector2(0, size.y * 0.19 + 106), Vector2(size.x, 32))
-	_place(%ResultDetails, Vector2(margin, size.y - 218), Vector2(380 if wide else 320, 80))
-	_place(%RewardsPanel, Vector2(size.x - margin - 290, size.y - 218), Vector2(290, 72))
-	_place(%ProgressLabel, Vector2(margin, size.y - 102), Vector2(size.x - margin * 2, 22))
+	var compact_journal: bool = %ReturnJournalButton.visible and size.x < 680
+	%CompactVeil.visible = compact_journal
+	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var buttons: Array[Button] = [%RestartButton, %LevelSelectButton, %MainMenuButton]
+	if %ReturnJournalButton.visible:
+		buttons.push_front(%ReturnJournalButton)
 	if offer_next_level:
 		buttons.push_front(next_level_button)
 	if is_instance_valid(_retry) and _retry.visible:
 		buttons.push_front(_retry)
+	if compact_journal:
+		_layout_compact_journal(buttons)
+		return
+	%TitleLabel.add_theme_font_size_override("font_size", 80 if wide else 62)
+	_place(%Eyebrow, Vector2(0, size.y * 0.16), Vector2(size.x, 24))
+	_place(%TitleLabel, Vector2(0, size.y * 0.19), Vector2(size.x, 100))
+	var summary_width := minf(620, size.x - margin * 2) if %ReturnJournalButton.visible else size.x
+	_place(%SummaryLabel, Vector2((size.x - summary_width) * 0.5, size.y * 0.19 + 106), Vector2(summary_width, 32))
+	_place(%ResultDetails, Vector2(margin, size.y - 218), Vector2(380 if wide else 320, 80))
+	_place(%RewardsPanel, Vector2(size.x - margin - 290, size.y - 218), Vector2(290, 72))
+	_place(%ProgressLabel, Vector2(margin, size.y - 102), Vector2(size.x - margin * 2, 22))
+	%Content.custom_minimum_size.y = 0.0
 	var count := buttons.size()
 	# Preserve each action's text width when the retry action joins a compact row.
 	var row_width := 12.0 * (count - 1)
@@ -182,6 +201,24 @@ func _layout_result() -> void:
 		_place(buttons[i], Vector2(start_x, size.y - 64), Vector2(widths[i], 42))
 		start_x += widths[i] + 12
 	_place(%SettlementLabel, Vector2(margin, size.y - 132), Vector2(size.x - margin * 2, 22))
+
+# 归途手记加入操作行后，小窗把信息和操作纵向排列，并允许滚动整页。
+func _layout_compact_journal(buttons: Array[Button]) -> void:
+	var margin := 18.0
+	var width := size.x - 16 - margin * 2
+	var top := 12.0
+	%TitleLabel.add_theme_font_size_override("font_size", 42)
+	for pair in [[%Eyebrow, 22], [%TitleLabel, 60], [%SummaryLabel, 56], [%ResultDetails, 86],
+			[%RewardsPanel, 57], [%SettlementLabel, 42], [%ProgressLabel, 44]]:
+		var control: Control = pair[0]
+		_place(control, Vector2(margin,top), Vector2(width,pair[1]))
+		top += maxf(control.size.y, pair[1]) + 5
+	var columns := 2 if width >= 340 else 1
+	var column_width := (width - 8 * (columns - 1)) / columns
+	for index in buttons.size():
+		var at := Vector2(margin + (index % columns) * (column_width + 8), top + floorf(float(index)/columns) * 48)
+		_place(buttons[index], at, Vector2(column_width, 42))
+	%Content.custom_minimum_size.y = top + ceilf(float(buttons.size()) / columns) * 48 + 12
 
 func _place(control: Control, at: Vector2, dimensions: Vector2) -> void:
 	control.position = at

@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-02",
+  "source_commit": "490143f6aeeb8df3ee6094904437959f10d0a29e",
+  "github_main_merge": "ee0a30cdb1ebc683a5945d4374f49bf45303e74e",
+  "baseline": "1bbb0d7c17d72ad1bf5c8595c644a1ae214f4460",
+  "all_passed": true,
+  "suite_count": 11,
+  "effective_changed_paths": [
+    "docs/review/pr25-integration.md",
+    "scenes/dungeon/level04/observatory_bench.gd",
+    "scenes/dungeon/level04/observatory_puzzles.gd",
+    "scenes/dungeon/level04/observatory_shutter_art.gd",
+    "scenes/puzzles/energy_relay/energy_relay_puzzle.gd",
+    "tests/dungeon/test_level04_instruments.gd",
+    "tests/dungeon/test_level04_routes.gd",
+    "tests/dungeon/test_level04_selected_room_art.gd",
+    "tests/scenes/castle_hints_tests.gd",
+    "tests/scenes/story_codex_revival_tests.gd"
+  ],
+  "suites": [
+    {
+      "suite": "scenes/castle_hints_tests",
+      "exit_code": 0,
+      "seconds": 55.8,
+      "result": [
+        "CASTLE_HINTS_RESULT 106 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "scenes/right_hint_dock_tests",
+      "exit_code": 0,
+      "seconds": 35.6,
+      "result": [
+        "RIGHT_HINT_DOCK_RESULT 297 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "scenes/story_codex_revival_tests",
+      "exit_code": 0,
+      "seconds": 11.4,
+      "result": [
+        "STORY_CODEX_REVIVAL: 11 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "upgrade_campaign_test",
+      "exit_code": 0,
+      "seconds": 19.9,
+      "result": [
+        "UPGRADE_CAMPAIGN: 33 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "upgrade_week12_test",
+      "exit_code": 0,
+      "seconds": 2.6,
+      "result": [
+        "UPGRADE_WEEK12: 229 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level04_instruments",
+      "exit_code": 0,
+      "seconds": 1.4,
+      "result": [
+        "level04 puzzle instruments: 78 checks / 0 failed"
+      ]
+    },
+    {
+      "suite": "dungeon/test_campaign_story",
+      "exit_code": 0,
+      "seconds": 27.7,
+      "result": [
+        "战役剧情与取景：131 项，0 失败"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level03_enemy_integration",
+      "exit_code": 0,
+      "seconds": 20.7,
+      "result": [
+        "LEVEL03_ENEMY_INTEGRATION: 63 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level04_art_collision",
+      "exit_code": 0,
+      "seconds": 5.7,
+      "result": [
+        "LEVEL04_ART_COLLISION: 680 checks, 0 failures; 208 scenery bodies"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level04_fixed_structures",
+      "exit_code": 0,
+      "seconds": 4.5,
+      "result": [
+        "LEVEL04_FIXED_STRUCTURES: 60 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "upgrade_readback_test",
+      "exit_code": 0,
+      "seconds": 0.3,
+      "result": [
+        "UPGRADE_READBACK: PASS coins=93150"
+      ]
+    }
+  ]
+}

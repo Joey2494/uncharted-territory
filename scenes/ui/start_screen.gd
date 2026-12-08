@@ -2,7 +2,7 @@ extends Control
 
 signal shop_requested
 signal backpack_requested
-signal upgrade_requested
+signal bestiary_requested
 
 signal start_requested
 signal continue_requested
@@ -26,14 +26,7 @@ func _ready() -> void:
 	selected_character_id = CHARACTERS.selected_id
 	%ShopButton.pressed.connect(func() -> void: shop_requested.emit())
 	%BackpackButton.pressed.connect(func() -> void: backpack_requested.emit())
-	var upgrade_button := Button.new()
-	upgrade_button.name = "UpgradeButton"
-	upgrade_button.text = "人物与武器升级"
-	upgrade_button.custom_minimum_size.y = 44
-	%SecondaryPanel.get_node("CommerceActions").add_child(upgrade_button)
-	%SecondaryPanel.get_node("CommerceActions/Caption").hide()
-	upgrade_button.add_theme_font_size_override("font_size",14)
-	upgrade_button.pressed.connect(func() -> void: upgrade_requested.emit())
+	%BestiaryButton.pressed.connect(func() -> void: bestiary_requested.emit())
 	_style_menu_buttons()
 	start_button.pressed.connect(func() -> void: start_requested.emit())
 	%ContinueButton.pressed.connect(func() -> void: continue_requested.emit())

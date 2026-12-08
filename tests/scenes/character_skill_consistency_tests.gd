@@ -48,41 +48,26 @@ func preview_roles() -> void:
 	for id in ["knight","lan","iron","astra","lan"]:
 		selector.show_selection(id)
 		await frames(3)
-		check(selector.get_node("%SkillName").text == CATALOG.definition(id).skill, id+": dossier name matches the actual configured ability")
-		var icon: TextureRect = selector.get_node_or_null("%SkillIcon")
-		check(icon != null and icon.texture != null and icon.texture.resource_path == ICON_PATHS[id], id+": dossier has the current ability's own icon")
-		var skill_tooltip: String = selector.get_node("%SkillTitleRow").tooltip_text
-		check(skill_tooltip.contains(DOSSIERS.entry(id).effect), id+": dossier skill tooltip updates with the displayed character")
 		var configuration := CATALOG.ability_definition(id)
-		check(skill_tooltip.contains(configuration.description) and DOSSIERS.entry(id).skill_name == configuration.name, id+": dossier presentation comes from the canonical ability configuration")
-		check(selector.get_node("%SkillCooldown").text == CATALOG.cooldown_text(id), id+": dossier cooldown states both the actual duration and when it starts")
-		selector.get_node("%MechanicsButton").pressed.emit()
-		check(selector.get_node("%MechanicsOverlay").visible and selector.get_node("%MechanicsText").text.contains(configuration.description), id+": clickable mechanics includes the same active and passive effects as the actual player/HUD")
-		var mechanics: String = selector.get_node("%MechanicsText").text
-		check(mechanics.contains("能量不会随时间自然回复") and not mechanics.contains("耗能后等待1秒") and not mechanics.contains("每秒回复5能量"),id+": visible mechanics states no passive energy regeneration")
-		for source in ["星蓝药剂恢复20能量","Knight 按 L 补给恢复10能量","Astra 每间战斗房首次清场额外恢复5能量"]:
-			check(mechanics.contains(source),id+": visible mechanics identifies explicit recovery: "+source)
-		var before: String = selector.get_selected_id()
-		var right := InputEventKey.new()
-		right.keycode = KEY_RIGHT
-		right.pressed = true
-		root.push_input(right)
-		check(selector.get_selected_id() == before, id+": reading mechanics cannot accidentally cycle the selected character")
-		var tab := InputEventKey.new()
-		tab.keycode = KEY_TAB
-		tab.pressed = true
-		root.push_input(tab)
-		check(selector.get_node("%MechanicsOverlay").is_ancestor_of(root.gui_get_focus_owner()), id+": keyboard focus remains in the mechanics panel")
-		if "--capture" in OS.get_cmdline_user_args(): await capture("mechanics-"+id)
-		var escape := InputEventKey.new()
-		escape.keycode = KEY_ESCAPE
-		escape.pressed = true
-		root.push_input(escape)
-		check(not selector.get_node("%MechanicsOverlay").visible and selector.visible and selector.get_node("%MechanicsButton").has_focus(), id+": Escape returns to the same selection and restores focus")
-		if "--capture" in OS.get_cmdline_user_args():
-			await capture("dossier-"+id)
-			selector.get_node("%InfoScroll").ensure_control_visible(selector.get_node("%SkillTitleRow"))
-			await capture("dossier-skill-"+id)
+		var title: Control = selector.get_node("%SkillTitleRow")
+		var description: RichTextLabel = selector.get_node("%SkillDescription")
+		var passive: RichTextLabel = selector.get_node("%PassiveDescription")
+		var cooldown: RichTextLabel = selector.get_node("%SkillCooldown")
+		check(selector.get_node("%CharacterName").text == DOSSIERS.entry(id).name and selector.get_node("%SkillName").text == configuration.name, id+": selection presents this adventurer and their active ability")
+		check(selector.get_node("%SkillIcon").texture.resource_path == ICON_PATHS[id], id+": dossier has the current ability's icon")
+		check(title.tooltip_text.contains(configuration.description), id+": skill tooltip describes the selected character")
+		check(description.is_visible_in_tree() and description.get_parsed_text() == configuration.description, id+": active effect is readable in the dossier")
+		check(passive.is_visible_in_tree() and not passive.get_parsed_text().is_empty() and passive.get_parsed_text() == configuration.passive_description, id+": passive effect is readable in the dossier")
+		check(cooldown.get_parsed_text() == "冷却 %s 秒" % CATALOG.seconds(configuration.cooldown), id+": displayed cooldown matches the actual ability")
+		if "--capture" in OS.get_cmdline_user_args(): await capture("dossier-"+id)
+		var scroll: ScrollContainer = selector.get_node("%InfoScroll")
+		selector.get_node("%WeaponsJump").pressed.emit()
+		await frames(1)
+		var weapons_offset := scroll.scroll_vertical
+		selector.get_node("%SkillJump").pressed.emit()
+		await frames(1)
+		check(scroll.scroll_vertical < weapons_offset and scroll.get_global_rect().encloses(title.get_global_rect()) and selector.get_selected_id() == id, id+": skill navigation reveals the selected role's skill title")
+		if "--capture" in OS.get_cmdline_user_args(): await capture("dossier-skill-"+id)
 	selector.back_requested.emit()
 	await frames(3)
 
@@ -95,8 +80,9 @@ func start_role(id: String) -> void:
 	nav.character_select.show_selection(id)
 	nav.character_select.get_node("%ConfirmButton").pressed.emit()
 	nav.level_select.get_level_button(&"level1").pressed.emit()
-	await wait_for_handoff()
+	if host._transition_queued: await wait_for_handoff()
 	host.get_node("RunBindings").tutorial.skip()
+	await frames(12)
 	host._player._invulnerability_remaining = 100000.0
 	check(host._player.character_id == id and host.get_run_state() == host.RunState.PLAYING, "actual menu selection creates the intended player: "+id)
 
@@ -114,9 +100,11 @@ func check_hud(id: String) -> void:
 	check(tooltip.get_combined_minimum_size().x <= root.get_visible_rect().size.x, id+": complete effect tooltip fits within the viewport")
 	tooltip.queue_free()
 	# The live actor remains authoritative when an unrelated static handoff is stale.
+	var selected_before := CATALOG.selected_id
 	CATALOG.selected_id = "astra" if id != "astra" else "lan"
 	host._hud._update_combat_cooldowns()
 	check(card.get_node("%AbilityName").text == configuration.name, id+": HUD ignores stale global character-selection metadata")
+	CATALOG.selected_id = selected_before
 	host._hud.bind_combat_actions(null)
 	check(not card.visible, id+": detaching the player hides stale character-skill presentation")
 	host._hud.bind_combat_actions(host._player)
@@ -127,22 +115,35 @@ func check_behavior(id: String) -> void:
 	var configuration: Dictionary = ability.get_configuration()
 	var feedback: Array[String] = []
 	ability.feedback.connect(func(text: String) -> void: feedback.append(text))
+	var button: Button = host._hud.get_node("%CharacterCooldown").get_node("%ActivateButton")
 	if id == "knight":
 		host._player.energy = host._player.max_energy
-		check(not ability.try_activate(), "Knight rejects supply at full energy")
+		button.button_down.emit()
+		check(feedback.is_empty() and is_zero_approx(ability.get_cooldown_remaining()), "Knight rejects supply at full energy without spending its cooldown")
 		host._player.energy -= 15.0
-		check(ability.try_activate() and is_equal_approx(host._player.energy,host._player.max_energy-5.0) and is_equal_approx(ability.cooldown_remaining,12.0) and host._hud.get_node("%CharacterCooldown").visible, "Knight supply restores ten energy and starts its twelve-second cooldown")
+		button.button_down.emit()
+		check(feedback == [configuration.name] and is_equal_approx(host._player.energy,host._player.max_energy-5.0) and is_equal_approx(ability.get_cooldown_remaining(),12.0), "Knight HUD supply restores ten energy and starts its twelve-second cooldown")
+		host._hud._update_combat_cooldowns()
+		check(button.disabled and button.tooltip_text.contains("12.0"), "Knight HUD shows the newly started cooldown")
 		return
-	check(ability.try_activate() and feedback.back() == configuration.name, id+": activation feedback uses the same configured name")
+	button.button_down.emit()
+	check(not feedback.is_empty() and feedback.back() == configuration.name, id+": the live HUD activates the named character skill")
 	var expected_duration: float = {"lan":4.0,"iron":1.2,"astra":0.25}[id]
 	check(is_equal_approx(ability.remaining,expected_duration), id+": configured activation duration preserves the existing behavior")
 	match id:
 		"lan":
-			var spell: Node = host._player.get_node("EnergyShock")
-			check(ability.is_focused() and is_equal_approx(spell.get_cooldown_duration(),spell.cooldown/1.3), "Lan focus retains the existing spell interval improvement")
-			var melee: Node = host._player.get_node("MeleeAttack")
-			var motion_duration: float = melee.windup_duration+melee.active_duration+melee.recovery_duration
-			check(melee.try_attack() and is_equal_approx(melee.get_cooldown_remaining(),maxf(maxf(melee.attack_cooldown,motion_duration)/1.3,motion_duration)), "Lan melee interval improvement still respects the complete attack motion")
+			var loadout: Node = host._player.get_node("WeaponLoadout")
+			var shots: Array[Node3D] = []
+			loadout.fired.connect(func(projectile: Node3D) -> void: shots.append(projectile))
+			for slot in 2:
+				var ammo: int = loadout.slots[slot].ammo
+				check(loadout.try_attack() and shots.size() == slot + 1, "Lan fires the equipped weapon while focused")
+				check(loadout.slots[slot].ammo == ammo - 1 and is_equal_approx(loadout.slots[slot].cooldown, loadout.current().interval / 1.3), "Lan focus shortens the equipped weapon interval and spends one round")
+				check(not loadout.try_attack(), "Lan cannot fire a second shot during this interval")
+				await frames(16)
+				if slot == 0:
+					check(loadout.try_switch() and loadout.active == 1, "Lan switches from pistol to carbine")
+					await frames(16)
 			check(host._player.try_dodge() and ability.is_focused(), "Lan dodge does not cancel focus, as described")
 			ability._physics_process(4.01)
 			check(not ability.is_focused() and is_equal_approx(ability.get_cooldown_remaining(),10.0), "Lan starts the unchanged ten-second cooldown after focus ends")
@@ -152,16 +153,18 @@ func check_behavior(id: String) -> void:
 			host._player._invulnerability_remaining = 0
 			check(not host._player.take_direct_damage(2,host._player.global_position+ability._guard_direction*2) and ability.blocked_hits == 1, "Iron still blocks front-facing direct hits")
 			check(host._player.take_direct_damage(1,host._player.global_position-ability._guard_direction*2), "Iron still takes rear hits, as the front-only description implies")
-			ability._finish_guard(true)
+			host._hud.get_node("%CharacterCooldown").activation_ended.emit()
 			check(target.damage == 3 and target.controls == [0.5] and is_equal_approx(ability.get_cooldown_remaining(),8.0), "Iron keeps its block-enhanced counter, half-second precise control and approved eight-second cooldown")
 			target.queue_free()
 		"astra":
 			check(host._player.try_dodge() and not ability.is_casting() and is_equal_approx(ability.get_cooldown_remaining(),1.0), "Astra dodge still interrupts the cast")
-			await frames(16)
-			ability.cooldown_remaining = 0
+			await frames(62)
 			check(ability.try_activate(), "Astra can cast again after the interrupted attempt")
 			ability._physics_process(0.26)
-			var field: Node = get_nodes_in_group("gravity_fields").back()
+			var fields := get_nodes_in_group("gravity_fields")
+			check(fields.size() == 1, "Astra releases one gravity field")
+			if fields.size() != 1: return
+			var field: Node = fields.front()
 			field.set_physics_process(false)
 			check(is_equal_approx(field.lifetime,3.0) and is_equal_approx(ability.get_cooldown_remaining(),14.0), "Astra retains a three-second field and fourteen-second release cooldown")
 			var target := make_target(field.global_position)
@@ -186,21 +189,24 @@ func scene_handoffs() -> void:
 	check_hud("lan")
 	host.get_node("RunBindings").return_to_menu()
 	await wait_for_handoff()
+	check(host.scene_file_path == "res://Main.tscn" and host.get_run_state() == host.RunState.MENU and host._start_screen.is_visible_in_tree(), "returning from level two opens the main menu")
 	check_hud("lan")
 	host._start_screen.get_node("%ContinueButton").pressed.emit()
 	await wait_for_handoff()
-	check(host.level_id == 2 and host.get_run_state() == host.RunState.PLAYING, "Continue still starts the recent level")
+	check(host.level_id == 2 and host._player.character_id == "lan" and host.get_run_state() == host.RunState.PLAYING, "Continue starts the recent level with the selected character")
 	check_hud("lan")
 
 func wait_for_handoff() -> void:
-	# Resource transitions are asynchronous; ten frames can end before loading does.
-	var previous := host
-	for i in 600:
+	# 异步资源加载按实际时间完成，固定帧率的无窗口回归可能提前跑完数百帧。
+	var previous := host.get_instance_id()
+	var deadline := Time.get_ticks_msec() + 45000
+	while Time.get_ticks_msec() < deadline:
 		await frames(1)
-		if current_scene != previous:
+		if is_instance_valid(current_scene) and current_scene.get_instance_id() != previous and root.get_node_or_null("LoadingScreen") == null:
 			await frames(3)
 			host = current_scene
 			return
+	check(false, "scene replacement completed before timeout")
 	host = current_scene
 
 func make_target(at: Vector3) -> Target:

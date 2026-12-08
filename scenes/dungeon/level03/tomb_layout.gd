@@ -1,5 +1,5 @@
 extends "res://scenes/dungeon/level03/tide_layout.gd"
-## Egyptian funerary skin over the unchanged hydraulic map and collider builder.
+## 陵墓建筑复用水机关地图，把可见石构件的实体安装在同一关卡中。
 const Cache = preload("res://scripts/rendering/static_art_cache.gd")
 const Art = preload("res://scenes/dungeon/level03/tomb_geometry.gd")
 const MummySkin = preload("res://scenes/dungeon/level03/tomb_mummy_skin.gd")
@@ -29,7 +29,7 @@ func box(parent: Node3D, location: Vector3, size: Vector3, color: Color, solid :
 		var rect := Rect2(Vector2(location.x-size.x*0.5,location.z-size.z*0.5),Vector2(size.x,size.z))
 		var room := minf(size.x,size.z) > 6.0
 		_mount(body,_art.floor_art("Pavement"+str(location),rect,room))
-	elif solid and size.y < 1.1 and location.y > 0.0 and minf(size.x,size.z) > 0.5:
+	elif solid and location.y > 0.0 and minf(size.x,size.z) > 0.5:
 		_hide_meshes(body)
 		var root := _art.root("BurialCover","cover")
 		var surface := Art.Surface.new()
@@ -50,22 +50,26 @@ func _build_edges(rect: Rect2, tiles: Array[Rect2]) -> void:
 		var body := get_child(i) as StaticBody3D
 		if body == null: continue
 		var size: Vector3 = body.get_child(0).shape.size
-		var normal := Vector3(signf(body.position.x-rect.get_center().x),0,0) if size.x < size.z else Vector3(0,0,signf(body.position.z-rect.get_center().y))
-		var length := maxf(size.x,size.z)
+		var side_wall := is_equal_approx(body.position.x,rect.position.x) or is_equal_approx(body.position.x,rect.end.x)
+		var normal := Vector3(signf(body.position.x-rect.get_center().x),0,0) if side_wall else Vector3(0,0,signf(body.position.z-rect.get_center().y))
+		var length := size.z if side_wall else size.x
+		var depth := _available_wall_depth(body.position,normal,length,tiles,1.75 if room else 1.3)
 		var burial := id in ["C","G","H","J"] and normal.z < -0.5 and length > 4.1 and not _burials.has(id)
 		if burial: _burials[id] = true
 		_hide_meshes(body)
 		body.add_to_group("camera_occluders")
-		var wall := _art.wall(id+str(body.position),body.position,size,normal,room,burial)
+		var wall := _art.wall(id+str(body.position),body.position,size,normal,room,burial,depth)
 		_mount(body,wall)
+		_fit_wall(body,wall,burial)
 		_wall_count += 1
-		if room and length > 4.0:
+		if room and length > 4.0 and depth >= 0.71:
 			var at := Vector3(body.position.x,0,body.position.z)
 			var tangent := Vector3(-normal.z,0,normal.x)
 			var foreground := normal.z > 0.5
 			var height := 2.0 if foreground else (3.0 if id in ["C","D","I"] else 4.6)
 			var column := _art.column(id+str(i),at+normal*0.60+tangent*(length*0.5-0.8),height,id in ["C","D","I"])
 			wall.add_child(column)
+			_solid_stone(column,["FlutedShaftAndLotusCapital"])
 			if not foreground and length > 5.1:
 				_torch(wall,at-normal*0.42-tangent*minf(1.8,length*0.20)+Vector3.UP*2.25,_torch_count%2 == 0)
 
@@ -73,8 +77,49 @@ func _mount(parent: Node3D, art: Node3D) -> void:
 	parent.add_child(art)
 	art.transform = parent.transform.affine_inverse()
 
+## 两块可行走地面近邻时，各侧石墙平分中间的空隙，避免 G 南墙伸进 BG 的符文凹室。
+func _available_wall_depth(at: Vector3, normal: Vector3, length: float, tiles: Array[Rect2], depth: float) -> float:
+	var axis := 0 if normal.x != 0.0 else 1
+	var tangent := 1-axis
+	var center := Vector2(at.x,at.z)
+	var direction := Vector2(normal.x,normal.z)[axis]
+	for tile in tiles:
+		if tile.end[tangent] <= center[tangent]-length*0.5 or tile.position[tangent] >= center[tangent]+length*0.5: continue
+		var near_edge := tile.position[axis] if direction > 0 else tile.end[axis]
+		var gap := (near_edge-center[axis])*direction
+		if gap > 0.001: depth = minf(depth,gap*0.5)
+	return depth
+
 func _hide_meshes(node: Node) -> void:
-	for mesh in node.find_children("*","MeshInstance3D",true,false): mesh.hide()
+	# 白盒包含单体网格和分批绘制的旧石墙、祭台，两种都须退场。
+	for mesh in node.find_children("*","GeometryInstance3D",true,false): mesh.hide()
+
+## 以整段石墙的实际包围盒代替低围栏。墓龛保留凹槽，用背墙盒与石砌外表面分别封闭。
+func _fit_wall(body: StaticBody3D, wall: Node3D, burial: bool) -> void:
+	var masonry: MeshInstance3D = wall.get_node("DeepStoneJoints" if burial else "ThickSandstoneCourses")
+	var bounds: AABB = wall.transform * masonry.transform * masonry.mesh.get_aabb()
+	var collider := body.get_child(0) as CollisionShape3D
+	collider.position = bounds.get_center()
+	(collider.shape as BoxShape3D).size = bounds.size
+	if burial:
+		_solid_stone(wall,["ThickSandstoneCourses"])
+		_solid_stone(wall.get_node("BurialSarcophagus"),["HollowWeatheredStoneCoffin","CarvedAnthropoidLid"])
+
+## 石拱、凹槽和柱身按实际表面阻挡。只选结构石材，雕纹、浮沙和火焰保持可穿过。
+## 在缓存实例化后安装，确保缓存只保存美术资源。
+func _solid_stone(art: Node3D, parts: Array[String]) -> void:
+	var body := StaticBody3D.new()
+	body.name = "StoneBody"
+	body.collision_mask = 0
+	art.add_child(body)
+	for part in parts:
+		var mesh: MeshInstance3D = art.get_node(part)
+		var surface := mesh.mesh.create_trimesh_shape()
+		surface.backface_collision = true
+		var collider := CollisionShape3D.new()
+		collider.shape = surface
+		collider.transform = mesh.transform
+		body.add_child(collider)
 
 func label(parent: Node3D, content: String, point: Vector3, color: Color, flat := false) -> Label3D:
 	var captions := {"A":"砂封前室","B":"祭仪潮井","C":"陪葬墓库","D":"折流铭文廊","E":"列柱守卫厅","F":"日轮蓄能殿","G":"王陵闸庭","H":"陪葬秘室","I":"沉沙泄压井","J":"陵墓出口"}
@@ -159,7 +204,10 @@ func finish_tomb(level: Node3D) -> void:
 				mesh.material_override = _art.stone if mesh.name == "Slab" else _art.bronze
 	# Keep 5m door throats intact. Frames form real room-to-corridor transitions.
 	var frames := [[Vector3(0,0,19),false],[Vector3(-25,0,-7),false],[Vector3(25,0,-7),false],[Vector3(25,0,-17),false],[Vector3(18,0,-24),true],[Vector3(40,0,-24),true],[Vector3(0,0,-17),false],[Vector3(0,0,-41),false]]
-	for i in frames.size(): add_child(_art.arch("Portal%d" % i,frames[i][0],frames[i][1]))
+	for i in frames.size():
+		var arch := _art.arch("Portal%d" % i,frames[i][0],frames[i][1])
+		add_child(arch)
+		_solid_stone(arch,["SolidVaultAndPylons"])
 	for enemy: CharacterBody3D in level.get_node("Enemies").get_children():
 		_attach_mummy(enemy)
 	level.get_node("Enemies").child_entered_tree.connect(_on_enemy_entered)

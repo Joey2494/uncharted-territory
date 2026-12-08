@@ -1,6 +1,6 @@
 @tool
 extends "res://scenes/dungeon/dungeon_region.gd"
-## Arena-only visuals. Original room bodies and Boss AI own all gameplay.
+## 首领大厅石构和实体陈设，中央冲锋通道保留。
 
 const Visuals = preload("res://scenes/dungeon/almsyone_visuals.gd")
 const MODELS := {
@@ -37,7 +37,7 @@ func _rebuild_geometry() -> void:
 
 func _add_model(parent: Node3D, key: String, label: String, position: Vector3, yaw: float = 0.0, scale_value: Vector3 = Vector3.ONE) -> Node3D:
 	var pose := Transform3D(Basis(Vector3.UP, yaw).scaled_local(scale_value), position)
-	var model: Node3D = _visuals.add_model(parent, MODELS[key], label, parent.global_transform.affine_inverse() * global_transform * pose)
+	var model: Node3D = _visuals.add_model(parent, MODELS[key], label, parent.global_transform.affine_inverse() * global_transform * pose, key)
 	if key == "brazier":
 		for mesh in model.get_children():
 			var material: BaseMaterial3D = mesh.mesh.surface_get_material(0)

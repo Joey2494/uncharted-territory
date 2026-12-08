@@ -174,9 +174,9 @@ func ellipsoid(surface: Surface, at: Vector3, size: Vector3, color: Color, pose:
 				points.append(at+pose*(Vector3(sin(t)*cos(a),cos(t),sin(t)*sin(a))*size))
 			surface.quad(points[0],points[2],points[1],points[3],color)
 
-func wall(label: String, at: Vector3, size: Vector3, outward: Vector3, room: bool, burial: bool) -> Node3D:
+func wall(label: String, at: Vector3, size: Vector3, outward: Vector3, room: bool, burial: bool, depth: float) -> Node3D:
 	begin(label)
-	var cache_key := Cache.key("wall",[label,at,size,outward,room,burial])
+	var cache_key := Cache.key("wall",[label,at,size,outward,room,burial,depth])
 	var baked := Cache.lookup("tomb",cache_key)
 	if not baked.is_empty():
 		rng.state = baked.state
@@ -187,10 +187,9 @@ func wall(label: String, at: Vector3, size: Vector3, outward: Vector3, room: boo
 	var carving := Surface.new()
 	var tangent := Vector3(-outward.z,0,outward.x)
 	var basis := Basis(tangent,Vector3.UP,-outward)
-	var length := maxf(size.x,size.z)
+	var length := size.z if outward.x != 0.0 else size.x
 	var foreground := outward.z > 0.5
 	var height := 2.15 if foreground else (5.1 if room else 4.2)
-	var depth := 1.75 if room else 1.3
 	var center := Vector3(at.x,0,at.z)
 	block(mortar,center+outward*(depth*0.5+(0.38 if burial else 0.0))+Vector3.UP*(height*0.5-0.05),Vector3(length,height+0.1,depth-(0.75 if burial else 0.0)),Color(0.80,0.78,0.72),basis,0.03)
 	var rows := 2 if foreground else 4

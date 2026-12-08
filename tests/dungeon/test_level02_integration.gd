@@ -192,7 +192,7 @@ func run() -> void:
 	check(not is_instance_valid(boss) or boss.is_dead(), "巨蝎死亡后无法继续战斗")
 	check(boss_bar.is_defeated(), "正式 HUD 显示 Boss 已击败")
 	var archive = map.get_node("EnergyRelayPuzzle")
-	check(archive.get_state() == archive.State.READY and archive.get_core_count(&"rack") == 2, "主线通关时档案室已供电，仍可完全跳过解谜")
+	check(archive.get_state() == archive.State.READY and archive.get_survey_status().order == [0, 1, 2] and not archive.get_survey_status().attempted and not archive.is_modal_open(), "主线通关时档案室已供电，仍可完全跳过解谜")
 	check_seals(map, boss_gates, false)
 	await go(player, exit_point)
 	# Area3D 的物理重叠先写入下一次同步，再由地图的物理帧消费。
@@ -224,6 +224,9 @@ func run() -> void:
 	check(player.take_damage(999), "活跃战斗中发生真实死亡")
 	height = map.get_node("Gates/HubSouth/Visuals").position.y
 	await create_timer(2.0).timeout
+	if host.get_run_state() == host.RunState.REVIVE:
+		host._revive.abandon()
+		await process_frame
 	check(host.get_run_state() == host.RunState.DEAD and not map.is_run_active(), "玩家死亡进入终局")
 	check(is_equal_approx(height, map.get_node("Gates/HubSouth/Visuals").position.y), "死亡冻结战斗门")
 	check_seals(map, ["HubSouth", "HubEast"], true)
