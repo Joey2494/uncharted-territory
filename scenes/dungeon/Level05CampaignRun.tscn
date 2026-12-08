@@ -1,0 +1,45 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/start_screen.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/dungeon/level05/Level05World.tscn" id="2"]
+[ext_resource type="Script" path="res://Main.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/BossHealthBar.tscn" id="5"]
+[ext_resource type="Script" path="res://scenes/ui/responsive_layout.gd" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/RunOverlay.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/CommerceLayer.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/LevelObjective.tscn" id="9"]
+
+[node name="Main" type="Node3D"]
+process_mode = 3
+script = ExtResource("3")
+level_id = 5
+practice_run = false
+
+[node name="DungeonTest" parent="." instance=ExtResource("2")]
+process_mode = 4
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+process_mode = 1
+layer = 10
+
+[node name="HUD" parent="UILayer" instance=ExtResource("4")]
+visible = false
+total_rooms = 12
+
+[node name="StartScreen" parent="UILayer" instance=ExtResource("1")]
+
+[node name="BossHealthBar" parent="UILayer" instance=ExtResource("5")]
+
+[node name="RunOverlay" parent="UILayer" instance=ExtResource("7")]
+
+[node name="ResponsiveLayout" type="Node" parent="UILayer"]
+process_mode = 3
+script = ExtResource("6")
+compact_combat_layout = true
+
+[node name="CommerceLayer" parent="." instance=ExtResource("8")]
+external_pause = true
+external_shortcut_layout = true
+
+[node name="LevelObjective" parent="UILayer/HUD" instance=ExtResource("9")]

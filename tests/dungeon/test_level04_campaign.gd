@@ -3,7 +3,7 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const FOURTH := "res://scenes/dungeon/Level04Run.tscn"
-const PALACE := "res://scenes/dungeon/Level05Run.tscn"
+const PALACE := "res://scenes/dungeon/Level05CampaignRun.tscn"
 var host: Node
 var progress
 
@@ -15,6 +15,7 @@ func run() -> void:
 	progress = PROGRESS.new()
 	change_scene_to_file("res://Main.tscn")
 	await frames(12)
+	current_scene.get_node("EnemyCodexController")._auto_popup = false
 	var nav := current_scene.get_node("MenuNavigation")
 	current_scene._start_screen.start_button.pressed.emit()
 	check(nav.character_select.is_visible_in_tree(), "已有角色档案从主菜单打开角色页")
@@ -121,7 +122,7 @@ func play_campaign() -> void:
 	var result: Control = hud.get_result_screen()
 	check(host.get_run_state() == host.RunState.VICTORY and is_instance_valid(result),"登台打开正式胜利结算")
 	if not result: return
-	check(not result.next_level_button.visible and not host.advance_to_next_level(),"第五关体验与正式战役的四关进度隔离")
+	check(result.next_level_button.visible and progress.is_unlocked(&"level5"),"第四关实际通关解锁正式第五关并显示下一关")
 	check(result.get_node("%PalaceDescentButton").visible,"重燃圣灯后的结算可随白鸦下潜")
 	check(host._run_result.rooms_visited == 8 and host._run_result.rooms_total == 12,"零支线结算显示探索八房")
 	var disk := ConfigFile.new()
@@ -140,8 +141,8 @@ func play_campaign() -> void:
 	check(PROFILE.coins == earnings,"重复出口信号不重复发奖")
 	result.get_node("%PalaceDescentButton").pressed.emit()
 	await wait_handoff(PALACE)
-	check(current_scene.scene_file_path == PALACE and current_scene.practice_run and current_scene._story.reader.is_open(), "从第四关结算进入王城，当天故事使用正式读物")
-	check(progress.get_last_played_level() == &"level4" and PROFILE.coins == earnings and PROFILE.inventory == carried, "下潜体验不改动前四关的钱包、背包和最近进度")
+	check(current_scene.scene_file_path == PALACE and not current_scene.practice_run and current_scene._story.reader.is_open(), "从第四关结算进入王城，当天故事使用正式读物")
+	check(progress.get_last_played_level() == &"level5" and PROFILE.coins == earnings and PROFILE.inventory == carried, "正式下潜写第五关最近进度并保留已结算钱包和背包")
 
 func continue_and_lose() -> void:
 	var wallet: int = PROFILE.coins
@@ -149,29 +150,31 @@ func continue_and_lose() -> void:
 	change_scene_to_file("res://Main.tscn")
 	await frames(14)
 	current_scene._start_screen.get_node("%ContinueButton").pressed.emit()
-	await wait_handoff(FOURTH)
+	await wait_handoff(PALACE)
 	host = current_scene
-	check(host.scene_file_path == FOURTH and host.get_run_state() == host.RunState.PLAYING,"从主菜单继续正式第四关")
+	if host._story.reader.is_open(): host._story.reader.close()
+	check(host.scene_file_path == PALACE and not host.practice_run and host.get_run_state() == host.RunState.PLAYING,"从主菜单继续正式第五关")
 	if failures: return
 	level = host._dungeon
-	check(level.visited.size() == 1 and not level.puzzles.calibrated,"继续游戏按既有规则重新整备")
-	level.inventory.add_gold(8)
-	level.inventory.add_item(0,3)
+	check(host._player.hp == host._player.max_hp,"继续游戏按既有规则重新整备")
+	if host._story.reader.is_open(): host._story.reader.close()
+	host._items.add_gold(8)
+	host._items.add_item(0,3)
 	level.player.take_damage(999)
 	await frames(180)
 	check(host.get_run_state() == host.RunState.REVIVE,"死亡后先提供复活或重新开始的选择")
 	host._revive.abandon()
 	check(host.get_run_state() == host.RunState.DEAD and is_instance_valid(host._hud.get_result_screen()),"死亡显示统一失败面板")
-	check(PROFILE.coins == wallet and PROFILE.inventory == backpack and level.inventory.pending_gold() == 0 and progress.is_completed(&"level4"),"最终失败只丢弃当局变动，保留已存金币、背包与通关记录")
+	check(PROFILE.coins == wallet and PROFILE.inventory == backpack and host._items.pending_gold() == 0 and progress.is_completed(&"level4"),"最终失败只丢弃当局变动，保留已存金币、背包与通关记录")
 
 func key_press(code: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.physical_keycode = code
 	event.pressed = true
-	Input.parse_input_event(event)
+	root.push_input(event)
 	await frames(2)
 	event = event.duplicate()
 	event.pressed = false
-	Input.parse_input_event(event)
+	root.push_input(event)
 	await frames(2)

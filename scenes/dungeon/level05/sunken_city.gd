@@ -82,6 +82,9 @@ func _ready() -> void:
 	_sign("东侍从廊 · 借帷影 →", Vector3(4.4, 0.5, 13.5))
 	_sign("救援龛 →", Vector3(22, 0.65, 3.7))
 	combat.setup(self)
+	var atmosphere := preload("res://scenes/dungeon/level05/palace_atmosphere.gd").new()
+	atmosphere.name = "PalaceAtmosphere"
+	add_child(atmosphere)
 	combat.cleared.connect(_on_clear)
 	combat.dialogue.connect(func(speaker: String, text: String) -> void: dialogue.emit(speaker, text))
 	gates[&"GH"].opening_started.connect(func(_id: StringName) -> void: exit_opening_started.emit())

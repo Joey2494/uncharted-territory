@@ -4,7 +4,7 @@ render_mode unshaded;
 uniform vec2 centers[7];
 uniform float revealed[7];
 // Actual illustration bounds, including each building and its entrance label.
-uniform vec4 clear_rects[4];
+uniform vec4 clear_rects[5];
 uniform float map_aspect = 1.5;
 
 float hash3(vec3 p) {
@@ -36,7 +36,7 @@ void fragment() {
 	vec2 pos = UV * aspect;
 	float protection = 1.0;
 	// Neighbouring clouds cannot spill across an already revealed landmark.
-	for (int i=0; i<4; i++) {
+	for (int i=0; i<5; i++) {
 		vec2 local = (UV-clear_rects[i].xy)*aspect;
 		float sdf = rounded_box(local,clear_rects[i].zw*aspect);
 		float clear_area = 1.0-smoothstep(-0.006,0.035,sdf);

@@ -6,8 +6,9 @@ signal run_finished
 const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
 const LEVEL03_PATH := "res://scenes/dungeon/Level03Run.tscn"
 const LEVEL04_PATH := "res://scenes/dungeon/Level04Run.tscn"
+const LEVEL05_PATH := "res://scenes/dungeon/Level05CampaignRun.tscn"
 const PALACE_PREVIEW_PATH := "res://scenes/dungeon/Level05Run.tscn"
-const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH}
+const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH, 5: LEVEL05_PATH}
 
 @export var level_id: int = 1
 ## 试玩直接开局，金币、继续游戏与通关记录只在正式战役中保存。
@@ -480,8 +481,6 @@ func advance_to_next_level() -> bool:
 func get_next_level_block_reason() -> String:
 	if practice_run:
 		return "已完成独立试玩 · 可再次挑战，或返回关卡选择"
-	if can_descend_to_palace():
-		return "第一幕已完成。可随白鸦下潜，体验沉没王城。"
 	var progress: RefCounted = get_node("MenuNavigation").progress
 	if not LEVEL_PATHS.has(level_id + 1):
 		# 测试版允许从第四关直接开局，只有四个真实通关记录才算全战役完成。
@@ -494,14 +493,14 @@ func get_next_level_block_reason() -> String:
 	return ""
 
 
-## 同一体验入口也放在点亮圣灯的结算页。第四关通关记录仍属于正式战役。
+## 第四关结算的剧情入口与下一关按钮共用正式战役切换。
 func can_descend_to_palace() -> bool:
 	return level_id == 4 and not practice_run and _run_state == RunState.VICTORY and _dungeon.is_departure_confirmed()
 
 
 func descend_to_palace() -> bool:
 	if not can_descend_to_palace(): return false
-	return request_scene_change(PALACE_PREVIEW_PATH, {"character_id": _player.character_id, "start_run": true})
+	return advance_to_next_level()
 
 
 ## Compatibility for existing callers; never loops the final level back to level two.

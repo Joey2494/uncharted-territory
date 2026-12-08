@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/level_select.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/maps/firebearer_treasure_map.png" id="2"]
 [ext_resource type="FontVariation" path="res://scenes/ui/hand_paper_font.tres" id="3"]
 [ext_resource type="Shader" path="res://assets/shaders/treasure_map_fog.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/maps/sunken_city_landmark.png" id="5_palace"]
 
 [sub_resource type="ShaderMaterial" id="FogInk"]
 shader = ExtResource("4")
@@ -32,6 +33,14 @@ unique_name_in_owner = true
 mouse_filter = 2
 texture = ExtResource("2")
 expand_mode = 1
+
+[node name="SunkenCityIllustration" type="TextureRect" parent="Map"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("5_palace")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Fog" type="ColorRect" parent="."]
 unique_name_in_owner = true

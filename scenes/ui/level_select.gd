@@ -1,10 +1,11 @@
 extends Control
 ## Reads history without changing campaign rules or save data.
 const ENTRY = preload("res://scenes/ui/treasure_map_entry.gd")
-const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站"]
+const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站", "沉没王城"]
 const REGION_CENTERS := [Vector2(.18,.67),Vector2(.45,.66),Vector2(.73,.49),Vector2(.74,.18),Vector2(.50,.16),Vector2(.27,.23),Vector2(.15,.43)]
-const LABEL_CENTERS := [Vector2(.18,.79),Vector2(.45,.78),Vector2(.73,.64),Vector2(.76,.34)]
-const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vector4(.745,.515,.155,.18),Vector4(.75,.205,.16,.175)]
+const LABEL_CENTERS := [Vector2(.18,.79),Vector2(.45,.78),Vector2(.73,.64),Vector2(.76,.34),Vector2(.50,.29)]
+const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vector4(.745,.515,.155,.18),Vector4(.75,.205,.16,.175),Vector4(.50,.17,.115,.13)]
+const PALACE_ART_RECT := Rect2(.375,.025,.25,.25)
 # Animation memory is cosmetic and never written to the campaign file.
 static var _seen_by_save: Dictionary = {}
 signal back_requested
@@ -55,13 +56,13 @@ func configure(levels: Array[Dictionary], progress: RefCounted) -> void:
 	_revealed = PackedFloat32Array([1,0,0,0,0,0,0])
 	if not _seen_by_save.has(_save_key):
 		var baseline: Array = [0]
-		for i in mini(_levels.size(),4):
+		for i in mini(_levels.size(),LANDMARKS.size()):
 			if _is_region_known(i):
 				baseline.append(i)
 		_seen_by_save[_save_key] = baseline
 	for i: int in _seen_by_save[_save_key]:
 		_revealed[i] = 1.0
-	for i in mini(_levels.size(),4):
+	for i in mini(_levels.size(),LANDMARKS.size()):
 		var level: Dictionary = _levels[i]
 		var button := ENTRY.new()
 		button.name = String(level.id).to_pascal_case() + "Button"
@@ -75,7 +76,7 @@ func configure(levels: Array[Dictionary], progress: RefCounted) -> void:
 func refresh_progress() -> void:
 	if _progress == null:
 		return
-	for i in mini(_levels.size(),4):
+	for i in mini(_levels.size(),LANDMARKS.size()):
 		var id: StringName = _levels[i].id
 		var button: Button = _buttons[id]
 		button.disabled = not _progress.is_unlocked(id)
@@ -107,12 +108,13 @@ func _sync_fog() -> void:
 	_fog.material.set_shader_parameter("revealed",_revealed)
 
 func _update_labels() -> void:
-	for i in mini(_levels.size(),4):
+	for i in mini(_levels.size(),LANDMARKS.size()):
 		var button: Button = _buttons[_levels[i].id]
 		button.exploration = _revealed[i]
 		button.add_theme_color_override("font_color",Color("b3a17f").lerp(Color("3e2c1c"),_revealed[i]))
 		button.text = "\n" + (LANDMARKS[i] if _revealed[i] > .55 else "未探明")
 		button.tooltip_text = LANDMARKS[i] if _revealed[i] > .55 else "迷雾中的入口"
+		if i == 4 and _revealed[i] > .55: button.tooltip_text = "沉没王城 · 无光之王"
 		button.queue_redraw()
 
 func _layout_map() -> void:
@@ -122,13 +124,15 @@ func _layout_map() -> void:
 	var paper_size := Vector2(minf(available.x,available.y*1.5),minf(available.y,available.x/1.5))
 	_paper.position = Vector2((size.x-paper_size.x)*.5,(available.y-paper_size.y)*.5+12)
 	_paper.size = paper_size
+	%SunkenCityIllustration.position = paper_size * PALACE_ART_RECT.position
+	%SunkenCityIllustration.size = paper_size * PALACE_ART_RECT.size
 	_fog.position = _paper.position
 	_fog.size = paper_size
 	_entries.position = _paper.position
 	_entries.size = paper_size
 	%TitleLabel.position = _paper.position + paper_size*Vector2(.64,.88)
 	%TitleLabel.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.029),18,36))
-	for i in mini(_levels.size(),4):
+	for i in mini(_levels.size(),LANDMARKS.size()):
 		var button: Button = _buttons[_levels[i].id]
 		button.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.019),12,23))
 		button.size = Vector2(maxf(85,paper_size.x*.19),maxf(40,paper_size.y*.095))
