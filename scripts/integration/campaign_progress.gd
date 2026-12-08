@@ -10,6 +10,7 @@ class SessionState:
 	var played: Array = []
 	var story_pages := {}
 	var last_played: StringName = &""
+	var acquired_items: Array = []
 
 static var _sessions: Dictionary = {}
 var _state: SessionState
@@ -41,21 +42,21 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 	# replace unsaved completions, visits or the warning with an older disk snapshot.
 	var config := ConfigFile.new()
 	if config.load(path) == OK:
-		# 旧海岸手记及路线附加字段从新故事清退；章节、钱包和背包用各自的存档字段。
+		var acquired: Variant = config.get_value("campaign", "acquired_items", [])
+		if acquired is Array:
+			_state.acquired_items = acquired.filter(func(id: Variant) -> bool: return id is String)
+		var revision: String = str(config.get_value("expedition", "revision", ""))
+		# 藏宝图版同时开始写入剧情道具，可据此识别未标版本的手记。
+		var from_map := revision.is_empty() and config.has_section_key("campaign", "acquired_items")
 		var pages: Variant = config.get_value("expedition", "pages", {})
-		if config.get_value("expedition", "revision", "") == STORY_TEXT.REVISION and pages is Dictionary:
+		if pages is Dictionary and (from_map or revision in [STORY_TEXT.REVISION, STORY_TEXT.PREVIEW_REVISION]):
 			for key: Variant in pages:
 				var page: Variant = pages[key]
 				if not key is String or not STORY_TEXT.PAGES.has(key) or not page is Dictionary:
 					continue
 				if page.get("id") != key or page.get("level") not in [1, 2, 3, 4]:
 					continue
-				_state.story_pages[key] = {
-					"id": key, "level": page.level, "kind": page.get("kind", "paper"),
-					"title": STORY_TEXT.PAGES[key][0], "body": STORY_TEXT.body(key, str(page.get("variant", ""))),
-					"read": page.get("read", false), "variant": page.get("variant", ""),
-					"mark": page.get("mark", "实测"),
-				}
+				_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
 		var stored: Variant = config.get_value("campaign", "completed", [])
 		if stored is Array: completed = stored.filter(func(v: Variant) -> bool: return str(v) in LEVEL_IDS)
 		stored = config.get_value("campaign", "played", [])
@@ -78,6 +79,18 @@ func recommended_level() -> StringName:
 		if is_unlocked(StringName(LEVEL_IDS[index])): return StringName(LEVEL_IDS[index])
 	return &"level1"
 func get_last_played_level() -> StringName: return _last_played
+
+func has_acquired(id: String) -> bool:
+	return id in _state.acquired_items
+
+func acquire(id: String) -> void:
+	if id in _state.acquired_items: return
+	_state.acquired_items.append(id)
+	_save()
+
+func has_saved_progress() -> bool:
+	return not played.is_empty() or not completed.is_empty() or FileAccess.file_exists(path)
+
 func mark_played(level: int) -> void:
 	var id := "level%d" % level
 	if id not in LEVEL_IDS: return
@@ -105,4 +118,5 @@ func _save() -> void:
 	config.set_value("campaign", "completed", completed)
 	config.set_value("campaign", "played", played)
 	config.set_value("campaign", "last_played", String(_last_played))
+	config.set_value("campaign", "acquired_items", _state.acquired_items)
 	message = "" if config.save(path) == OK else "进度保存失败，当前会话仍可继续"

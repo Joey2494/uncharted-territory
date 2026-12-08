@@ -23,6 +23,7 @@ func run() -> void:
 	var token := str(Time.get_ticks_usec())
 	Profile.override_path = "user://palace-profile-" + token + ".cfg"
 	Progress.override_path = "user://palace-campaign-" + token + ".cfg"
+	check(Profile.save(), "准备已有角色档案，从主菜单进入行旅图")
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file(MAIN)
 	if not await arrive(MAIN): return
@@ -30,10 +31,12 @@ func run() -> void:
 	for east in [true, false]:
 		await open_preview()
 		if failures: break
+		print("LEVEL05_CAMPAIGN 开始", "东翼帷影" if east else "西翼宴厅")
 		await route(east)
 		if failures: break
 		check(host.get_run_state() == host.RunState.VICTORY, "体验实际走到了结算")
 		if failures: break
+		print("LEVEL05_CAMPAIGN 完成", "东翼帷影" if east else "西翼宴厅")
 		host.get_node("MenuNavigation").return_to_level_select()
 		if not await arrive(MAIN): return
 		check(current_scene.get_node("MenuNavigation").level_select.visible, "结束体验后回到原选关页")

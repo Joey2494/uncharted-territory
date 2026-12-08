@@ -5,6 +5,7 @@ signal backpack_requested
 signal bestiary_requested
 
 signal start_requested
+signal new_user_test_requested
 signal continue_requested
 signal settings_requested
 signal quit_requested
@@ -29,6 +30,7 @@ func _ready() -> void:
 	%BestiaryButton.pressed.connect(func() -> void: bestiary_requested.emit())
 	_style_menu_buttons()
 	start_button.pressed.connect(func() -> void: start_requested.emit())
+	%NewUserTestButton.pressed.connect(func() -> void: new_user_test_requested.emit())
 	%ContinueButton.pressed.connect(func() -> void: continue_requested.emit())
 	%SettingsButton.pressed.connect(func() -> void: settings_requested.emit())
 	%QuitButton.pressed.connect(func() -> void: quit_requested.emit())

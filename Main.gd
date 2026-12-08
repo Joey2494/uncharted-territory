@@ -72,7 +72,7 @@ func _ready() -> void:
 		"太阳坠落后，王国用圣灯照亮了千年。百年前灯灭了，如今余烬镇的最后一座灯塔也快烧尽。你带着火种，从旧王城出发。",
 		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
 		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
-		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台点亮圣灯。",
+		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台收起泊星针并重燃圣灯。",
 		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。"
 	]
 	_start_screen.get_node("Center/Card/Padding/Content/Description").text = descriptions[level_id - 1]
@@ -245,9 +245,9 @@ func _on_exit_opening_started() -> void:
 func _on_exit_unlocked() -> void:
 	if _run_state == RunState.PLAYING:
 		var next := [
-			"铜卫交岗。白鸦：王族先拆了圣灯，后来才有矿难。去深矿找星煤。",
+			"白鸦：沿北门的旧矿轨走。深矿还留着一车星煤。",
 			"白鸦：只剩这车星煤，只够圣灯亮七天。下一站去工坊找灯机。",
-			"警报残影：钻井凿穿夜层，黑潮正流向王城！拾火者取回灯机，准备上山。",
+			"坊主已经让出灯机。记得取回它，再从出口上山。",
 			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。",
 			"白鸦：顺着地缝里的光下去。夜炉还在吞光，我们得先让它停下。"
 		]
@@ -429,7 +429,7 @@ func _resume_playing() -> void:
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
 	var codex := get_node_or_null("EnemyCodexController")
-	return (codex != null and codex.is_open()) or (_story != null and _story.reader != null and _story.reader.is_open()) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
+	return (codex != null and codex.is_open()) or (_story != null and (_story._cinematic or (_story.reader != null and _story.reader.is_open()))) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:

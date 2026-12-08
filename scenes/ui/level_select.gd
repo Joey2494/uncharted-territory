@@ -1,113 +1,181 @@
 extends Control
-## Independent square-grid selector; the host validates every launch again.
-
-const LEVEL_TILE = preload("res://scenes/ui/level_tile.gd")
-const GRID_GAP: float = 16.0
-const MAX_COLUMNS: int = 4
-
+## Reads history without changing campaign rules or save data.
+const ENTRY = preload("res://scenes/ui/treasure_map_entry.gd")
+const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站"]
+const REGION_CENTERS := [Vector2(.18,.67),Vector2(.45,.66),Vector2(.73,.49),Vector2(.74,.18),Vector2(.50,.16),Vector2(.27,.23),Vector2(.15,.43)]
+const LABEL_CENTERS := [Vector2(.18,.79),Vector2(.45,.78),Vector2(.73,.64),Vector2(.76,.34)]
+const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vector4(.745,.515,.155,.18),Vector4(.75,.205,.16,.175)]
+# Animation memory is cosmetic and never written to the campaign file.
+static var _seen_by_save: Dictionary = {}
 signal back_requested
 signal preview_requested
 signal palace_preview_requested
 signal level_selected(level_id: StringName)
-
 @onready var start_button: Button = %BackButton
 @onready var status_label: Label = %StatusLabel
-@onready var _level_list: GridContainer = %LevelList
-
+@onready var _paper: TextureRect = %Map
+@onready var _fog: ColorRect = %Fog
+@onready var _entries: Control = %Entries
 var _levels: Array[Dictionary] = []
 var _progress: RefCounted
 var _buttons: Dictionary = {}
-
+var _revealed := PackedFloat32Array([1,0,0,0,0,0,0])
+var _reveal_tweens: Dictionary = {}
+var _save_key := ""
 
 func _ready() -> void:
+	_fog.material = _fog.material.duplicate()
+	_fog.material.set_shader_parameter("centers", PackedVector2Array(REGION_CENTERS))
+	_fog.material.set_shader_parameter("clear_rects", PackedVector4Array(CLEAR_RECTS))
+	_sync_fog()
 	%PreviewButton.pressed.connect(func() -> void: preview_requested.emit())
 	%PalacePreviewButton.pressed.connect(func() -> void: palace_preview_requested.emit())
 	start_button.pressed.connect(func() -> void: back_requested.emit())
-	visibility_changed.connect(_focus_action)
-	%LevelScroll.resized.connect(_update_grid_layout)
-	_focus_action()
-
+	visibility_changed.connect(_on_visibility_changed)
+	resized.connect(_layout_map)
+	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
+		for state: String in ["normal","hover","pressed","disabled","focus"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		button.add_theme_color_override("font_color", Color("c9af7c"))
+		button.add_theme_color_override("font_hover_color", Color("f2ddb0"))
+		button.add_theme_color_override("font_focus_color", Color("f2ddb0"))
+	_layout_map()
 
 func configure(levels: Array[Dictionary], progress: RefCounted) -> void:
+	for tween: Tween in _reveal_tweens.values():
+		tween.kill()
+	_reveal_tweens.clear()
 	_levels = levels.duplicate()
 	_progress = progress
-	for child in _level_list.get_children():
-		_level_list.remove_child(child)
+	_save_key = ProjectSettings.globalize_path(progress.path).simplify_path()
+	for child in _entries.get_children():
+		_entries.remove_child(child)
 		child.queue_free()
 	_buttons.clear()
-	for level in _levels:
-		var button := LEVEL_TILE.new()
+	_revealed = PackedFloat32Array([1,0,0,0,0,0,0])
+	if not _seen_by_save.has(_save_key):
+		var baseline: Array = [0]
+		for i in mini(_levels.size(),4):
+			if _is_region_known(i):
+				baseline.append(i)
+		_seen_by_save[_save_key] = baseline
+	for i: int in _seen_by_save[_save_key]:
+		_revealed[i] = 1.0
+	for i in mini(_levels.size(),4):
+		var level: Dictionary = _levels[i]
+		var button := ENTRY.new()
 		button.name = String(level.id).to_pascal_case() + "Button"
 		button.pressed.connect(_on_level_pressed.bind(level.id))
-		_level_list.add_child(button)
+		_entries.add_child(button)
 		_buttons[level.id] = button
-	_update_grid_layout()
+	_sync_fog()
+	_layout_map()
 	refresh_progress()
-
 
 func refresh_progress() -> void:
 	if _progress == null:
 		return
-	var completed := 0
-	for i in range(_levels.size()):
-		var level: Dictionary = _levels[i]
-		var button: Button = _buttons[level.id]
-		var unlocked: bool = _progress.is_unlocked(level.id)
-		button.set_level_state(i + 1, unlocked, _progress.has_played(level.id) or _progress.is_completed(level.id))
-		if _progress.is_completed(level.id):
-			completed += 1
-	status_label.text = _progress.message if not _progress.message.is_empty() else "测试版全关卡开放 · 已通关 %d/%d" % [completed, _levels.size()]
-	_focus_action()
+	for i in mini(_levels.size(),4):
+		var id: StringName = _levels[i].id
+		var button: Button = _buttons[id]
+		button.disabled = not _progress.is_unlocked(id)
+		button.completed = _progress.is_completed(id)
+		var known := _is_region_known(i)
+		if known and _revealed[i] < 1.0 and not _reveal_tweens.has(i) and is_visible_in_tree():
+			var tween := create_tween()
+			_reveal_tweens[i] = tween
+			tween.tween_method(_set_region_reveal.bind(i),float(_revealed[i]),1.0,2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tween.tween_callback(_remember_region.bind(i))
+	_update_labels()
+	status_label.text = _progress.message
 
+func _is_region_known(index: int) -> bool:
+	var id: StringName = _levels[index].id
+	return _progress.is_unlocked(id) or _progress.has_played(id) or _progress.is_completed(id)
 
-func _update_grid_layout() -> void:
+func _set_region_reveal(value: float, index: int) -> void:
+	_revealed[index] = value
+	_sync_fog()
+	_update_labels()
+
+func _remember_region(index: int) -> void:
+	if index not in _seen_by_save[_save_key]:
+		_seen_by_save[_save_key].append(index)
+	_reveal_tweens.erase(index)
+
+func _sync_fog() -> void:
+	_fog.material.set_shader_parameter("revealed",_revealed)
+
+func _update_labels() -> void:
+	for i in mini(_levels.size(),4):
+		var button: Button = _buttons[_levels[i].id]
+		button.exploration = _revealed[i]
+		button.add_theme_color_override("font_color",Color("b3a17f").lerp(Color("3e2c1c"),_revealed[i]))
+		button.text = "\n" + (LANDMARKS[i] if _revealed[i] > .55 else "未探明")
+		button.tooltip_text = LANDMARKS[i] if _revealed[i] > .55 else "迷雾中的入口"
+		button.queue_redraw()
+
+func _layout_map() -> void:
 	if not is_node_ready():
 		return
-	# Keep room for the brightest outline at all four scroll edges. Fixed-size
-	# tiles never stretch when the container or window changes aspect ratio.
-	var available_width: float = maxf(LEVEL_TILE.TILE_SIZE, %LevelScroll.size.x - 32.0)
-	var fitting := maxi(1, floori((available_width + GRID_GAP) / (LEVEL_TILE.TILE_SIZE + GRID_GAP)))
-	_level_list.columns = mini(mini(MAX_COLUMNS, fitting), maxi(_levels.size(), 1))
-	var rows := ceili(float(_levels.size()) / _level_list.columns)
-	var content_height := rows * LEVEL_TILE.TILE_SIZE + maxi(rows - 1, 0) * GRID_GAP + 24.0
-	%LevelScroll.custom_minimum_size.y = clampf(content_height, 128.0, 232.0)
-
+	var available := Vector2(maxf(200,size.x-32),maxf(150,size.y-108))
+	var paper_size := Vector2(minf(available.x,available.y*1.5),minf(available.y,available.x/1.5))
+	_paper.position = Vector2((size.x-paper_size.x)*.5,(available.y-paper_size.y)*.5+12)
+	_paper.size = paper_size
+	_fog.position = _paper.position
+	_fog.size = paper_size
+	_entries.position = _paper.position
+	_entries.size = paper_size
+	%TitleLabel.position = _paper.position + paper_size*Vector2(.64,.88)
+	%TitleLabel.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.029),18,36))
+	for i in mini(_levels.size(),4):
+		var button: Button = _buttons[_levels[i].id]
+		button.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.019),12,23))
+		button.size = Vector2(maxf(85,paper_size.x*.19),maxf(40,paper_size.y*.095))
+		button.position = paper_size*LABEL_CENTERS[i] - button.size*.5
+	var small := size.x < 600
+	%Actions.add_theme_constant_override("separation", 12 if small else 32)
+	%PreviewButton.text = "试玩观测站" if small else "独立试玩 · 日晷观测站"
+	%PalacePreviewButton.text = "体验沉没王城" if small else "体验第五关 · 沉没王城"
+	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
+		button.add_theme_font_size_override("font_size",14 if small else 19)
 
 func get_level_button(level_id: StringName) -> Button:
 	return _buttons.get(level_id)
 
-
 func show_menu() -> void:
-	refresh_progress()
 	show()
+	refresh_progress()
 	_focus_action()
-
 
 func show_status(message: String) -> void:
 	status_label.text = message
-
 
 func _on_level_pressed(level_id: StringName) -> void:
 	if _progress != null and _progress.is_unlocked(level_id):
 		level_selected.emit(level_id)
 
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree():
+		refresh_progress()
+		_focus_action()
 
 func _focus_action() -> void:
 	if is_node_ready() and is_visible_in_tree():
 		var target: Button = start_button
 		if _progress != null:
-			var recommended: StringName = _progress.recommended_level()
-			if _buttons.has(recommended):
-				target = _buttons[recommended]
+			var recent: StringName = _progress.get_last_played_level()
+			if _buttons.has(recent):
+				target = _buttons[recent]
+			elif not _levels.is_empty():
+				target = _buttons[_levels[0].id]
 		_safe_focus.call_deferred(target)
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		back_requested.emit()
 
-
 func _safe_focus(button: Button) -> void:
-	if is_instance_valid(button) and button.is_inside_tree() and button.is_visible_in_tree():
+	if is_instance_valid(button) and button.is_inside_tree() and button.is_visible_in_tree() and not button.disabled:
 		button.grab_focus()

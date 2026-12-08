@@ -2,11 +2,13 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 ## 正式入口的记录、按钮和相机；用事件重放检查重复通知，不替代关卡实走测试。
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
+const STORY_TEXT := preload("res://scripts/integration/expedition_text.gd")
 const PATHS := ["res://Main.tscn", "res://scenes/dungeon/Level02Run.tscn", "res://scenes/dungeon/Level03Run.tscn", "res://scenes/dungeon/Level04Run.tscn"]
 
 func run() -> void:
 	check(not bool(ProjectSettings.get_setting("audio/general/text_to_speech", false)), "游玩配置关闭系统语音合成")
 	var token := str(OS.get_process_id())
+	verify_saved_journal(token)
 	PROFILE.override_path = "user://story-profile-" + token + ".cfg"
 	PROGRESS.override_path = "user://story-progress-" + token + ".cfg"
 	var legacy := ConfigFile.new()
@@ -101,3 +103,46 @@ func run() -> void:
 		paused = false
 	print("战役剧情与取景：%d 项，%d 失败" % [checks, failures])
 	quit(1 if failures else 0)
+
+func verify_saved_journal(token: String) -> void:
+	PROGRESS.override_path = "user://story-map-migration-" + token + ".cfg"
+	var save := ConfigFile.new()
+	save.set_value("campaign", "completed", ["level3"])
+	save.set_value("campaign", "played", ["level3", "level4"])
+	save.set_value("campaign", "last_played", "level4")
+	save.set_value("campaign", "acquired_items", ["lamp_machine"])
+	save.set_value("other", "marker", 73)
+	save.set_value("expedition", "pages", {
+		"return_bay": {"id": "return_bay", "kind": "paper", "level": 4, "title": "旧图",
+			"body": "旧正文。\n\n绘图人：铁誓守卫。", "read": true, "rooms": ["A", "B"], "links": ["AB"]},
+		"half_list": {"id": "half_list", "level": 3, "kind": "paper", "body": "旧正文。"},
+		"cave_sign": {"id": "cave_sign", "level": 2, "kind": "wood", "body": "两盏灯都亮。"},
+		"obsolete": {"id": "obsolete", "level": 1, "body": "应清除的旧设定。"},
+	})
+	check(save.save(PROGRESS.override_path) == OK, "准备主线藏宝图版的旧存档")
+	var migrated := PROGRESS.new()
+	var pages := migrated.story_pages
+	var route: Dictionary = pages.get("return_bay", {})
+	check(migrated.has_acquired("lamp_machine") and migrated.is_completed(&"level3")
+		and migrated.get_last_played_level() == &"level4", "迁移保留灯机、正式通关和继续游戏")
+	check(route.get("body", "").contains("绘图人：铁誓守卫") and not route.body.contains("旧正文")
+		and route.read and route.rooms == ["A", "B"] and route.links == ["AB"], "按新正文恢复已读状态、绘图人及归路")
+	check(pages.get("half_list", {}).get("visual", {}).get("erased_first_line", false),
+		"半尺纸页迁移后仍使用真实刮除效果")
+	check(pages.get("cave_sign", {}).get("variant") == "powered" and not pages.has("obsolete"),
+		"保留导能变体并清退过期读物")
+	migrated.mark_played(4)
+	check(save.load(PROGRESS.override_path) == OK and save.get_value("other", "marker", 0) == 73
+		and save.get_value("expedition", "revision", "") == STORY_TEXT.REVISION, "保存新版本手记时保留无关字段")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESS.override_path))
+
+	PROGRESS.override_path = "user://story-preview-migration-" + token + ".cfg"
+	save.clear()
+	save.set_value("expedition", "revision", STORY_TEXT.PREVIEW_REVISION)
+	save.set_value("expedition", "pages", {
+		"lamp_lit": {"id": "lamp_lit", "level": 4, "kind": "metal", "body": "此前的重燃正文。", "read": true},
+	})
+	check(save.save(PROGRESS.override_path) == OK, "准备原功能分支的重燃手记")
+	var light: Dictionary = PROGRESS.new().story_pages.get("lamp_lit", {})
+	check(light.get("read", false) and light.get("body", "").contains("七天"), "重燃手记保留阅读状态并刷新正文")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESS.override_path))

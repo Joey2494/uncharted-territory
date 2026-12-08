@@ -16,7 +16,10 @@ func run() -> void:
 	change_scene_to_file("res://Main.tscn")
 	await frames(12)
 	var nav := current_scene.get_node("MenuNavigation")
-	nav._open_levels()
+	current_scene._start_screen.start_button.pressed.emit()
+	check(nav.character_select.is_visible_in_tree(), "已有角色档案从主菜单打开角色页")
+	nav.character_select.get_node("%ConfirmButton").pressed.emit()
+	await frames(3)
 	var selector: Button = nav.level_select.get_level_button(&"level4")
 	check(is_instance_valid(selector) and selector.is_visible_in_tree() and not selector.disabled,"选关页正式第四关卡片")
 	if selector:
@@ -124,7 +127,10 @@ func play_campaign() -> void:
 	var disk := ConfigFile.new()
 	check(disk.load(PROGRESS.override_path) == OK,"能从磁盘重新打开穿行者手记")
 	var pages: Dictionary = disk.get_value("expedition","pages",{})
-	check(pages.has("coast_projection") and pages.has("lamp_lit") and not pages.has("return_bay"),"真实校准和重燃已写入正式新手记")
+	check(pages.has("coast_projection") and pages.has("needle_folded") and pages.has("lamp_lit"), "校准、收针和重燃写入正式手记")
+	var route: Dictionary = pages.get("return_bay", {})
+	check("A" in route.get("rooms", []) and "J" in route.get("rooms", []) and "IJ" in route.get("links", []),
+		"结算纸背保留了走过的房间与通往升降台的线路")
 	check(not pages.has("fourth_portrait") and host._run_result.completion_summary.contains("七天"),"跳过暗房仍可获得主线结局，支线档案未解锁")
 	check("七天" in result.summary_label.text and "沉城" in pages.lamp_lit.body, "跳过可选手记也能交代救援窗口")
 	check(progress.is_completed(&"level4") and PROFILE.coins == earnings,"通关写进度且不重复入账金币")
