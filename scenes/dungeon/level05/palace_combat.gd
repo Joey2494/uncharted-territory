@@ -65,7 +65,7 @@ func update(room: StringName, point: Vector2) -> void:
 	encounter.set_encounter_active(true)
 	battle_started.emit(room)
 	if room != &"G":
-		_world.progression_feedback.emit("清除%s守卫。%s" % [Layout.NAMES[room], "补亮宫灯可以逼退冠影。" if room == &"K" else "利用实体掩体拆开它们的阵形。"])
+		_world.progression_feedback.emit("清除%s守卫。%s" % [Layout.NAMES[room], "补亮宫灯可以逼退冠影。" if room == &"K" else "利用倒塌的陈设拆开它们的阵形。"])
 
 func is_clear(room: StringName) -> bool:
 	return _cleared.has(room)

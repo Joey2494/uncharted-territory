@@ -1,5 +1,5 @@
 extends Node3D
-## 沉没王城接入共用战役宿主。机关定线、完整战斗名单和冠后对话共同决定通路。
+## 沉没王城的留影机关、战斗和冠后对话共同决定通路。
 
 signal room_changed(room_name: String, visited_count: int)
 signal progression_feedback(message: String)
@@ -9,10 +9,10 @@ signal exit_unlocked
 signal exit_opening_started
 
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
+const Decor = preload("res://scenes/dungeon/level05/palace_decor.gd")
 const Siphon = preload("res://scenes/dungeon/level05/light_siphon.gd")
-const Sluice = preload("res://scenes/dungeon/level05/palace_sluice.gd")
-const Circuit = preload("res://scenes/dungeon/level05/palace_circuit.gd")
-const CircuitPanel = preload("res://scenes/dungeon/level05/palace_circuit_panel.gd")
+const Rehearsal = preload("res://scenes/dungeon/level05/palace_rehearsal.gd")
+const RehearsalView = preload("res://scenes/dungeon/level05/palace_rehearsal_view.gd")
 const Station = preload("res://scenes/dungeon/level05/palace_station.gd")
 const PalaceLamp = preload("res://addons/ziyuan_level05/palace_lamp.gd")
 const Gate = preload("res://scenes/dungeon/components/ProgressionGate.tscn")
@@ -20,17 +20,9 @@ const Items = preload("res://data/item_catalog.gd")
 const ProgressView = preload("res://scenes/dungeon/level05/palace_progress_view.gd")
 const STATIONS := {
 	&"lamp": [Vector2(2.2, 15.4), "点亮前庭宫灯", &"lamp"],
-	&"east_south": [Vector2(14.5, 12.2), "移开挡光闸", &"lever"],
-	&"east_north": [Vector2(15, -16.65), "移开挡光闸", &"lever"],
-	&"east_recess": [Vector2(25.8, 5.4), "从救援龛换轨", &"lever"],
 	&"cache": [Vector2(28.0, 1.9), "取用救援龛补给", &"chest"],
 	&"collection": [Vector2(-30.3, -10.2), "打开藏品箱", &"chest"],
 	&"west_latch": [Vector2(-21.5, -6.65), "从背面打开宴厅北门", &"lever"],
-	&"circuit": [Vector2(-1, -19.85), "检查配灯盘", &"desk"],
-	&"west_gear": [Vector2(-7.65, -35.9), "拨动两组闸门", &"lever"],
-	&"south_gear": [Vector2(1.85, -28.3), "拨动两组闸门", &"lever"],
-	&"north_gear": [Vector2(1.4, -41.5), "拨动两组闸门", &"lever"],
-	&"drain_gear": [Vector2(7.65, -34.15), "打开回水阀", &"lever"],
 	&"watch_lamp": [Vector2(-3.6, -49.05), "补亮祭灯所宫灯", &"lamp"],
 	&"store": [Vector2(15.5, -51.4), "开启储烬箱", &"chest"],
 	&"king_left": [Vector2(-4.05, -68.4), "补亮西侧宫灯", &"lamp"],
@@ -52,10 +44,9 @@ var stations := {}
 var lamps := {}
 var claimed := {}
 var visited := {}
-var circuit := Circuit.new()
-var panel := CircuitPanel.new()
+var lesson := Rehearsal.new(Rehearsal.LESSON)
+var trial := Rehearsal.new(Rehearsal.PALACE)
 var gallery := Siphon.new()
-var sluice := Sluice.new()
 var inspect_verdict: Callable
 var active := false
 var lamp_lit := false
@@ -64,13 +55,15 @@ var west_link_opened := false
 var finished := false
 var death_is_recoverable := true
 var _current_room: StringName
-var _service_conduit: MeshInstance3D
-var _store_conduit: MeshInstance3D
+var _board_by_station := {}
+var _imprint_index := {}
+var _rehearsal_views := {}
+var _store_light: MeshInstance3D
 
 func _ready() -> void:
 	player_inventory = player.get_node("ItemInventory")
 	Layout.build(architecture)
-	Layout.furnish(architecture)
+	Decor.build(architecture)
 	for id: StringName in Layout.ROOMS:
 		var marker := Marker3D.new()
 		marker.name = id
@@ -78,23 +71,16 @@ func _ready() -> void:
 		marker.position = Vector3(center.x, 0, center.y)
 		$Rooms.add_child(marker)
 	for id: StringName in Layout.GATES: _add_gate(id)
-	sluice.build(architecture, gates)
 	for id: StringName in STATIONS:
-		if id != &"verdict": _add_station(id)
-	panel.circuit = circuit
-	add_child(panel)
-	gallery.build(architecture, Rect2(12.17, -13.5, 10.66, 24.6), Vector2(15, 20))
-	_service_conduit = Layout.block(architecture, Vector3(0.9, 0.045, -25.4), Vector3(0.18, 0.045, 7.7), Color("#e8bd76"), true)
-	_store_conduit = Layout.block(architecture, Vector3(8.95, 0.045, -50.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
-	_service_conduit.hide()
-	_store_conduit.hide()
+		if id != &"verdict": _add_station(id, STATIONS[id])
+	_build_rehearsal(lesson)
+	_build_rehearsal(trial)
+	gallery.build(architecture, Rect2(12.17, -13.5, 10.66, 24.6))
+	_store_light = Layout.block(architecture, Vector3(8.95, 0.045, -50.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
+	_store_light.hide()
 	_sign("← 翻覆宴厅 · 宫卫", Vector3(-4.25, 0.5, 13.5))
-	_sign("东侍从廊 · 借闸影 →", Vector3(4.4, 0.5, 13.5))
-	_sign("救援龛 · 换轨 →", Vector3(22, 0.65, 3.7))
-	_sign("↑ 回水闸室", Vector3(2.2, 0.6, -22.5))
-	_sign("西台", Vector3(-7.7, 0.6, -32.6))
-	_sign("北台 · 祭灯所", Vector3(-1.45, 0.6, -41.0))
-	_sign("东台 · 回水阀", Vector3(8.55, 0.6, -32.7))
+	_sign("东侍从廊 · 借帷影 →", Vector3(4.4, 0.5, 13.5))
+	_sign("救援龛 →", Vector3(22, 0.65, 3.7))
 	combat.setup(self)
 	combat.cleared.connect(_on_clear)
 	combat.dialogue.connect(func(speaker: String, text: String) -> void: dialogue.emit(speaker, text))
@@ -120,8 +106,7 @@ func _add_gate(id: StringName) -> void:
 	$Gates.add_child(gate)
 	gates[id] = gate
 
-func _add_station(id: StringName) -> void:
-	var setup: Array = STATIONS[id]
+func _add_station(id: StringName, setup: Array) -> void:
 	var station := Station.new()
 	station.name = id
 	station.world = self
@@ -137,12 +122,26 @@ func _add_station(id: StringName) -> void:
 		station.add_child(lamp)
 		lamps[id] = lamp
 
+func _build_rehearsal(board: RefCounted) -> void:
+	for i in board.plan.points.size():
+		var id: StringName = board.station_id(i)
+		_board_by_station[id] = board
+		_imprint_index[id] = i
+		_add_station(id, [board.plan.points[i], "刻印 · " + board.plan.names[i], &"imprint"])
+	var bell: StringName = board.reset_id()
+	_board_by_station[bell] = board
+	_add_station(bell, [board.plan.reset, "鸣铃 · 重排本轮", &"bell"])
+	var view := RehearsalView.new()
+	architecture.add_child(view)
+	view.build(board, stations)
+	_rehearsal_views[board.plan.room] = view
+
 func _physics_process(delta: float) -> void:
 	if not is_run_active() or player.is_dead(): return
 	_record_location()
 	_refresh_gates()
 	combat.update(_current_room, _player_point())
-	gallery.active = lamp_lit and not circuit.solved and _current_room in [&"E", &"F"]
+	gallery.active = lamp_lit and not lesson.opened and _current_room in [&"E", &"F"]
 	gallery.tick(delta, player)
 	if is_exit_open() and is_player_in_exit_area():
 		finished = true
@@ -153,64 +152,49 @@ func _refresh_gates() -> void:
 		gates[&"BC"].open_gate()
 		gates[&"BE"].open_gate()
 	if combat.is_clear(&"C") or west_link_opened: gates[&"CI"].open_gate()
-	if circuit.solved:
-		if not _service_conduit.visible:
-			_service_conduit.show()
-			progression_feedback.emit("检修灯已亮。循亮管到回水闸室，排掉积水后才能进祭灯所。")
-		gates[&"DM"].open_gate()
-	if circuit.store_lit: _store_conduit.show()
+	if lesson.opened: gates[&"DM"].open_gate()
+	if trial.opened: gates[&"MK"].open_gate()
+	if trial.cache_opened: _store_light.show()
 	if combat.is_clear(&"K"):
 		gates[&"KG"].open_gate()
-		if circuit.store_lit: gates[&"KL"].open_gate()
+		if trial.cache_opened: gates[&"KL"].open_gate()
 	if revelation_confirmed: gates[&"GH"].open_gate()
 
 func _on_clear(room: StringName) -> void:
 	match room:
-		&"B": progression_feedback.emit("前庭已清场。点亮宫灯后，东西两路都通向配灯司。")
+		&"B": progression_feedback.emit("前庭已清场。点亮宫灯后，东西两路都通向传灯前室。")
 		&"C": progression_feedback.emit("宴厅已清场。北面是王令廊，西侧可探藏品室。")
 		&"K": progression_feedback.emit("祭灯所已清场。王座厅两侧的灯同时亮着时，王冠更容易打裂。")
-		&"G": _add_station(&"verdict")
+		&"G": _add_station(&"verdict", STATIONS[&"verdict"])
 
 func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
-	return actor == player and is_run_active() and can_process() and not actor.is_dead() and not panel.is_open() and has_station_action(id)
+	return actor == player and is_run_active() and can_process() and not actor.is_dead() and has_station_action(id)
 
 ## 地图在暂停时也能显示已经走到的机关和剩余操作。
 func has_station_action(id: StringName) -> bool:
 	if id == &"verdict": return is_completion_ready() and not revelation_confirmed and inspect_verdict.is_valid()
-	if id == &"circuit": return combat.active_room == &""
 	if id == &"lamp": return not lamp_lit
-	if id in [&"west_gear", &"south_gear", &"north_gear", &"drain_gear"]: return circuit.solved and not sluice.drained
+	if _board_by_station.has(id):
+		var board: RefCounted = _board_by_station[id]
+		if board == lesson and lesson.opened: return false
+		if id == board.reset_id(): return not board.history.is_empty() and not board.cache_opened
+		return not board.attempt_complete() and board.remaining() > 0
 	if id == &"west_latch": return not west_link_opened and not combat.is_clear(&"C")
 	if lamps.has(id): return lamps[id].charge < 0.99
 	if CACHES.has(id): return not claimed.has(id)
-	return id in [&"east_south", &"east_north", &"east_recess"] and lamp_lit and not circuit.solved
+	return false
 
 func perform_control(id: StringName) -> bool:
+	if _board_by_station.has(id): return _play_rehearsal(id)
 	match id:
 		&"lamp":
 			lamp_lit = lamps[id].rekindle()
-			if lamp_lit: progression_feedback.emit("宫灯已亮。西路经宴厅，东路可借闸影穿过抽光。")
+			if lamp_lit: progression_feedback.emit("宫灯已亮。西路经宴厅，东路可借帷影穿过抽光。")
 			return lamp_lit
-		&"circuit": return panel.open()
-		&"west_gear", &"south_gear", &"north_gear":
-			if not sluice.swap_tracks(): return false
-			var opened := "南岸到东台、西台到北台" if sluice.reversed else "南岸到西台、北台到东台"
-			progression_feedback.emit("亮轨接通：%s。" % opened)
-			return true
-		&"drain_gear":
-			if sluice.drain():
-				progression_feedback.emit("积水已排走。北门和各台之间的通路全部开启。")
-			else:
-				progression_feedback.emit("阀口无压。回水管经过北台，先让北台和东台之间的闸通水。")
-			return true
 		&"verdict": return inspect_verdict.call()
 		&"west_latch":
 			west_link_opened = true
 			progression_feedback.emit("宴厅北门开启。守卫仍在，可以从这里返回前庭。")
-			return true
-		&"east_south", &"east_north", &"east_recess":
-			gallery.switch_lane()
-			progression_feedback.emit("看脚下的闸影。落石挡住北侧外轨，可到救援龛换轨。")
 			return true
 	if lamps.has(id):
 		var lit: bool = lamps[id].rekindle()
@@ -226,6 +210,36 @@ func perform_control(id: StringName) -> bool:
 		return true
 	return false
 
+func _play_rehearsal(id: StringName) -> bool:
+	var board: RefCounted = _board_by_station[id]
+	var message: String
+	if id == board.reset_id():
+		board.reset_attempt()
+		message = "重新起拍。走到第一印再刻下脚步。"
+	else:
+		var stage_before: int = board.stage
+		match board.imprint(_imprint_index[id]):
+			Rehearsal.Result.START_AT_DOOR:
+				message = "从「%s」起拍。最先亮起的铜印在那里。" % board.plan.names[0]
+			Rehearsal.Result.NO_LINK:
+				message = "这一印和上一印没有铜纹相连。请沿亮着的相邻印继续。"
+			Rehearsal.Result.FULL:
+				message = board.status_text()
+			Rehearsal.Result.ACCEPTED:
+				message = _rehearsal_feedback(board, stage_before)
+	_rehearsal_views[board.plan.room].refresh()
+	progression_feedback.emit(message)
+	return true
+
+func _rehearsal_feedback(board: RefCounted, before: int) -> String:
+	if board.attempt_complete():
+		if board == lesson: return "影子留在火种处，门灯已亮。前往回声礼厅。"
+		if board.cache_opened: return "三幕重演完成。末两拍引亮储烬间，北门开启。"
+		return "三幕重演完成，北门开启。回入口鸣铃可以再排一次，试着给储烬间留下两拍。"
+	if board.stage > before:
+		return "「%s」已重演。%s" % [board.plan.scenes[before], board.status_text()]
+	return board.status_text()
+
 func begin_run() -> bool:
 	if active or finished or get_tree().paused or player.is_dead(): return false
 	active = true
@@ -239,7 +253,6 @@ func stop_run() -> void:
 	for gate in gates.values(): gate.freeze_gate()
 
 func is_run_active() -> bool: return active and not finished
-func is_modal_open() -> bool: return panel.is_open()
 func get_campaign_boss() -> CharacterBody3D: return combat.boss
 func is_completion_ready() -> bool: return combat.is_clear(&"G")
 func unlock_exit() -> bool: return is_completion_ready() and revelation_confirmed
@@ -266,7 +279,7 @@ func is_camera_target_relevant(actor: Node3D, _target: Node3D) -> bool:
 	return actor.is_visible_in_tree() and combat.get_encounter_enemies().has(actor)
 
 func get_completion_snapshot() -> Dictionary:
-	return {"puzzle_name": "王城回水机关", "puzzle_solved": circuit.solved and sluice.drained,
+	return {"puzzle_name": "王城留影礼", "puzzle_solved": trial.opened,
 		"reward_name": "储烬间补给", "reward_claimed": claimed.has(&"store")}
 
 func get_campaign_objectives() -> Dictionary: return ProgressView.objectives(self)
@@ -274,7 +287,7 @@ func get_hud_objective() -> Dictionary: return ProgressView.context(self)
 func get_map_snapshot(status: Dictionary) -> Dictionary: return ProgressView.map_snapshot(self, status)
 
 func get_route_reference() -> Dictionary:
-	return {"title": "沉没王城 · 路线", "body": "从搜救碑向北到前庭，清场并点灯。西宴厅可借木箱掩护，东侍从廊可从救援龛切换闸影。两边都通向配灯司。\n\n定线后穿过回水闸室。拨杆会成对开合闸门，东台回水阀需要经过北台的那条管路。祭灯所的宫灯可驱离冠影。王座厅的两盏宫灯同亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
+	return {"title": "沉没王城 · 路线", "body": "前庭清场并点灯后，西边可借翻倒的长桌迎战宫卫，东边可利用帷影前进。两路都通向传灯前室。\n\n站上地印按 E 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。读礼厅的排演记录，在十二拍内完成三幕。回门鼓旁鸣铃可以重排。\n\n祭灯所的宫灯可逼退冠影。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
 
 func _player_point() -> Vector2:
 	return Vector2(player.global_position.x, player.global_position.z)

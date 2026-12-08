@@ -2,6 +2,7 @@ extends SceneTree
 ## 用实际掩体外形和各章敌人的发射入口重现遮挡。
 
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
+const Decor = preload("res://scenes/dungeon/level05/palace_decor.gd")
 const Enemy = preload("res://addons/ziyuan_level05/catalog.gd")
 const TombEnemy = preload("res://addons/ziyuan_level03/factory.gd")
 const Witch = preload("res://addons/ziyuan_level04/witch.gd")
@@ -16,8 +17,8 @@ func _initialize() -> void:
 
 func run() -> void:
 	root.add_child(arena)
-	Layout.crate(arena, Vector3(0, 0, 0), Vector3(1.4, 1.23, 1.1))
-	Layout.crate(arena, Vector3(0, 0, 3), Vector3(1.4, 0.78, 1.1))
+	Decor.banquet_table(arena, Vector3(0, 0, 0), 2.55)
+	Decor.altar(arena, Vector3(0, 0, 3), 1.4)
 	Layout.solid(arena, Vector3(0, 0.55, -3), Vector3(0.08, 1.1, 1.6), Layout.WALL)
 	await fire("lightless_king", "decree", 0.0, true)
 	await fire("palace_maid", "wick", 3.0, true)

@@ -153,7 +153,14 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var point: Vector2 = snapshot.bounds.position+(at_position-_origin)/_factor
 	for i in snapshot.rooms.size():
 		var room: Dictionary = snapshot.rooms[i]
-		if Geometry2D.is_point_in_polygon(point,room.polygon) or label_rects[i].has_point(at_position):
+		var contains := Geometry2D.is_point_in_polygon(point, room.polygon)
+		if room.has("footprints"):
+			contains = false
+			for footprint: Rect2i in room.footprints:
+				if Rect2(footprint).has_point(point):
+					contains = true
+					break
+		if contains or label_rects[i].has_point(at_position):
 			return room.name+" · "+("已到达" if room.visited else "未探索")+("\n"+room.zone if not room.zone.is_empty() else "")
 	return ""
 

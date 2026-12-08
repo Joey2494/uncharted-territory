@@ -32,6 +32,8 @@ func run() -> void:
 		if failures: break
 		await route(east)
 		if failures: break
+		check(host.get_run_state() == host.RunState.VICTORY, "体验实际走到了结算")
+		if failures: break
 		host.get_node("MenuNavigation").return_to_level_select()
 		if not await arrive(MAIN): return
 		check(current_scene.get_node("MenuNavigation").level_select.visible, "结束体验后回到原选关页")
@@ -81,14 +83,11 @@ func route(east: bool) -> void:
 	await frames(50)
 	await walk(0, 13.5)
 	if east:
-		await walk(14.5, 13.5)
-		await use()
 		await walk(20, 13.5)
 		await walk(20, 3.7)
 		await walk(25.8, 3.7)
-		await walk(25.8, 4.05)
-		await use()
-		check(world.gallery.target_x == 15, "从救援龛拨回内侧挡闸")
+		check(world.gallery.is_sheltered(Vector2(20, 8)) and world.gallery.is_sheltered(Vector2(15, -5)), "沿两段帷影通行")
+		check(not world.gallery.is_sheltered(Vector2(14.4, 8)) and world.gallery.is_sheltered(Vector2(18, 3.7)), "地面横带提供避险")
 		await walk(26.6, 2.15)
 		var potions: int = host._items.potion_count
 		await use()
@@ -102,7 +101,7 @@ func route(east: bool) -> void:
 		check(not world.combat.is_clear(&"C"), "走东路无需打西宴厅")
 	else:
 		await walk(-17.5, 13.5)
-		await capture("03-宴厅掩体")
+		await capture("03-翻覆宴厅")
 		await clear_room(&"C")
 		await walk(-17.5, 3.1)
 		await walk(-21, 3.1)
@@ -114,38 +113,35 @@ func route(east: bool) -> void:
 		await walk(-21, -13.5)
 		await walk(-7, -13.5)
 		check(world.combat.is_clear(&"C"), "宴厅清场解锁王令廊")
-	await walk(-1, -18.5)
+	check(not world.gates[&"DM"].is_open(), "传灯前室入场时门仍闭合")
+	await walk(player.position.x, -13.9)
+	await walk(2.8, -13.9)
 	await use()
-	check(world.panel.is_open() and paused, "E 打开配灯盘并暂停战斗")
+	check(host._story.reader.is_open() and host._story.has_evidence("palace_echo_lesson"), "真实刻牌显示传烛说明")
 	if failures: return
-	world.panel.valves[1].pressed.emit()
-	world.panel.valves[2].pressed.emit()
-	world.panel.confirm_button.pressed.emit()
-	if east: await capture("04-配灯盘")
-	check(not world.circuit.solved and not world.gates[&"DM"].is_open(), "错误灯路不解锁回水闸室")
-	world.panel.valves[1].pressed.emit()
-	world.panel.valves[0].pressed.emit()
-	if east:
-		world.panel.valves[2].pressed.emit()
-		world.panel.valves[4].pressed.emit()
-	world.panel.confirm_button.pressed.emit()
-	check(world.circuit.solved and world.circuit.store_lit == east, "两种解法都过主路，只有汇流封堵为储烬间供光")
-	world.panel.close()
-	await frames(55)
-	check(world.gates[&"DM"].is_open(), "试流成功驱动真实门体")
-	check(world._service_conduit.visible and world._store_conduit.visible == east, "两种定线结果反映到地图管路亮灯")
+	host._story.reader.close()
+	await frames(4)
+	await visit_mark(world.lesson, -1, 0)
+	await visit_mark(world.lesson, 0, 1)
+	await visit_mark(world.lesson, 1, 2)
+	await frames(50)
+	check(world.lesson.opened and world.gates[&"DM"].is_open(), "按三枚印后开启真实礼厅门")
 	var map: Node = host._hud.get_node("LevelObjective").quest_map
 	check(map.open_map(), "共享 M 地图可以打开")
-	check(map.view.snapshot.rooms.size() == 13 and map.view.snapshot.target.id == "sluice", "地图显示十三房间和回水阀目标")
-	if east: await capture("05-十三房地图")
+	check(map.view.snapshot.rooms.size() == 13 and map.view.snapshot.target.id == "echo_ritual", "地图显示十三房和礼厅目标")
+	if east: await capture("05-十三房礼厅地图")
 	map.close_map()
-	await walk(1.45, -18.5)
-	await walk(1.45, -22)
-	await walk(0, -22)
-	if not await walk_sluice(east): return
+	await walk(0, -25.5)
+	await walk(-1.0, -26.8)
+	await use()
+	check(host._story.reader.is_open() and host._story.has_evidence("palace_rehearsal"), "入口可读完整排演单")
+	if failures: return
+	host._story.reader.close()
+	await frames(3)
+	if not await walk_rehearsal(east): return
 	await walk(0, -48)
 	await clear_room(&"K")
-	check(world.gates[&"KL"].is_open() == east, "可选储烬间状态来自实际线路解法")
+	check(world.gates[&"KL"].is_open() == east, "可选储烬间由礼厅剩余拍数决定")
 	if east:
 		await walk(0, -49.6)
 		await walk(14.2, -49.6)
@@ -187,64 +183,64 @@ func route(east: bool) -> void:
 	await frames(55)
 	await walk(0, -78)
 	await walk(0, -87)
-	check(host.get_run_state() == host.RunState.VICTORY, "从地缝真实结算")
 	check(host._run_result.get("completion_summary", "").contains("夜炉") and not host.get_node("MenuNavigation").progress.has_played(&"level5"), "剧情指向夜炉，体验不写战役进度")
 
-func walk_sluice(test_detour: bool) -> bool:
-	check(world.gates.has(&"MK") and world.stations.has(&"west_gear"), "配灯后有实际的回水闸室")
+func walk_rehearsal(east: bool) -> bool:
+	var board: RefCounted = world.trial
+	check(not world.gates[&"MK"].is_open(), "北门等候三幕完成")
+	check(world.get_region_at(Vector3(0, 0.05, -37.1)) == null and world.get_region_at(Vector3(0, 0.05, -35.5)) != null,
+		"洼水留空，中间是可走的跨水石梁")
+	if east:
+		await visit_mark(board, -1, 0)
+		await walk_edge(board, 0, 1)
+		await visit_mark(board, 1, 2)
+		check(board.history == [0] and not world.gates[&"MK"].is_open(), "走过宴案而未刻印时，直接刻仪剑会拒绝")
+		await walk_edge(board, 2, 1)
+		await walk_edge(board, 1, 0)
+		var bell: Vector2 = board.plan.reset
+		await walk(bell.x, bell.y - 1.22)
+		await use()
+		check(board.history.is_empty() and board.shadow() == -1, "真实鸣铃清除本轮历史")
+	var sequence: Array = [0, 1, 2, 3, 4, 3, 2, 3, 4, 5] if east else [0, 1, 2, 3, 2, 4, 3, 2, 3, 4, 5]
+	var previous := -1
+	for i in sequence.size():
+		await visit_mark(board, previous, sequence[i])
+		previous = sequence[i]
+		if i == 3:
+			check(board.stage == 1 and board.shadow() == 1, "第四拍真人在王阶，残影在宴案")
+		if i == 6 and east and not OS.get_environment("PALACE_CAPTURE_DIR").is_empty():
+			await walk(-7.65, -35.5)
+			await walk(0, -35.5)
+			await frames(28)
+			await capture("04-回声礼厅")
+			await walk(-7.65, -35.5)
+			await walk(-7.65, -39.0)
 	if failures: return false
-	check(not world.gates[&"MK"].is_open(), "配通灯路仍需打开回水闸室北门")
-	await walk(0, -30.5)
-	if test_detour: await capture("05A-回水闸室")
-	check(world.get_region_at(Vector3(0, 0.05, -34.5)) == null, "中央水池不算作可走站台")
-	if test_detour:
-		await walk(1.85, -29.7)
-		await use()
-		await frames(47)
-		await walk(1.85, -30.5)
-		await walk(7.65, -30.5)
-		await walk(7.65, -32.7)
-		check(host._items._get_nearest_interaction_target() == world.stations[&"drain_gear"], "南岸近路可以碰到并操作真实回水阀")
-		await use()
-		check(not world.sluice.drained and not world.gates[&"MK"].is_open(), "从南岸抄近路到东台，回水阀真的无压")
-		await walk(7.65, -30.5)
-		await walk(1.85, -30.5)
-		await walk(1.85, -29.7)
-		await use()
-		await frames(47)
-		await walk(0, -30.5)
-		check(not world.sluice.reversed and world.gates[&"MSW"].is_open(), "发现近路无效后可以返回并恢复通行")
-	await walk(-7.65, -30.5)
-	await walk(-7.65, -34.4)
-	await use()
-	await frames(47)
-	check(world.gates[&"MWN"].is_open() and world.gates[&"MSE"].is_open(), "西台扳杆同时接通西北闸与东南闸")
-	check(not world.gates[&"MSW"].is_open() and not world.gates[&"MEN"].is_open(), "互锁的另外两道闸确实关闭")
-	check(not world.sluice.drain() and not world.gates[&"MK"].is_open(), "切到南东档时东台回水管无压，不解锁北门")
-	await walk(-8.9, -34.4)
-	await walk(-8.9, -38.5)
-	await walk(-7.65, -38.5)
-	await walk(1.4, -38.5)
-	if failures: return false
-	var probe := player.global_transform
-	probe.origin = Vector3(2.6, 0.08, -38.5)
-	var contact := KinematicCollision3D.new()
-	check(player.test_move(probe, Vector3(2.7, 0, 0), contact) and contact.get_collider() == world.gates[&"MEN"],
-		"闸门关闭时能在北台实际拦住玩家")
-	await walk(1.4, -40.1)
-	await use()
-	await frames(47)
-	check(world.gates[&"MEN"].is_open() and not world.gates[&"MWN"].is_open(), "在北台换向，才可从北台走到东台")
-	if test_detour: await capture("05B-接通东台")
-	await walk(1.4, -38.5)
-	await walk(7.65, -38.5)
-	await walk(7.65, -35.6)
-	await use()
-	await frames(47)
-	check(world.gates[&"MK"].is_open() and world.gates[&"MSW"].is_open(), "在东台放水后开北门并解锁返回通道")
-	await walk(7.65, -38.5)
-	await walk(0, -38.5)
+	await frames(50)
+	check(board.opened and board.cache_opened == east and world.gates[&"MK"].is_open(), "三幕打开北门，多留两拍点亮储烬间")
+	await walk_edge(board, 5, 4)
+	await walk_edge(board, 4, 3)
 	return failures == 0
+
+func visit_mark(board: RefCounted, from: int, to: int) -> void:
+	if from < 0:
+		var at: Vector2 = board.plan.points[to]
+		await walk(at.x, at.y)
+	else:
+		await walk_edge(board, from, to)
+	if failures: return
+	check(host._items._get_nearest_interaction_target() == world.stations[board.station_id(to)],
+		"E 对准真实地印 " + String(board.plan.names[to]))
+	await use()
+
+func walk_edge(board: RefCounted, from: int, to: int) -> void:
+	var key := Vector2i(mini(from, to), maxi(from, to))
+	var bends: Array = board.plan.corners.get(key, []).duplicate()
+	if from > to: bends.reverse()
+	for bend: Vector2 in bends:
+		await walk(bend.x, bend.y)
+	var at: Vector2 = board.plan.points[to]
+	await walk(at.x, at.y)
 
 func capture(label: String) -> void:
 	var output := OS.get_environment("PALACE_CAPTURE_DIR")
