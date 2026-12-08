@@ -63,7 +63,7 @@ func is_modal_open() -> bool:
 	return puzzles.modal_open()
 
 func get_completion_snapshot() -> Dictionary:
-	return {"completion_summary": "收针撤离 · 支线 %d/4\n%s" % [optional_count(), return_postcard()],
+	return {"completion_summary": "圣灯重燃 · 支线 %d/4\n%s" % [optional_count(), return_postcard()],
 		"puzzle_name": "曝光记录室密码柜", "puzzle_solved": puzzles.calibrated,
 		"reward_name": "旧镜室星图符文", "reward_claimed": puzzles.mirror_claimed}
 

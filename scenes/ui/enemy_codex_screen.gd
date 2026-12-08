@@ -34,7 +34,7 @@ func present(discovered: Array[String], id: String, fresh: bool, remaining: int,
 	for species in Catalog.IDS:
 		var data := Catalog.entry(species)
 		var numbers: Dictionary = _snapshots.get(species,data.stats)
-		var category := "首领 Boss" if species in ["gatekeeper","scorpion","sand_king","witch"] else ("精英敌人" if species in ["brood_spider","tomb_sword","chain_jailer"] else "普通敌人")
+		var category := "首领 Boss" if species in ["gatekeeper","scorpion","sand_king","witch","lightless_king"] else ("精英敌人" if species in ["brood_spider","tomb_sword","chain_jailer","crown_shadow"] else "普通敌人")
 		records.append({"id":species,"model_key":"campaign:"+species,"name":data.name,
 			"category":category,"state":1 if species in known else 0,
 			"habitat":"第%d关" % data.level,"lore":data.lore,

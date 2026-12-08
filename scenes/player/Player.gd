@@ -91,7 +91,7 @@ func _ready() -> void:
 	shield = max_shield
 	walk_speed = data.walk
 	move_speed = data.run
-	_attack.attack_damage = data.attack
+	_attack.attack_damage = CATALOG.DATA[character_id].attack
 	hp = max_hp
 	refresh_upgrade_stats(true)
 
@@ -306,7 +306,8 @@ func heal(amount: int, menu: Node = null) -> int:
 
 
 func get_attack_damage(base_damage: int) -> int:
-	return _items.get_attack_damage(base_damage)
+	var bonus: int = CATALOG.Profile.character_level(character_id,"attack") * CATALOG.Profile.UpgradeRules.GAINS.attack
+	return _items.get_attack_damage(base_damage + bonus)
 
 func get_spell_cost() -> float:
 	return 5.0

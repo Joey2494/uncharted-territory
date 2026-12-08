@@ -3,6 +3,7 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const FOURTH := "res://scenes/dungeon/Level04Run.tscn"
+const PALACE := "res://scenes/dungeon/Level05Run.tscn"
 var host: Node
 var progress
 
@@ -15,7 +16,10 @@ func run() -> void:
 	change_scene_to_file("res://Main.tscn")
 	await frames(12)
 	var nav := current_scene.get_node("MenuNavigation")
-	nav._open_levels()
+	current_scene._start_screen.start_button.pressed.emit()
+	check(nav.character_select.is_visible_in_tree(), "已有角色档案从主菜单打开角色页")
+	nav.character_select.get_node("%ConfirmButton").pressed.emit()
+	await frames(3)
 	var selector: Button = nav.level_select.get_level_button(&"level4")
 	check(is_instance_valid(selector) and selector.is_visible_in_tree() and not selector.disabled,"选关页正式第四关卡片")
 	if selector:
@@ -117,22 +121,31 @@ func play_campaign() -> void:
 	var result: Control = hud.get_result_screen()
 	check(host.get_run_state() == host.RunState.VICTORY and is_instance_valid(result),"登台打开正式胜利结算")
 	if not result: return
-	check(not result.next_level_button.visible and not host.advance_to_next_level(),"第四关作为末关收尾")
+	check(not result.next_level_button.visible and not host.advance_to_next_level(),"第五关体验与正式战役的四关进度隔离")
+	check(result.get_node("%PalaceDescentButton").visible,"重燃圣灯后的结算可随白鸦下潜")
 	check(host._run_result.rooms_visited == 8 and host._run_result.rooms_total == 12,"零支线结算显示探索八房")
 	var disk := ConfigFile.new()
 	check(disk.load(PROGRESS.override_path) == OK,"能从磁盘重新打开穿行者手记")
 	var pages: Dictionary = disk.get_value("expedition","pages",{})
-	check(pages.has("coast_projection") and pages.has("needle_folded") and pages.has("return_bay"),"真实校准、收针、湾名均已写入正式存档")
-	check(not pages.has("fourth_portrait") and host._run_result.completion_summary.contains("三个人"),"跳过暗房时保留合影空位")
-	check("这段可以抄" in result.summary_label.text and "边城驿站" in pages.return_bay.body and pages.return_bay.body.contains(pages.return_bay.traveler), "零支线结局也在驿站交图，由本次穿行者署名")
+	check(pages.has("coast_projection") and pages.has("needle_folded") and pages.has("lamp_lit"), "校准、收针和重燃写入正式手记")
+	var route: Dictionary = pages.get("return_bay", {})
+	check("A" in route.get("rooms", []) and "J" in route.get("rooms", []) and "IJ" in route.get("links", []),
+		"结算纸背保留了走过的房间与通往升降台的线路")
+	check(not pages.has("fourth_portrait") and host._run_result.completion_summary.contains("七天"),"跳过暗房仍可获得主线结局，支线档案未解锁")
+	check("七天" in result.summary_label.text and "沉城" in pages.lamp_lit.body, "跳过可选手记也能交代救援窗口")
 	check(progress.is_completed(&"level4") and PROFILE.coins == earnings,"通关写进度且不重复入账金币")
 	check(PROFILE.inventory == carried,"成功通关将全部剩余道具保存到永久背包")
 	check(tracker._snapshot.complete and tracker.get_node("%QuestTask").text == "关卡目标已完成", "实际登台同步更新统一任务栏完成状态")
 	host._on_exit_reached()
 	check(PROFILE.coins == earnings,"重复出口信号不重复发奖")
+	result.get_node("%PalaceDescentButton").pressed.emit()
+	await wait_handoff(PALACE)
+	check(current_scene.scene_file_path == PALACE and current_scene.practice_run and current_scene._story.reader.is_open(), "从第四关结算进入王城，当天故事使用正式读物")
+	check(progress.get_last_played_level() == &"level4" and PROFILE.coins == earnings and PROFILE.inventory == carried, "下潜体验不改动前四关的钱包、背包和最近进度")
 
 func continue_and_lose() -> void:
 	var wallet: int = PROFILE.coins
+	var backpack: Dictionary = PROFILE.inventory.duplicate(true)
 	change_scene_to_file("res://Main.tscn")
 	await frames(14)
 	current_scene._start_screen.get_node("%ContinueButton").pressed.emit()
@@ -149,7 +162,7 @@ func continue_and_lose() -> void:
 	check(host.get_run_state() == host.RunState.REVIVE,"死亡后先提供复活或重新开始的选择")
 	host._revive.abandon()
 	check(host.get_run_state() == host.RunState.DEAD and is_instance_valid(host._hud.get_result_screen()),"死亡显示统一失败面板")
-	check(PROFILE.coins == 0 and level.inventory.gold == 0 and level.inventory.potion_count == 0 and progress.is_completed(&"level4"),"最终失败清空所有携带金币道具，保留已完成记录")
+	check(PROFILE.coins == wallet and PROFILE.inventory == backpack and level.inventory.pending_gold() == 0 and progress.is_completed(&"level4"),"最终失败只丢弃当局变动，保留已存金币、背包与通关记录")
 
 func key_press(code: Key) -> void:
 	var event := InputEventKey.new()

@@ -9,6 +9,8 @@ static func clean_name(value: String) -> String:
 	return parts[1] if parts.size() == 2 and parts[0].length() == 1 else value
 
 static func read(world: Node3D, status: Dictionary, level: int) -> Dictionary:
+	if world.has_method("get_map_snapshot"):
+		return world.get_map_snapshot(status)
 	if level == 4:
 		var snapshot: Dictionary = FOURTH.read(world)
 		snapshot.target = goal(world,status,level)
@@ -65,7 +67,7 @@ static func goal(world: Node3D, status: Dictionary, level: int) -> Dictionary:
 		elif id == "exit": point += Vector2(0,-1.8)
 		return {"id":id,"name":OBSERVATORY.NAMES[room],"point":point,"action":FOURTH.chinese_references(task.title),"quantity":"%d/%d" % [task.count,task.total]}
 	elif level == 1:
-		destinations = {"courtyard":["Regions/Crossroads","回廊中庭"],"guard":["Regions/Crossroads","回廊中庭"],"hall":["Regions/BossArena","守门者大厅"],"boss":["Regions/BossArena","守门者大厅"],"gate":["ExitGate","守门者大厅 · 出口闸门"],"exit":["ExitTrigger","归途出口"]}
+		destinations = {"courtyard":["Regions/Crossroads","回廊中庭"],"guard":["Regions/Crossroads","回廊中庭"],"hall":["Regions/BossArena","守门者大厅"],"boss":["Regions/BossArena","守门者大厅"],"gate":["ExitGate","守门者大厅 · 出口闸门"],"exit":["ExitTrigger","北门矿道"]}
 	elif level == 2:
 		destinations = {"hub_arrival":["Regions/Hub","分流中庭"],"hub":["Regions/Hub","分流中庭"],"relay_arrival":["Regions/Relay","导能回廊"],"relay_guards":["Regions/Relay","导能回廊"],"relay":["Devices/Relay","导能回廊 · 导能核心"],"ante_arrival":["Regions/Antechamber","共鸣前厅"],"ante":["Regions/Antechamber","共鸣前厅"],"boss_arrival":["Regions/Boss","巨蝎大厅"],"boss":["Regions/Boss","巨蝎大厅"],"gate":["Gates/BossNorth","巨蝎大厅 · 北侧出口闸门"],"exit":["ExitArea","出口"]}
 	else:

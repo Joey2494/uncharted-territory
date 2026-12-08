@@ -10,6 +10,17 @@ func _ready() -> void:
 	add_to_group("world_interactables")
 	collision_layer = 1
 	collision_mask = 0
+	_build_model()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.72,1.14,0.34)
+	var collision := CollisionShape3D.new()
+	collision.name = "Footprint"
+	collision.shape = shape
+	collision.position.y = 0.57
+	add_child(collision)
+	set_available(available)
+
+func _build_model() -> void:
 	var palette: Dictionary = {
 		"paper": ["5b412e","d8b884"], "wood": ["463026","946a43"],
 		"stone": ["454848","8b8979"], "metal": ["304443","a27d4c"],
@@ -31,14 +42,6 @@ func _ready() -> void:
 		_box("Film",Vector3(-0.08,0,0.02),Vector3(0.39,0.32,0.012),face.lightened(0.25),inset)
 	for i in 3:
 		_box("Inscription",Vector3(-0.10,0.11-i*0.09,0.035),Vector3(0.40-i*0.075,0.019,0.012),dark,inset)
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.72,1.14,0.34)
-	var collision := CollisionShape3D.new()
-	collision.name = "Footprint"
-	collision.shape = shape
-	collision.position.y = 0.57
-	add_child(collision)
-	set_available(available)
 
 func _box(label_text: String, at: Vector3, dimensions: Vector3, color: Color, parent: Node3D = self) -> MeshInstance3D:
 	var mesh_box := BoxMesh.new()

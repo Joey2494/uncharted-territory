@@ -212,7 +212,7 @@ func take_damage(amount: int) -> bool:
 		t.tween_property(_visual, "scale", Vector3.ONE * 0.05, 0.3)
 		t.parallel().tween_property(_visual, "position:y", -0.3, 0.3)
 		t.tween_callback(queue_free)
-	elif not is_boss():
+	elif state in [State.IDLE, State.CHASE]:
 		state = State.HURT
 		_remaining = 0.15
 		_clear_warning()

@@ -11,19 +11,52 @@ var _index := 0
 var _confirm_sent := false
 var _layout_pending := false
 var growth: VBoxContainer
+var wallet: PanelContainer
+var wallet_amount: Label
 
 func _ready() -> void:
+	wallet = PanelContainer.new()
+	wallet.name = "CharacterWallet"
+	wallet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wallet_frame := preload("res://scenes/ui/upgrade_palette.gd").box(Color("171511"),Color("8b7247"),12)
+	wallet_frame.set_corner_radius_all(8)
+	wallet_frame.content_margin_top = 7
+	wallet_frame.content_margin_bottom = 7
+	wallet.add_theme_stylebox_override("panel",wallet_frame)
+	add_child(wallet)
+	var wallet_row := HBoxContainer.new()
+	wallet_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet_row.add_theme_constant_override("separation",8)
+	wallet.add_child(wallet_row)
+	var coin := TextureRect.new()
+	coin.name = "CoinIcon"
+	coin.texture = preload("res://assets/ui/coin.svg")
+	coin.custom_minimum_size = Vector2(24,24)
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet_row.add_child(coin)
+	wallet_amount = Label.new()
+	wallet_amount.name = "Amount"
+	wallet_amount.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet_amount.add_theme_color_override("font_color",Color("ebcf90"))
+	wallet_amount.add_theme_font_size_override("font_size",22)
+	wallet_row.add_child(wallet_amount)
+	wallet.minimum_size_changed.connect(_queue_layout)
+	_update_wallet()
 	growth = preload("res://scenes/ui/character_growth_panel.gd").new()
 	%InfoPanel.add_child(growth)
 	var growth_jump := Button.new()
 	growth_jump.name = "GrowthJump"
-	growth_jump.text = "人物与武器升级"
+	growth_jump.text = "人物升级"
 	growth_jump.custom_minimum_size.y = 32
 	growth_jump.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	growth_jump.add_theme_font_size_override("font_size",14)
 	%SkillJump.get_parent().add_child(growth_jump)
 	growth_jump.pressed.connect(func() -> void: _jump_to(growth))
 	PROFILE.events.changed.connect(func(_balance: int) -> void:
+		_update_wallet()
 		if is_visible_in_tree(): refresh_upgrade_views.call_deferred())
 	var edge_shader := Shader.new()
 	edge_shader.code = "shader_type canvas_item; void fragment() { vec4 scene = texture(TEXTURE, UV); float edge = smoothstep(0.0, 0.12, UV.x) * smoothstep(0.0, 0.10, 1.0-UV.x) * smoothstep(0.0, 0.10, UV.y) * smoothstep(0.0, 0.14, 1.0-UV.y); COLOR = vec4(scene.rgb, scene.a * edge); }"
@@ -31,6 +64,9 @@ func _ready() -> void:
 	edge_material.shader = edge_shader
 	$Preview.material = edge_material
 	resized.connect(_queue_layout)
+	for button: Button in [%PreviousButton, %NextButton, %ConfirmButton, %UnlockButton, %BackButton]:
+		button.focus_neighbor_left = ^"."
+		button.focus_neighbor_right = ^"."
 	%PreviousButton.pressed.connect(_cycle.bind(-1))
 	%NextButton.pressed.connect(_cycle.bind(1))
 	%ConfirmButton.pressed.connect(_confirm)
@@ -72,6 +108,7 @@ func _cycle(direction: int) -> void:
 	_refresh()
 
 func _refresh() -> void:
+	_update_wallet()
 	var id := get_selected_id()
 	var data: Dictionary = CATALOG.definition(id)
 	var ability := CATALOG.ability_definition(id)
@@ -174,9 +211,12 @@ func _layout_page() -> void:
 	var margin := 28.0 if size.x < 1000 else 64.0
 	var info_width := size.x - margin*2 if portrait else clampf(size.x*0.40,320,520)
 	var panel_top := 110.0
+	var wallet_size := wallet.get_combined_minimum_size()
+	_place(wallet,Vector2(size.x-margin-wallet_size.x,28),wallet_size)
 	var panel_height := minf(560,maxf(532,size.y*0.42)) if portrait else size.y-panel_top-84
 	%CharacterName.add_theme_font_size_override("font_size",30 if size.x < 1000 else 32)
-	_place(%Eyebrow,Vector2(margin,28),Vector2(size.x-margin*2,20))
+	%Eyebrow.clip_text = true
+	_place(%Eyebrow,Vector2(margin,28),Vector2(size.x-margin*2-wallet_size.x-12,20))
 	_place(%TitleLabel,Vector2(margin,56),Vector2(info_width,42))
 	_place(%InfoStone,Vector2(margin,panel_top),Vector2(info_width,panel_height))
 	_place(%InfoCard,Vector2(margin,panel_top),Vector2(info_width,panel_height))
@@ -184,9 +224,9 @@ func _layout_page() -> void:
 	%UnlockButton.custom_minimum_size.y = 44
 	var preview_top := panel_top+panel_height+12 if portrait else 0.0
 	var preview_left := 0.0 if portrait else margin+info_width+18
-	_place($Preview,Vector2(preview_left,preview_top),Vector2(size.x-preview_left,size.y-158-preview_top))
-	_place(%ActionLabel,Vector2(preview_left,size.y-160),Vector2(size.x-preview_left,22))
-	_place(%Navigation, Vector2(size.x*0.5-132 if portrait else preview_left+(size.x-preview_left)*0.5-132, size.y-130), Vector2(264,44))
+	_place($Preview,Vector2(preview_left,preview_top),Vector2(size.x-preview_left,size.y-196-preview_top))
+	_place(%ActionLabel,Vector2(preview_left,size.y-196),Vector2(size.x-preview_left,22))
+	_place(%Navigation, Vector2(size.x*0.5-132 if portrait else preview_left+(size.x-preview_left)*0.5-132, size.y-170), Vector2(264,44))
 	_place(%BackButton, Vector2(margin,size.y-74), Vector2(160,44))
 	var confirm_width := minf(300, size.x-margin*2-176)
 	_place(%ConfirmButton, Vector2(size.x-margin-confirm_width,size.y-74), Vector2(confirm_width,44))
@@ -195,6 +235,12 @@ func _layout_page() -> void:
 func _place(control: Control, at: Vector2, dimensions: Vector2) -> void:
 	control.position = at
 	control.size = dimensions
+
+func _update_wallet() -> void:
+	PROFILE.ensure_loaded()
+	if is_instance_valid(wallet_amount):
+		wallet_amount.text = str(PROFILE.coins)
+		_queue_layout()
 
 func _jump_to(section: Control) -> void:
 	%InfoScroll.scroll_vertical = roundi(section.position.y)

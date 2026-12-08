@@ -8,20 +8,21 @@ signal charge_contact(target: Node, amount: int)
 signal died
 
 enum State { DORMANT, CHASE, SWING, CHARGE_WINDUP, CHARGE, RECOVER, DEAD }
+const Balance = preload("res://data/enemy_balance.gd")
 
 @export var boss_name: String = "遗迹守门者"
 @export var target_path: NodePath = NodePath("../Player")
-@export_range(1, 200, 1) var max_hp: int = 24
-@export_range(0.5, 10.0, 0.1) var move_speed: float = 1.8
-@export_range(1.0, 20.0, 0.1) var detection_range: float = 4.2
+@export_range(1, 200, 1) var max_hp: int = Balance.ENEMIES.gatekeeper.hp
+@export_range(0.5, 10.0, 0.1) var move_speed: float = Balance.ENEMIES.gatekeeper.speed
+@export_range(1.0, 20.0, 0.1) var detection_range: float = 6.0
 @export_range(1.0, 5.0, 0.1) var melee_distance: float = 2.5
 @export_range(1.0, 8.0, 0.1) var charge_minimum_distance: float = 3.0
 @export_range(0.2, 3.0, 0.05) var charge_windup: float = 1.0
 @export_range(1.0, 30.0, 0.5) var charge_speed: float = 12.0
 @export_range(1.0, 12.0, 0.5) var charge_distance: float = 7.0
-@export_range(1, 10, 1) var charge_damage: int = 2
+@export_range(1, 10, 1) var charge_damage: int = Balance.ENEMIES.gatekeeper.damage
 @export_range(0.2, 3.0, 0.05) var recovery_duration: float = 1.0
-@export_range(0, 1000, 1) var gold_reward: int = 50
+@export_range(0, 1000, 1) var gold_reward: int = Balance.ENEMIES.gatekeeper.gold
 
 @onready var _visuals: Node3D = $Visuals
 @onready var _melee: Node3D = $MeleeAttack
@@ -45,6 +46,8 @@ var _warning_length: float = 0.0
 
 func _ready() -> void:
 	hp = max_hp
+	_melee.attack_damage = Balance.ENEMIES.gatekeeper.damage
+	_melee.attack_cooldown = Balance.ENEMIES.gatekeeper.cooldown
 	_target = get_node_or_null(target_path) as Node3D
 	_melee.attack_finished.connect(_on_melee_finished)
 	_warning.hide()

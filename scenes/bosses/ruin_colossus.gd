@@ -15,25 +15,26 @@ const VOLLEY_COUNT := 5
 const Projectile = preload("res://scenes/skills/creature_projectile.gd")
 const FX = preload("res://scenes/enemies/creature_fx.gd")
 const Coins = preload("res://scenes/items/coin_pickup.gd")
+const Balance = preload("res://data/enemy_balance.gd")
 
 @export var boss_name := "灾厄巨蝎"
 @export var target_path := NodePath("../Player")
-@export var max_hp: int = 36
-@export var move_speed: float = 3.2
+@export var max_hp: int = Balance.ENEMIES.scorpion.hp
+@export var move_speed: float = Balance.ENEMIES.scorpion.speed
 @export var detection_range: float = 13.0
 @export var shock_radius: float = 5.5
-@export var shock_damage: int = 2
+@export var shock_damage: int = Balance.ENEMIES.scorpion.heavy_damage
 @export var shock_windup: float = 0.85
 @export var energy_windup: float = 0.65
-@export var energy_damage: int = 2
+@export var energy_damage: int = Balance.ENEMIES.scorpion.damage
 @export var projectile_speed: float = 20.0
 @export var projectile_range: float = 18.0
 @export var combo_radius: float = 2.2
-@export var combo_damage: int = 2
+@export var combo_damage: int = Balance.ENEMIES.scorpion.damage
 @export var combo_windup: float = 0.5
 @export var combo_strikes: int = 3
 @export var recovery_duration: float = 0.85
-@export var gold_reward: int = 80
+@export var gold_reward: int = Balance.ENEMIES.scorpion.gold
 
 var hp: int
 var state: State = State.DORMANT

@@ -1,7 +1,7 @@
 extends Control
 ## 北向右旋转的长幅手绘图，和现场的 X/Z 坐标、通道折角共用同一份几何。
 const PLAN := preload("res://scenes/dungeon/level04/observatory_plan.gd")
-const FONT := preload("res://scenes/ui/dungeon_font.tres")
+const FONT := preload("res://scenes/ui/hand_paper_font.tres")
 const INK := Color("#453321")
 const OCHRE := Color("#865529")
 

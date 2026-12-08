@@ -2,6 +2,10 @@ extends SceneTree
 ## 默认在无窗口模式验证交互；带 -- --capture=绝对目录 可在正式关卡画面上留存材质对比。
 
 const Reader := preload("res://scripts/integration/adventure_reader.gd")
+const PAPER_FONT := preload("res://scenes/ui/hand_paper_font.tres")
+const LEDGER_FONT := preload("res://scenes/ui/hand_ledger_font.tres")
+const STONE_FONT := preload("res://scenes/ui/hand_stone_font.tres")
+const METAL_FONT := preload("res://scenes/ui/hand_metal_font.tres")
 const SAMPLE_TITLE := "城门下的贝壳"
 const SAMPLE_TEXT := "离海还有六个月的路。这枚贝壳却一直是湿的。\n\n把它翻过来，内壁贴着一点青苔。水顺着掌纹流到旧地图上，慢慢洇出一条从来没人画过的岸线。"
 var failures := 0
@@ -74,6 +78,9 @@ func run() -> void:
 		await wait_frames(3)
 		check(reader.is_open() and reader._heading.text == SAMPLE_TITLE, "打开物证 " + kind)
 		check(reader._column.get_child(0).text == SAMPLE_TEXT, "阅读正文")
+		var expected: Font = {"wood":LEDGER_FONT,"stone":STONE_FONT,"metal":METAL_FONT,"glass":LEDGER_FONT,"paper":PAPER_FONT}[String(kind)]
+		check(reader._column.get_child(0).get_theme_font("font") == expected, "载体手写字体 " + String(kind))
+		check(reader._column.get_child(0).get_theme_constant("line_spacing") == 7, "载体行距保持清晰 " + String(kind))
 		await capture("reader_" + kind)
 	reader.open_record("stone", "石刻残卷", long_text)
 	await wait_frames(4)
@@ -132,13 +139,10 @@ func run() -> void:
 	reader.open_journal([])
 	check(reader._column.get_child_count() == 1, "空档案有可读提示")
 	reader.close()
-	var page := {"id":"return_bay", "kind":"paper", "title":"还岸湾", "body":"把实际走过的路留给后来的人。", "read":false, "level":4,
-		"rooms":["A","B","C","E","F","H","I","J"], "links":["BA","BC","CE","EF","FH","HI","IJ","CD"]}
-	reader.open_journal([page], "return_bay")
-	var sketch := reader._column.get_child(1)
-	check(sketch.rooms.size() == 8 and sketch.links.size() == 7 and "CD" not in sketch.links, "归途图按走过的通道落墨，不补相邻支路")
-	check("AB" in sketch.links and reader._footer.text.contains("结算"), "返向经过的通道和结算返回键")
-	await capture("return_bay")
+	var page := {"id":"lamp_lit", "kind":"metal", "title":"圣灯重燃", "body":"重燃为灯岛争取七天。", "read":false, "level":4}
+	reader.open_journal([page], "lamp_lit")
+	check(reader._selected_id == "lamp_lit" and reader._footer.text.contains("结算"), "结算可重新查阅重燃记录")
+	await capture("lamp_lit")
 	send_key(KEY_ESCAPE)
 	check(not reader.is_open(), "从结算打开归途后可直接返回")
 	reader.queue_free()

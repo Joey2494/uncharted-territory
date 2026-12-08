@@ -274,7 +274,7 @@ func _spawn(kind: String, xz: Vector2) -> void:
 		guard = _create_guard(active_room,kind,xz)
 	_enemies.append(guard)
 	guard.set_encounter_active(true)
-	if kind != "witch": guard._attack_cd = 1.5 + (_spawn_serial % 3) * 0.35
+	if kind != "witch": guard._attack_cd = guard.definition.get("reaction", 0.65) + (_spawn_serial % 3) * 0.35
 	if kind == "witch":
 		_jailer = guard
 		if guard == prepared_dome_boss: guard.start_dome_encounter()

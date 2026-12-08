@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/cinematics/fractured_kingdom.gd" id="1_direction"]
+[ext_resource type="Script" path="res://scenes/cinematics/royal_kingdom_landscape.gd" id="2_landscape"]
+
+[node name="FracturedKingdom" type="Node3D"]
+script = ExtResource("1_direction")
+
+[node name="Landscape" type="Node3D" parent="."]
+script = ExtResource("2_landscape")
+ruined_market = true
+
+[node name="SummitObservatory" type="Node3D" parent="."]
+
+[node name="HillsideCastle" type="Node3D" parent="."]
+
+[node name="RuinedWards" type="Node3D" parent="."]
+
+[node name="BrokenBridges" type="Node3D" parent="."]
+
+[node name="GothicChapel" type="Node3D" parent="."]
+
+[node name="AbandonedMarket" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+near = 0.18
+far = 420.0

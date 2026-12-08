@@ -43,7 +43,7 @@ var _exit_recorded := false
 
 func _ready() -> void:
 	# 运行时以到达平台确定出生点，避免导出场景中的旧 Player 变换落在平台外。
-	player.global_position = $Regions/Arrival.to_global(Vector3(0, 0.05, 2))
+	player.global_position = $Regions/Arrival/ArrivalSpawn.global_position
 	player.velocity = Vector3.ZERO
 	progress.room_completed.connect(_on_room_completed)
 	_configured = progress.define_room(ARRIVAL)
@@ -201,7 +201,7 @@ func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 			puzzle.enable_supply()
 			_light_west_feeder()
 			relay_powered.emit()
-			feedback.emit("前厅闸门已开，西侧取样台的灯也亮了。")
+			feedback.emit("向北直达共鸣前厅。要去勘验室，可沿铜线穿回中庭，从西口进。")
 		else:
 			feedback.emit("供电稳定。北路通往巨蝎前厅，回到中庭向西可去岩芯勘验室。")
 	else:

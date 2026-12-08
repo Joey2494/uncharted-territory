@@ -2,10 +2,13 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 ## 正式入口的记录、按钮和相机；用事件重放检查重复通知，不替代关卡实走测试。
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
+const STORY_TEXT := preload("res://scripts/integration/expedition_text.gd")
 const PATHS := ["res://Main.tscn", "res://scenes/dungeon/Level02Run.tscn", "res://scenes/dungeon/Level03Run.tscn", "res://scenes/dungeon/Level04Run.tscn"]
 
 func run() -> void:
+	check(not bool(ProjectSettings.get_setting("audio/general/text_to_speech", false)), "游玩配置关闭系统语音合成")
 	var token := str(OS.get_process_id())
+	verify_saved_journal(token)
 	PROFILE.override_path = "user://story-profile-" + token + ".cfg"
 	PROGRESS.override_path = "user://story-progress-" + token + ".cfg"
 	var legacy := ConfigFile.new()
@@ -13,6 +16,7 @@ func run() -> void:
 		"cave_sign": {"id":"cave_sign","kind":"wood","level":2,"title":"旧牌","body":"两盏灯都亮。我想去西边。","read":true},
 		"return_bay": {"id":"return_bay","kind":"paper","level":4,"title":"旧图","body":"绘图人：铁誓守卫。","read":true,"rooms":["A","B"],"links":["AB"]}
 	})
+	legacy.set_value("campaign", "completed", ["level2"])
 	check(legacy.save(PROGRESS.override_path) == OK, "准备旧存档")
 	for path: String in PATHS:
 		change_scene_to_file(path)
@@ -40,8 +44,8 @@ func run() -> void:
 		journal.close_map()
 		check(not paused, "合上地图恢复行走")
 		if host.level_id == 1:
-			check("两盏灯都亮" in story.evidence.cave_sign.body and "我想去" not in story.evidence.cave_sign.body and story.evidence.cave_sign.read and story.evidence.cave_sign.kind == "metal", "旧铜牌换用已通电的新正文，保留已读")
-			check("抄图人" in story.evidence.return_bay.body and "铁誓守卫" in story.evidence.return_bay.body and story.evidence.return_bay.links == ["AB"], "旧结局保留署名和实际路线")
+			check(not story.evidence.has("cave_sign") and not story.evidence.has("return_bay"), "旧手记和结局都不载入")
+			check(host.get_node("MenuNavigation").progress.is_completed(&"level2"), "清理手记仍保留章节进度")
 			var site: Node3D = world.get_node("castle_board")
 			host._player.global_position = site.global_position + Vector3(0,0.05,1.1)
 			await frames(4)
@@ -54,7 +58,7 @@ func run() -> void:
 			check(story.reader.is_open() and paused and story.evidence.has("castle_board"),"通过正式 E 打开木牌")
 			var speech: Label = story.speech
 			var remark: String = story.COPY.AT_BOARD[host._player.character_id]
-			check(remark not in story.records.castle_board.body and "回来再补上日期" in story.records.castle_board.body and not speech.visible, "木牌保留两种笔迹，阅读中没有角色独白")
+			check(remark not in story.records.castle_board.body and "日蚀" in story.records.castle_board.body and not speech.visible, "木牌记载王室动员令，阅读中没有角色独白")
 			var close_event := InputEventKey.new()
 			close_event.keycode = KEY_ESCAPE
 			close_event.pressed = true
@@ -72,7 +76,7 @@ func run() -> void:
 			check(story.inspect("castle_board"), "读过的木牌仍可查看")
 			story.reader.close()
 			await create_timer(1.6).timeout
-			check(not speech.visible and speech.spoken.size() == 1, "在手记或现场重读都不会重复台词")
+			check(not speech.visible and speech.spoken.has("castle_board"), "在手记或现场重读都不会重复台词")
 			check(not story.has_evidence("castle_cliff"),"未拓印的可选海崖留白")
 			var saved := ConfigFile.new()
 			check(saved.load(PROGRESS.override_path)==OK and not saved.get_value("expedition","pages",{}).has("castle_board"),"途中阅读不写永久地图")
@@ -99,3 +103,46 @@ func run() -> void:
 		paused = false
 	print("战役剧情与取景：%d 项，%d 失败" % [checks, failures])
 	quit(1 if failures else 0)
+
+func verify_saved_journal(token: String) -> void:
+	PROGRESS.override_path = "user://story-map-migration-" + token + ".cfg"
+	var save := ConfigFile.new()
+	save.set_value("campaign", "completed", ["level3"])
+	save.set_value("campaign", "played", ["level3", "level4"])
+	save.set_value("campaign", "last_played", "level4")
+	save.set_value("campaign", "acquired_items", ["lamp_machine"])
+	save.set_value("other", "marker", 73)
+	save.set_value("expedition", "pages", {
+		"return_bay": {"id": "return_bay", "kind": "paper", "level": 4, "title": "旧图",
+			"body": "旧正文。\n\n绘图人：铁誓守卫。", "read": true, "rooms": ["A", "B"], "links": ["AB"]},
+		"half_list": {"id": "half_list", "level": 3, "kind": "paper", "body": "旧正文。"},
+		"cave_sign": {"id": "cave_sign", "level": 2, "kind": "wood", "body": "两盏灯都亮。"},
+		"obsolete": {"id": "obsolete", "level": 1, "body": "应清除的旧设定。"},
+	})
+	check(save.save(PROGRESS.override_path) == OK, "准备主线藏宝图版的旧存档")
+	var migrated := PROGRESS.new()
+	var pages := migrated.story_pages
+	var route: Dictionary = pages.get("return_bay", {})
+	check(migrated.has_acquired("lamp_machine") and migrated.is_completed(&"level3")
+		and migrated.get_last_played_level() == &"level4", "迁移保留灯机、正式通关和继续游戏")
+	check(route.get("body", "").contains("绘图人：铁誓守卫") and not route.body.contains("旧正文")
+		and route.read and route.rooms == ["A", "B"] and route.links == ["AB"], "按新正文恢复已读状态、绘图人及归路")
+	check(pages.get("half_list", {}).get("visual", {}).get("erased_first_line", false),
+		"半尺纸页迁移后仍使用真实刮除效果")
+	check(pages.get("cave_sign", {}).get("variant") == "powered" and not pages.has("obsolete"),
+		"保留导能变体并清退过期读物")
+	migrated.mark_played(4)
+	check(save.load(PROGRESS.override_path) == OK and save.get_value("other", "marker", 0) == 73
+		and save.get_value("expedition", "revision", "") == STORY_TEXT.REVISION, "保存新版本手记时保留无关字段")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESS.override_path))
+
+	PROGRESS.override_path = "user://story-preview-migration-" + token + ".cfg"
+	save.clear()
+	save.set_value("expedition", "revision", STORY_TEXT.PREVIEW_REVISION)
+	save.set_value("expedition", "pages", {
+		"lamp_lit": {"id": "lamp_lit", "level": 4, "kind": "metal", "body": "此前的重燃正文。", "read": true},
+	})
+	check(save.save(PROGRESS.override_path) == OK, "准备原功能分支的重燃手记")
+	var light: Dictionary = PROGRESS.new().story_pages.get("lamp_lit", {})
+	check(light.get("read", false) and light.get("body", "").contains("七天"), "重燃手记保留阅读状态并刷新正文")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESS.override_path))

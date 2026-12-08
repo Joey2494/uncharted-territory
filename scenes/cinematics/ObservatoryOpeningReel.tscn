@@ -1,0 +1,97 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/cinematics/observatory_opening_reel.gd" id="1_timing"]
+[ext_resource type="Font" path="res://scenes/ui/dungeon_font.tres" id="3_font"]
+
+[node name="ObservatoryOpeningReel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_timing")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Composition" type="AspectRatioContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+
+[node name="Frame" type="Control" parent="Composition"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RealTimeFrame" type="SubViewportContainer" parent="Composition/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="Veil" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.055, 0.063, 0.067, 1)
+
+[node name="Subtitle" type="Label" parent="Composition/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.80
+anchor_right = 0.95
+anchor_bottom = 0.96
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.99, 0.94, 0.83, 1)
+theme_override_colors/font_outline_color = Color(0.015, 0.01, 0.008, 0.95)
+theme_override_constants/outline_size = 6
+theme_override_constants/line_spacing = 5
+theme_override_fonts/font = ExtResource("3_font")
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Narration" type="Label" parent="Composition/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.80
+anchor_right = 0.95
+anchor_bottom = 0.96
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.9, 0.94, 1)
+theme_override_colors/font_outline_color = Color(0.015, 0.01, 0.008, 0.95)
+theme_override_constants/outline_size = 6
+theme_override_constants/line_spacing = 5
+theme_override_fonts/font = ExtResource("3_font")
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3

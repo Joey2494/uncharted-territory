@@ -16,11 +16,12 @@ var _windup_total := 0.55
 @export_range(8, 96) var brood_alive_limit := 16
 
 func _ready() -> void:
-	if attack_kind == 0:
-		max_hp = maxi(max_hp, 4)
-		move_speed = maxf(move_speed, 3.4)
-		hurt_duration = 0.1
-		_cooldown = 0.65
+	var tuning := Balance.definition("silk_spider" if attack_kind == 0 else "brood_spider")
+	max_hp = tuning.hp
+	move_speed = tuning.speed
+	gold_reward = tuning.gold
+	hurt_duration = 0.1
+	_cooldown = tuning.reaction
 	super._ready()
 	_attack.attack_enabled = false
 	attack_distance = 0.0
@@ -76,7 +77,7 @@ func _release() -> void:
 	_charging = false
 	_warning.hide()
 	_recovering = 0.8 if attack_kind == 0 else 1.1
-	_cooldown = 1.8 if attack_kind == 0 else 5.0
+	_cooldown = Balance.ENEMIES.silk_spider.cooldown if attack_kind == 0 else Balance.ENEMIES.brood_spider.cooldown
 	_offspring = _offspring.filter(func(w: WeakRef) -> bool: return is_instance_valid(w.get_ref()))
 	var count := 1 if attack_kind == 0 else maxi(0, mini(brood_wave_size, brood_alive_limit - _offspring.size()))
 	var holes: Array[Vector3] = []
@@ -99,24 +100,23 @@ func _release() -> void:
 			var jitter := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.08 + (i % 4) * 0.065)
 			shot.global_position = holes[i % holes.size()] + jitter + Vector3.UP * 0.15
 			shot.emergence_delay = (i / 6) * 0.14 + (i % 6) * 0.035
-		shot.setup(self, _target, _direction, attack_kind)
+		var damage: int = Balance.ENEMIES.silk_spider.damage if attack_kind == 0 else Balance.ENEMIES.broodling.damage
+		shot.setup(self, _target, _direction, attack_kind, damage)
 		if attack_kind == 1: _offspring.append(weakref(shot))
 	attack_resolved.emit(attack_kind, 1)
 
 func _cancel_special() -> void:
 	_charging = false
 	_warning.hide()
-	_recovering = 0.0
+	_recovering = maxf(_recovering, 0.8 if attack_kind == 0 else 1.1)
 	_cooldown = maxf(_cooldown, 0.8 if attack_kind == 0 else 1.1)
 
 func apply_control(duration: float) -> void:
 	super.apply_control(duration)
 	_cancel_special()
 
-func take_damage(amount: int) -> bool:
-	var accepted := super.take_damage(amount)
-	if accepted: _cancel_special()
-	return accepted
+func _stagger_on_hit() -> bool:
+	return not _charging and _recovering <= 0.0 and super._stagger_on_hit()
 
 func _die() -> void:
 	_cancel_special()

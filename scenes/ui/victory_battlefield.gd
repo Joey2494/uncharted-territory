@@ -13,6 +13,8 @@ func _ready() -> void:
 func _keep_boss_remains() -> void:
 	var boss: Node3D = _host._boss
 	_battle_position = boss.global_position
+	if boss.get_meta("preserves_corpse", false):
+		return
 	var source: Node3D = boss.get_node("Visuals")
 	var remains: Node3D = source.duplicate(0)
 	remains.name = "BossRemains"

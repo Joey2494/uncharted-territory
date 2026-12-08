@@ -12,6 +12,7 @@ var load_error: Control
 var _failed_transition: Dictionary = {}
 var _levels_from_characters := false
 var _guide_from_pause := false
+var _opening: CanvasLayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -55,13 +56,16 @@ func _ready() -> void:
 		settings_screen.get_node("%ControlsGuideButton").text = "操作与路线"
 	level_select.back_requested.connect(_back_from_levels)
 	level_select.preview_requested.connect(_open_mirror_preview)
+	level_select.palace_preview_requested.connect(_open_preview.bind(host.PALACE_PREVIEW_PATH))
 	character_select.back_requested.connect(_back_to_menu)
 	character_select.character_confirmed.connect(_character_confirmed)
 	character_select.character_purchased.connect(func() -> void: host._start_screen.character_purchased.emit())
 	level_select.level_selected.connect(_launch)
 	settings_screen.back_requested.connect(_close_settings)
 	host._start_screen.configure(levels, progress)
-	host._start_screen.start_requested.connect(_open_characters)
+	host._start_screen.start_requested.connect(_start_game)
+	host._start_screen.new_user_test_requested.connect(_start_game.bind(true))
+	host._start_screen.get_node("%NewUserTestButton").visible = host.level_id == 1 and not host.practice_run
 	host._start_screen.continue_requested.connect(_continue_campaign)
 	host._start_screen.settings_requested.connect(open_settings)
 	host._start_screen.bestiary_requested.connect(open_bestiary)
@@ -84,6 +88,23 @@ func _open_levels() -> void:
 	host._start_screen.hide()
 	level_select.start_button.text = "返回角色选择" if _levels_from_characters else "返回主菜单"
 	level_select.show_menu()
+
+func _start_game(force_prologue := false) -> void:
+	if is_instance_valid(_opening) or not host._start_screen.is_visible_in_tree():
+		return
+	if host._run_state != host.RunState.MENU or host._transition_queued or host._commerce.view != host._commerce.View.NONE:
+		return
+	if not force_prologue and (host.level_id != 1 or host.practice_run or progress.has_saved_progress() or host.PROFILE.has_saved_profile()):
+		_open_characters()
+		return
+	var scene := load("res://scenes/cinematics/SacredLanternOpening.tscn") as PackedScene
+	if scene == null:
+		host._start_screen.show_status("无法载入序章，请重试。")
+		return
+	_opening = scene.instantiate()
+	_opening.connect("ready_to_enter_level", _launch.bind(&"level1"), CONNECT_ONE_SHOT)
+	host._start_screen.hide()
+	add_child(_opening)
 
 func _open_characters() -> void:
 	if host._run_state != host.RunState.MENU or host._transition_queued or host._commerce.view != host._commerce.View.NONE:
@@ -133,10 +154,12 @@ func return_to_level_select() -> void:
 
 ## 独立试玩与正式第四关共用地图，试玩场景自行隔离进度和金币。
 func _open_mirror_preview() -> void:
+	_open_preview("res://scenes/dungeon/Level04Practice.tscn")
+
+func _open_preview(path: String) -> void:
 	if host._run_state != host.RunState.MENU or not level_select.visible or load_error.visible:
 		return
-	host.request_scene_change("res://scenes/dungeon/Level04Practice.tscn",
-		{"character_id": host._start_screen.selected_character_id, "start_run": true})
+	host.request_scene_change(path, {"character_id": host._start_screen.selected_character_id, "start_run": true})
 
 func _launch(id: StringName) -> void:
 	if host._transition_queued or host._run_state != host.RunState.MENU or not progress.is_unlocked(id): return

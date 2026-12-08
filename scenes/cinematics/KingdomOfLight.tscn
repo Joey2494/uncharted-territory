@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/cinematics/kingdom_of_light.gd" id="1_direction"]
+[ext_resource type="Script" path="res://scenes/cinematics/royal_kingdom_landscape.gd" id="2_land"]
+
+[node name="KingdomOfLight" type="Node3D"]
+script = ExtResource("1_direction")
+
+[node name="Landscape" type="Node3D" parent="."]
+script = ExtResource("2_land")
+
+[node name="SummitObservatory" type="Node3D" parent="."]
+
+[node name="HillsideCastle" type="Node3D" parent="."]
+
+[node name="ValleyCity" type="Node3D" parent="."]
+
+[node name="BridgesAndRamparts" type="Node3D" parent="."]
+
+[node name="Foreground" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+far = 440.0
+fov = 39.0

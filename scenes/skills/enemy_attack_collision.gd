@@ -1,4 +1,8 @@
 extends RefCounted
+
+## 普通敌弹在掩体高度内飞行。高处的模型手部和施法特效只负责表现。
+const PROJECTILE_HEIGHT := 0.82
+
 ## Sweep a volume, including initial overlaps. Used by attacks without a physics body.
 static func sweep(actor: Node3D, from: Vector3, to: Vector3, shape: Shape3D, exclude: Array[RID] = []) -> Dictionary:
 	var query := PhysicsShapeQueryParameters3D.new()

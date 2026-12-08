@@ -1,0 +1,40 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/cinematics/firebearer_stage.gd" id="1_stage"]
+[ext_resource type="PackedScene" path="res://scenes/cinematics/EmberTownStage.tscn" id="2_town"]
+[ext_resource type="Script" path="res://scenes/cinematics/firebearer_tower.gd" id="3_tower"]
+[ext_resource type="Script" path="res://scenes/cinematics/ember_keeper.gd" id="4_keeper"]
+[ext_resource type="Script" path="res://scenes/cinematics/firebearer_actor.gd" id="5_actor"]
+[ext_resource type="Script" path="res://scenes/cinematics/firebearer_route_map.gd" id="6_map"]
+
+[node name="FirebearerStage" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="EmberTown" parent="." instance=ExtResource("2_town")]
+firebearer_route = true
+
+[node name="LanternTower" type="Node3D" parent="."]
+position = Vector3(-0.72, 4.12, -13.25)
+script = ExtResource("3_tower")
+
+[node name="Fittings" type="Node3D" parent="LanternTower"]
+
+[node name="RotatingLens" type="Node3D" parent="LanternTower"]
+
+[node name="EmberKeeper" type="Node3D" parent="LanternTower"]
+position = Vector3(0.57, 0.03, -1.28)
+script = ExtResource("4_keeper")
+
+[node name="PatchedRouteMap" type="Node3D" parent="LanternTower"]
+script = ExtResource("6_map")
+
+[node name="NorthGate" type="Node3D" parent="."]
+
+[node name="Firebearer" type="Node3D" parent="."]
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("5_actor")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+near = 0.11
+far = 255.0

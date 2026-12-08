@@ -89,7 +89,7 @@ func run() -> void:
 	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before and spider._charging and not spider._warning.visible, "silk winds up without damage or ground preview")
 	spider._physics_process(spider._remaining)
 	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before + 1 and spider._recovering >= 0.8, "silk releases after windup then recovers")
-	check(spider._cooldown >= 1.8 and spider.move_speed >= 3.4 and spider.max_hp >= 4, "silk hunter retains bounded cadence and health")
+	check(spider._cooldown >= 1.5 and spider.move_speed == 3.8 and spider.max_hp == 8, "silk hunter retains bounded cadence and upgraded health")
 	var shot_count := world.get_tree().get_nodes_in_group("creature_hazards").size()
 	spider._update_pursuit(1.0 / 60.0)
 	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == shot_count, "instant shot still respects recovery and cannot fire every frame")
@@ -166,10 +166,10 @@ func run() -> void:
 	boss._physics_process(0.02)
 	check(boss.state == boss.State.STRIKE, "windup enters explicit animated strike")
 	for i in range(22): boss._tick_tail_strike(0.02)
-	check(hp - player.hp == 2, "boss sweep deals two actual damage versus spiders one")
+	check(hp - player.hp == 4, "boss heavy sweep deals four actual damage")
 	var bar: Node = h.get_node("UILayer/BossHealthBar")
 	check(bar.hp_label.text == "HP %d/%d" % [boss.hp, boss.max_hp], "boss HP readout is numeric above bar")
-	check(boss.max_hp == 36 and boss.recovery_duration >= 0.8 and boss.shock_damage == 2, "boss endurance and damage leave room for mistakes")
+	check(boss.max_hp == 64 and boss.recovery_duration >= 0.8 and boss.shock_damage == 4, "boss endurance is raised without removing recovery")
 	boss.state = boss.State.CHASE
 	check(boss.begin_attack(boss.Attack.ENERGY), "boss accepts strengthened venom volley")
 	boss._remaining = 0
@@ -178,13 +178,13 @@ func run() -> void:
 	var venom: Array = []
 	for hazard in world.get_tree().get_nodes_in_group("creature_hazards"):
 		if hazard is Shot and hazard.kind == 2: venom.append(hazard)
-	check(venom.size() == 5 and venom.all(func(n: Node) -> bool: return n.hit_damage == 2 and n._speed == 20), "five venom stingers inherit boss damage and projectile speed")
+	check(venom.size() == 5 and venom.all(func(n: Node) -> bool: return n.hit_damage == 3 and n._speed == 20), "five venom stingers inherit boss damage and projectile speed")
 	player.hp = player.max_hp
 	player._invulnerability_remaining = 0
 	var center: Node = venom[2]
 	player.global_position = center.global_position + center._direction * 1.8 - Vector3.UP * 0.8
 	await frames(9)
-	check(player.hp == player.max_hp - 2, "boss venom swept collision applies two real damage")
+	check(player.hp == player.max_hp - 3, "boss venom swept collision applies three real damage")
 	for shot in venom:
 		if is_instance_valid(shot): shot.queue_free()
 	await frames(2)
@@ -196,7 +196,7 @@ func run() -> void:
 	boss._remaining = 0
 	boss._physics_process(0.02)
 	boss._tick_tail_strike(0.23)
-	check(player.hp == player.max_hp - 2, "boss tail needle deals two actual damage per strike")
+	check(player.hp == player.max_hp - 3, "boss tail needle deals three actual damage per strike")
 	boss.take_damage(999)
 	await frames()
 	check(not h.get_node("UILayer/BossHealthBar").visible, "boss death hides HUD immediately")

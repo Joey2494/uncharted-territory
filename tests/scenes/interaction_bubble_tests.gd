@@ -48,15 +48,11 @@ func run() -> void:
 		check(not bubbles.interaction.visible,"Leaving the actual reach hides the bubble: level %d" % level)
 		root.size = Vector2i(1280,720)
 		var button: Button = host._hud.get_node("LevelObjective/%MapButton")
-		var mouse := InputEventMouseMotion.new()
-		mouse.position = button.get_global_rect().get_center()
-		root.push_input(mouse,true)
+		button.grab_focus()
 		await frames(8)
 		check(bubbles.map_tip.visible,"M bubble appears beside focused map button")
 		await capture("level%d-map-button" % level)
-		mouse = InputEventMouseMotion.new()
-		mouse.position = Vector2.ZERO
-		root.push_input(mouse,true)
+		button.release_focus()
 		await frames(3)
 		check(not bubbles.map_tip.visible,"M bubble disappears after leaving the map operation position")
 		check(host._hud.get_node("LevelObjective").quest_map.open_map(),"Existing map still opens")
@@ -198,7 +194,7 @@ func reset_copy_checks() -> void:
 	await station_use("highwalk")
 	await station_use("reward")
 	var reward_count: int = host._items.rune_count
-	check(host._items.guard_count == 1 and map._progress.is_complete(&"F"),"Reset fixture has genuine reward and combat clear")
+	check(reward_count == 1 and map._progress.is_complete(&"F"),"Reset fixture has genuine reward and combat clear")
 	await station_use("reset")
 	check(map._high and map._highwalk,"First E does not reset puzzle")
 	var expected := "重置机关\n4秒内再次按 E 确认\n重置水位、导体、储能和机关门\n清场记录与已领取奖励保留"

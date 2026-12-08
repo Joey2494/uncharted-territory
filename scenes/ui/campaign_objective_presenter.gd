@@ -3,7 +3,11 @@ extends RefCounted
 const LEGACY = preload("res://scenes/ui/objective_presenter.gd")
 
 static func read(world: Node3D) -> Dictionary:
-	var result := _fourth(world) if world.has_method("optional_count") else (_third(world) if world.has_method("get_storage_state") else _second(world))
+	var result: Dictionary
+	if world.has_method("get_campaign_objectives"):
+		result = world.get_campaign_objectives()
+	else:
+		result = _fourth(world) if world.has_method("optional_count") else (_third(world) if world.has_method("get_storage_state") else _second(world))
 	var completed: Array[String] = []
 	var current: int = result.tasks.size()
 	for i in result.tasks.size():

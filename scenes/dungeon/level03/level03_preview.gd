@@ -318,7 +318,7 @@ func _release() -> String:
 	pressure_released.emit()
 	if not has_node("ShoreExperiment"):
 		return "回流成功 · G 中心闸已开。"
-	return "水线落了，缺角岸石却朝井口移了一格。石座里露出一封信。G 中心闸已开。"
+	return "潮井水位降下，藏灯机的检修路露了出来。G 中心闸已开。"
 
 
 func _garden_reward() -> String:

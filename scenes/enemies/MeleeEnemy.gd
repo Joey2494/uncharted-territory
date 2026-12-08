@@ -5,16 +5,17 @@ signal damage_received(amount: int)
 signal died
 
 enum State { IDLE, CHASE, ATTACK, HURT, DEAD }
+const Balance = preload("res://data/enemy_balance.gd")
 
 @export var target_path: NodePath = NodePath("../Player")
-@export_range(1, 100, 1) var max_hp: int = 3
-@export_range(0.1, 10.0, 0.1) var move_speed: float = 2.4
-@export_range(0.1, 30.0, 0.1) var turn_speed: float = 10.0
+@export_range(1, 100, 1) var max_hp: int = Balance.ENEMIES.ruin_guard.hp
+@export_range(0.1, 10.0, 0.1) var move_speed: float = Balance.ENEMIES.ruin_guard.speed
+@export_range(0.1, 30.0, 0.1) var turn_speed: float = 14.0
 @export_range(1.0, 20.0, 0.5) var detection_range: float = 7.0
 @export_range(1.0, 30.0, 0.5) var lose_range: float = 10.0
 @export_range(0.5, 4.0, 0.05) var attack_distance: float = 1.5
 @export_range(0.0, 1.0, 0.01) var hurt_duration: float = 0.18
-@export_range(0, 1000, 1) var gold_reward: int = 12
+@export_range(0, 1000, 1) var gold_reward: int = Balance.ENEMIES.ruin_guard.gold
 
 @onready var _visuals: Node3D = $Visuals
 @onready var _attack: Node3D = $MeleeAttack
@@ -48,6 +49,8 @@ var _hurt_remaining: float = 0.0
 
 func _ready() -> void:
 	hp = max_hp
+	_attack.attack_damage = Balance.ENEMIES.ruin_guard.damage
+	_attack.attack_cooldown = Balance.ENEMIES.ruin_guard.cooldown
 	_target = get_node_or_null(target_path) as Node3D
 	_health_label.bind_health_source(self, hp, max_hp)
 
@@ -135,22 +138,31 @@ func take_damage(amount: int) -> bool:
 	hp -= applied
 	_dead = hp == 0
 	_aggro = true
-	_hurt_remaining = hurt_duration
-	_attack.cancel_attack()
+	var staggered := _stagger_on_hit()
+	if staggered:
+		_hurt_remaining = hurt_duration
+		_attack.cancel_attack()
 	_hit_flash.flash()
 	hp_changed.emit(hp, max_hp)
 	damage_received.emit(applied)
 	if _dead:
 		_die()
-	else:
+	elif staggered:
 		state = State.HURT
 	return true
+
+
+func _stagger_on_hit() -> bool:
+	# Ordinary hits cannot erase a committed swing or shorten its recovery.
+	# Explicit apply_control still interrupts; damage and hit flash always apply.
+	return not _attack.is_attacking() and _hurt_remaining <= 0.0
 
 
 func _die() -> void:
 	state = State.DEAD
 	velocity = Vector3.ZERO
 	set_physics_process(false)
+	_attack.cancel_attack()
 	_attack.process_mode = Node.PROCESS_MODE_DISABLED
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)

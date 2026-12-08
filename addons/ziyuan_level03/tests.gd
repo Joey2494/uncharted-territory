@@ -44,7 +44,7 @@ func run() -> void:
 	check(Catalog.ENEMIES.size()==5,"four enemy types and one boss registered")
 	var last:=0
 	for id in Catalog.ENEMIES:
-		check(Catalog.ENEMIES[id].damage>=last and Catalog.ENEMIES[id].damage<=2,"damage is bounded and nondecreasing at "+id)
+		check(Catalog.ENEMIES[id].damage>=last and Catalog.ENEMIES[id].damage<=4,"damage is bounded and nondecreasing at "+id)
 		last=Catalog.ENEMIES[id].damage
 		var sample:=Factory.create(id,player)
 		lab.arena.add_child(sample)
@@ -68,9 +68,9 @@ func run() -> void:
 	check(axe.begin_attack(),"axe direct attack accepted")
 	check(player.hp==24,"strike damage follows actual swing instead of attack selection")
 	strike(axe)
-	check(player.hp==23,"axe cleave deals one actual damage")
+	check(player.hp==22,"axe cleave deals two actual damage")
 	axe._tick_strike(0.1)
-	check(player.hp==23,"one axe strike cannot hit twice")
+	check(player.hp==22,"one axe strike cannot hit twice")
 	var hp_before: int=axe.hp
 	axe.take_damage(1)
 	check(axe.state==axe.State.STRIKE and axe.hp==hp_before-1,"ordinary hit reacts visually but does not stun-lock an active strike")
@@ -78,7 +78,7 @@ func run() -> void:
 	axe.begin_attack()
 	player._dodge_invulnerability_remaining=1
 	strike(axe)
-	check(player.hp==23,"roll blocks direct strike")
+	check(player.hp==22,"roll blocks direct strike")
 	axe.state=axe.State.CHASE
 	axe.begin_attack()
 	axe.apply_control(1)
@@ -90,11 +90,11 @@ func run() -> void:
 	await frames()
 	var sword:=actor(lab,"tomb_sword",Vector3(0,0.05,-5))
 	sword._visual.rotation.y=0
-	check(sword.take_direct_damage(4,sword.global_position+Vector3.FORWARD*2) and sword.hp==6,"front sword armor halves direct damage")
-	check(sword.take_direct_damage(1,sword.global_position+Vector3.BACK*2) and sword.hp==5,"rear strike bypasses armor")
+	check(sword.take_direct_damage(4,sword.global_position+Vector3.FORWARD*2) and sword.hp==16,"front sword armor halves direct damage")
+	check(sword.take_direct_damage(1,sword.global_position+Vector3.BACK*2) and sword.hp==15,"rear strike bypasses armor")
 	sword.state=sword.State.RECOVER
 	sword.take_damage(2)
-	check(sword.hp==1,"sword recovery doubles received damage")
+	check(sword.hp==11,"sword recovery doubles received damage")
 	reset_player(player,Vector3(0,0.05,-1.5))
 	sword.state=sword.State.CHASE
 	sword.begin_attack()
@@ -102,7 +102,7 @@ func run() -> void:
 	for i in 30:
 		sword._tick_strike(1.0/60.0)
 		if sword.state==sword.State.RECOVER: break
-	check(player.hp==22,"sword physical thrust deals two damage")
+	check(player.hp==21,"sword physical thrust deals three damage")
 	sword.queue_free()
 	await frames()
 	var chain:=actor(lab,"chain_jailer",Vector3(0,0.05,-4))
@@ -112,13 +112,13 @@ func run() -> void:
 	check(player.hp==24,"chain inner pocket is safe")
 	reset_player(player,chain.global_position+Vector3.FORWARD*3)
 	chain._zone(chain.global_position,4.8,chain.definition.damage,360,0.95)
-	check(player.hp==22,"chain outer ring deals two damage")
+	check(player.hp==21,"chain outer ring deals three damage")
 	chain.state=chain.State.CHASE
 	reset_player(player,chain.global_position+Vector3.FORWARD*3)
 	chain.begin_attack()
 	chain._physics_process(chain._remaining)
 	chain._tick_strike(chain._duration)
-	check(player.hp==22 and chain.state==chain.State.WINDUP and chain._strike_index==1,"swept chain hits across a long frame and pauses before reversing")
+	check(player.hp==21 and chain.state==chain.State.WINDUP and chain._strike_index==1,"swept chain hits across a long frame and pauses before reversing")
 	chain._physics_process(chain._remaining)
 	chain._tick_strike(chain._duration)
 	check(chain.state==chain.State.RECOVER and chain._warning.get_child_count()==0,"double chain ends in one short recovery without range display")
@@ -134,7 +134,7 @@ func run() -> void:
 	spike._reposition()
 	check(Vector2(spike.velocity.x,spike.velocity.z).length()>0,"ranged enemy repositions during recovery instead of waiting in place")
 	await frames(40)
-	check(player.hp==23,"bone projectile swept collision deals one damage")
+	check(player.hp==22,"bone projectile swept collision deals two damage")
 	spike.set_encounter_active(false)
 	await frames()
 	check(get_nodes_in_group("l3_hazards").is_empty(),"dormant source cleans its projectiles")
@@ -159,7 +159,7 @@ func run() -> void:
 	reset_player(player,Vector3(0,0.05,0))
 	boss.begin_attack(0)
 	strike(boss)
-	check(player.hp==22,"mummy bandage cone deals two damage")
+	check(player.hp==20,"mummy bandage cone deals four damage")
 	boss.state=boss.State.CHASE
 	reset_player(player,Vector3(0,0.05,0))
 	boss.begin_attack(1)
@@ -176,7 +176,7 @@ func run() -> void:
 	strike(boss)
 	check(get_nodes_in_group("l3_hazards").size()==3 and player.hp==24,"sand curse launches three visible projectiles without instant ground damage")
 	await frames(42)
-	check(player.hp==22 and player._l3_slow>0,"flying sand curse deals two damage and slow on accepted hit")
+	check(player.hp==20 and player._l3_slow>0,"flying sand curse deals four damage and slow on accepted hit")
 	boss._clear_hazards()
 	await frames()
 	boss.state=boss.State.CHASE

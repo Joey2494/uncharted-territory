@@ -30,8 +30,9 @@ func run() -> void:
 		host._commerce.open_shop()
 		await frames()
 		var products := preload("res://scenes/items/commerce_presenter.gd").products(items,host._commerce)
-		check(products.size() == 7,"four supplies, two ammo types and one revival card")
-		check(products.any(func(product): return product.id == &"revive_card"),"integrated revival card remains in shop")
+		var ids := products.map(func(product: Dictionary) -> String: return String(product.id))
+		ids.sort()
+		check(ids == ["attack_rune", "coil_ammo", "energy_potion", "guard_rune", "health_potion", "pistol_ammo", "revive_card"],"shop products " + str(ids))
 		check(preload("res://data/item_catalog.gd").get_item(102).is_empty(),"weapons removed from catalog")
 		for product in products: check(product.category != "装备" and not String(product.id).begins_with("weapon_"),"no weapon shop entry")
 		check(items.try_purchase(6,1,host._commerce),"pistol ammo purchase while paused")
@@ -72,6 +73,7 @@ func run() -> void:
 	await frames()
 	var gun_weapons := gun_host.get_node("DungeonTest/Player/WeaponLoadout")
 	var gun_items := gun_host.get_node("DungeonTest/Player/ItemInventory")
+	var gun_player = gun_host.get_node("DungeonTest/Player")
 	var gun_hud := gun_host.get_node("UILayer/HUD")
 	gun_weapons.slots[0].ammo = 6
 	gun_hud._update_combat_cooldowns()
@@ -81,6 +83,15 @@ func run() -> void:
 	check(gun_weapons.reload_remaining > 0 and gun_items.pistol_ammo == 16,"gun K click starts reload without charging early")
 	await frames(78)
 	check(gun_weapons.slots[0].ammo == 8 and gun_items.pistol_ammo == 14 and gun_items.coil_ammo == 12,"gun K click loads only matching ammo")
+	var energy: float = gun_player.energy
+	check(gun_weapons.try_attack() and gun_weapons.slots[0].ammo == 7 and gun_player.energy == energy, "pistol costs one round and zero mana")
+	await frames(42)
+	check(gun_weapons.try_switch(), "switch to coil carbine")
+	await frames(20)
+	gun_weapons.slots[1].ammo = 2
+	gun_player.energy = 0.0
+	check(gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 0.0, "coil fires at zero mana and costs only one round")
+	check(not gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 0.0, "cooldown failure preserves ammo and mana")
 	PROFILE.set_selected_character("knight")
 	current_scene.queue_free()
 	await frames()

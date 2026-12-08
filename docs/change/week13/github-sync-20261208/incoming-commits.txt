@@ -1,0 +1,64 @@
+a33eb745015fcde24995e53b6eaa6196e0e3091e 2026-11-25T19:08:48+08:00 hello world fix(镜头): 固定墓穴视角并按实际移动提前跟随
+1fd9ef60346c1eee30f2ed22079be03096828adc 2026-11-25T19:14:44+08:00 hello world test(第三关): 验证真实弹丸被石掩体阻挡及侧面命中
+f8db95c53f5a3fc43549329a37e0d88daab5077c 2026-11-25T19:15:06+08:00 hello world fix(camera): unify player-centered framing across the four campaign levels
+6890b012ca7d35b80594b30bf572e50e147bbf35 2026-11-25T19:16:32+08:00 hello world docs: update archive camera behavior in the project overview
+fd51a600c3be04bb4ea05ef9af0099c2d3d281ce 2026-11-25T19:17:30+08:00 hello world fix(第三关): 对齐陵墓石构与掩体碰撞并保留通路
+0c7d2a1e74b8edd070798db57efe3da36c86137d 2026-11-25T19:22:00+08:00 hello world fix(第一关): 按城堡固定陈设模型阻挡移动和射线
+627fba7c78b0845319873210c45fa91c100df799 2026-11-25T19:29:54+08:00 hello world fix(第四关): 按模型阻挡固定物件并留出连桥入口
+e4bce74dc5ecf83a9a81a29501b00a10e3d53bf9 2026-11-25T19:43:03+08:00 hello world fix(镜头): 减弱碎步和急转时的前瞻摆动
+1eae2b862e0079187e829150f71ac09bf298d1e1 2026-11-27T12:45:31+08:00 hello world feat(夜班暗房): 加入可重听交班录音的底片柜推理
+7fef0133d4e7f927933c369a2a4f55f6d83f3768 2026-11-27T12:48:05+08:00 hello world feat(观测站): 用三班底片交接星校准曝光柜并接入夜班推理
+a61c4c82d0ef404f7066d768d91836f56745711b 2026-11-27T12:53:50+08:00 hello world feat(洞窟): 点亮西线回路并补全档案室检修反馈与三线实走
+904856f3e407eeecaa29e6e7f2c2f321784cc9c7 2026-11-27T12:54:08+08:00 hello world feat(剧情): 四关接入可略过的交班记录并联测战役镜头
+7af3ea53a9b7fa5bd695bdeaa7c9b4888caa95c3 2026-11-27T12:54:14+08:00 hello world test(洞窟): 复核任务历史、世界交互气泡和实机遮挡
+cea3f24c5c2b241157a90e1b3657abe67b208715 2026-11-27T13:01:12+08:00 hello world test(存档): 跨进程继续游戏等待正式场景加载完成
+4002ffedf7453b7f336fe97cf56aac24912a139d 2026-11-28T23:38:27+08:00 hello world fix(HUD): 首领血条固定在顶边并为窄窗保留独立一行
+f74ed855ba05d2645b09729213f54cc7a9249189 2026-11-29T00:11:06+08:00 hello world feat(story): trace the expedition through the castle and cavern
+0198c02cb7c06fa482b0124977afd096bb7eac5a 2026-11-29T00:11:50+08:00 hello world feat(story): read material records and revisit the expedition map
+026c1cbf3ef2ab1f0cf0d460dc192a5f38dec2ac 2026-11-29T00:16:53+08:00 hello world feat(story): bind physical expedition records to the campaign map and saves
+bb35cb8d3c74f708710b0e32e0304195f15930b7 2026-11-29T00:17:44+08:00 hello world feat(story): uncover the moving shore and fold the star needle
+d28ced10f3e27c4ceb2cf3afc59ceedd472eda6a 2026-11-29T00:19:40+08:00 hello world feat(story): unfold the surveyed return route at departure
+cd08c916a52e05a0b5c19b821315172bae2b55b8 2026-11-29T00:21:28+08:00 hello world fix(ui): keep the shore epilogue legible against the observatory
+f24fb76ee70413ede34c9487d2b2db2eb16a93b0 2026-11-29T00:32:24+08:00 hello world test(第三关): 通过正式按键验证四种角色技能和武器命中
+dce4ff0fc07eda0d9d1a5b6b302f1f0b369001e3 2026-11-29T00:37:02+08:00 hello world feat(洞窟): 以实物岩芯勘验台替换旧桥装置
+145a3fb9054a2a6de633c528e13ac8c17c4226c7 2026-11-29T00:37:49+08:00 hello world 将洞窟供电、勘验任务与矿层物证接回主流程
+33329676f5b4a521ced3bd887023cb85e063b115 2026-11-29T00:38:40+08:00 hello world 实现断层双纹试接与样本归档，验证库门和实际领取
+30e898e60b7a255269345e291c25eb48418fb3de 2026-11-29T00:39:42+08:00 hello world test(第二关): 验证岩芯勘验实走、碰撞、界面与取证流程
+25ab871c7bc516a21468410fc4864d26d0a9d72a 2026-11-29T00:41:36+08:00 hello world test(角色): 按正式档案和武器入口回归四角色技能
+c6360bb3832f1216f724bda7244e7ea79f5328bd 2026-11-29T00:42:51+08:00 hello world 明确样本抽屉所需的贝屑孔深依据
+631a58e9460fcda1c6c93e66f74280d585f9d3ed 2026-11-29T00:43:10+08:00 hello world 修复卸载取样台时遗留的全局暂停
+ba29d7ce56fb10752c469edb66e98cd804c73fc1 2026-11-29T13:24:29+08:00 hello world fix(交互): 优先反馈实体操作结果并同步按键提示
+0c40e7f705b326846952fe4b5eba4723d07ec793 2026-11-29T17:46:01+08:00 hello world chore(验收): 更新勘验入口说明并统一镜头脚本换行
+56c11af6fb2c0f863471a4dfc51ce1a96cee1ff2 2026-12-01T15:23:41+08:00 hello world feat(剧情): 串联四关探险线索并加入穿行者现场独白
+51d3463f7f273d49dbe2f8e5ff0e9b16da6ec626 2026-12-01T20:37:18+08:00 hello world fix(城堡提示): 拾取补给后安全清理提示锚点
+12672c881f6200073b1b44f96f88a9436b618eef 2026-12-01T20:42:40+08:00 hello world fix(城堡提示): 安全清理已拾取补给的提示锚点
+ae7e77aa79aaf966c2d37b066990cebac299cc10 2026-12-01T21:33:05+08:00 Joey2494 Merge pull request #26 from Joey2494/fix/zhanghongwei-castle-hint-lifetime
+1bbb0d7c17d72ad1bf5c8595c644a1ae214f4460 2026-12-01T22:03:11+08:00 hello world fix(镜头): 固定机位下将正在出招的首领纳入画面
+490143f6aeeb8df3ee6094904437959f10d0a29e 2026-12-01T23:38:22+08:00 Joey2494 merge: integrate latest main with weekly story, puzzles and camera
+ee0a30cdb1ebc683a5945d4374f49bf45303e74e 2026-12-01T23:40:12+08:00 Joey2494 Merge pull request #25 from Joey2494/feature/zhanghongwei-week12
+51765049c2d113351b0bcaf57fec2762c10b3977 2026-12-02T00:19:18+08:00 Joey2494 feat: publish week12 integrated team baseline with permanent upgrades
+af8f29ce383e614b8b2835d141d94c9fdf824e97 2026-12-02T00:36:36+08:00 Nauyiz-zi Merge pull request #27 from Joey2494/codex/week12-development-baseline
+dd4994b72dfad687f5cbb23ecd12b3008251d30a 2026-12-02T13:08:02+08:00 Joey2494 fix: prevent player getting stuck on level04 C/H consoles and floor contacts
+2ba00695882b217fb308eafd56f8317754d102c8 2026-12-02T13:16:56+08:00 Nauyiz-zi Merge pull request #28 from Joey2494/codex/level04-prop-stuck-fix
+c03b7c0b7baac7474373a9ad0f55af92a1e8d8f9 2026-12-06T17:59:55+08:00 adogfm feat: add six-act prologue, kingdom story and treasure-map selection
+84ec8e10a86605e844154a48084ceeac1570de9b 2026-12-06T23:15:00+08:00 Nauyiz-zi feat: add level05 enemies and rebalance campaign combat
+6d96049b23f460d23e1860b70206545c2197c1b0 2026-12-07T20:25:31+08:00 hello world feat(剧情): 接入拾火者第一幕与圣灯重燃
+0d2ccc21f750eb7d18dabad65cee569951d11b01 2026-12-07T20:25:31+08:00 hello world fix(试玩反馈): 整备单次提示与未探索房间标色
+1f76e2aa7b36b6114d40f174664dc2bb1504b2eb 2026-12-07T21:07:15+08:00 hello world fix(镜头): 平滑战斗构图的收回
+eb538fe2b763f540642d818e370b4cd0f1a7bb6e 2026-12-07T21:07:16+08:00 hello world fix(第二关): 缩短抵达中庭和导能转场
+5df0c5f3be6859927cd697f01f43b616d987e6a2 2026-12-07T21:07:17+08:00 hello world feat(第四关): 增加显影确认和试剂次数
+7f50e108fe3fbd78d68c1727829d34a7ee5664b8 2026-12-07T21:07:17+08:00 hello world feat(第五关): 搭建沉没王城双路线白盒
+31c2189f38dcd25cc8c034681cd4a5e6c969cda3 2026-12-07T21:07:18+08:00 hello world test(武器): 更新商城清单和兰的弹药耗能回归
+1f99b92ae384ff6c2848ec6db2cd0e5d4fed127b 2026-12-07T23:29:56+08:00 hello world feat(第五关): 接入战役体验并重做沉没王城
+1a4ed5ec1b2a10592d3ecab80c1f1f72d05cd14f 2026-12-08T00:02:11+08:00 hello world fix(剧情): 自语仅显示字幕
+24f4fdc3bda4fed113472ab62ea928c90e589d65 2026-12-08T00:02:12+08:00 hello world fix(战斗): 让普通敌弹命中箱体和矮墙
+8bf1a6b234b5fff7491f7d341bc5b4bfc8154ce8 2026-12-08T00:02:53+08:00 hello world feat(第五关): 加入回水闸室和联动通路
+68a0912db2f0e5ba2a7bd8fabc35dfd15499b02b 2026-12-08T00:24:16+08:00 Joey2494 Merge pull request #30 from Joey2494/codex/level05-enemies-campaign-rebalance
+65f5731bff98240257ff268bce1f7747841d83b4 2026-12-08T10:48:27+08:00 adogfm feat: improve character upgrades, overhead bars and coin display
+edc26a8005d83db6dd3574e9b777c3df4d8ffe64 2026-12-08T11:33:25+08:00 adogfm fix: synchronize overhead bars with death, revival and settlement
+f6fe938e051b60c71804f7efa85e753b338eb1b2 2026-12-08T11:37:51+08:00 hello world feat(第五关): 重做王城留影礼和主题掩体
+1ca92c676690811329641d74a8a250039dce584c 2026-12-08T11:49:34+08:00 Joey2494 Merge pull request #31 from Joey2494/codex/character-upgrades-status-bars-20261208
+6a2fe5d7a4b5a04d85ab41e462e00312fcc66299 2026-12-08T12:04:55+08:00 hello world merge: 同步主线敌人平衡与角色状态条
+ddf8a5077ba357c0aa9ba8786e8e5683241cacc9 2026-12-08T12:25:23+08:00 Joey2494 Merge pull request #29 from Joey2494/codex/prologue-story-treasure-map-20261206
+cdc8fd65e4ef4b776834160160ac2b5c0acf744a 2026-12-08T13:45:53+08:00 hello world merge: 整合序章与藏宝图并解决 PR #32 冲突
+9625cb28572d539f283f90d7b4838c7ce60416e4 2026-12-08T17:38:14+08:00 Joey2494 Merge pull request #32 from Joey2494/feature/zhanghongwei-firekeeper

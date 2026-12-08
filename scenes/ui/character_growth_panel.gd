@@ -21,6 +21,11 @@ var status: Label
 var cancel: Button
 var title: Label
 var tabs: TabContainer
+var attribute_editor: PanelContainer
+var _attribute_handler := Callable()
+
+func set_attribute_handler(handler: Callable) -> void:
+	_attribute_handler = handler
 
 func _ready() -> void:
 	name = "CharacterGrowth"
@@ -80,17 +85,24 @@ func _valid(data: Dictionary) -> bool:
 
 func _render(data: Dictionary) -> void:
 	var active_tab := tabs.current_tab if is_instance_valid(tabs) else 0
+	var draft := {}
+	if is_instance_valid(attribute_editor) and attribute_editor.character_id == character_id \
+		and attribute_editor.levels == data.get("context",{}).get("character",{}):
+		draft = attribute_editor.draft.duplicate()
+	attribute_editor = null
 	_invalidate()
 	_completed.clear()
 	_result_labels.clear()
 	selected = {}
 	snapshot = data.duplicate(true)
 	title.text = str(data.get("title_text","角色升级"))
+	if data.get("batch_attributes",false): title.text += " · " + str(data.level_text)
 	buttons.clear()
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
 	var heading := UI.label(_content,str(data.get("level_text","等级 —")),17,UI.BRASS)
+	heading.visible = not data.get("batch_attributes",false)
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var experience := UI.label(_content,str(data.get("experience_text","经验 — / —")),13,UI.MUTED)
 	experience.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -106,6 +118,7 @@ func _render(data: Dictionary) -> void:
 	progress.visible = experience.visible
 	for text in [data.get("growth_text",""),data.get("resource_text","升级资源 —")]:
 		var label := UI.label(_content,str(text),13,UI.MUTED)
+		label.visible = not data.get("batch_attributes",false)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tabs = null
 	if data.get("tabbed",false):
@@ -121,7 +134,12 @@ func _render(data: Dictionary) -> void:
 			tabs.add_child(target)
 		else: UI.label(target,group_title,16,UI.EDGE)
 		if data.get(kind,[]).is_empty(): UI.label(target,"暂无升级项目",13,UI.MUTED)
-		for item: Dictionary in data.get(kind,[]): _item(kind,item,target)
+		if kind == "attributes" and data.get("batch_attributes",false):
+			attribute_editor = preload("res://scenes/ui/character_attribute_editor.gd").new()
+			target.add_child(attribute_editor)
+			attribute_editor.setup(character_id,data,_attribute_handler,draft)
+		else:
+			for item: Dictionary in data.get(kind,[]): _item(kind,item,target)
 	if is_instance_valid(tabs): tabs.current_tab = active_tab
 	status.text = str(data.get("status_text","选择需要升级的属性或技能"))
 	cancel.hide()
