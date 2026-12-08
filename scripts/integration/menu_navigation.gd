@@ -48,6 +48,7 @@ func _ready() -> void:
 	var levels: Array[Dictionary] = [
 		{"id": &"level1", "name": "第一关"}, {"id": &"level2", "name": "第二关"},
 		{"id": &"level3", "name": "第三关"}, {"id": &"level4", "name": "第四关 · 日晷观测站"},
+		{"id": &"level5", "name": "第五关 · 沉没王城"},
 	]
 	level_select.configure(levels, progress)
 	settings_screen.configure(settings)

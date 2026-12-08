@@ -3,11 +3,11 @@ extends RefCounted
 
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
 const Art = preload("res://addons/ziyuan_level05/art.gd")
-const STONE := Color("#6e6970")
-const BONE := Color("#b6aca0")
-const GOLD := Color("#c39863")
-const WOOD := Color("#5d3836")
-const BROCADE := Color("#672e3c")
+const STONE := Color("#454046")
+const BONE := Color("#b9ad94")
+const GOLD := Color("#99713d")
+const WOOD := Color("#302328")
+const BROCADE := Color("#2c1e27")
 const COPPER := Color("#47645e")
 
 static func build(parent: Node3D) -> void:
@@ -49,7 +49,7 @@ static func build(parent: Node3D) -> void:
 	_candle(parent, Vector3(5.65, 0, -49.4))
 
 	# 王座厅前窄后阔，屏风遮住一侧来弹，断柱之间留下可绕行的侧翼。
-	_carpet(parent, Vector3(0, 0.022, -73.0), Vector2(4.4, 11.4), Color("#713944"))
+	_carpet(parent, Vector3(0, 0.022, -73.0), Vector2(4.4, 11.4), Color("#30212b"))
 	_screen(parent, Vector3(-7.35, 0, -69.8), 3.38, -0.24)
 	_screen(parent, Vector3(8.35, 0, -71.8), 3.18, 0.42)
 	_pillar(parent, Vector3(-5.5, 0, -73.05), 2.18)
@@ -151,6 +151,6 @@ static func _candle(parent: Node3D, at: Vector3) -> void:
 	var light := OmniLight3D.new()
 	light.position = at + Vector3.UP * 0.52
 	light.light_color = Color("#ffc890")
-	light.light_energy = 0.53
-	light.omni_range = 4.5
+	light.light_energy = 1.1
+	light.omni_range = 5.0
 	parent.add_child(light)
