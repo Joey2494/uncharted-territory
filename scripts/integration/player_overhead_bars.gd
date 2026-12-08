@@ -16,8 +16,10 @@ var energy_text: Label
 var _font: Font = ThemeDB.fallback_font
 var _hp_ratio := 1.0
 var _energy_ratio := 1.0
+var _active := false
+var _finished := false
 
-func bind(player: CharacterBody3D) -> void:
+func bind(player: CharacterBody3D, run_host: Node = null) -> void:
 	source = player
 	layer = 20
 	hp_bar = _bar(HP_COLOR)
@@ -30,8 +32,45 @@ func bind(player: CharacterBody3D) -> void:
 	add_child(energy_text)
 	player.hp_changed.connect(update_hp)
 	player.energy_changed.connect(update_energy)
+	player.died.connect(_on_died)
+	player.revived.connect(_on_revived)
+	player.run_failed.connect(_on_run_finished)
+	player.tree_exiting.connect(_on_run_finished)
+	if run_host != null:
+		run_host.connect("run_started", _on_run_started)
+		run_host.connect("run_finished", _on_run_finished)
+		_active = run_host.get_run_state() == run_host.RunState.PLAYING
+	else:
+		_active = not player.is_dead()
 	update_hp(player.hp, player.max_hp)
 	update_energy(player.energy, player.max_energy)
+	set_process(_active)
+	if _active: _position_bars()
+
+func _on_run_started() -> void:
+	_finished = false
+	_restore_live_values()
+
+func _on_died() -> void:
+	_active = false
+	set_process(false)
+	_hide_bars()
+
+func _on_revived() -> void:
+	if _finished: return
+	_restore_live_values()
+
+func _restore_live_values() -> void:
+	if not is_instance_valid(source) or source.is_dead(): return
+	update_hp(source.hp, source.max_hp)
+	update_energy(source.energy, source.max_energy)
+	_active = true
+	set_process(true)
+	_position_bars()
+
+func _on_run_finished() -> void:
+	_finished = true
+	_on_died()
 
 func _bar(tint: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
@@ -80,12 +119,17 @@ func _number(value: float) -> String:
 	return ("%.2f" % value).rstrip("0").rstrip(".")
 
 func _process(_delta: float) -> void:
+	_position_bars()
+
+func _position_bars() -> void:
+	if not _active:
+		return
 	if hp_bar == null or energy_bar == null or not is_instance_valid(source):
 		_hide_bars()
 		return
 	var camera := get_viewport().get_camera_3d()
 	var head := source.global_position + Vector3.UP * HEAD_HEIGHT
-	if camera == null or source.is_dead() or camera.is_position_behind(head):
+	if camera == null or camera.is_position_behind(head):
 		_hide_bars()
 		return
 	var distance := camera.global_position.distance_to(head)
