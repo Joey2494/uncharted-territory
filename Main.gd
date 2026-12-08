@@ -1,4 +1,6 @@
 extends Node3D
+signal run_started
+signal run_finished
 ## 正式战役和独立试玩共享会话、暂停和结算界面。
 
 const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
@@ -101,6 +103,10 @@ func _ready() -> void:
 	_hud.update_weapon_status(true)
 	_hud.bind_combat_actions(_player)
 	_player.hp_changed.connect(_hud.update_hp_bar)
+	var overhead_bars := preload("res://scripts/integration/player_overhead_bars.gd").new()
+	overhead_bars.name = "PlayerOverheadBars"
+	_player.add_child(overhead_bars)
+	overhead_bars.bind(_player, self)
 	_player.died.connect(_on_player_died)
 	_player.revival_host = self
 	_player.death_animation_finished.connect(_on_player_death_animation_finished)
@@ -192,6 +198,7 @@ func _on_run_started() -> void:
 		get_node("MenuNavigation").progress.mark_played(level_id)
 	_commerce.set_run_active(true)
 	_refresh_overlay()
+	run_started.emit()
 
 
 func _on_world_feedback(message: String) -> void:
@@ -251,6 +258,7 @@ func _on_exit_reached() -> void:
 		return
 	# Set the terminal state before any UI signals; death/exit cannot replace it.
 	_run_state = RunState.VICTORY
+	run_finished.emit()
 	MusicManager.play_context(&"victory")
 	# Only a successful run can atomically store its coins and backpack.
 	var pending: int = _items.pending_gold()

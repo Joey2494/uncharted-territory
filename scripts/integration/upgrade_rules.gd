@@ -2,9 +2,9 @@ extends RefCounted
 ## Pure upgrade configuration; never changes the base catalogs.
 const CHARACTERS := ["knight", "lan", "iron", "astra"]
 const WEAPONS := ["traveler", "guard", "pistol", "practice", "rune", "coil", "frost", "fire"]
-const COSTS := {"hp":[30,45,70,105,150], "energy":[25,40,60,90,130], "shield":[60,110,180]}
-const GAINS := {"hp":1, "energy":5, "shield":1}
-const LABELS := {"hp":"生命", "energy":"能量", "shield":"护盾"}
+const COSTS := {"hp":[30,45,70,105,150], "energy":[25,40,60,90,130], "shield":[60,110,180], "attack":[50,85,130]}
+const GAINS := {"hp":1, "energy":5, "shield":1, "attack":1}
+const LABELS := {"hp":"生命", "energy":"魔法", "shield":"防御（护盾）", "attack":"攻击"}
 const EFFECTS := {
 	"traveler":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],
 	"guard":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],

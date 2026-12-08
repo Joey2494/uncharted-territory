@@ -22,6 +22,7 @@ func configure(view: Control, run_host: Node) -> void:
 	confirmation.canceled.connect(_cancel)
 	selector.growth.set_data_provider(snapshot)
 	selector.growth.set_upgrade_handler(_request)
+	selector.growth.set_attribute_handler(purchase_attributes)
 	selector.growth.request_cancelled.connect(_request_cancelled)
 	selector.visibility_changed.connect(_visibility_changed)
 	_visibility_changed()
@@ -46,20 +47,33 @@ func snapshot(id: String) -> Dictionary:
 	var character_levels := {}
 	var weapon_levels := {}
 	var total := 0
-	for stat in ["hp","energy","shield"]:
+	for stat in ["hp","attack","shield","energy"]:
 		var level := Profile.character_level(id,stat)
 		character_levels[stat] = level
 		total += level
 		var maximum: int = Rules.COSTS[stat].size()
 		var price: int = Rules.COSTS[stat][level] if level < maximum else 0
 		var next := "已满级" if level >= maximum else "下一级 %d → %d" % [data[stat],data[stat]+Rules.GAINS[stat]]
-		attributes.append({"id":stat,"title":Rules.LABELS[stat],"value_text":"Lv%d / %d · 当前 %d" % [level,maximum,data[stat]],"description":next,"cost_text":"已满级" if level >= maximum else "%d 金币" % price,"enabled":level < maximum and Profile.coins >= price,"disabled_reason":"已满级" if level >= maximum else "金币不足"})
+		attributes.append({"id":stat,"title":Rules.LABELS[stat],"current":data[stat],"level":level,"gain":Rules.GAINS[stat],"costs":Rules.COSTS[stat],"value_text":"Lv%d / %d · 当前 %d" % [level,maximum,data[stat]],"description":next,"cost_text":"已满级" if level >= maximum else "%d 金币" % price,"enabled":level < maximum and Profile.coins >= price,"disabled_reason":"已满级" if level >= maximum else "金币不足"})
 	for weapon_id in Weapons.LOADOUTS[id]:
 		var level := Profile.weapon_level(weapon_id)
 		weapon_levels[weapon_id] = level
 		var price := Rules.weapon_cost(weapon_id,level)
 		weapons.append({"id":weapon_id,"title":Weapons.DATA[weapon_id].name,"value_text":"Lv%d / 3" % level,"description":Weapons.description(weapon_id,id)+("\n下一级："+Rules.EFFECTS[weapon_id][level] if level < 3 else "\n已满级"),"cost_text":"已满级" if level >= 3 else "%d 金币" % price,"enabled":level < 3 and Profile.coins >= price,"disabled_reason":"已满级" if level >= 3 else "金币不足"})
-	return {"title_text":"人物与武器升级","level_text":"角色属性成长 %d / 13" % total,"show_experience":false,"tabbed":true,"experience_value":0,"experience_max":1,"growth_text":"永久成长 · 每个角色独立属性，每把武器独立等级","resource_text":"永久金币 %d · 关内待结算收益不可用于升级" % Profile.coins,"attributes":attributes,"skills":weapons,"group_titles":{"attributes":"角色属性","skills":"武器升级"},"context":{"character":character_levels,"weapon":weapon_levels},"status_text":feedback if not feedback.is_empty() else "选择项目后确认消费金币；死亡、重开与退出保留升级。"}
+	return {"title_text":"人物升级","level_text":"角色等级  Lv.%d" % (total+1),"show_experience":false,"batch_attributes":true,"coins":Profile.coins,"owned":Profile.owns(id),"tabbed":true,"experience_value":0,"experience_max":1,"growth_text":"金币提升属性 · 防御提升护盾上限","resource_text":"持有金币 %d" % Profile.coins,"attributes":attributes,"skills":weapons,"group_titles":{"attributes":"人物属性","skills":"武器升级"},"context":{"character":character_levels,"weapon":weapon_levels},"status_text":feedback if not feedback.is_empty() else "加减调整待购方案，确认后统一扣费并保存。"}
+
+func purchase_attributes(id: String, plan: Dictionary, expected: Dictionary, complete: Callable) -> void:
+	if not available() or selector.get_selected_id() != id or not pending.is_empty():
+		complete.call({"success":false,"message":"请在当前角色的菜单中确认升级"})
+		return
+	Profile.upgrade_menu_open = true
+	var success := Profile.purchase_attribute_plan(id,plan,expected)
+	feedback = Profile.message
+	if success:
+		host._player.refresh_upgrade_stats()
+		host._player.get_node("WeaponLoadout").refresh_upgrades()
+	complete.call({"success":success,"message":feedback})
+	selector.refresh_upgrade_views.call_deferred()
 
 func _request(token: String, id: String, kind: String, upgrade_id: String, context: Dictionary, complete: Callable) -> void:
 	if not available() or not pending.is_empty():

@@ -195,6 +195,51 @@ static func character_level(id: String, stat: String) -> int:
 	ensure_loaded()
 	return character_upgrades.get(id,{}).get(stat,0)
 
+static func purchase_attribute_plan(id: String, increments: Dictionary, expected: Dictionary) -> bool:
+	ensure_loaded()
+	if _upgrade_busy or not upgrade_menu_open:
+		message = "只能在主菜单升级"
+		return false
+	if id not in UpgradeRules.CHARACTERS or not owns(id):
+		message = "请先解锁该角色"
+		return false
+	var total := 0
+	for stat: Variant in increments:
+		var count: Variant = increments[stat]
+		if stat not in UpgradeRules.COSTS or not count is int or count < 0:
+			message = "无效升级方案"
+			return false
+		var level := character_level(id,stat)
+		if expected.get(stat,-1) != level:
+			message = "属性已变化，请重新选择"
+			return false
+		if count > UpgradeRules.COSTS[stat].size() - level:
+			message = "升级方案超过属性上限"
+			return false
+		for index in range(level,level+count): total += UpgradeRules.COSTS[stat][index]
+	if total <= 0:
+		message = "请先选择需要提升的属性"
+		return false
+	if coins < total:
+		message = "金币不足，还差 %d 金币" % (total-coins)
+		return false
+	_upgrade_busy = true
+	var previous_coins := coins
+	var previous := character_upgrades.duplicate(true)
+	coins -= total
+	if not character_upgrades.has(id): character_upgrades[id] = {}
+	for stat: String in increments:
+		character_upgrades[id][stat] = character_level(id,stat) + increments[stat]
+	if not save():
+		coins = previous_coins
+		character_upgrades = previous
+		_upgrade_busy = false
+		return false
+	message = "升级成功 · 消费 %d 金币，剩余 %d 金币" % [total,coins]
+	_upgrade_busy = false
+	events.changed.emit(coins)
+	return true
+
 static func weapon_level(id: String) -> int:
 	ensure_loaded()
 	return weapon_upgrades.get(id,{}).get("level",0)
