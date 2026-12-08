@@ -1,10 +1,13 @@
 extends Node
-## Discovery follows real encounter activation; the UI owns no combat state.
+## Only combat deaths unlock entries. Notifications never pause the world.
 const Catalog = preload("res://data/enemy_codex.gd")
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const SCREEN = preload("res://scenes/ui/EnemyCodex.tscn")
+const UNLOCK_CARD = preload("res://scenes/ui/enemy_codex_unlock_card.gd")
+const CREATURE_PROJECTILE = preload("res://scenes/skills/creature_projectile.gd")
 @onready var host := get_parent()
 var screen: Control
+var unlock_card: PanelContainer
 var _world: Node3D
 var _pending: Array[String] = []
 var _practice_known: Array[String] = []
@@ -12,7 +15,6 @@ var _snapshots: Dictionary = {}
 var _return_state: Variant
 var _previous_pause := false
 var _previous_focus: WeakRef
-var _spawn_candidates: Array[WeakRef] = []
 var _auto_popup := true
 
 func _ready() -> void:
@@ -27,13 +29,12 @@ func _ready() -> void:
 	screen = SCREEN.instantiate()
 	layer.add_child(screen)
 	screen.back_requested.connect(close)
-	screen.next_discovery_requested.connect(next_discovery)
 	screen.retry_save_requested.connect(retry_save)
+	unlock_card = UNLOCK_CARD.new()
+	layer.add_child(unlock_card)
 	host.get_node("MenuNavigation").bestiary = screen
 	host._commerce.pause_menu.get_node("%EnemyCodexButton").pressed.connect(open_library)
-	for node in _world.get_children():
-		if node.has_method("get_encounter_enemies") and node.has_signal("battle_started"):
-			node.battle_started.connect(_on_room_started.bind(node))
+	for actor in _world.find_children("*", "CharacterBody3D", true, false): record_actor(actor)
 	get_tree().node_added.connect(_on_node_added)
 
 func get_known() -> Array[String]:
@@ -45,20 +46,23 @@ func is_open() -> bool:
 func _can_record() -> bool:
 	return not host._transition_queued and host._run_state == host.RunState.PLAYING and not host._player.is_dead()
 
-func _on_room_started(_room: Variant, source: Node) -> void:
-	# Third-level actors finish their explicit wake-up after battle_started.
-	# Record after activation completes, including already-created dormant rosters.
-	_capture_roster.call_deferred(source)
-
-func _capture_roster(source: Node) -> void:
-	if not is_instance_valid(source) or not _can_record(): return
-	for actor in source.get_encounter_enemies(): record_actor(actor)
-
 func record_actor(actor: Node) -> void:
-	if not _can_record() or not is_instance_valid(actor) or not _world.is_ancestor_of(actor): return
-	if not actor.is_node_ready() or not actor.can_process() or actor.is_queued_for_deletion(): return
-	if actor is Node3D and not actor.is_visible_in_tree(): return
+	# Watching a dormant actor or a summon grants no discovery by itself.
+	if not is_instance_valid(actor) or not _world.is_ancestor_of(actor): return
+	if not actor.is_node_ready() or actor.is_queued_for_deletion(): return
 	if actor.has_method("is_dead") and actor.is_dead(): return
+	var id := Catalog.identify(actor)
+	if not actor.has_signal("died"): return
+	# Broodlings are configured just after add_child; identify them at death.
+	if id.is_empty() and actor.get_script() != CREATURE_PROJECTILE: return
+	var callback := _on_actor_defeated.bind(actor)
+	if not actor.is_connected("died", callback): actor.connect("died", callback)
+
+func _on_actor_defeated(actor: Node) -> void:
+	if not _can_record() or not is_instance_valid(actor) or not _world.is_ancestor_of(actor): return
+	if not actor.has_method("is_dead") or not actor.is_dead(): return
+	# Cleanup/decoy dissolution is not a kill, even when it emits died.
+	if actor.get("hp") != null and actor.hp > 0: return
 	var id := Catalog.identify(actor)
 	if id.is_empty(): return
 	var numbers := Catalog.stats(id).duplicate()
@@ -74,29 +78,19 @@ func record_actor(actor: Node) -> void:
 
 func _on_node_added(node: Node) -> void:
 	if node is CharacterBody3D and _world.is_ancestor_of(node):
-		_spawn_candidates.append(weakref(node))
+		# Connect before the first physics tick, including short-lived summons.
+		node.ready.connect(record_actor.bind(node), CONNECT_ONE_SHOT)
 
-func _record_spawn(actor: Node) -> void:
-	var id := Catalog.identify(actor)
-	if id.is_empty(): return
-	if id == "broodling":
-		var source_ref: WeakRef = actor.get("_source")
-		var source: Node = source_ref.get_ref() if source_ref != null else null
-		if is_instance_valid(source) and source.can_process() and source.has_meta("combat_room_key"): record_actor(actor)
-	elif actor.has_method("is_encounter_active") and actor.is_encounter_active(): record_actor(actor)
-
-func _process(_delta: float) -> void:
-	if not _can_record() or get_tree().paused: return
-	var candidates := _spawn_candidates.duplicate()
-	_spawn_candidates.clear()
-	for candidate: WeakRef in candidates:
-		var actor: Node = candidate.get_ref()
-		if is_instance_valid(actor) and actor.is_node_ready() and not actor.is_queued_for_deletion(): _record_spawn(actor)
-	if _pending.is_empty() or is_open(): return
-	if host._is_dungeon_modal_open() or host._commerce.view != host._commerce.View.NONE: return
+func _process(delta: float) -> void:
 	var navigation := host.get_node("MenuNavigation")
-	if navigation.settings_screen.visible or navigation.load_error.visible: return
-	_open(true)
+	var can_notify: bool = _can_record() and not get_tree().paused and not is_open() \
+		and not host._is_dungeon_modal_open() and host._commerce.view == host._commerce.View.NONE \
+		and not navigation.settings_screen.visible and not navigation.load_error.visible
+	unlock_card.visible = can_notify and not unlock_card.current_id.is_empty()
+	if not can_notify: return
+	unlock_card.advance(delta)
+	if unlock_card.current_id.is_empty() and not _pending.is_empty():
+		unlock_card.present(_pending.pop_front())
 
 func open_library() -> bool:
 	if is_open() or host._transition_queued or host._player.is_dead(): return false
@@ -105,9 +99,9 @@ func open_library() -> bool:
 	var navigation := host.get_node("MenuNavigation")
 	if navigation.settings_screen.visible or navigation.load_error.visible: return false
 	if host._run_state == host.RunState.MENU and not host._start_screen.visible: return false
-	return _open(false)
+	return _open()
 
-func _open(fresh: bool) -> bool:
+func _open() -> bool:
 	if is_open(): return false
 	_return_state = host._run_state
 	_previous_pause = get_tree().paused
@@ -116,23 +110,15 @@ func _open(fresh: bool) -> bool:
 	host._run_state = host.RunState.CODEX
 	get_tree().paused = true
 	host._refresh_overlay()
+	unlock_card.hide()
 	var known := get_known()
-	var id: String = _pending.pop_front() if fresh else (known[0] if not known.is_empty() else Catalog.IDS[0])
-	screen.present(known, id, fresh, _pending.size() if fresh else 0, Profile.bestiary_unsaved and not host.practice_run, _snapshots)
+	var id: String = known[0] if not known.is_empty() else Catalog.IDS[0]
+	screen.present(known, id, Profile.bestiary_unsaved and not host.practice_run, _snapshots)
 	return true
-
-func next_discovery() -> void:
-	if not is_open() or not screen.encounter_mode: return
-	if _pending.is_empty(): close()
-	else:
-		var id: String = _pending.pop_front()
-		screen.present(get_known(), id, true, _pending.size(), Profile.bestiary_unsaved and not host.practice_run, _snapshots)
 
 func close() -> void:
 	if not is_open(): return
 	screen.hide()
-	# "Read later" dismisses the current batch; every entry is already unlocked.
-	_pending.clear()
 	host._run_state = _return_state
 	get_tree().paused = _previous_pause
 	host._refresh_overlay()
@@ -142,7 +128,7 @@ func close() -> void:
 func retry_save() -> void:
 	if host.practice_run or not is_open(): return
 	Profile.save()
-	screen.present(get_known(), screen.selected_id, screen.encounter_mode, _pending.size(), Profile.bestiary_unsaved, _snapshots)
+	screen.present(get_known(), screen.selected_id, Profile.bestiary_unsaved, _snapshots)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.is_echo() \

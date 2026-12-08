@@ -1,4 +1,5 @@
 extends CharacterBody3D
+signal died
 ## Web/venom and broodlings burst and disappear at the first player/world contact.
 const FX = preload("res://scenes/enemies/creature_fx.gd")
 var target_path := NodePath()
@@ -134,6 +135,8 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int) -> bool:
 	if amount <= 0 or _dead or _attached: return false
 	_dead = true
+	# Only damage defeats a broodling; collision, expiry and owner cleanup do not.
+	if kind == 1: died.emit()
 	FX.burst(get_parent(), global_position, Color("b6fa46"), 0.35)
 	queue_free()
 	return true

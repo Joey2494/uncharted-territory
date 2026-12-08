@@ -10,7 +10,7 @@ var world: Node
 var player: CharacterBody3D
 var checks := 0
 var failures := 0
-var closed_discovery := false
+var saw_unlock_card := false
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -63,7 +63,7 @@ func open_preview() -> void:
 	host = current_scene
 	world = host._dungeon
 	player = host._player
-	closed_discovery = false
+	saw_unlock_card = false
 	await frames(3)
 	print("LEVEL05_CAMPAIGN 体验已载入")
 	check(host.practice_run and world.get_room_count() == 13 and host._hud.visible, "同一战役 HUD 显示十三个区域")
@@ -77,9 +77,9 @@ func route(east: bool) -> void:
 	player._invulnerability_remaining = 500
 	await walk(0, 16.3)
 	await clear_room(&"B")
-	check("palace_maid" in host.get_node("EnemyCodexController").get_known(), "第一次真实遭遇解锁王城图鉴")
+	check("palace_maid" in host.get_node("EnemyCodexController").get_known(), "第一次击败侍女后解锁王城图鉴")
 	if not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
-		check(closed_discovery and not paused, "点击首次遭遇的「稍后阅读」后恢复战斗")
+		check(saw_unlock_card and not paused, "首次击败显示侧边小卡片，战斗保持进行")
 	await walk(2.2, 16.9)
 	await use()
 	check(world.lamp_lit, "在前庭使用 E 点火")
@@ -309,10 +309,7 @@ func frames(count: int) -> void:
 func _dismiss_discovery() -> void:
 	if not is_instance_valid(host) or host != current_scene: return
 	var codex := host.get_node("EnemyCodexController")
-	if not codex.is_open() or not codex.screen.encounter_mode: return
-	_release()
-	codex.screen.back_button.pressed.emit()
-	closed_discovery = true
+	if codex.unlock_card.visible: saw_unlock_card = true
 
 func arrive(path: String) -> bool:
 	var deadline := Time.get_ticks_msec() + 60000
