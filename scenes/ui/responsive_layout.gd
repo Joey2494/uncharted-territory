@@ -83,16 +83,19 @@ func _apply_layout() -> void:
 		# Reserve a footer strip so version text cannot sit inside skill or hotbar controls.
 		bottom_edge = minf(bottom_edge, _footer.position.y - GAP)
 
-	_cooldowns.set_compact_mode(not wide or get_tree().root.size.x < 960 or get_tree().root.size.y < 600)
-	var cooldown_height := _cooldowns.get_combined_minimum_size().y
-	var cooldown_width := _cooldowns.get_combined_minimum_size().x
-	_place(_cooldowns, Vector2(viewport_size.x - MARGIN - cooldown_width, bottom_edge - cooldown_height), Vector2(cooldown_width, cooldown_height))
+	# All levels use the same badge geometry and viewport scale as level two.
+	_cooldowns.scale = Vector2.ONE * _combat_controls_scale(viewport_size)
+	_cooldowns.set_compact_mode(true)
+	var cooldown_size := _cooldowns.get_combined_minimum_size()
+	var cooldown_height := cooldown_size.y * _cooldowns.scale.y
+	var cooldown_width := cooldown_size.x * _cooldowns.scale.x
+	_place(_cooldowns, Vector2(viewport_size.x - MARGIN - cooldown_width, bottom_edge - cooldown_height), cooldown_size)
 	var hotbar_size := _hotbar.get_combined_minimum_size()
 	_place(_hotbar, Vector2((viewport_size.x - hotbar_size.x) * 0.5, bottom_edge - hotbar_size.y), hotbar_size)
 	# Keep the five slots at bottom center. Compact windows lift the existing
 	# corner controls one row rather than overlapping or hiding them.
-	if _hotbar.get_rect().grow(GAP).intersects(_cooldowns.get_rect()):
-		_place(_cooldowns, Vector2(_cooldowns.position.x, _hotbar.position.y - GAP - cooldown_height), Vector2(cooldown_width, cooldown_height))
+	if _hotbar.get_global_rect().grow(GAP).intersects(_cooldowns.get_global_rect()):
+		_place(_cooldowns, Vector2(_cooldowns.position.x, _hotbar.position.y - GAP - cooldown_height), cooldown_size)
 
 	if _objective != null:
 		# During compact Boss fights the encounter bar takes the objective's place.
@@ -120,8 +123,11 @@ func _apply_layout() -> void:
 
 
 ## 紧凑战斗布局将控件放在画面边缘。区域切换不再隐藏操作栏，也不由临时消息决定镜头。
+func _combat_controls_scale(viewport: Vector2) -> float:
+	return (0.72 if viewport.x < 900.0 else 0.8) if viewport.y < 900.0 else 1.0
+
 func _apply_compact_combat_layout(viewport: Vector2) -> void:
-	var ui_scale := (0.72 if viewport.x < 900.0 else 0.8) if viewport.y < 900.0 else 1.0
+	var ui_scale := _combat_controls_scale(viewport)
 	var margin := 16.0
 	for control in [_stats, _resources, _cooldowns, _hotbar, _boss_bar, _objective, _shop_shortcut]:
 		if is_instance_valid(control): control.scale = Vector2.ONE * ui_scale
