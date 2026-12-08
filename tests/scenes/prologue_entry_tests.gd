@@ -13,6 +13,21 @@ func check(ok: bool, label: String) -> void:
 	if not ok:
 		failures += 1
 		print("FAIL ",label)
+func key(code: Key, pressed: bool, echo := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = pressed
+	event.echo = echo
+	root.push_input(event)
+func click(button: Button) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = button.get_global_rect().get_center()
+	event.pressed = true
+	root.push_input(event, true)
+	event = event.duplicate()
+	event.pressed = false
+	root.push_input(event, true)
 func ui_geometry(host: Node) -> Dictionary:
 	var result := {}
 	var generated_names := RegEx.new()
@@ -41,20 +56,33 @@ func run() -> void:
 	var reel_ref: WeakRef = weakref(opening._reel)
 	var viewport_ref: WeakRef = weakref(opening._reel._viewport)
 	check(opening._reel.start_with_kingdom and opening._reel.include_aftermath,"full reel includes kingdom and subsequent acts")
-	opening._finish()
+	var skip_button := opening.get_node_or_null("%SkipPrologueButton") as Button
+	check(skip_button != null and skip_button.is_visible_in_tree(), "the skip button is visible during playback")
+	key(KEY_ENTER, true, true)
+	key(KEY_ENTER, false)
+	await frames(3)
+	check(reel_ref.get_ref() != null, "repeated Enter and key release do not skip the sequence")
+	var handoffs := [0]
+	opening.ready_to_enter_level.connect(func() -> void: handoffs[0] += 1)
+	key(KEY_ENTER, true)
+	key(KEY_KP_ENTER, true)
+	key(KEY_ENTER, false)
+	key(KEY_KP_ENTER, false)
 	for i in 180:
 		await process_frame
 		if current_scene != host and current_scene != null and current_scene.is_node_ready(): break
 	host = current_scene
 	await frames(6)
-	check(host.level_id==1 and host.get_run_state()==host.RunState.PLAYING,"sixth-act handoff enters the original first-level run")
+	check(host.level_id == 1 and host.get_run_state() == host.RunState.PLAYING and handoffs[0] == 1,
+		"Enter skips the prologue and starts the first level exactly once")
 	check(reel_ref.get_ref()==null and viewport_ref.get_ref()==null,"cinematic reel and exclusive SubViewport are fully released")
 	check(root.size==original_size and root.content_scale_size==original_stretch and host.get_node("UILayer").transform==original_transform,"handoff preserves window, viewport scaling and CanvasLayer transform")
 	for i in 12: await physics_frame
 	var after_prologue := ui_geometry(host)
 	await create_timer(.7).timeout
-	check(not is_instance_valid(opening),"black veil finishes fading in and is released")
-	check(host.get_node("MenuNavigation").progress.has_played(&"level1"),"first real entry records actual play history")
+	check(not is_instance_valid(opening),"the outgoing frame is released after handoff")
+	check(host.get_node("MenuNavigation").progress.has_played(&"level1") and host._story.has_evidence("field_note_1"),
+		"skipping records level entry and grants the opening story note")
 	# Compare with the same native run entered through the pre-existing route.
 	ACTORS.start_pending = true
 	change_scene_to_file("res://Main.tscn")
@@ -79,6 +107,12 @@ func run() -> void:
 	host._start_screen.get_node("%NewUserTestButton").pressed.emit()
 	await frames(3)
 	check(is_instance_valid(nav._opening) and not nav.character_select.visible,"temporary new-user action forces the whole prologue")
+	var clickable := nav._opening.get_node_or_null("%SkipPrologueButton") as Button
+	if clickable != null:
+		click(clickable)
+	await frames(8)
+	check(host.get_run_state() == host.RunState.PLAYING and not is_instance_valid(nav._opening),
+		"clicking the skip button starts the first level and dismisses the prologue")
 	reel_ref = null
 	viewport_ref = null
 	current_scene.queue_free()

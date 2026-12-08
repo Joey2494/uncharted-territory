@@ -61,10 +61,13 @@ func run() -> void:
 	var duration: float = reel._firebearer_end() + JOURNEY.DURATION
 	var seen_narration := {}
 	var seen_dialogue := {}
+	var obscured: Array[float] = []
 	var time := 0.0
 	while time <= duration:
 		reel._elapsed = time
 		reel._present()
+		if time > 1.1 and reel._veil.color.a > 0.9:
+			obscured.append(snappedf(time, 0.1))
 		var narr: float = narration.modulate.a
 		var dial: float = subtitle.modulate.a
 		check(not (narr > 0.02 and dial > 0.02), "旁白与对白不在同一时刻显示 @%.2f" % time)
@@ -76,17 +79,19 @@ func run() -> void:
 			seen_narration[String(narration.text)] = true
 		time += 0.1
 
+	check(obscured.is_empty(), "序章在首次淡入后保留画面，黑屏时间点：" + str(obscured))
+
 	for line: String in NARRATION_LINES:
 		check(seen_narration.has(line), "旁白字幕逐字保留且不署名：" + line)
 	for line: String in KEEPER_LINES:
 		check(seen_dialogue.has("烬伯：" + line), "烬伯对白逐字保留并署名：" + line)
 
-	reel._switch_stage(reel.EMBER_STAGE, Color.BLACK)
+	reel._switch_stage(reel.EMBER_STAGE)
 	reel._present_embers(2.0)
 	var ember_keeper: Node3D = reel._stage._keeper
 	check(ember_keeper._mouth.scale.y <= 0.013, "旁白段烬伯闭口（口型不随旁白播放）")
 
-	reel._switch_stage(reel.FIREBEARER_STAGE, Color.BLACK)
+	reel._switch_stage(reel.FIREBEARER_STAGE)
 	var mouth_opens := false
 	for i in 20:
 		reel._present_firebearer(4.6 + i * 0.15)

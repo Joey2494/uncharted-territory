@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/cinematics/sacred_lantern_opening.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/cinematics/ObservatoryOpeningReel.tscn" id="2_reel"]
+[ext_resource type="Theme" path="res://scenes/ui/menu_theme.tres" id="3_theme"]
 
 [node name="SacredLanternOpening" type="CanvasLayer"]
 layer = 75
@@ -9,8 +10,20 @@ script = ExtResource("1_script")
 
 [node name="Reel" parent="." instance=ExtResource("2_reel")]
 unique_name_in_owner = true
+mouse_filter = 0
 
 [node name="Fade" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="LastFrame" type="TextureRect" parent="Fade"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,4 +31,20 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 0)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkipPrologueButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -192.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 68.0
+grow_horizontal = 0
+focus_mode = 0
+theme = ExtResource("3_theme")
+text = "Enter  跳过序章"
