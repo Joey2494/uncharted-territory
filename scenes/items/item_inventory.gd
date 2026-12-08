@@ -623,6 +623,9 @@ func try_use_energy_potion(menu: Node = null) -> bool:
 
 func try_load_magazine(item_id: int, missing: int) -> int:
 	if not _can_use() or missing <= 0 or item_id not in [Catalog.PISTOL_AMMO,Catalog.COIL_AMMO]: return 0
+	var loadout := _player.get_node_or_null("WeaponLoadout")
+	if loadout == null or loadout.ammo_type() != item_id: return 0
+	missing = mini(missing,loadout.current().magazine-loadout.slots[loadout.active].ammo)
 	var loaded := mini(missing,get_count(item_id))
 	if loaded <= 0: return 0
 	_starter_ammo[item_id] = maxi(0,int(_starter_ammo.get(item_id,0))-loaded)
