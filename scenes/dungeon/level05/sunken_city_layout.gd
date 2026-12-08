@@ -1,9 +1,9 @@
 extends RefCounted
 ## 用同一组地面边界生成墙，避免拐角出现地面和碰撞不一致。
 
-const FLOOR := Color("#474449")
-const WALL := Color("#5b5357")
-const BRASS := Color("#ab824a")
+const FLOOR := Color("#363238")
+const WALL := Color("#302c32")
+const BRASS := Color("#96713c")
 const MASONRY := preload("res://scenes/dungeon/level05/palace_stone.gdshader")
 const ROOMS := {
 	&"A": Rect2i(-6, 19, 12, 9),
@@ -63,8 +63,8 @@ static func room_at(point: Vector2) -> StringName:
 
 static func build(parent: Node3D) -> void:
 	var cells := {}
-	var colors := {&"C": Color("#534045"), &"D": Color("#3d514f"), &"E": Color("#3d484a"),
-		&"G": Color("#4e383c"), &"K": Color("#463e48"), &"M": Color("#3e5155")}
+	var colors := {&"C": Color("#3d3238"), &"D": Color("#343b38"), &"E": Color("#303438"),
+		&"G": Color("#29232c"), &"K": Color("#35303a"), &"M": Color("#303a3c")}
 	for id: StringName in ROOMS:
 		for rect: Rect2i in FOOTPRINTS.get(id, [ROOMS[id]]):
 			_floor(parent, cells, rect, colors.get(id, FLOOR))
@@ -134,6 +134,8 @@ static func block(parent: Node3D, at: Vector3, size: Vector3, color: Color, glow
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if color.a < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+	material.metallic = 0.68 if color == BRASS else 0.0
+	material.roughness = 0.55 if color == BRASS else 0.88
 	material.emission_enabled = glow
 	material.emission = color
 	material.emission_energy_multiplier = 0.55
