@@ -53,6 +53,7 @@ var _attack_direction := Vector3.FORWARD
 var _aggro := false
 func _ready() -> void:
 	definition = Catalog.definition(enemy_id)
+	_attack_cd = definition.get("reaction", 0.65)
 	max_hp = definition.hp
 	hp = max_hp
 	collision_layer = 4
@@ -122,7 +123,7 @@ func set_encounter_active(active: bool) -> void:
 	if not active:
 		_clear_owned()
 		_dive_age = -1
-		_attack_cd = 1.5
+		_attack_cd = definition.get("reaction", 0.65)
 		_attack_phase = 0
 		_attack_remaining = 0.0
 		_control = 0.0

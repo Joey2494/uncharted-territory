@@ -40,7 +40,7 @@ func floor_point(map: Node3D, path: String, offset := Vector3.ZERO) -> Vector3:
 	point.y = 0.05
 	return point
 
-func press(host: Node, path: String) -> void:
+func press(host: Node, path: String) -> bool:
 	var button := host.get_node_or_null(path) as Button
 	var available := button != null and button.is_visible_in_tree() and not button.disabled
 	check(available, "可操作按钮 " + path)
@@ -50,6 +50,7 @@ func press(host: Node, path: String) -> void:
 			var nav: Node = host.get_node("MenuNavigation")
 			nav.character_select.get_node("%ConfirmButton").pressed.emit()
 			nav.level_select.get_level_button(&"level2").pressed.emit()
+	return available
 
 func reload_finished() -> void:
 	# 整合版通过后台加载器换场，场景就绪后再检查新局的物品与门状态。
@@ -224,12 +225,15 @@ func run() -> void:
 	check(player.take_damage(999), "活跃战斗中发生真实死亡")
 	height = map.get_node("Gates/HubSouth/Visuals").position.y
 	await create_timer(2.0).timeout
-	check(host.get_run_state() == host.RunState.DEAD and not map.is_run_active(), "玩家死亡进入终局")
+	check(host.get_run_state() == host.RunState.REVIVE and host._revive.panel.visible, "死亡动画后显示复活选择")
 	check(is_equal_approx(height, map.get_node("Gates/HubSouth/Visuals").position.y), "死亡冻结战斗门")
 	check_seals(map, ["HubSouth", "HubEast"], true)
 	action("pause")
 	check(not host.set_paused(false) and not host.open_guide(), "终局不能被暂停或指引恢复")
-	press(host._hud.get_result_screen(), "%RestartButton")
+	if not press(host._revive.panel, "%RestartButton"):
+		finish()
+		return
+	check(host.get_run_state() == host.RunState.DEAD and not map.is_run_active(), "在复活选择中重开先结束旧局")
 	await reload_finished()
 	host = current_scene
 	check(host.get_run_state() == host.RunState.MENU, "死亡界面按钮实际重开")

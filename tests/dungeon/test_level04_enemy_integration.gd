@@ -136,9 +136,9 @@ func run() -> void:
 	check(is_equal_approx(player.energy,15.0),"Astra restores exactly five energy on formal room clear")
 	combat.update_room("B",1.0)
 	check(is_equal_approx(player.energy,15.0),"revisit cannot repeat Astra reward")
-	check(level.inventory.gold == 32,"two real shade rewards without extra entry supply or decoy reward")
+	check(level.inventory.gold == 36,"two real shade rewards without extra entry supply or decoy reward")
 	var gold: int = level.inventory.gold
-	combat._grant_enemy_reward(shade_receipt,16)
+	combat._grant_enemy_reward(shade_receipt,18)
 	check(level.inventory.gold == gold,"enemy reward receipt rejects duplicates")
 	enter("D",Vector2(3.2,0))
 	check(ids() == ["sun_puppet","sun_puppet"],"optional D contains two sun puppets")

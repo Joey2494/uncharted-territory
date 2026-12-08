@@ -399,7 +399,6 @@ lose_range = 24.0
 
 [node name="Relay1" parent="Enemies" instance=ExtResource("enemy")]
 attack_kind = 1
-max_hp = 5
 position = Vector3(24, 0.05, -29)
 target_path = NodePath("../../Player")
 detection_range = 18.0

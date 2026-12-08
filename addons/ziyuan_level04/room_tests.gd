@@ -137,7 +137,7 @@ func run() -> void:
 	release(shade)
 	check(player.blind_remaining == 0, "central solid pillar blocks morning blind")
 	shade.take_damage(999)
-	check(reward == [16] and deaths.size() == 1 and not shade.take_damage(999), "shade death and reward emit once")
+	check(reward == [18] and deaths.size() == 1 and not shade.take_damage(999), "shade death and reward emit once")
 	await frames(20)
 	check(get_nodes_in_group("l4_enemies").filter(func(node): return node.get("enemy_id") == "dawn_echo").is_empty(), "real shade death cleans all surviving echoes")
 	var puppet := await fresh("sun_puppet")
@@ -153,10 +153,10 @@ func run() -> void:
 	player.hp = 24
 	player._invulnerability_remaining = 0
 	heat._physics_process(0.7)
-	check(player.hp == 23, "heat wave crossing applies actual damage")
+	check(player.hp == 21, "heat wave crossing applies three damage")
 	player._invulnerability_remaining = 0
 	heat._physics_process(0.05)
-	check(player.hp == 23, "one wave cannot hit twice")
+	check(player.hp == 21, "one wave cannot hit twice")
 	puppet.global_position = Vector3(0, 0.05, -3)
 	player.global_position = Vector3(0, 0.05, 3)
 	recover(puppet)
@@ -165,7 +165,7 @@ func run() -> void:
 	var blocked_heat: Node = hazards(puppet).back()
 	blocked_heat.set_physics_process(false)
 	blocked_heat._physics_process(1.3)
-	check(player.hp == 23, "central solid pillar blocks heat damage")
+	check(player.hp == 21, "central solid pillar blocks heat damage")
 	puppet.set_encounter_active(false)
 	await frames()
 	check(hazards(puppet).is_empty(), "stop removes puppet owned hazards")
@@ -178,7 +178,7 @@ func run() -> void:
 	release(thistle)
 	check(hazards(thistle).size() == 7, "thistle directly fires seven solid needles")
 	await frames(65)
-	check(player.hp == 23, "solid needle actually collides with the shared player")
+	check(player.hp == 22, "solid needle actually collides with the shared player")
 	thistle._clear_owned()
 	await frames()
 	thistle.global_position = Vector3(-5, 0.05, -3)
@@ -192,7 +192,7 @@ func run() -> void:
 	player.hp = 24
 	player._invulnerability_remaining = 0
 	thorn._physics_process(0.2)
-	check(player.hp == 23, "active thorn clump hurts on contact")
+	check(player.hp == 22, "active thorn clump hurts on contact")
 	thistle.take_damage(999)
 	await frames()
 	check(hazards(thistle).is_empty(), "thistle death removes owned needles and thorn clumps")
@@ -200,8 +200,8 @@ func run() -> void:
 	flock.set_encounter_active(true)
 	flock.set_physics_process(false)
 	check(flock._bird_boxes.size() == 7 and flock.collision_layer == 0, "flock has seven hittable birds and no invisible center hitbox")
-	check(flock._bird_boxes[0].take_damage(1) and flock.hp == 11, "hitting one bird damages shared flock health")
-	check(not flock._bird_boxes[1].take_damage(1) and flock.hp == 11, "same swing on multiple birds does not multiply damage")
+	check(flock._bird_boxes[0].take_damage(1) and flock.hp == 23, "hitting one bird damages shared flock health")
+	check(not flock._bird_boxes[1].take_damage(1) and flock.hp == 23, "same swing on multiple birds does not multiply damage")
 	await verify_flock_passage_and_hits(flock)
 	flock.perform_attack()
 	release(flock)
@@ -217,10 +217,10 @@ func run() -> void:
 	player.hp = 24
 	player._invulnerability_remaining = 0
 	flock._update_flock(0.5)
-	check(player.hp == 23, "gathered flock swept contact deals damage once through player protection")
+	check(player.hp == 21, "gathered flock swept contact deals damage once through player protection")
 	player._invulnerability_remaining = 0
 	flock._update_flock(0.15)
-	check(player.hp == 23, "same flock attack cannot damage again after player invulnerability expires")
+	check(player.hp == 21, "same flock attack cannot damage again after player invulnerability expires")
 	flock.take_damage(999) # 共享受击冷却仍开启，先通过物理计时推进。
 	flock._shared_hit_cd = 0
 	flock.take_damage(999)

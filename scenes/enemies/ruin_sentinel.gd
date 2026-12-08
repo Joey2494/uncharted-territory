@@ -112,3 +112,7 @@ func _cancel_shot() -> void:
 func _die() -> void:
 	_cancel_shot()
 	super._die()
+
+
+func _stagger_on_hit() -> bool:
+	return not _charging and super._stagger_on_hit()

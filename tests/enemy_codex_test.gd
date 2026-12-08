@@ -143,7 +143,9 @@ func test_third_level() -> void:
 	check("sand_king" not in Profile.discovered_enemies, "preloaded third-level boss remains locked")
 	await go(Vector3(-25, 0.05, 0))
 	await wait_popup("bone_axe")
-	check("生命    4" in controller.screen.detail_attributes.text, "discovery displays real enemy health")
+	var axe: Node3D = host._dungeon.get_node("Enemies/C_Guard1")
+	var health_line := "生命    %d" % axe.max_hp
+	check(controller.screen.detail_attributes.text.split("\n").has(health_line), "discovery displays real enemy health")
 	await dismiss()
 	await go(Vector3(0, 0.05, 0))
 	await go(Vector3(-25, 0.05, 0))
