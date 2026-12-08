@@ -8,10 +8,10 @@ const LABELS := {"hp":"生命", "energy":"魔法", "shield":"防御（护盾）"
 const EFFECTS := {
 	"traveler":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],
 	"guard":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],
-	"pistol":["弹匣 8 → 10 发", "伤害 1 → 2", "换弹 1.2 → 1 秒，射程 12 → 13 米"],
-	"practice":["弹速 12 → 15 米/秒", "伤害 1 → 2", "攻击间隔 0.5 → 0.45 秒，射程 11 → 12 米"],
+	"pistol":["弹匣 8 → 10 发", "伤害 1 → 2", "换弹 1.2 → 1 秒，射程 8 → 9 米"],
+	"practice":["弹速 12 → 15 米/秒", "伤害 1 → 2", "攻击间隔 0.5 → 0.45 秒，射程 6 → 7 米"],
 	"rune":["能耗 10 → 9", "伤害 2 → 3", "攻击间隔 0.8 → 0.72 秒"],
-	"coil":["弹匣 6 → 8 发", "伤害 2 → 3", "能耗 10 → 9，换弹 1.5 → 1.3 秒"],
+	"coil":["弹匣 6 → 8 发", "伤害 2 → 3", "换弹 1.5 → 1.3 秒，射击只消耗子弹"],
 	"frost":["减速 30% → 40%", "伤害 2 → 3", "减速时长 2 → 2.5 秒"],
 	"fire":["余烬伤害 1 → 2", "伤害 2 → 3", "能耗减少 1"]
 }
@@ -43,13 +43,12 @@ static func weapon_stats(id: String, base: Dictionary, level: int) -> Dictionary
 				d.knockback = 0.24
 			"pistol":
 				d.reload = 1.0
-				d.range = 13.0
+				d.range = 9.0
 			"practice":
 				d.interval = 0.45
-				d.range = 12.0
+				d.range = 7.0
 			"rune": d.interval = 0.72
 			"coil":
-				d.cost = 9
 				d.reload = 1.3
 			"frost": d.slow_duration = 2.5
 			"fire": d.cost -= 1
