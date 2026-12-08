@@ -8,8 +8,8 @@ const LATE = preload("res://scripts/integration/adventure_late.gd")
 const COPY = preload("res://scripts/integration/expedition_text.gd")
 const SPEECH = preload("res://scripts/integration/traveler_speech.gd")
 const ARRIVALS := [
-	"昨夜在边城，抄图人问：「半尺从哪儿出来？」你答应找到泊星针，亲自画回程给她。",
-	"从城堡顺着细沙走下来，脚下已是矿轨。半尺却把这里画成海湾。",
+	"旧王城在百年前沉入地下。穿过遗迹，沿北门山路寻找星煤与灯机。",
+	"王族拆走了灯芯。北门后的矿道里，还留着最后一车星煤。",
 	"下游少了半个蝎巢。要知道是水在涨，还是岸在动，得在工坊亲眼看一次退潮。",
 	"针就在山上。到达台的救难图里，夹着守镜人绫砂留下的一封信。"
 ]
@@ -18,6 +18,7 @@ var world: Node
 var reader: Node
 var speech: Label
 var _reading_site := ""
+var _cinematic := false
 var chapter: RefCounted
 var records: Dictionary = {}
 var evidence: Dictionary = {}
@@ -40,6 +41,16 @@ func bind(run: Node) -> void:
 	speech.setup(self)
 	chapter = EARLY.new() if host.level_id <= 2 else LATE.new()
 	chapter.setup(self)
+	if host.level_id == 1:
+		var gatekeeper := preload("res://scripts/integration/gatekeeper_story.gd").new()
+		gatekeeper.name = "GatekeeperStory"
+		add_child(gatekeeper)
+		gatekeeper.bind(self)
+	if host.level_id == 3:
+		var sand_king := preload("res://scripts/integration/sand_king_story.gd").new()
+		sand_king.name = "SandKingStory"
+		add_child(sand_king)
+		sand_king.bind(self)
 	if host.level_id == 4: world.room_changed.connect(_trace_room)
 
 func begin() -> void:
@@ -67,17 +78,17 @@ func _trace_room(_label: String, _count: int) -> void:
 
 func add_page(id: String, kind: String) -> void:
 	assert(not records.has(id), "Duplicate expedition record: "+id)
-	records[id] = _entry(id,kind,COPY.PAGES[id][0],COPY.body(id))
+	records[id] = _entry(id,kind,COPY.PAGES[id][0],COPY.body(id),COPY.visual(id))
 
-func _entry(id: String, kind: String, title: String, body: String) -> Dictionary:
+func _entry(id: String, kind: String, title: String, body: String, visual: Dictionary = {}) -> Dictionary:
 	var mark := "实测"
-	if id.begins_with("field_note_") or id == "castle_board": mark = "传闻"
-	if id in ["castle_cliff","cave_sample","salt_tree","fourth_portrait"]: mark = "拓印"
-	return {"mark":mark,"id":id,"level":host.level_id,"kind":kind,"title":title,"body":body,"read":false}
+	if id.begins_with("field_note_"): mark = "传闻"
+	if id in ["cave_sample","salt_tree","fourth_portrait"]: mark = "拓印"
+	return {"mark":mark,"id":id,"level":host.level_id,"kind":kind,"title":title,"body":body,"visual":visual,"read":false}
 
-func add_record(id: String, parent: Node3D, at: Vector3, kind: String) -> Node3D:
+func add_record(id: String, parent: Node3D, at: Vector3, kind: String, presentation: Script = SITE) -> Node3D:
 	add_page(id,kind)
-	var node := SITE.new()
+	var node: Node3D = presentation.new()
 	node.name = id
 	node.story = self
 	node.record_id = id
@@ -97,9 +108,8 @@ func react(id: String) -> void:
 	var line: String = COPY.REACTIONS.get(id, "")
 	if id == "castle_board":
 		line = COPY.AT_BOARD.get(String(host._player.character_id), "")
-	elif id == "tide_ruler":
-		if records[id].get("variant", "") == "released": return
-		if has_evidence("castle_cliff"): line = COPY.REACTIONS.rubbing_match
+	elif id == "cave_nest" and host.level_id == 2 and String(host._player.character_id) == "lan":
+		line = COPY.LAN_NOTE
 	speech.offer(id, line)
 
 func discover(id: String) -> void:
@@ -118,8 +128,11 @@ func _mark_read(id: String) -> void:
 	if not host.practice_run and host.get_run_state() == host.RunState.VICTORY:
 		host.get_node("MenuNavigation").progress.mark_story_read(id)
 
+func set_cinematic(value: bool) -> void:
+	_cinematic = value
+
 func can_inspect() -> bool:
-	if not _started or host._transition_queued or host.get_run_state() != host.RunState.PLAYING or get_tree().paused: return false
+	if _cinematic or not _started or host._transition_queued or host.get_run_state() != host.RunState.PLAYING or get_tree().paused: return false
 	if host._is_dungeon_modal_open() or host._commerce.view != host._commerce.View.NONE: return false
 	match host.level_id:
 		1,2:
@@ -141,7 +154,7 @@ func inspect(id: String) -> bool:
 	discover(id)
 	_mark_read(id)
 	var page: Dictionary = records[id]
-	reader.open_record(page.kind,page.title,page.body)
+	reader.open_record(page.kind,page.title,page.body,host.level_id != 1,page.get("visual",{}))
 	return true
 
 ## The map keeps its existing pause while the back page is unfolded.

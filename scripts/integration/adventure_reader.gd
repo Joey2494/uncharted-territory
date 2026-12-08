@@ -4,9 +4,14 @@ extends CanvasLayer
 signal closed
 signal record_read(id: String)
 
-const FONT := preload("res://scenes/ui/dungeon_font.tres")
+const FONT_PAPER := preload("res://scenes/ui/hand_paper_font.tres")
+const FONT_LEDGER := preload("res://scenes/ui/hand_ledger_font.tres")
+const FONT_STONE := preload("res://scenes/ui/hand_stone_font.tres")
+const FONT_METAL := preload("res://scenes/ui/hand_metal_font.tres")
+const FONT := FONT_PAPER
 const SURFACE := preload("res://assets/shaders/adventure_record_surface.gdshader")
 const ROUTE_SKETCH := preload("res://scripts/integration/adventure_route_sketch.gd")
+const ERASURE := preload("res://scripts/integration/record_erasure.gd")
 const CHAPTERS := ["城堡", "洞窟", "陵墓", "观测站"]
 # 材质名、基色、磨损色、正文墨色和题签色。墨色与整页纹理保持对比。
 const STOCK := [
@@ -30,6 +35,7 @@ var _column: VBoxContainer
 var _footer: Button
 var _index_button: Button
 var _seal: Control
+var _erasure: Control
 var _previous_focus: WeakRef
 var _entries: Array = []
 var _in_journal := false
@@ -109,11 +115,11 @@ func is_open() -> bool:
 	return is_instance_valid(_veil) and _veil.visible
 
 
-func open_record(kind: String, title: String, body: String) -> void:
+func open_record(kind: String, title: String, body: String, show_material_label := true, visual: Dictionary = {}) -> void:
 	_begin()
 	_in_journal = false
 	_from_victory = false
-	_display(kind, title, body)
+	_display(kind, title, body, show_material_label, visual)
 
 
 func open_journal(entries: Array, initial_id: String = "") -> void:
@@ -157,7 +163,7 @@ func _resize() -> void:
 	var inset := 36 if width >= 460 else 20
 	var height := 442.0
 	if not _on_index and not _page_text.is_empty():
-		var body_height := FONT.get_multiline_string_size(_page_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(30, width - inset * 2 - 18), 20).y
+		var body_height := _font_for_stock(_stock).get_multiline_string_size(_page_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(30, width - inset * 2 - 18), 20).y
 		height = clampf(body_height * 1.3 + 176 + (180 if _has_sketch else 0), 285, 480)
 	var area := Vector2(width, minf(height, viewport_size.y - 24))
 	_sheet.offset_left = -area.x * 0.5
@@ -172,10 +178,18 @@ func _resize() -> void:
 	_seal.queue_redraw()
 
 
+func _font_for_stock(stock: int) -> Font:
+	match stock:
+		1: return FONT_LEDGER
+		2: return FONT_STONE
+		3: return FONT_METAL
+		4: return FONT_LEDGER
+	return FONT_PAPER
+
 func _label(value: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = value
-	label.add_theme_font_override("font", FONT)
+	label.add_theme_font_override("font", _font_for_stock(_stock))
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", _ink)
 	return label
@@ -191,6 +205,9 @@ func _stock_for(kind: String) -> int:
 
 
 func _prepare(stock: int, title: String, tag: String) -> void:
+	if is_instance_valid(_erasure):
+		_erasure.queue_free()
+		_erasure = null
 	for child in _column.get_children():
 		_column.remove_child(child)
 		child.queue_free()
@@ -201,9 +218,15 @@ func _prepare(stock: int, title: String, tag: String) -> void:
 	_material.set_shader_parameter("patina", Color(palette[2]))
 	_ink = Color(palette[3])
 	_accent = Color(palette[4])
+	var font := _font_for_stock(stock)
+	_heading.add_theme_font_override("font", font)
+	_tag.add_theme_font_override("font", font)
+	_footer.add_theme_font_override("font", font)
+	_index_button.add_theme_font_override("font", font)
 	_heading.text = title
 	_heading.add_theme_color_override("font_color", _ink)
 	_tag.text = tag
+	_tag.visible = not tag.is_empty()
 	_tag.add_theme_color_override("font_color", _accent)
 	_rule.color = Color(_accent, 0.5)
 	_style_button(_footer)
@@ -213,18 +236,27 @@ func _prepare(stock: int, title: String, tag: String) -> void:
 	_scroll.scroll_vertical = 0
 
 
-func _display(kind: String, title: String, body: String) -> void:
+func _display(kind: String, title: String, body: String, show_material_label := true, visual: Dictionary = {}) -> void:
 	_on_index = false
 	_has_sketch = false
 	_page_text = body
 	_resize()
 	var stock := _stock_for(kind)
-	_prepare(stock, title, ("纸背拓录  /  " if _in_journal else "") + str(STOCK[stock][0]))
+	var tag := ("纸背拓录  /  " if _in_journal else "") + str(STOCK[stock][0]) if show_material_label else ""
+	_prepare(stock, title, tag)
 	var prose := _label(body, 20)
 	prose.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prose.add_theme_constant_override("line_spacing", 7)
 	prose.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_column.add_child(prose)
+	if bool(visual.get("erased_first_line", false)):
+		_erasure = ERASURE.new()
+		_erasure.configure(prose, Color(STOCK[stock][1]), _font_for_stock(stock))
+		_erasure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sheet.add_child(_erasure)
+		_erasure.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		prose.resized.connect(_erasure.queue_redraw)
+		_scroll.get_v_scroll_bar().value_changed.connect(_erasure.queue_redraw)
 	_footer.text = "返回纸背   Esc" if _in_journal else "收起   E / Esc"
 	if _from_victory:
 		_footer.text = "返回结算   Esc"
@@ -275,7 +307,8 @@ func _select(entry: Dictionary) -> void:
 	_index_scroll = _scroll.scroll_vertical
 	_selected_id = str(entry["id"])
 	entry["read"] = true
-	_display(str(entry["kind"]), str(entry["title"]), str(entry["body"]))
+	var visual: Dictionary = entry.get("visual", {})
+	_display(str(entry["kind"]), str(entry["title"]), str(entry["body"]), int(entry.get("level", 0)) != 1, visual if visual is Dictionary else {})
 	if _selected_id == "return_bay" and entry.get("rooms", []) is Array and not entry.get("rooms", []).is_empty():
 		var sketch := ROUTE_SKETCH.new()
 		var links: Variant = entry.get("links", [])
@@ -287,7 +320,7 @@ func _select(entry: Dictionary) -> void:
 
 
 func _style_button(button: Button) -> void:
-	button.add_theme_font_override("font", FONT)
+	button.add_theme_font_override("font", _font_for_stock(_stock))
 	button.add_theme_font_size_override("font_size", 17)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, _ink)

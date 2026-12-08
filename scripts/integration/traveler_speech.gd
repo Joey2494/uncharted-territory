@@ -1,5 +1,6 @@
 extends Label
 ## 独白属于当前穿行者。字幕不接管输入，停顿、战斗和换场均让出声音。
+const FONT := preload("res://scenes/ui/hand_paper_font.tres")
 
 var story: Node
 var spoken := {}
@@ -22,6 +23,7 @@ func setup(owner_story: Node) -> void:
 	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	clip_text = true
+	add_theme_font_override("font", FONT)
 	add_theme_font_size_override("font_size", 17)
 	add_theme_color_override("font_color", Color("#fff6de"))
 	var backing := StyleBoxFlat.new()

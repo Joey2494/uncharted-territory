@@ -68,11 +68,11 @@ func _ready() -> void:
 	if level_id == 1:
 		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "你是替人探路的穿行者。边城的裂隙把不同时代的路接在一起。半尺说，门后有枚能指引归途的泊星针。"
 	elif level_id == 2:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 导能遗迹\n击败灾厄巨蝎，从开启的出口离开。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "石阶下是矿轨。半尺却在地图的同一个地方，画了一处海湾。"
+		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 深矿 · 地底的太阳\n击败灾厄巨蝎，取回最后一车星煤。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "王族拆走了灯芯。北门后的矿道里，还留着最后一车星煤。"
 	elif level_id == 3:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐回流工坊\n调节潮位、回流泄压，清除最终守卫后抵达远航出口。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "河水能涨进矿井。可水能把一座码头也搬进去吗？"
+		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐工坊 · 沉沙的坊主\n调节潮位、回流泄压，从坊主手中取回灯机。"
+		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "下游少了半个蝎巢。要知道是水在涨，还是岸在动，得在工坊亲眼看一次退潮。"
 	elif level_id == 4:
 		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，在北侧升降台收起泊星针。"
 		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "翻过山就是日晷观测站。当年动过那枚针的人，留下了一张救难图。"
@@ -241,7 +241,12 @@ func _on_exit_opening_started() -> void:
 
 func _on_exit_unlocked() -> void:
 	if _run_state == RunState.PLAYING:
-		_hud.show_item_message("主穹顶已解封 · 去北侧升降台收针归岸" if level_id == 4 else "地牢出口已开启 · 进入出口区域即可通关")
+		if level_id == 4:
+			_hud.show_item_message("主穹顶已解封 · 去北侧升降台收针归岸")
+		elif level_id == 2:
+			_hud.show_item_message("白鸦：只有这一车了。矿车重新上了轨，先去潮汐工坊找灯机。")
+		else:
+			_hud.show_item_message("地牢出口已开启 · 进入出口区域即可通关")
 
 
 func _on_exit_reached() -> void:
@@ -302,7 +307,7 @@ func _get_completion_snapshot() -> Dictionary:
 			snapshot.completion_summary = "北门的箭头断了，水沟里的细沙还在往下走。你把台阶画进图背，跟着它下到矿井。"
 		return snapshot
 	if level_id == 2:
-		return {"completion_summary": "巨蝎身后只剩半个巢。暗河尽头的石门上刻着水位。你要去上游看一次退潮，再决定这条岸能不能画进地图。",
+		return {"completion_summary": "白鸦：「只有这一车了。矿车重新上了轨，这些星煤只够圣灯烧七天。先去潮汐工坊找灯机，到了山顶，我们得把七天之后的事也问明白。」",
 			"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
 			"reward_claimed": _dungeon.puzzle.get_state() == _dungeon.puzzle.State.CLAIMED}
 	return {}
@@ -423,7 +428,7 @@ func _resume_playing() -> void:
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
 	var codex := get_node_or_null("EnemyCodexController")
-	return (codex != null and codex.is_open()) or (_story != null and _story.reader != null and _story.reader.is_open()) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
+	return (codex != null and codex.is_open()) or (_story != null and (_story._cinematic or (_story.reader != null and _story.reader.is_open()))) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:
