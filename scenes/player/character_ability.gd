@@ -15,6 +15,7 @@ var _shield_visual: MeshInstance3D
 var prepared_remaining: float = 0.0
 var _preparation_idle: float = 0.0
 var _prepared_this_idle := false
+var _preparation_pending := true
 var _preparation_cooldown: float = 0.0
 var _blocked_attacks: Dictionary = {}
 var _shield_restored: Dictionary = {}
@@ -99,8 +100,9 @@ func _physics_process(delta: float) -> void:
 			_preparation_idle += delta
 		_preparation_cooldown = maxf(0.0, _preparation_cooldown - delta)
 		prepared_remaining = maxf(0.0, prepared_remaining - delta)
-		if not _prepared_this_idle and prepared_remaining == 0.0 and _preparation_idle >= 1.5 and _preparation_cooldown == 0.0:
+		if _preparation_pending and not _prepared_this_idle and prepared_remaining == 0.0 and _preparation_idle >= 1.5 and _preparation_cooldown == 0.0:
 			_prepared_this_idle = true
+			_preparation_pending = false
 			prepared_remaining = 5.0
 			_preparation_cooldown = 6.0
 			feedback.emit("整备完成")
@@ -202,12 +204,14 @@ func cancel() -> void:
 			if field.source == actor: field.queue_free()
 
 func record_attack() -> void:
+	_preparation_pending = true
 	_preparation_idle = 0.0
 	_prepared_this_idle = false
 
 func consume_prepared_shot() -> int:
 	var bonus := 1 if prepared_remaining > 0.0 else 0
 	prepared_remaining = 0.0
+	_preparation_label.hide()
 	record_attack()
 	return bonus
 
