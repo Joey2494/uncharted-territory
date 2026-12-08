@@ -289,11 +289,6 @@ func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
 		await process_frame
-		# 首遇图鉴会暂停战斗，像试玩者一样选择「稍后阅读」再继续跑图。
-		if current_scene != null:
-			var codex := current_scene.get_node_or_null("EnemyCodexController")
-			if codex != null and codex.is_open() and codex.screen.encounter_mode:
-				codex.close()
 func capture(label: String) -> void:
 	if not captures: return
 	await process_frame

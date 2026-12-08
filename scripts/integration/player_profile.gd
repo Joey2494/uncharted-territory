@@ -85,7 +85,8 @@ static func ensure_loaded() -> void:
 	var selected: Variant = config.get_value("profile", "selected_character", "knight")
 	if (selected is String or selected is StringName) and String(selected) in unlocked:
 		_selected_character = String(selected)
-	var discoveries: Variant = config.get_value("profile", "discovered_enemies", [])
+	# Legacy encounter records cannot prove a kill. Start the defeat ledger empty.
+	var discoveries: Variant = config.get_value("profile", "defeated_enemies", [])
 	if discoveries is Array:
 		for id in discoveries:
 			if id is String and id in EnemyCodex.IDS and id not in discovered_enemies: discovered_enemies.append(id)
@@ -98,6 +99,7 @@ static func ensure_loaded() -> void:
 
 
 static func discover_enemy(id: String) -> bool:
+	# Called only after a verified combat death; keep the public API stable.
 	ensure_loaded()
 	if id not in EnemyCodex.IDS or id in discovered_enemies: return false
 	discovered_enemies.append(id)
@@ -136,7 +138,7 @@ static func save() -> bool:
 	config.set_value("profile", "inventory", inventory)
 	config.set_value("profile", "settled_runs", settled_runs)
 	config.set_value("profile", "characters", unlocked)
-	config.set_value("profile", "discovered_enemies", discovered_enemies)
+	config.set_value("profile", "defeated_enemies", discovered_enemies)
 	config.set_value("profile", "selected_character", get_selected_character())
 	config.set_value("profile", "upgrades", {"character":character_upgrades,"weapon":weapon_upgrades})
 	config.set_value("profile", "upgrade_version", 1)
