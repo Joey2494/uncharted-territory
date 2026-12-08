@@ -101,6 +101,10 @@ func _ready() -> void:
 	_hud.update_weapon_status(true)
 	_hud.bind_combat_actions(_player)
 	_player.hp_changed.connect(_hud.update_hp_bar)
+	var overhead_bars := preload("res://scripts/integration/player_overhead_bars.gd").new()
+	overhead_bars.name = "PlayerOverheadBars"
+	_player.add_child(overhead_bars)
+	overhead_bars.bind(_player)
 	_player.died.connect(_on_player_died)
 	_player.revival_host = self
 	_player.death_animation_finished.connect(_on_player_death_animation_finished)
