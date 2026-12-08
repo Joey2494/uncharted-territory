@@ -1,5 +1,7 @@
 extends CharacterBody3D
 signal hp_changed(current: int, maximum: int)
+signal state_changed(message: String)
+signal battle_started
 signal damage_received(amount: int)
 signal died
 signal enemy_died(enemy: Node3D)
@@ -20,7 +22,12 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @export var target_path := NodePath("../Player")
 @export var start_active := false
 @export var reward_source_id := ""
+@export var health_override := 0
+@export var damage_override := 0
+var damage_multiplier: Callable
 var definition: Dictionary
+var boss_name: String:
+	get: return str(definition.get("name", ""))
 var hp := 1
 var max_hp := 1
 var move_speed := 0.0
@@ -56,12 +63,15 @@ func _ready() -> void:
 		push_error("Unknown palace enemy: " + enemy_id)
 		queue_free()
 		return
+	if health_override > 0: definition.hp = health_override
+	if damage_override > 0: definition.damage = damage_override
 	hp = definition.hp
 	max_hp = hp
 	move_speed = definition.speed
 	collision_layer = 4
 	collision_mask = 3
 	var shape := CollisionShape3D.new()
+	shape.name = "CollisionShape3D"
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.73 if is_boss() else (0.62 if enemy_id == "crown_shadow" else 0.4)
 	capsule.height = 2.8 if is_boss() else (1.3 if enemy_id == "crown_shadow" else 2.1)
@@ -86,7 +96,11 @@ func _ready() -> void:
 	if reward_source_id.is_empty(): reward_source_id = "l5:" + str(get_instance_id())
 	add_to_group("l5_enemies")
 	add_to_group("camera_targets")
-	if is_boss(): add_to_group("bosses")
+	if is_boss():
+		add_to_group("bosses")
+		set_meta("preserves_corpse", true)
+		set_meta("camera_radius", 1.1)
+		set_meta("camera_height", 3.7)
 	set_encounter_active(start_active)
 
 func is_boss() -> bool: return enemy_id == "lightless_king"
@@ -113,8 +127,10 @@ func set_encounter_active(active: bool) -> void:
 	if _visual != null:
 		_visual.pose(0, 0, 0, 0)
 		if _visual.crown != null: _visual.crown.visible = true
-	process_mode = Node.PROCESS_MODE_PAUSABLE if active else Node.PROCESS_MODE_DISABLED
-	if waking and is_boss(): dialogue_requested.emit("无光之王", Catalog.DIALOGUE.intro)
+	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	if waking and is_boss():
+		battle_started.emit()
+		dialogue_requested.emit("无光之王", Catalog.DIALOGUE.intro)
 
 func _live_target() -> bool:
 	return is_instance_valid(_target) and not _target.is_dead() and _target.is_inside_tree()
@@ -249,6 +265,7 @@ func perform_attack(move_id := "") -> bool:
 	_hits.clear()
 	velocity = Vector3.ZERO
 	_pose(0)
+	if is_boss(): state_changed.emit(_move.name)
 	attack_telegraphed.emit(enemy_id, _move.id, _remaining)
 	return true
 
@@ -271,8 +288,8 @@ func _release() -> void:
 func _fire(kind: String, direction: Vector3, drain := 0.0) -> void:
 	var projectile := Projectile.new()
 	get_parent().add_child(projectile)
-	# Start inside the source's excluded body, so a nearby thin wall cannot be skipped.
-	projectile.global_position = global_position + Vector3.UP * (1.4 if is_boss() else 1.0)
+	# 从发射者的胶囊内部扫掠，贴墙时同样从墙的这一侧起步。
+	projectile.global_position = global_position + Vector3.UP * Sweep.PROJECTILE_HEIGHT
 	projectile.launch(self, _target, direction, kind, definition.damage, drain)
 	_track(projectile)
 
@@ -352,6 +369,7 @@ func _track(node: Node) -> void:
 func take_direct_damage(amount: int, _at: Vector3) -> bool: return take_damage(amount)
 func take_damage(amount: int) -> bool:
 	if not is_encounter_active() or amount <= 0: return false
+	if damage_multiplier.is_valid(): amount *= int(damage_multiplier.call())
 	var applied := mini(hp, amount)
 	hp -= applied
 	hp_changed.emit(hp, max_hp)
@@ -362,6 +380,7 @@ func take_damage(amount: int) -> bool:
 	elif is_boss() and boss_phase == 1 and hp * 2 <= max_hp:
 		boss_phase = 2
 		_visual.set_crown_broken(true)
+		state_changed.emit("王冠开裂 · 朝贡增强")
 		phase_changed.emit(2)
 		dialogue_requested.emit("无光之王 / 冠中之声", Catalog.DIALOGUE.phase_two)
 	return true

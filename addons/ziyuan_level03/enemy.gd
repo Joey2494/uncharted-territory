@@ -15,6 +15,7 @@ const Catalog=preload("catalog.gd")
 const FX=preload("effects.gd")
 const Visual=preload("visual.gd")
 const Bolt=preload("bone_projectile.gd")
+const Collision=preload("res://scenes/skills/enemy_attack_collision.gd")
 enum State { IDLE, CHASE, WINDUP, STRIKE, RECOVER, HURT, DEAD }
 @export_enum("bone_axe","bone_spike","tomb_sword","chain_jailer","sand_king") var enemy_id := "bone_axe"
 @export var target_path := NodePath("../Player")
@@ -243,7 +244,7 @@ func _tick_strike(delta: float) -> void:
 			for i in 3:
 				var b:=Bolt.new()
 				get_parent().add_child(b)
-				b.global_position=global_position+Vector3.UP*1.25+_direction*0.55
+				b.global_position=global_position+Vector3.UP*Collision.PROJECTILE_HEIGHT
 				b.launch(self,_target,_direction.rotated(Vector3.UP,(i-1)*0.22),definition.damage)
 		elif _mode==0: _zone(global_position,7,definition.damage,70); _bandages()
 		elif _mode==1:
@@ -253,7 +254,7 @@ func _tick_strike(delta: float) -> void:
 				b.speed=8.5
 				b.sand_curse=true
 				get_parent().add_child(b)
-				b.global_position=global_position+Vector3.UP*1.25+_direction*0.9
+				b.global_position=global_position+Vector3.UP*Collision.PROJECTILE_HEIGHT
 				b.launch(self,_target,_direction.rotated(Vector3.UP,(i-1)*0.2),definition.damage)
 		else: _zone(global_position,5.3,definition.damage,360); FX.burst(get_parent(),global_position+Vector3.UP*0.1,Color("c6a16b"),5.3)
 		_clear_warning()

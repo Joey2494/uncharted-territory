@@ -22,6 +22,7 @@ const FX = preload("effects.gd")
 const Visual = preload("witch_model.gd")
 const Mark = preload("spore_mark.gd")
 const Bolt = preload("spore_projectile.gd")
+const Collision = preload("res://scenes/skills/enemy_attack_collision.gd")
 const Vine = preload("vine_sweep.gd")
 const Pool = preload("poison_pool.gd")
 enum State { IDLE, CHASE, WINDUP, STRIKE, RECOVER, TRANSITION, DEAD }
@@ -328,7 +329,7 @@ func _tick_strike(delta: float) -> void:
 			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
 			var b := Bolt.new()
 			get_parent().add_child(b)
-			b.global_position = global_position + Vector3.UP * 1.4
+			b.global_position = global_position + Vector3.UP * Collision.PROJECTILE_HEIGHT
 			b.launch(self, _target, dir, definition.pulse_damage)
 		FX.burst(get_parent(), global_position + Vector3.UP * 1.4, Color("c8f08a"), 1.0)
 	elif _mode == Move.GUARD and _strike_index == 0:

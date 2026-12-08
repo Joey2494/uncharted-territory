@@ -12,7 +12,7 @@ const FONT := FONT_PAPER
 const SURFACE := preload("res://assets/shaders/adventure_record_surface.gdshader")
 const ROUTE_SKETCH := preload("res://scripts/integration/adventure_route_sketch.gd")
 const ERASURE := preload("res://scripts/integration/record_erasure.gd")
-const CHAPTERS := ["城堡", "洞窟", "陵墓", "观测站"]
+const CHAPTERS := ["旧王城", "深矿", "潮汐工坊", "日晷观测站", "沉没王城"]
 # 材质名、基色、磨损色、正文墨色和题签色。墨色与整页纹理保持对比。
 const STOCK := [
 	["纸页", "#f0e2c3", "#bc9869", "#30251d", "#794522"],
@@ -266,7 +266,7 @@ func _display(kind: String, title: String, body: String, show_material_label := 
 func _show_index() -> void:
 	_on_index = true
 	_resize()
-	_prepare(0, "地图纸背", "探险手记")
+	_prepare(0, "拾火者手记", "章节档案")
 	_footer.text = "返回结算   Esc" if _from_victory else "合上地图   Esc"
 	var selected: Button
 	var first: Button

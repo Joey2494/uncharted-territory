@@ -13,6 +13,7 @@ var power_events := 0
 var exit_events := 0
 var checks := 0
 var failures := 0
+var walk_ticks := 0
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -29,11 +30,13 @@ func run() -> void:
 		puzzle = map.get_node("EnergyRelayPuzzle")
 		power_events = 0
 		exit_events = 0
+		walk_ticks = 0
 		map.feedback.connect(func(message: String) -> void: feedback = message)
 		map.relay_powered.connect(func() -> void: power_events += 1)
 		map.exit_reached.connect(func() -> void: exit_events += 1)
 		host._on_run_started()
 		player._invulnerability_remaining = 1000
+		check(player.global_position.distance_to(map.get_node("Gates/Arrival").global_position) < 3.0, "出生就能看见入口门与补给")
 		await walk(0, -20)
 		await defeat(["Enemies/Hub1", "Enemies/Hub2"])
 		await walk(0, -26)
@@ -59,8 +62,6 @@ func run() -> void:
 		await frames(65)
 		await interact("Devices/Relay")
 		check(power_events == 1 and feedback.contains("供电稳定") and map.get_node("RouteBeacons/ArchiveApproach/Lamp").material_override == lit, "再次检查导能核心，西口灯保持点亮且供电事件只发一次")
-		await walk(29.25, -27.65)
-		await walk(29.25, -31.1)
 		await walk(28, -33)
 		await walk(28, -45)
 		await walk(21, -45)
@@ -94,7 +95,7 @@ func run() -> void:
 		check(exit_events == 1 and host.get_run_state() == host.RunState.VICTORY, route + " 真实出口结算一次并进入胜利界面")
 		if route != "回环勘验领奖":
 			check(puzzle.get_state() == puzzle.State.READY, "可跳过整条奖励支线")
-		print("LEVEL02_WALK ", route, " exit=", exit_events, " puzzle=", puzzle.get_state())
+		print("LEVEL02_WALK ", route, " exit=", exit_events, " puzzle=", puzzle.get_state(), " walking_ticks=", walk_ticks)
 		host.queue_free()
 		paused = false
 		await process_frame
@@ -173,6 +174,7 @@ func walk(x: float, z: float, stop_at_exit := false) -> void:
 			Input.action_press(&"move_right" if direction.x > 0 else &"move_left", absf(direction.x))
 		if absf(direction.y) > 0.03:
 			Input.action_press(&"move_backward" if direction.y > 0 else &"move_forward", absf(direction.y))
+		walk_ticks += 1
 		await physics_frame
 	stop_walking()
 	check(false, "无法实走至 %s，停在 %s" % [goal, player.position])

@@ -72,7 +72,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 theme_override_colors/font_color = Color(0.87, 0.78, 0.65, 1)
-text = "你已倒下"
+text = "火种还记得你"
 horizontal_alignment = 1
 
 [node name="DepthCaption" type="Label" parent="Center/Card/Padding/Content"]

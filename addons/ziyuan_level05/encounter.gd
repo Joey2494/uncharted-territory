@@ -21,6 +21,8 @@ func spawn_roster(player: Node3D, roster: Array, source_id: String) -> bool:
 	for i in roster.size():
 		var slot: Dictionary = roster[i]
 		var actor := Catalog.create(slot.id, player)
+		actor.health_override = slot.get("hp", 0)
+		actor.damage_override = slot.get("damage", 0)
 		actor.reward_source_id = "%s:%d" % [source_id, i]
 		add_child(actor)
 		actor.global_position = slot.position
@@ -51,7 +53,12 @@ func set_encounter_active(active: bool) -> void:
 		if is_instance_valid(actor) and not actor.is_dead(): actor.set_encounter_active(active)
 
 func get_encounter_enemies() -> Array[Node3D]:
-	return actors.filter(func(actor: Node3D) -> bool: return is_instance_valid(actor) and not actor.is_dead())
+	var living: Array[Node3D] = []
+	for actor: Variant in actors:
+		# 死亡动作完成后会释放单位。先验证引用，再读取敌人状态。
+		if is_instance_valid(actor) and not actor.is_dead():
+			living.append(actor)
+	return living
 
 func living_count() -> int: return get_encounter_enemies().size()
 

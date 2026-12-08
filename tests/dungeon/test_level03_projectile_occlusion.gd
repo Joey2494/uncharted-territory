@@ -63,6 +63,7 @@ func enemy_shot(id: String, origin_x: float, z: float, blocked: bool) -> void:
 	await frames(2)
 	var before: int = player.hp + player.shield
 	check(enemy.begin_attack(1), id + " began its ranged attack")
+	enemy._begin_strike()
 	enemy._tick_strike(enemy._duration * 0.35)
 	await frames(55)
 	check((player.hp + player.shield == before) == blocked, "%s at x=%s z=%s, expected blocked=%s" % [id, origin_x, z, blocked])

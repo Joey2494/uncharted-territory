@@ -45,12 +45,18 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 		var acquired: Variant = config.get_value("campaign", "acquired_items", [])
 		if acquired is Array:
 			_state.acquired_items = acquired.filter(func(id: Variant) -> bool: return id is String)
-		var pages: Variant = config.get_value("expedition","pages",{})
-		if pages is Dictionary:
+		var revision: String = str(config.get_value("expedition", "revision", ""))
+		# 藏宝图版同时开始写入剧情道具，可据此识别未标版本的手记。
+		var from_map := revision.is_empty() and config.has_section_key("campaign", "acquired_items")
+		var pages: Variant = config.get_value("expedition", "pages", {})
+		if pages is Dictionary and (from_map or revision in [STORY_TEXT.REVISION, STORY_TEXT.PREVIEW_REVISION]):
 			for key: Variant in pages:
 				var page: Variant = pages[key]
-				if key is String and page is Dictionary and page.has_all(["id","kind","title","body","level","read"]) and page.id == key and page.level in [1,2,3,4] and page.title is String and page.body is String and page.kind is String:
-					_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
+				if not key is String or not STORY_TEXT.PAGES.has(key) or not page is Dictionary:
+					continue
+				if page.get("id") != key or page.get("level") not in [1, 2, 3, 4]:
+					continue
+				_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
 		var stored: Variant = config.get_value("campaign", "completed", [])
 		if stored is Array: completed = stored.filter(func(v: Variant) -> bool: return str(v) in LEVEL_IDS)
 		stored = config.get_value("campaign", "played", [])
@@ -107,6 +113,7 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	# Retain unrelated fields already present in the save.
 	config.load(path)
+	config.set_value("expedition", "revision", STORY_TEXT.REVISION)
 	config.set_value("expedition","pages",story_pages)
 	config.set_value("campaign", "completed", completed)
 	config.set_value("campaign", "played", played)

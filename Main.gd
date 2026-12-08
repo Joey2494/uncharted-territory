@@ -6,6 +6,7 @@ signal run_finished
 const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
 const LEVEL03_PATH := "res://scenes/dungeon/Level03Run.tscn"
 const LEVEL04_PATH := "res://scenes/dungeon/Level04Run.tscn"
+const PALACE_PREVIEW_PATH := "res://scenes/dungeon/Level05Run.tscn"
 const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH}
 
 @export var level_id: int = 1
@@ -65,17 +66,16 @@ func _ready() -> void:
 	PROFILE.ensure_loaded()
 	# Formal campaigns and character purchases share the saved wallet.
 	if not practice_run: _items.bind_shared_wallet()
-	if level_id == 1:
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "你是替人探路的穿行者。边城的裂隙把不同时代的路接在一起。半尺说，门后有枚能指引归途的泊星针。"
-	elif level_id == 2:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第二关 · 深矿 · 地底的太阳\n击败灾厄巨蝎，取回最后一车星煤。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "王族拆走了灯芯。北门后的矿道里，还留着最后一车星煤。"
-	elif level_id == 3:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第三关 · 潮汐工坊 · 沉沙的坊主\n调节潮位、回流泄压，从坊主手中取回灯机。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "下游少了半个蝎巢。要知道是水在涨，还是岸在动，得在工坊亲眼看一次退潮。"
-	elif level_id == 4:
-		_start_screen.get_node("Center/Card/Padding/Content/Description").text = "第四关 · 日晷观测站\n穿过折光栈道，击败主穹顶守卫，在北侧升降台收起泊星针。"
-		_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = "翻过山就是日晷观测站。当年动过那枚针的人，留下了一张救难图。"
+	var story_copy = preload("res://scripts/integration/expedition_text.gd")
+	_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = story_copy.ARRIVALS[level_id - 1]
+	var descriptions := [
+		"太阳坠落后，王国用圣灯照亮了千年。百年前灯灭了，如今余烬镇的最后一座灯塔也快烧尽。你带着火种，从旧王城出发。",
+		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
+		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
+		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台收起泊星针并重燃圣灯。",
+		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。"
+	]
+	_start_screen.get_node("Center/Card/Padding/Content/Description").text = descriptions[level_id - 1]
 	_hud.get_node("LevelObjective").world = _dungeon
 	_overlay.resume_requested.connect(_resume_playing)
 	_overlay.restart_requested.connect(_on_restart_requested)
@@ -218,6 +218,9 @@ func _on_rune_puzzle_solved() -> void:
 
 func _on_boss_battle_started() -> void:
 	_boss_bar.begin_encounter(_boss.boss_name, _boss.hp, _boss.max_hp)
+	var line: String = preload("res://scripts/integration/expedition_text.gd").BOSS_START[level_id - 1]
+	if not line.is_empty():
+		_hud.show_item_message(line, 45, "拾火者")
 
 
 func _on_boss_died() -> void:
@@ -241,12 +244,14 @@ func _on_exit_opening_started() -> void:
 
 func _on_exit_unlocked() -> void:
 	if _run_state == RunState.PLAYING:
-		if level_id == 4:
-			_hud.show_item_message("主穹顶已解封 · 去北侧升降台收针归岸")
-		elif level_id == 2:
-			_hud.show_item_message("白鸦：只有这一车了。矿车重新上了轨，先去潮汐工坊找灯机。")
-		else:
-			_hud.show_item_message("地牢出口已开启 · 进入出口区域即可通关")
+		var next := [
+			"白鸦：沿北门的旧矿轨走。深矿还留着一车星煤。",
+			"白鸦：只剩这车星煤，只够圣灯亮七天。下一站去工坊找灯机。",
+			"坊主已经让出灯机。记得取回它，再从出口上山。",
+			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。",
+			"白鸦：顺着地缝里的光下去。夜炉还在吞光，我们得先让它停下。"
+		]
+		_hud.show_item_message(next[level_id - 1], 65, "拾火者")
 
 
 func _on_exit_reached() -> void:
@@ -302,13 +307,9 @@ func _get_completion_snapshot() -> Dictionary:
 	if _dungeon.has_method("get_completion_snapshot"):
 		return _dungeon.get_completion_snapshot()
 	if _rune_puzzle != null:
-		var snapshot := {"puzzle_solved": _rune_puzzle.is_solved(), "reward_claimed": _rune_puzzle.is_reward_claimed()}
-		if level_id == 1 and preload("res://scenes/ui/castle_objective_presenter.gd").read(_dungeon).complete:
-			snapshot.completion_summary = "北门的箭头断了，水沟里的细沙还在往下走。你把台阶画进图背，跟着它下到矿井。"
-		return snapshot
+		return {"puzzle_solved": _rune_puzzle.is_solved(), "reward_claimed": _rune_puzzle.is_reward_claimed()}
 	if level_id == 2:
-		return {"completion_summary": "白鸦：「只有这一车了。矿车重新上了轨，这些星煤只够圣灯烧七天。先去潮汐工坊找灯机，到了山顶，我们得把七天之后的事也问明白。」",
-			"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
+		return {"puzzle_solved": _dungeon.puzzle.get_state() >= _dungeon.puzzle.State.OPEN,
 			"reward_claimed": _dungeon.puzzle.get_state() == _dungeon.puzzle.State.CLAIMED}
 	return {}
 
@@ -479,6 +480,8 @@ func advance_to_next_level() -> bool:
 func get_next_level_block_reason() -> String:
 	if practice_run:
 		return "已完成独立试玩 · 可再次挑战，或返回关卡选择"
+	if can_descend_to_palace():
+		return "第一幕已完成。可随白鸦下潜，体验沉没王城。"
 	var progress: RefCounted = get_node("MenuNavigation").progress
 	if not LEVEL_PATHS.has(level_id + 1):
 		# 测试版允许从第四关直接开局，只有四个真实通关记录才算全战役完成。
@@ -489,6 +492,16 @@ func get_next_level_block_reason() -> String:
 	if not progress.is_unlocked(StringName("level%d" % (level_id + 1))):
 		return "下一关尚未解锁 · 请先完成本关，或返回关卡选择"
 	return ""
+
+
+## 同一体验入口也放在点亮圣灯的结算页。第四关通关记录仍属于正式战役。
+func can_descend_to_palace() -> bool:
+	return level_id == 4 and not practice_run and _run_state == RunState.VICTORY and _dungeon.is_departure_confirmed()
+
+
+func descend_to_palace() -> bool:
+	if not can_descend_to_palace(): return false
+	return request_scene_change(PALACE_PREVIEW_PATH, {"character_id": _player.character_id, "start_run": true})
 
 
 ## Compatibility for existing callers; never loops the final level back to level two.

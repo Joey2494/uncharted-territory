@@ -208,6 +208,7 @@ func run() -> void:
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)
+	level.puzzles.operate(&"film_submit")
 	check(paused and level.puzzles.film_developed and not level.puzzles.film_claimed, "completed film stays in paused lightbox for inspection")
 	level.puzzles.operate(&"close")
 	await frames(80)

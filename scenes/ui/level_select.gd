@@ -9,6 +9,7 @@ const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vecto
 static var _seen_by_save: Dictionary = {}
 signal back_requested
 signal preview_requested
+signal palace_preview_requested
 signal level_selected(level_id: StringName)
 @onready var start_button: Button = %BackButton
 @onready var status_label: Label = %StatusLabel
@@ -28,10 +29,11 @@ func _ready() -> void:
 	_fog.material.set_shader_parameter("clear_rects", PackedVector4Array(CLEAR_RECTS))
 	_sync_fog()
 	%PreviewButton.pressed.connect(func() -> void: preview_requested.emit())
+	%PalacePreviewButton.pressed.connect(func() -> void: palace_preview_requested.emit())
 	start_button.pressed.connect(func() -> void: back_requested.emit())
 	visibility_changed.connect(_on_visibility_changed)
 	resized.connect(_layout_map)
-	for button: Button in [start_button, %PreviewButton]:
+	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
 		for state: String in ["normal","hover","pressed","disabled","focus"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		button.add_theme_color_override("font_color", Color("c9af7c"))
@@ -132,8 +134,10 @@ func _layout_map() -> void:
 		button.size = Vector2(maxf(85,paper_size.x*.19),maxf(40,paper_size.y*.095))
 		button.position = paper_size*LABEL_CENTERS[i] - button.size*.5
 	var small := size.x < 600
-	%Actions.add_theme_constant_override("separation",16 if small else 48)
-	for button: Button in [start_button,%PreviewButton]:
+	%Actions.add_theme_constant_override("separation", 12 if small else 32)
+	%PreviewButton.text = "试玩观测站" if small else "独立试玩 · 日晷观测站"
+	%PalacePreviewButton.text = "体验沉没王城" if small else "体验第五关 · 沉没王城"
+	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
 		button.add_theme_font_size_override("font_size",14 if small else 19)
 
 func get_level_button(level_id: StringName) -> Button:

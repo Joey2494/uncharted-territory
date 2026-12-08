@@ -22,7 +22,12 @@ func _project_polygon(points: PackedVector2Array) -> PackedVector2Array:
 	return result
 
 func _floor(entry: Dictionary, fill: Color, edge: Color) -> void:
-	if entry.has("polygon"):
+	if entry.has("footprints"):
+		for footprint: Rect2i in entry.footprints:
+			var rect := Rect2(project(footprint.position), Vector2(footprint.size) * _factor)
+			draw_rect(rect, fill)
+			draw_rect(rect, edge, false, 1.2)
+	elif entry.has("polygon"):
 		var points := _project_polygon(entry.polygon)
 		draw_colored_polygon(points,fill)
 		points.append(points[0])
@@ -63,7 +68,10 @@ func _draw() -> void:
 	for room in snapshot.rooms:
 		var edge := Color("82917c") if room.visited else Color("5c6155")
 		if room.get("zone","") in ["敌人区域","交战中"]: edge = Color("b76d58")
-		_floor(room,Color("273d3a") if room.optional else (Color("44483b") if room.visited else Color("272b27")),edge)
+		var floor_color := Color("080909")
+		if room.visited:
+			floor_color = Color("273d3a") if room.optional else Color("44483b")
+		_floor(room, floor_color, edge)
 	for polygon: PackedVector2Array in snapshot.get("obstacles",[]):
 		draw_colored_polygon(_project_polygon(polygon),Color("111510"))
 	for device: Dictionary in snapshot.get("devices",[]):
@@ -145,7 +153,14 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var point: Vector2 = snapshot.bounds.position+(at_position-_origin)/_factor
 	for i in snapshot.rooms.size():
 		var room: Dictionary = snapshot.rooms[i]
-		if Geometry2D.is_point_in_polygon(point,room.polygon) or label_rects[i].has_point(at_position):
+		var contains := Geometry2D.is_point_in_polygon(point, room.polygon)
+		if room.has("footprints"):
+			contains = false
+			for footprint: Rect2i in room.footprints:
+				if Rect2(footprint).has_point(point):
+					contains = true
+					break
+		if contains or label_rects[i].has_point(at_position):
 			return room.name+" · "+("已到达" if room.visited else "未探索")+("\n"+room.zone if not room.zone.is_empty() else "")
 	return ""
 

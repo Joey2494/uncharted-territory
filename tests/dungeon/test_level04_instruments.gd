@@ -73,7 +73,7 @@ func verify_cabinet(puzzles) -> void:
 	var cabinet = puzzles.cabinet
 	verify_cabinet_table(cabinet.POSITIONS)
 	await key(KEY_ENTER)
-	check(cabinet.heard == 0 and cabinet._voice.playing, "回车重放第一句通话及字幕")
+	check(cabinet.heard == 0 and puzzles.bench.line.text.contains("保管员"), "回车查看第一句交班记录")
 	for i in [2, 1, 2]:
 		puzzles.operate(&"replay", i)
 		check(puzzles.bench.line.text.contains(cabinet.TRANSCRIPTS[i]) and cabinet.crossed == 0, "逐句重听不会自动划除")
@@ -89,11 +89,11 @@ func verify_cabinet(puzzles) -> void:
 	puzzles.operate(&"select_mode")
 	puzzles.operate(&"cabinet_slot", 0)
 	puzzles.operate(&"cabinet_submit")
-	check(not cabinet.found and not puzzles.film_developed and puzzles.bench.line.text.contains("没有合影原片"), "错柜保留笔记，允许立即重试")
+	check(not cabinet.found and not puzzles.film_developed and puzzles.bench.line.text.contains("没有搜救原片"), "错柜保留笔记，允许立即重试")
 	puzzles.operate(&"plate", 0, -1)
 	check(puzzles.plates == [1, 0, 0], "未找到原片无法提前显影")
 	await key(KEY_ESCAPE)
-	check(not paused and not cabinet._voice.playing, "离台恢复角色并停止通话")
+	check(not paused and not puzzles.modal_open(), "离台恢复角色并关闭记录")
 	puzzles.interact(&"p_lightbox")
 	check(cabinet.is_crossed(1) and cabinet.heard == 2 and cabinet.selected == 0, "重访保留划除、选择和上句字幕")
 	for i in 2:
@@ -197,6 +197,18 @@ func run() -> void:
 	check(host.inventory.rune_count == host.inventory.Catalog.MAX_STACK and host.inventory.guard_count == host.inventory.Catalog.MAX_STACK, "满包重看不改变道具数量")
 	puzzles.operate(&"close")
 	await verify_cabinet(puzzles)
+	puzzles.operate(&"zoom", 0)
+	check(puzzles.film_attempts == 3, "用放大镜不扣次数")
+	puzzles.operate(&"film_submit")
+	check(puzzles.film_attempts == 2, "只有错误显影才扣一次")
+	puzzles.operate(&"close")
+	puzzles.interact(&"p_lightbox")
+	check(puzzles.film_attempts == 2, "离开后次数不会重置")
+	puzzles.operate(&"film_submit")
+	puzzles.operate(&"film_submit")
+	check(puzzles.film_attempts == 0 and not puzzles.film_developed, "三次用完后等待手动复位")
+	puzzles.operate(&"film_reset")
+	check(puzzles.film_attempts == 3 and puzzles.plates == [1, 0, 0], "复位仅重开显影，可继续获取奖励")
 	puzzles.bench.rails[1].grab_focus()
 	await key(KEY_RIGHT)
 	check(puzzles.plates[1] == 1 and puzzles.bench.rails[1].has_focus(), "键盘移动遮片后保留滑轨焦点")
@@ -208,7 +220,7 @@ func run() -> void:
 	puzzles.operate(&"close")
 	puzzles.interact(&"p_lightbox")
 	await process_frame
-	# 点击最后一道实体滑轨最右边的刻度，松开鼠标时面板已转入显影状态。
+	# 点击最后一道实体滑轨最右边的刻度，排列和确认各有独立输入。
 	var final_rail: Rect2 = puzzles.bench.rails[2].get_global_rect()
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
@@ -217,7 +229,9 @@ func run() -> void:
 		click.pressed = pressed
 		root.push_input(click, true)
 		await process_frame
-	check(puzzles.film_developed and not puzzles.film_claimed, "对齐人像、镜面和手后才出现成片")
+	check(puzzles.plates == [0, 1, 2] and not puzzles.film_developed and puzzles.film_attempts == 3, "调节滑轨即使全对也无需消耗次数")
+	puzzles.operate(&"film_submit")
+	check(puzzles.film_developed and not puzzles.film_claimed, "确认后才出现成片")
 	puzzles.operate(&"close")
 	check(puzzles.interact(&"p_print") and not puzzles.interact(&"p_print"), "从台边单次取片")
 	check(puzzles.window_photo.frame == 3, "升降台窗换上完整四人合影")

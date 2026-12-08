@@ -1,8 +1,33 @@
 extends RefCounted
-## 现场读物与口述分开。手记存稳定编号，旧存档也能按同一份正文重建。
+## 《拾火者》第一幕。主线信息放在开局、出口与点灯台，现场读物补充人物和历史。
 
+const REVISION := "firekeeper-act1-treasure-map"
+const PREVIEW_REVISION := "firekeeper-act1"
+const INTRO := "太阳曾坠入大地。王国把坠火封进山顶的圣灯，照了一千年。百年前，灯灭了，半座王城沉入地底。如今余烬镇最后的灯塔也快熄了。\n\n烬伯递来白鸦留下的路线图：「你是带着火种的拾火者。穿过北门，找回星煤和灯机，去问山上的守灯人，能不能把灯再点上。」"
+const ARRIVALS := [
+	"烬伯：穿过旧王城北门，沿白鸦的路线找星煤和灯机。余烬镇的烬木快烧完了。",
+	"白鸦：王族拆走了圣灯的灯芯。修复矿轨，去深处找最后一车星煤。",
+	"白鸦：星煤只够七天。先放低水位，找到潮井的灯机，再上山找黎。",
+	"白鸦：黎带着灯芯回了观测站。先看救难图，沿双翼走到主穹顶。",
+	"白鸦：圣灯只够亮七天。沉城的路刚露出来，我陪你下去。先查清是谁在把光往下拖。"
+]
+const SUMMARIES := [
+	"铜卫终于交岗。是王族为筹造「日蚀」拆掉了主灯芯，圣灯这才熄灭。北门后的深矿还留着最后一车星煤。",
+	"白鸦：「只有这一车了。矿车重新上了轨。这些星煤只够圣灯亮七天。先去潮汐工坊找灯机，再上山问问黎七天以后怎么办。」",
+	"钻井凿穿夜层，黑潮沿矿道涌向王城。黎夺回灯芯，坊主藏下灯机。现在灯机已经到手，去山顶见黎。",
+	"泊星针折回镜座，归路重新接好。最后一车旧星煤让圣灯亮起，为灯岛换来七天，也压退了沉城入口的黑潮。黎留守镜阵，白鸦将与你下潜，寻找不用再采夜骨的办法。",
+	"日蚀冠已经碎了，光还在顺着地下的管道流走。王座后的地缝通向夜炉，里面还有人的声音。"
+]
+const BOSS_START := [
+	"",
+	"",
+	"",
+	"黎：下面的黑潮会压住你的火。先试一次，看看你能不能在暗处稳住它。",
+	""
+]
+const LIGHT_DISCLOSURE := "黎：星煤是夜的骨。只烧已经挖出的这一车，能救灯岛、压退沉城入口的黑潮，但圣灯只会亮七天。确认点灯后，我们就不再采下一车。"
 const PAGES := {
-	"field_note_1": ["沉入地下的旧王城", "旧王城在百年前沉入地下。\n\n烬伯嘱我穿过遗迹，沿北门山路寻找星煤与灯机，尝试重新点亮圣灯。王族的动员令与近卫的换岗记录，也许能说明长夜降临前发生过什么。"],
+	"field_note_1": ["烬伯的委托", INTRO],
 	"castle_board": ["王族战争动员令", "奉王族之命，筹造「日蚀」。王城军械署即日起征调各矿区矿石，优先供给铸造与冶炼；各工坊将齿轮、轴件、传动机件登记封装，送往王室指定库房。\n\n北门近卫负责核验车队、清点载货。未经许可，矿石与机件不得挪作他用。各处守备依战争动员令留守原岗，等候下一道命令。"],
 	"courtyard": ["北门近卫交接簿", "十二名近卫当值名册\n外门岗　一号、二号、三号、四号、五号、六号。\n内门岗　七号、八号、九号、十号、十一号、十二号。\n\n最后一次换岗记录\n暮钟后，十二名近卫到齐，兵器与门钥核对无误。运送矿石与机件的末班车队已入城。北门落闸，内外岗交接完毕。\n\n附令：全员留守，未得命令不得离岗。"],
 	"castle_cliff": ["圣灯分龛", "灯芯已移"],
@@ -15,7 +40,7 @@ const PAGES := {
 	"cave_nest": ["妹妹的留言", "矿难后第九天。\n\n哥：我被拾火者救出来了，在下层救援站等过你。他们准备从工坊的检修井往下走，找出矿难的原因。我跟他们一起去，也许能找到让灯再亮的办法。你要是先回家，就给我留一盏灯。——小满"],
 	"cave_gauge": ["深矿口刻痕", "别往最深处走。有东西守着星煤，像守着自己的命。"],
 	"coal_cart_mark": ["七日用量", "103 号矿车 · 车侧刻痕\n\n「这一车，够灯烧七天。」\n\n最后一车星煤，装满，未运出。"],
-	"field_note_3": ["潮汐工坊 · 沉沙的坊主", "下到山脚，才听懂巨蝎为什么守着矿。矿难不是意外。黎说她曾沿着检修井往下走，查矿难的原因。下潜队走到潮汐工坊。王族抽走灯芯后，这里封存了灯机。\n\n灯机在工坊主人手里。坊主是百年前的人，名字已经没人叫了。"],
+	"field_note_3": ["潮汐工坊 · 沉沙的坊主", "矿工的记录提到，黎曾带队从检修井下去，查那场矿难。王族抽走灯芯后，潮汐工坊封存了灯机。\n\n灯机在工坊主人手里。坊主是百年前的人，名字已经没人叫了。"],
 	"workshop_log": ["工坊运作记录", "圣灯灯机由潮汐工坊制造，也由这里负责维护。\n\n王族抽走灯芯后，命工坊封存灯机，不得交给任何人。"],
 	"workshop_shutdown": ["工坊停运记录", "退水不是退潮，是有人在下面抽走了一整条暗河。\n\n抽水之后，工坊停运。灯机封存，坊主留在库内看守。"],
 	"workshop_mural": ["坊主石刻", "坊主守着灯机，不肯让它落进王族手里。\n\n他在这里等了一百年，等到被沙埋住。"],
@@ -24,20 +49,35 @@ const PAGES := {
 	"shore_shift": ["泄压前后的两道刻痕", "泄压前，岸石贴着白线。泄压后，水位退了三格。白线留在原处，石头朝井口越过了一格。"],
 	"half_list": ["半尺没寄出的战利品单", "「海岸离我又近了一尺。」\n\n「我在井边量，确实近了一尺。可要是站在岸上量呢？他们家门前就少了一尺。针在山顶观测站，我走到过穹顶。从那儿回来的路，是我编的。」\n——半尺", {"erased_first_line": true}],
 	"salt_tree": ["花园里的盐果枝", "叶背结着盐，枝上还挂着新果。最沉的那根枝条底下托着一圈细绳，活结系得稳稳的。"],
-	"field_note_4": ["这次上山为了什么", "水退了三格，岸石横移了一格。我在旧图上划掉了宝箱。要是泊星针靠搬动别人的土地给人抄近路，就算我掉头，也还会有人拿着半尺的抄本进山。先查怎么把岸送回去。回家的事，别指望那枚针。"],
+	"field_note_4": ["前往山顶圣灯", "潮井的水退了三格，岸石却向井口挪了一格。先查清泊星针把什么带离了原位，再把归路接好。\n\n我们带着深矿的星煤来到日晷观测站。守镜人绫砂的信夹在救难图里，守灯人黎带走的主灯芯还在山顶。"],
 	"mirror_log": ["夹在救难图里的信", "那晚雾很大。三条船都看不见港灯。我用泊星针把港口拉到了船前面。等最后一条船靠稳，我才敢松手。\n\n第二天，一个孩子领我到他家门口，问我最下面三级台阶去哪儿了。我跟他走到水边，才知道连他家的台阶也跟着码头走了。\n\n我把停针的位置刻在升降台上。收针前，记得先看看回去的轨道。\n——绫砂"],
 	"wing_sign": ["分度厅的双面路标", "东箭头旁夹着一截底片。\n「曝光室可用单灯读片。先校准，西翼的增援门就会亮。」\n\n西箭头上缠着灯丝。\n「折光栈道清场后，给东翼接上第二盏对照片灯。两翼之间可走横桥。」"],
 	"coast_projection": ["穹顶下的投影", "镜片对准后，三段星迹合在一起，指向主穹顶。投影里，岸线的两端又近了一截。"],
 	"fourth_portrait": ["第四枚工牌的主人", "合影正面站着三个人。洗出的原片多留了一角铜镜。镜中是绫砂，一手握着快门线，一手攥着沾沙的镜头盖。"],
 	"habitat": ["主穹顶的门框", "白色巢丝上缠着海藤，藤梢托着一颗盐果。门框的石缝里，刀尖刻下最后一行字。\n\n「穹顶是真的。从这儿回家的线，我没走过。」\n——半尺"],
 	"needle_folded": ["升降台的停针刻度", "轨道扣紧，针尖才折回镜座。窗外，断开的两截海岸慢慢接到了一起。升降台沿着扣好的轨道，越过交界。"],
-	"return_bay": ["还岸湾 · 归途实测", "回到边城驿站，抄图人拿出那张只抄了一半的图。我把它翻到背面，指着自己走过的那条实线。\n\n「我从这儿出来的。从升降台到还岸湾，这段可以抄。」"]
+	"return_bay": ["升降台 · 归路实测", "泊星针回到镜座，断开的轨道重新接上。我们从这里走出了观测站。\n\n白鸦会把这张手记送往驿站。我在纸背补上亲自走过的那段路，给后来的人留个凭据。"],
+	"cave_rescue_letter": ["下层救援站收容簿", "小满，矿难第九天转入工坊救援队。她等过家里来人，临行留下话：要是哥哥先回家，记得替她留一盏灯。"],
+	"workshop_alarm": ["灯机与当夜警报", "检修井内响起旧日警报：「钻井凿穿夜层！黑潮正往城里去！」\n\n坊主松开了压在身下的灯机。白鸦：黎夺回了被拆走的主灯芯，却一直找不到能替代星煤的办法。"],
+	"lamp_lit": ["圣灯重燃 · 第一天", SUMMARIES[3]],
+	"field_note_5": ["守夜 · 下潜第一天", "圣灯点亮的第一天，运粮队出发了。黎留在山顶守住镜阵，坠火还锁在那里。圣灯压退了山脚的黑潮，露出沉没王宫的入口。\n\n白鸦：「最后一车星煤只够七天。别等，把失联的人找回来。你看，连这里的灯也往地下流。先查清是谁在夺光，再找不用采夜骨的办法。」"],
+	"palace_memorial": ["沉城搜救纪念碑", "熄灯之夜，王宫与内城下陷七丈。地面搜救未见生还者。\n\n白鸦停下来，在旧字旁补了一行：没有找到，不等于没有人等着回来。"],
+	"palace_toast": ["庆功宴致辞", "「日蚀铸成之日，天下再无黑夜。今夜，先为诸位凿井的功劳举杯。」\n\n牌子背面还列着当夜的菜单：烤鱼、栗泥、甜酒。"],
+	"palace_order": ["王令刻石", "「凿穿夜层，取晦为薪。日蚀成，天下无夜。」\n\n下面加刻了一行小字：「臣等已凿至最黑处。它睁开了眼睛。」"],
+	"palace_servant": ["侍从日记", "王说，夜迟早会因为割骨来报复，得先把它烧光。他在众人前说自己不怕，可每天晚上都叫我再添一盏灯。\n\n我替王排过三幕。退席后还留得下两响，就能把剩下的火锁进储烬间，留给值夜的人。"],
+	"palace_echo_lesson": ["传烛人的刻牌", "从火种起步，沿铜纹走过传烛印，再到门灯。站上地印按 E 刻一拍。第三拍时，残影才会回到第一拍的站位。\n\n先试三拍。火种处留影，门灯处站人，门才会开。排错了，到右侧鸣铃即可清掉本轮。"],
+	"palace_rehearsal": ["熄灯夜的排演单", "每轮从门鼓起拍，相邻地印由铜纹相连。残影照着两拍之前的位置站定。三幕之间接着走，不能换一段脚步。\n\n开宴：影在宴案，人在王阶。\n夺灯：影在侍灯，人在仪剑。\n撤席：影在王阶，人在帷门。\n\n一轮最多十二响。余两响可给储烬间引灯。没排好就回入口鸣铃，站位要从门鼓重新记。"],
+	"palace_king": ["国王的私人日记", "它在下面看着我。每一天，灯烧着，它就疼一下。它就看我一眼。父亲忍了一辈子。我忍不了。"],
+	"palace_verdict": ["日蚀冠碎裂以后", "国王：「我怕它报复，就先下了手。别把这道命令，也说成是夜下的。」\n\n碎冠里传来一个声音：「骨，还来。光，也留下。」\n\n白鸦看向王座后的地缝：「它受过伤，也还在伤人。光还在往下流。先去停夜炉，把被困的人放出来。」"],
 }
 
-const POWERED := "东线送电。北线通前厅。西线通岩芯勘验室。\n\n换班留言：\n「星煤停产前，最后一班没上来。他们说在最深处，听见了光的声音。」"
 const RELEASED := "「我赌是涨水。等水退了，这块石头会多露出来一截。」\n\n「水退了三格。缺角的岸石越过白线，往井口挪了一格。」\n——半尺"
 
 const REACTIONS := {
+	"castle_cliff": "灯龛里没有灯芯，只有一点余温。",
+	"cave_rescue_letter": "她跟着救援队去了工坊。这条路我也能走。",
+	"palace_order": "连王令也没把夜当成活物。他们说取薪，就真下去挖了。",
+	"palace_king": "他知道夜为什么会找上来。",
 	"courtyard": "名册写到最后一笔就停了。后来的人，连补一行的机会都没有。",
 	"relay": "灯亮了。可这电，是谁接回来的？",
 	"cave_nest": "至少知道她没留在矿里。剩下的路，得我自己走完。",
@@ -55,33 +95,50 @@ const AT_BOARD := {
 	"astra": "把整座城的家底都算进去了，却没写谁会来点收。"
 }
 
+const AT_DESCENT := {
+	"knight": "故乡的灯亮回来了。得找到七天以后还能走的路。",
+	"lan": "检修井封了这么多年。现在终于有路了，哥再往下找一段。",
+	"iron": "上次我在等王城下命令。这次我想看看，那道命令把人带去了哪。",
+	"astra": "旧书说，火能在夜里休养。地下也许有老师一直没找到的答案。"
+}
+
 static func visual(id: String) -> Dictionary:
 	if not PAGES.has(id) or PAGES[id].size() < 3: return {}
 	var data: Variant = PAGES[id][2]
 	return data if data is Dictionary else {}
 
-static func body(id: String, variant: String = "", traveler: String = "") -> String:
-	if id == "cave_sign" and variant == "powered": return POWERED
-	if id == "tide_ruler" and variant == "released": return RELEASED
+static func body(id: String, variant := "", traveler := "") -> String:
 	var text: String = PAGES[id][1]
-	if id == "return_bay" and not traveler.is_empty(): text += "\n\n绘图人：" + traveler + "。"
+	if id == "cave_sign" and variant == "powered":
+		return text + "\n\n东线送电完成。照明恢复后，照深浅把同孔三段岩芯归入抽屉。"
+	if id == "tide_ruler" and variant == "released": return RELEASED
+	if id == "return_bay" and not traveler.is_empty(): return text + "\n\n绘图人：" + traveler + "。"
+	if id == "palace_verdict" and variant == "iron":
+		return text.replace("\n\n碎冠", "\n\nIron：「陛下。撤退的命令，一百年后才到。现在它叫黎明。」\n\n碎冠")
 	return text
 
+## 迁移时只保留读物身份、阅读进度和归路数据，正文及排版由当前版本重建。
 static func refresh_saved(page: Dictionary) -> Dictionary:
 	var id: String = page.id
-	if not PAGES.has(id): return page
-	var previous: String = page.body
-	var variant: String = page.get("variant", "")
+	var previous := str(page.get("body", ""))
+	var variant := str(page.get("variant", ""))
 	if id == "cave_sign" and "两盏灯都亮" in previous: variant = "powered"
 	if id == "tide_ruler" and "三格" in previous: variant = "released"
-	var traveler: String = page.get("traveler", "")
-	if id == "return_bay" and traveler.is_empty() and "绘图人：" in previous:
-		traveler = previous.get_slice("绘图人：", 1).get_slice("。", 0)
-	page.title = PAGES[id][0]
-	page.variant = variant
-	if id == "cave_sign": page.kind = "metal"
-	if id in ["castle_board", "courtyard"]: page.kind = "paper"
-	if id in ["castle_board", "courtyard", "castle_cliff", "castle_exit"]: page.mark = "实测"
-	if not traveler.is_empty(): page.traveler = traveler
-	page.body = body(id, variant, traveler)
-	return page
+	var result := {
+		"id": id, "level": int(page.level), "kind": str(page.get("kind", "paper")),
+		"title": PAGES[id][0], "body": body(id, variant), "visual": visual(id),
+		"variant": variant, "read": page.get("read", false) == true, "mark": str(page.get("mark", "实测")),
+	}
+	if id == "cave_sign": result.kind = "metal"
+	if id in ["castle_board", "courtyard"]: result.kind = "paper"
+	if id == "return_bay":
+		var traveler := str(page.get("traveler", ""))
+		if traveler.is_empty() and "绘图人：" in previous:
+			traveler = previous.get_slice("绘图人：", 1).get_slice("。", 0)
+		result.traveler = traveler
+		result.body = body(id, variant, traveler)
+		for key in ["rooms", "links"]:
+			var route: Variant = page.get(key, [])
+			if route is Array:
+				result[key] = route.filter(func(value: Variant) -> bool: return value is String)
+	return result

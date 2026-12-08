@@ -5,14 +5,10 @@ const SITE = preload("res://scripts/integration/adventure_site.gd")
 const READER = preload("res://scripts/integration/adventure_reader.gd")
 const EARLY = preload("res://scripts/integration/adventure_early.gd")
 const LATE = preload("res://scripts/integration/adventure_late.gd")
+const PALACE = preload("res://scripts/integration/adventure_palace.gd")
 const COPY = preload("res://scripts/integration/expedition_text.gd")
 const SPEECH = preload("res://scripts/integration/traveler_speech.gd")
-const ARRIVALS := [
-	"旧王城在百年前沉入地下。穿过遗迹，沿北门山路寻找星煤与灯机。",
-	"王族拆走了灯芯。北门后的矿道里，还留着最后一车星煤。",
-	"下游少了半个蝎巢。要知道是水在涨，还是岸在动，得在工坊亲眼看一次退潮。",
-	"针就在山上。到达台的救难图里，夹着守镜人绫砂留下的一封信。"
-]
+const ARRIVALS := COPY.ARRIVALS
 var host: Node
 var world: Node
 var reader: Node
@@ -39,7 +35,7 @@ func bind(run: Node) -> void:
 	reader.record_read.connect(_mark_read)
 	speech = SPEECH.new()
 	speech.setup(self)
-	chapter = EARLY.new() if host.level_id <= 2 else LATE.new()
+	chapter = PALACE.new() if host.level_id == 5 else (EARLY.new() if host.level_id <= 2 else LATE.new())
 	chapter.setup(self)
 	if host.level_id == 1:
 		var gatekeeper := preload("res://scripts/integration/gatekeeper_story.gd").new()
@@ -59,11 +55,13 @@ func begin() -> void:
 	var level: int = host.level_id
 	if not host.practice_run:
 		evidence = host.get_node("MenuNavigation").progress.story_pages.duplicate(true)
-	if level == 4: _trace_room("",0)
+	if level == 4: _trace_room("", 0)
 	var id := "field_note_%d" % level
 	add_page(id, "paper")
 	discover(id)
-	host._hud.show_item_message(ARRIVALS[level-1],35,"探险手记")
+	host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
+
+	if level == 5: chapter.begin(self)
 
 ## Corridors are only inked once both ends have been walked in succession.
 func _trace_room(_label: String, _count: int) -> void:
@@ -108,8 +106,12 @@ func react(id: String) -> void:
 	var line: String = COPY.REACTIONS.get(id, "")
 	if id == "castle_board":
 		line = COPY.AT_BOARD.get(String(host._player.character_id), "")
-	elif id == "cave_nest" and host.level_id == 2 and String(host._player.character_id) == "lan":
+	elif id == "field_note_5":
+		line = COPY.AT_DESCENT.get(String(host._player.character_id), "")
+	elif id == "cave_nest" and host._player.character_id == "lan":
 		line = COPY.LAN_NOTE
+	elif id == "mirror_log" and host._player.character_id == "astra":
+		line = "老师，当年那些救难船，还有多少人等着接应？"
 	speech.offer(id, line)
 
 func discover(id: String) -> void:
@@ -141,6 +143,7 @@ func can_inspect() -> bool:
 				if encounter._active and not encounter._completed: return false
 		3: return world._active_room == &""
 		4: return world.combat.active_room.is_empty() and not world.needle.is_folding
+		5: return world.combat.active_room.is_empty()
 	return true
 
 func inspect(id: String) -> bool:
@@ -167,20 +170,31 @@ func _on_close() -> void:
 		_owns_pause = false
 		if host.get_run_state() == host.RunState.PAUSED: host.set_paused(false)
 		react(_reading_site)
+		if host.level_id == 5: chapter.record_closed(self, _reading_site)
 		_reading_site = ""
 		if is_instance_valid(_focus) and _focus.is_visible_in_tree(): _focus.grab_focus()
 	_focus = null
 
+## 出口的推进行为负责解锁手记与结算，跳过所有可选读物也能获得主线信息。
 func settle() -> void:
-	if host.level_id == 4 and has_evidence("needle_folded"):
-		var traveler: String = host.CHARACTERS.definition(host._player.character_id).name
-		var id := "return_bay"
-		add_page(id, "paper")
-		records[id].traveler = traveler
-		records[id].body = COPY.body(id, "", traveler)
-		records[id]["rooms"] = _rooms.duplicate()
-		records[id]["links"] = _links.duplicate()
-		discover(id)
-		host._run_result["completion_summary"] = "%s\n边城驿站 · %s把图翻到背面：「从升降台到还岸湾，这段可以抄。」" % [host._run_result.get("completion_summary","归途已绘入地图纸背。"),traveler]
+	var summary: String = COPY.SUMMARIES[host.level_id - 1]
+	if host.level_id == 3:
+		# 保留正式地图记录的战斗、泄压及灯机取得状态。
+		summary = host._run_result.get("completion_summary", summary)
+	if host.level_id == 1 and host._player.character_id == "iron":
+		summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
+	if host.level_id == 4:
+		if has_evidence("needle_folded"):
+			var traveler: String = host.CHARACTERS.definition(host._player.character_id).name
+			var id := "return_bay"
+			add_page(id, "paper")
+			records[id].traveler = traveler
+			records[id].body = COPY.body(id, "", traveler)
+			records[id].rooms = _rooms.duplicate()
+			records[id].links = _links.duplicate()
+			discover(id)
+			summary += "\n归路已画在手记背面。白鸦会把图送往驿站，替后来的人留一条回去的路。"
+		summary += "\n支线 %d/4" % world.optional_count()
+	host._run_result["completion_summary"] = summary
 	if not host.practice_run:
 		host.get_node("MenuNavigation").progress.complete(host.level_id,evidence)

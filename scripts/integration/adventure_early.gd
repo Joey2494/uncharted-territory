@@ -66,8 +66,12 @@ func _cave() -> void:
 	sample = story.add_record("cave_sample", world.get_node("Regions/Vault"), Vector3(2.85, 0, 0.65), "stone")
 	for i in 3:
 		_box(sample, Vector3(0.02, 0.44 + i * 0.08, 0.23), Vector3(0.62, 0.06, 0.10), [Color("3f4745"), Color("e0ceb0"), Color("66675c")][i])
+	var rescue_log: Node3D = story.add_record("cave_rescue_letter", world.get_node("Regions/Vault"), Vector3(-2.85, 0, 0.65), "paper")
 	sample.set_available(false)
-	world.get_node("Gates/Vault").opened.connect(func(_id: StringName) -> void: sample.set_available(true))
+	rescue_log.set_available(false)
+	world.get_node("Gates/Vault").opened.connect(func(_id: StringName) -> void:
+		sample.set_available(true)
+		rescue_log.set_available(true))
 	nest = story.add_record("cave_nest", world, Vector3(16.0, 0, -55.0), "stone")
 	nest.set_available(false)
 	# 地面两段同心的巢丝止于切面，两种底色把断层显出来。
@@ -93,6 +97,7 @@ func _power_cave() -> void:
 		material.emission = Color("ffc576")
 		material.albedo_color = material.emission
 	cable.set_available(true)
+	story.update_record("cave_sign", "powered")
 	story.discover("relay")
 	story.react("relay")
 

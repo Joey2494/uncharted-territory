@@ -77,7 +77,7 @@ func _open_map() -> void:
 	map.queue_redraw()
 
 func _finish() -> void:
-	_show_overlay("升降台已抵达还岸湾","探索 %d/12　支线完成 %d/4\n%s" % [level.visited.size(),level.optional_count(),level.return_postcard()],false)
+	_show_overlay("圣灯已重燃","探索 %d/12　支线完成 %d/4\n%s" % [level.visited.size(),level.optional_count(),level.return_postcard()],false)
 
 func _show_overlay(title: String, body: String, can_resume: bool) -> void:
 	$Overlay/Card/Title.text = title

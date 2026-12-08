@@ -198,7 +198,7 @@ open_south = true
 [node name="ExitChamber" parent="Regions" instance=ExtResource("16_exit_chamber")]
 position = Vector3(30, 0, -45)
 dimensions = Vector2(12, 8)
-display_name = "归途出口"
+display_name = "北门矿道"
 exploration_room = true
 optional_branch = false
 floor_color = Color(0.29, 0.36, 0.32, 1)

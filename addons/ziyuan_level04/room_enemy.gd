@@ -14,6 +14,7 @@ const Visual = preload("room_visual.gd")
 const FX = preload("effects.gd")
 const Hazard = preload("room_hazard.gd")
 const Bolt = preload("spore_projectile.gd")
+const Collision = preload("res://scenes/skills/enemy_attack_collision.gd")
 const BirdHitbox = preload("raven_hitbox.gd")
 @export_enum("dawn_shade", "dawn_echo", "sun_puppet", "iron_thistle", "raven_roost") var enemy_id := "dawn_shade"
 @export var target_path := NodePath("../Player")
@@ -243,7 +244,7 @@ func _fire_thorns() -> void:
 	for i in 7:
 		var bolt := Bolt.new()
 		get_parent().add_child(bolt)
-		bolt.global_position = global_position + Vector3.UP
+		bolt.global_position = global_position + Vector3.UP * Collision.PROJECTILE_HEIGHT
 		bolt.speed = 7.0
 		bolt.launch(self, _target, dir.normalized().rotated(Vector3.UP, (i - 3) * 0.19), definition.damage)
 		# 用白亮的细针实体替换种子球体。

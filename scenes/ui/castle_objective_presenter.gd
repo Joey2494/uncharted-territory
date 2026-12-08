@@ -18,9 +18,9 @@ static func read(world: Node3D) -> Dictionary:
 		_task("hall","进入东侧守门者大厅","穿过中庭东侧主路闸门，进入守门者大厅",int(boss_reached),1,boss_reached),
 		_task("boss","击败"+boss_name,"在守门者大厅击败 %s，共 %d 名" % [boss_name,boss_total],bosses_defeated,boss_total,progress.is_complete(&"l1_boss")),
 		_task("gate","等待北侧出口闸门升起","等待北侧出口闸门完全升起后再通过",int(world.is_exit_open()),1,world.is_exit_open()),
-		_task("exit","穿过归途出口","沿出口走廊进入归途出口，完成本关",int(world._exit_announced),1,world._exit_announced),
+		_task("exit","穿过北门矿道","沿出口走廊进入北门矿道，完成本关",int(world._exit_announced),1,world._exit_announced),
 	]
-	var targets := ["抵达回廊中庭 ×1","击败中庭守卫 ×%d" % guard_total,"进入守门者大厅 ×1","击败%s ×%d" % [boss_name,boss_total],"等待出口闸门开启 ×1","穿过归途出口 ×1"]
+	var targets := ["抵达回廊中庭 ×1","击败中庭守卫 ×%d" % guard_total,"进入守门者大厅 ×1","击败%s ×%d" % [boss_name,boss_total],"等待出口闸门开启 ×1","穿过北门矿道 ×1"]
 	for i in tasks.size(): tasks[i].target = targets[i]
 	if not courtyard_reached and not world.get_node("Gates/EntranceGate").is_open():
 		tasks[0].detail = "入口北门正在升起；开启后沿北侧走廊进入回廊中庭"

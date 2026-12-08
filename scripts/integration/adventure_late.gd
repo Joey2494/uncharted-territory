@@ -26,6 +26,7 @@ func setup(owner: Node) -> void:
 
 func _build_workshop() -> void:
 	story.add_page("shore_shift","stone")
+	story.add_page("workshop_alarm", "metal")
 	story.add_record("workshop_log", world, Vector3(-4.0,0,26.5), "stone")
 	story.add_record("workshop_shutdown", world, Vector3(3.0,0,2.0), "stone")
 	story.add_record("workshop_mural", world, Vector3(-14.0,0,-0.6), "stone")
@@ -90,7 +91,6 @@ func _pressure_released() -> void:
 	_letter.set_available(true)
 	story.update_record("tide_ruler", "released")
 	story.discover("shore_shift")
-	story.react("shore_shift")
 
 func _workshop_boss_defeated() -> void:
 	var boss: Node3D = world.get_campaign_boss()
@@ -109,7 +109,9 @@ func play_lamp_handover() -> bool:
 func on_lamp_machine_taken() -> void:
 	if _echo_played: return
 	_echo_played = true
-	story.host.get_node("MenuNavigation").progress.acquire("lamp_machine")
+	if not story.host.practice_run:
+		story.host.get_node("MenuNavigation").progress.acquire("lamp_machine")
+	story.discover("workshop_alarm")
 	var hud = story.host._hud
 	hud.show_item_message("")
 	hud.show_item_message("百年前的记忆残响：「钻井凿穿了夜层，黑潮正涌向王城。」", -1, "记忆残响")
@@ -120,6 +122,7 @@ func _build_observatory() -> void:
 	story.add_page("coast_projection","glass")
 	story.add_page("fourth_portrait","glass")
 	story.add_page("needle_folded","metal")
+	story.add_page("lamp_lit", "metal")
 	var fork: Node3D = story.add_record("wing_sign", world, layout.room_center("C")+Vector3(0.9,0,-2.7), "wood")
 	_box(fork,Vector3(0.49,1.20,0.11),Vector3(0.94,0.21,0.085),Color("#4b6871"))
 	for i in 4: _box(fork,Vector3(0.26+i*0.17,1.25,0.16),Vector3(0.055,0.042,0.013),Color("#ead291"))
@@ -165,6 +168,7 @@ func _observe_optics() -> void:
 
 func _record_needle() -> void:
 	story.discover("needle_folded")
+	story.discover("lamp_lit")
 
 func _branch(parent: Node3D, at: Vector3) -> void:
 	var tip := at+Vector3(-0.10,1.14,0)

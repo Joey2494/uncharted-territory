@@ -5,6 +5,13 @@ const Rooms = preload("res://addons/ziyuan_level04/room_catalog.gd")
 const Fourth = preload("res://addons/ziyuan_level04/catalog.gd")
 const Fifth = preload("res://addons/ziyuan_level05/catalog.gd")
 const Codex = preload("res://data/enemy_codex.gd")
+# 王城首次遭遇显示战役房间属性。独立实验室仍用 Fifth 的默认属性。
+const PALACE_CODEX_STATS := {
+	"palace_maid": Vector2i(13, 2),
+	"headless_guard": Vector2i(17, 3),
+	"crown_shadow": Vector2i(22, 3),
+	"lightless_king": Vector2i(76, 3),
+}
 const Rewards = preload("res://data/reward_balance.gd")
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Rules = preload("res://scripts/integration/upgrade_rules.gd")
@@ -65,7 +72,9 @@ func check_upgrades() -> void:
 	for id in Codex.IDS:
 		var entry := config(id)
 		check(not entry.is_empty(), id + " has authored balance")
-		check(Codex.stats(id).hp == entry.hp and Codex.stats(id).damage == entry.damage, id + " codex matches balance")
+		var expected: Vector2i = PALACE_CODEX_STATS.get(id, Vector2i(entry.hp, entry.damage))
+		var displayed := Codex.stats(id)
+		check(Vector2i(displayed.hp, displayed.damage) == expected and displayed.speed == entry.speed, id + " codex matches campaign balance")
 		if id not in ["broodling", "spore_guard"]:
 			check(entry.hp >= 6, id + " survives one upgraded basic or tactical hit")
 		if entry.has("period"):

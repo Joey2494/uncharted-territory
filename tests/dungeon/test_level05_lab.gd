@@ -29,7 +29,8 @@ func run() -> void:
 		actor.set_physics_process(false)
 		for other in lab.encounter.actors: other.set_physics_process(false)
 		check(Codex.identify(actor) == lab.Catalog.IDS[i], "real actor identifies in unified codex")
-		check(Codex.stats(actor.enemy_id).hp == actor.max_hp, "codex stats match gameplay")
+		var trial_stats: Dictionary = lab.Catalog.definition(actor.enemy_id)
+		check(actor.max_hp == trial_stats.hp and actor.definition.damage == trial_stats.damage, "trial actor matches its default balance")
 		check(not player.get_node("ItemInventory").uses_shared_wallet, "trial inventory is not bound to permanent wallet")
 		player.position = actor.position + Vector3(0, 0, 1.4)
 		player.visuals.rotation.y = 0
