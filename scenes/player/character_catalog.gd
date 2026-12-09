@@ -21,7 +21,7 @@ const DATA := {
 	"astra": {"name": "Astra · 术士", "attack": 1, "hp": 8, "shield": 1, "energy": 60.0, "walk": 5.0, "run": 8.0,
 		"model": "res://assets/characters/kaykit/Mage.glb", "skill": "引力印记", "cooldown": 14.0,
 		"ability": {"kind":"gravity", "active":true, "duration":0.25, "field_duration":3.0, "icon":preload("res://assets/ui/skill_gravity.svg")},
-		"description": "范围控制 · 8生命 / 1护盾 / 60能量\n引火法杖基础耗蓝5，被动后消耗3，清战斗房额外回5能量。L引力法阵：1+1+1+2伤害，冷却14秒。"}
+		"description": "范围控制 · 8生命 / 1护盾 / 60能量\n引火法杖基础耗蓝5，被动后消耗3，清战斗房额外回5能量。按住L用方向键瞄准法阵，松开释放：1+1+1+2伤害，冷却14秒。"}
 }
 
 static func definition(id: String) -> Dictionary:
@@ -39,7 +39,7 @@ static func ability_definition(id: String) -> Dictionary:
 	match ability.kind:
 		"supply":
 			ability["description"] = "按 L 立即恢复 10 点法力，最多恢复至角色法力上限。成功使用后冷却 %s 秒；满蓝时不消耗冷却。技能消耗 0 蓝，不重置武器动作、攻击间隔或弹匣。" % seconds(ability.cooldown)
-			ability["passive_description"] = "均衡配装：近战短剑零消耗，符文短杖每发耗蓝随武器等级变化（10 → 9）；可先射击消耗法力，再用 L 补给。能量不随时间自然恢复；K 使用星蓝药剂恢复 20 蓝。"
+			ability["passive_description"] = "均衡配装：近战短剑零消耗，符文短杖每发耗蓝随武器等级变化（基础 5 → 升级后 4）；可先射击消耗法力，再用 L 补给。能量不随时间自然恢复；K 使用星蓝药剂恢复 20 蓝。"
 		"focus":
 			ability["description"] = "按 L 专注 %s 秒，当前武器攻击间隔 ÷ 1.3：手枪 0.50 → 0.38 秒，卡宾枪 0.80 → 0.62 秒。弹匣容量、换弹时间与每发弹药消耗不变。技能消耗 0 蓝；专注结束后开始 %s 秒冷却，闪避不取消专注。" % [seconds(ability.duration),seconds(ability.cooldown)]
 			ability["passive_description"] = "双枪只消耗子弹，不消耗法力。整备射击：停火 1.5 秒获得一次强化，保留 5 秒，两次获得至少间隔 6 秒；首次整备后须再次成功攻击才可重新获得，持续停火不会反复提示。下一发线圈卡宾枪在当前武器伤害上 +1，成功发射即消耗；手枪不消耗已获得的强化。"
@@ -47,7 +47,7 @@ static func ability_definition(id: String) -> Dictionary:
 			ability["description"] = "按住 L 最多举盾 %s 秒，格挡正面 120° 的直接攻击；举盾时移速减半，不能按 J 攻击。松开或时限结束时反击正面 120°、半径 2.5 米：基础伤害 2 + 格挡次数，上限 5。前 0.6 秒内成功格挡为精准格挡，使本次反击附带 %s 秒控制。结束后冷却 %s 秒，消耗 0 蓝；闪避会取消举盾，不触发反击。" % [seconds(ability.duration),seconds(ability.control_duration),seconds(ability.cooldown)]
 			ability["passive_description"] = "稳固阵地：用短剑在 2.5 米内击杀普通、非召唤敌人恢复 1 护盾，每个战斗房最多恢复 2 护盾，不超过护盾上限。"
 		"gravity":
-			ability["description"] = "按 L 凝聚 %s 秒，在前方最多 6 米放置半径 2.5 米、持续 %s 秒的法阵。第 1 / 2 / 3 秒各造成 1 点基础伤害，结束再造成 2 点，共 5 点。普通敌人减速 30%%，以 0.6 米/秒向中心牵引；精英牵引速度 0.3 米/秒，Boss 不受减速与牵引。生成后冷却 %s 秒，消耗 0 蓝；凝聚中闪避取消或放置失败时冷却 1 秒。" % [seconds(ability.duration),seconds(ability.field_duration),seconds(ability.cooldown)]
+			ability["description"] = "按住 L 显示法阵预览，方向键或 WASD 调整朝向（瞄准时不移动）；松开 L 凝聚 %s 秒，在所选方向最多 6 米放置半径 2.5 米、持续 %s 秒的法阵。第 1 / 2 / 3 秒各造成 1 点基础伤害，结束再造成 2 点，共 5 点。普通敌人减速 30%%，以 0.6 米/秒向中心牵引；精英牵引速度 0.3 米/秒，Boss 不受减速与牵引。生成后冷却 %s 秒，消耗 0 蓝；凝聚中闪避取消或放置失败时冷却 1 秒。" % [seconds(ability.duration),seconds(ability.field_duration),seconds(ability.cooldown)]
 			ability["passive_description"] = "余烬亲和：引火法杖在武器当前耗蓝基础上减少 2（基础 5 → 3，满级 4 → 2）；每个战斗房清理完成后额外恢复 5 点法力。"
 		_:
 			ability["description"] = "无独立主动技能。"

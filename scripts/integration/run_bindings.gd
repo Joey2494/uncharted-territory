@@ -78,9 +78,9 @@ func _combat_action(action: StringName, pressed: bool) -> void:
 		&"character_skill":
 			var ability := player.get_node("CharacterAbility")
 			if pressed:
-				ability.try_activate()
-			elif ability.is_guarding():
-				ability._finish_guard(true)
+				ability.try_activate(true)
+			else:
+				ability.release_activation()
 
 func _process(_delta: float) -> void:
 	hud.update_energy_bar(player.energy, player.max_energy)

@@ -1,14 +1,15 @@
 extends RefCounted
+const Items = preload("res://data/item_catalog.gd")
 const Profile = preload("res://scripts/integration/player_profile.gd")
 ## Fixed character-exclusive loadouts; weapons cannot be bought or exchanged.
 const LOADOUTS := {"knight": ["traveler", "rune"], "lan": ["pistol", "coil"], "iron": ["guard", "frost"], "astra": ["practice", "fire"]}
 const DATA := {
 	"traveler": {"name":"旅人短剑", "melee":true, "damage":1, "interval":0.5, "range":2.2, "cost":0, "magazine":0, "reload":0.0, "speed":0.0, "effect":"轻微击退", "color":Color("d6c394")},
 	"guard": {"name":"守卫短剑", "melee":true, "damage":1, "interval":0.5, "range":2.2, "cost":0, "magazine":0, "reload":0.0, "speed":0.0, "effect":"轻微击退", "color":Color("9dbbc9")},
-	"pistol": {"name":"制式手枪", "melee":false, "damage":1, "interval":0.5, "range":8.0, "cost":0, "magazine":8, "reload":1.2, "speed":32.0, "effect":"精准单发", "color":Color("ffc776")},
+	"pistol": {"name":"制式手枪", "ammo_item":Items.PISTOL_AMMO, "melee":false, "damage":1, "interval":0.5, "range":8.0, "cost":0, "magazine":8, "reload":1.2, "speed":32.0, "effect":"精准单发", "color":Color("ffc776")},
 	"practice": {"name":"练习魔杖", "melee":false, "damage":1, "interval":0.5, "range":6.0, "cost":0, "magazine":0, "reload":0.0, "speed":12.0, "effect":"直线光弹", "color":Color("b5a1fa")},
-	"rune": {"name":"符文短杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":10, "magazine":0, "reload":0.0, "speed":18.0, "effect":"直线法术小球", "color":Color("7dedd5")},
-	"coil": {"name":"线圈卡宾枪", "melee":false, "damage":2, "interval":0.8, "range":9.0, "cost":0, "magazine":6, "reload":1.5, "speed":45.0, "effect":"高速能量弹", "color":Color("65cfff")},
+	"rune": {"name":"符文短杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":5, "magazine":0, "reload":0.0, "speed":18.0, "effect":"直线法术小球", "color":Color("7dedd5")},
+	"coil": {"name":"线圈卡宾枪", "ammo_item":Items.COIL_AMMO, "melee":false, "damage":2, "interval":0.8, "range":9.0, "cost":0, "magazine":6, "reload":1.5, "speed":45.0, "effect":"高速能量弹", "color":Color("65cfff")},
 	"frost": {"name":"寒晶短杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":5, "magazine":0, "reload":0.0, "speed":18.0, "effect":"普通敌人减速30% / 2秒", "color":Color("a4eaff")},
 	"fire": {"name":"引火法杖", "melee":false, "damage":2, "interval":0.8, "range":7.0, "cost":5, "magazine":0, "reload":0.0, "speed":16.0, "effect":"余烬：1秒后1伤害，不叠加", "color":Color("ff8c45")}
 }
@@ -34,7 +35,7 @@ static func description(id: String, character_id: String) -> String:
 	if d.melee:
 		text += " · 扇形 100°\n零消耗 · 无需换弹 · %s" % ("增强击退" if d.knockback > 0.12 else "轻微击退")
 	elif d.magazine > 0:
-		text += " · 弹速 %s 米/秒\n弹匣 %d 发 · 换弹 %s 秒\n%s · 每发 1 枚 · 耗蓝 %d" % [str(d.speed).trim_suffix(".0"),d.magazine,str(d.reload).trim_suffix(".0"),"黄铜手枪弹" if id == "pistol" else "线圈磁芯弹",energy_cost(id,character_id)]
+		text += " · 弹速 %s 米/秒\n弹匣 %d 发 · 换弹 %s 秒\n%s · 每发 1 枚 · 耗蓝 %d" % [str(d.speed).trim_suffix(".0"),d.magazine,str(d.reload).trim_suffix(".0"),Items.get_item(d.ammo_item).name,energy_cost(id,character_id)]
 	else:
 		text += " · 弹速 %s 米/秒\n%s · 无弹匣\n%s" % [str(d.speed).trim_suffix(".0"),"每发耗蓝 %d" % energy_cost(id,character_id) if d.cost > 0 else "零消耗",d.effect]
 	return text
