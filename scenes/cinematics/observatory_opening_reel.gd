@@ -1,5 +1,6 @@
 extends Control
 
+signal playback_started
 signal finished
 signal closing_veil_changed(opacity: float)
 
@@ -13,12 +14,13 @@ const EMBER_SHOT := preload("res://scenes/cinematics/ember_town_stage.gd")
 const FIREBEARER_STAGE := preload("res://scenes/cinematics/FirebearerStage.tscn")
 const FIREBEARER_SHOT := preload("res://scenes/cinematics/firebearer_stage.gd")
 const JOURNEY_SHOT := preload("res://scenes/cinematics/first_journey.gd")
+const LOADING_SCREEN := preload("res://scenes/ui/loading_screen.gd")
 const KINGDOM_DURATION := KINGDOM_SHOT.SHOT_DURATION
 const NIGHT_DURATION := 14.35
 const FADE_TO_BLACK := 11.85
 const BLACK_HOLD := 13.48
-const RUIN_FADE_START := 0.917
-const RUIN_TO_EMBER_BLACK_HOLD := 0.60
+const RUIN_CAMERA_STOP := 0.917
+const CROSSFADE_DURATION := 0.42
 const KINGDOM_FIRST_LINE := "这个世界的太阳，不在天空。"
 const KINGDOM_SECOND_LINE := "它是一盏点燃在山顶观测站里的圣灯，照耀了王国一千年。"
 const NIGHT_FIRST_LINE := "直到一百年前，熄灯之夜降临。"
@@ -59,9 +61,13 @@ const FIREBEARER_CUES := [
 @onready var _subtitle: Label = %Subtitle
 @onready var _narration: Label = %Narration
 @onready var _veil: ColorRect = %Veil
+@onready var _previous_frame: TextureRect = %PreviousFrame
 var _stage: Node3D
 var _viewport: SubViewport
 var _mounted_scene: PackedScene
+var _camera_shot: StringName
+var _crossfade: Tween
+var _prepared_viewports := {}
 var _started_at := 0
 var _elapsed := 0.0
 
@@ -69,9 +75,14 @@ var _elapsed := 0.0
 func _ready() -> void:
 	_frame.resized.connect(_size_subtitle)
 	_size_subtitle()
+	if DisplayServer.get_name() != "headless":
+		set_process(false)
+		await _prepare_stages()
 	_mount_stage(KINGDOM_STAGE if start_with_kingdom else NIGHT_STAGE)
 	_present()
 	_started_at = Time.get_ticks_msec()
+	set_process(true)
+	playback_started.emit()
 
 
 func _process(_delta: float) -> void:
@@ -102,22 +113,23 @@ func _show_dialogue(speaker: String, text: String, alpha: float) -> void:
 
 
 func _present() -> void:
+	_veil.color = Color(VEIL_COLOR, 1.0 - smoothstep(0.0, 0.65, _elapsed))
 	if start_with_kingdom and _elapsed < KINGDOM_DURATION:
+		_switch_stage(KINGDOM_STAGE)
 		_present_kingdom()
 	elif include_aftermath and _elapsed >= _firebearer_end():
-		_switch_stage(FIREBEARER_STAGE, Color.BLACK)
+		_switch_stage(FIREBEARER_STAGE, &"journey")
 		_present_journey(_elapsed - _firebearer_end())
 	elif include_aftermath and _elapsed >= _ember_end():
-		_switch_stage(FIREBEARER_STAGE, Color.BLACK)
 		_present_firebearer(_elapsed - _ember_end())
-	elif include_aftermath and _elapsed >= _ruin_end():
-		_switch_stage(EMBER_STAGE, Color.BLACK)
+	elif include_aftermath and _elapsed >= _ember_start():
+		_switch_stage(EMBER_STAGE)
 		_present_embers(_elapsed - _ember_start())
 	elif include_aftermath and _elapsed >= _night_end():
-		_switch_stage(RUIN_STAGE, Color.BLACK)
+		_switch_stage(RUIN_STAGE)
 		_present_ruin(_elapsed - _night_end())
 	else:
-		_switch_stage(NIGHT_STAGE, VEIL_COLOR)
+		_switch_stage(NIGHT_STAGE)
 		_present_night(_elapsed - KINGDOM_DURATION if start_with_kingdom else _elapsed)
 
 
@@ -125,12 +137,8 @@ func _night_end() -> float:
 	return (KINGDOM_DURATION if start_with_kingdom else 0.0) + NIGHT_DURATION
 
 
-func _ruin_end() -> float:
-	return _night_end() + RUIN_SHOT.DURATION
-
-
 func _ember_start() -> float:
-	return _ruin_end() + RUIN_TO_EMBER_BLACK_HOLD
+	return _night_end() + RUIN_SHOT.DURATION
 
 
 func _ember_end() -> float:
@@ -141,27 +149,105 @@ func _firebearer_end() -> float:
 	return _ember_end() + FIREBEARER_SHOT.DURATION
 
 
-func _switch_stage(scene: PackedScene, veil_color: Color) -> void:
-	if scene == _mounted_scene:
+func _switch_stage(scene: PackedScene, camera_shot: StringName = &"") -> void:
+	if scene == _mounted_scene and camera_shot == _camera_shot:
 		return
-	_veil.color = veil_color
 	var started := Time.get_ticks_msec()
-	_mount_stage(scene)
+	_hold_previous_frame()
+	if scene != _mounted_scene:
+		_mount_stage(scene)
+	_camera_shot = camera_shot
 	_started_at += Time.get_ticks_msec() - started
+
+
+## The snapshot remains valid after its original SubViewport is released.
+func capture_frame() -> ImageTexture:
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(_viewport):
+		return null
+	var frame := _viewport.get_texture().get_image()
+	if frame == null or frame.is_empty():
+		return null
+	return ImageTexture.create_from_image(frame)
+
+
+func _hold_previous_frame() -> void:
+	var frame := capture_frame()
+	if frame == null:
+		return
+	if _crossfade != null:
+		_crossfade.kill()
+	_previous_frame.texture = frame
+	_previous_frame.modulate.a = 1.0
+	_previous_frame.show()
+	# 下一幕刚重建视口时先保留上一帧，等新视口真正画好才开始叠化。
+	if not RenderingServer.frame_post_draw.is_connected(_dissolve_previous_frame):
+		RenderingServer.frame_post_draw.connect(_dissolve_previous_frame, CONNECT_ONE_SHOT)
+
+
+func _dissolve_previous_frame() -> void:
+	_crossfade = create_tween().set_trans(Tween.TRANS_SINE)
+	_crossfade.tween_property(_previous_frame, "modulate:a", 0.0, CROSSFADE_DURATION)
+	_crossfade.tween_callback(_release_previous_frame)
+
+
+func _release_previous_frame() -> void:
+	_previous_frame.hide()
+	_previous_frame.texture = null
+	_crossfade = null
+
+
+func _prepare_stages() -> void:
+	var scenes: Array[PackedScene] = [NIGHT_STAGE]
+	if start_with_kingdom:
+		scenes.push_front(KINGDOM_STAGE)
+	if include_aftermath:
+		scenes.append_array([RUIN_STAGE, EMBER_STAGE, FIREBEARER_STAGE])
+	var loading := LOADING_SCREEN.new()
+	add_child(loading)
+	loading.status.text = "正在准备序章"
+	await loading.present()
+	for index in scenes.size():
+		var scene := scenes[index]
+		var viewport := _create_stage_viewport(scene)
+		viewport.size = Vector2i(480, 270)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(viewport)
+		# 在加载页后完成首次渲染，避免播放途中初始化场景和编译着色器。
+		await loading.present()
+		await loading.present()
+		if scene == FIREBEARER_STAGE:
+			viewport.get_child(0).present_journey(0.0)
+			await loading.present()
+			await loading.present()
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_prepared_viewports[scene] = viewport
+		loading.set_progress(float(index + 1) / scenes.size())
+	await loading.present()
+	loading.queue_free()
+
+
+func _create_stage_viewport(scene: PackedScene) -> SubViewport:
+	var viewport := SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.handle_input_locally = false
+	viewport.msaa_3d = Viewport.MSAA_2X
+	viewport.add_child(scene.instantiate())
+	return viewport
 
 
 func _mount_stage(scene: PackedScene) -> void:
 	if _viewport != null:
 		_display.remove_child(_viewport)
 		_viewport.queue_free()
-	_viewport = SubViewport.new()
-	_viewport.own_world_3d = true
-	_viewport.handle_input_locally = false
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport = _prepared_viewports.get(scene) as SubViewport
+	if _viewport == null:
+		_viewport = _create_stage_viewport(scene)
+		_display.add_child(_viewport)
+	else:
+		_prepared_viewports.erase(scene)
+		_viewport.reparent(_display)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_display.add_child(_viewport)
-	_stage = scene.instantiate()
-	_viewport.add_child(_stage)
+	_stage = _viewport.get_child(0)
 	_mounted_scene = scene
 
 
@@ -172,9 +258,6 @@ func _present_kingdom() -> void:
 	else:
 		_show_narration(KINGDOM_SECOND_LINE, _envelope(_elapsed, KINGDOM_SHOT.SECOND_LINE_START, 6.45,
 			KINGDOM_DURATION - 1.85, KINGDOM_DURATION - 0.95))
-	var opening := 1.0 - smoothstep(0.0, 1.05, _elapsed)
-	var closing := smoothstep(KINGDOM_DURATION - 1.57, KINGDOM_DURATION, _elapsed)
-	_veil.color = Color(VEIL_COLOR, maxf(opening, closing))
 
 
 func _present_night(time: float) -> void:
@@ -183,52 +266,35 @@ func _present_night(time: float) -> void:
 		_show_narration(NIGHT_FIRST_LINE, _envelope(time, 1.35, 2.05, 5.85, 6.87))
 	else:
 		_show_narration(NIGHT_SECOND_LINE, _envelope(time, 8.23, 9.02, 11.75, 13.08))
-	var opening := 1.0 - smoothstep(0.08, 1.38, time)
-	var closing := smoothstep(FADE_TO_BLACK, BLACK_HOLD, time)
-	_veil.color = Color(VEIL_COLOR.lerp(Color.BLACK, closing), maxf(opening, closing))
 	if not include_aftermath and time >= FADE_TO_BLACK:
+		var closing := smoothstep(FADE_TO_BLACK, BLACK_HOLD, time)
+		_veil.color = Color(VEIL_COLOR.lerp(Color.BLACK, closing), closing)
 		closing_veil_changed.emit(closing)
 
 
 func _present_ruin(time: float) -> void:
-	_stage.present_ruins(time, RUIN_FADE_START * RUIN_SHOT.DURATION)
+	_stage.present_ruins(time, RUIN_CAMERA_STOP * RUIN_SHOT.DURATION)
 	var progress := clampf(time / RUIN_SHOT.DURATION, 0.0, 1.0)
 	_show_narration("百年后 · 瓦解的王国", _envelope(progress, 0.071, 0.1125, 0.255, 0.31))
-	var opening := 1.0 - smoothstep(0.006, 0.091, progress)
-	var closing := smoothstep(RUIN_FADE_START, 1.0, progress)
-	_veil.color = Color(Color.BLACK, maxf(opening, closing))
-	closing_veil_changed.emit(closing)
 
 
 func _present_embers(time: float) -> void:
 	_present_cues(EMBER_CUES, time)
 	_stage.present_embers(maxf(0.0, time), _subtitle.modulate.a)
-	var opening := 1.0 - smoothstep(0.0, 1.55, time)
-	var closing := smoothstep(EMBER_SHOT.DURATION - 1.31, EMBER_SHOT.DURATION - 0.30, time)
-	var opacity := maxf(opening, closing)
-	_veil.color = Color(Color.BLACK, opacity)
-	closing_veil_changed.emit(opacity)
 
 
 func _present_firebearer(time: float) -> void:
-	_present_cues(FIREBEARER_CUES, time + FIREBEARER_SHOT.DIALOGUE_START)
+	var scene_time := time + FIREBEARER_SHOT.DIALOGUE_START
+	var shot := &"departure" if scene_time >= FIREBEARER_SHOT.DEPARTURE_CUT else &"handover"
+	_switch_stage(FIREBEARER_STAGE, shot)
+	_present_cues(FIREBEARER_CUES, scene_time)
 	_stage.present_firebearer(time, _subtitle.modulate.a)
-	var opening := 1.0 - smoothstep(0.0, 0.64, time)
-	var closing := smoothstep(FIREBEARER_SHOT.DURATION - 0.90, FIREBEARER_SHOT.DURATION - 0.18, time)
-	var cut: float = _stage.cut_veil(time)
-	_veil.color = Color(Color.BLACK, maxf(maxf(opening, cut), closing))
-	closing_veil_changed.emit(maxf(opening, closing))
 
 
 func _present_journey(time: float) -> void:
 	_stage.present_journey(time)
 	_subtitle.modulate.a = 0.0
 	_narration.modulate.a = 0.0
-	var opening := 1.0 - smoothstep(0.0, 0.74, time)
-	var closing := smoothstep(JOURNEY_SHOT.DURATION - 1.05, JOURNEY_SHOT.DURATION - 0.14, time)
-	var opacity := maxf(opening, closing)
-	_veil.color = Color(Color.BLACK, opacity)
-	closing_veil_changed.emit(opacity)
 
 
 func _present_cues(cues: Array, time: float) -> void:
