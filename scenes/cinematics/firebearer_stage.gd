@@ -59,11 +59,6 @@ func present_firebearer(elapsed: float, speaking := 0.0) -> void:
 		_leave_town(time)
 
 
-func cut_veil(elapsed: float) -> float:
-	var distance := absf(DEPARTURE_CUT - (DIALOGUE_START + elapsed))
-	return 1.0 - smoothstep(0.0, 0.23, distance)
-
-
 func present_journey(time: float) -> void:
 	_town.present_embers(EMBER_TOWN.DURATION + (DURATION + time) * 0.72)
 	_hero.visible = true
