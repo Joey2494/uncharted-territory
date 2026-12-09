@@ -77,7 +77,7 @@ func try_switch() -> bool:
 	return true
 
 func ammo_type() -> int:
-	return 6 if slots[active].id == "pistol" else (7 if slots[active].id == "coil" else -1)
+	return current().get("ammo_item", -1)
 
 func reserve_ammo() -> int:
 	return actor.get_node("ItemInventory").get_count(ammo_type()) if ammo_type() >= 0 else 0
@@ -89,7 +89,7 @@ func replenishment_block_reason() -> String:
 	if ammo_type() >= 0:
 		if reload_remaining > 0: return "换弹中"
 		if slots[active].ammo >= current().magazine: return "弹匣已满"
-		if reserve_ammo() <= 0: return "弹药不足"
+		if reserve_ammo() <= 0: return "缺少"+CATALOG.Items.get_item(ammo_type()).name
 		return ""
 	if current().melee: return "无需补给"
 	var items := actor.get_node("ItemInventory")
@@ -213,8 +213,10 @@ func _physics_process(delta: float) -> void:
 		reload_remaining = maxf(0,reload_remaining-delta)
 		if reload_remaining <= 0.000001:
 			reload_remaining = 0
-			var loaded: int = actor.get_node("ItemInventory").try_load_magazine(ammo_type(),current().magazine-slots[active].ammo)
-			slots[active].ammo += loaded
+			# Inventory signals can switch weapons synchronously; keep the original magazine.
+			var reloaded_slot := slots[active]
+			var loaded: int = actor.get_node("ItemInventory").try_load_magazine(ammo_type(),current().magazine-reloaded_slot.ammo)
+			reloaded_slot.ammo += loaded
 			changed.emit()
 	_recoil = maxf(0,_recoil-delta)
 	if is_instance_valid(_model):

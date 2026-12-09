@@ -14,7 +14,7 @@
 process_mode = 3
 script = ExtResource("3")
 level_id = 5
-practice_run = true
+practice_run = false
 
 [node name="DungeonTest" parent="." instance=ExtResource("2")]
 process_mode = 4

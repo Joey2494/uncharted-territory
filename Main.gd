@@ -6,8 +6,8 @@ signal run_finished
 const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
 const LEVEL03_PATH := "res://scenes/dungeon/Level03Run.tscn"
 const LEVEL04_PATH := "res://scenes/dungeon/Level04Run.tscn"
-const LEVEL05_PATH := "res://scenes/dungeon/Level05CampaignRun.tscn"
-const PALACE_PREVIEW_PATH := "res://scenes/dungeon/Level05Run.tscn"
+const LEVEL05_PATH := "res://scenes/dungeon/Level05Run.tscn"
+const PALACE_PREVIEW_PATH := LEVEL05_PATH # Compatibility for older scene callers.
 const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH, 5: LEVEL05_PATH}
 
 @export var level_id: int = 1

@@ -183,6 +183,6 @@ theme_override_font_sizes/font_size = 15
 [node name="PalaceDescentButton" type="Button" parent="Center/Card/Padding/Content"]
 unique_name_in_owner = true
 visible = false
-text = "下潜王城（体验）"
+text = "前往第五关 · 沉没王城"
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 15

@@ -9,8 +9,6 @@ const PALACE_ART_RECT := Rect2(.375,.025,.25,.25)
 # Animation memory is cosmetic and never written to the campaign file.
 static var _seen_by_save: Dictionary = {}
 signal back_requested
-signal preview_requested
-signal palace_preview_requested
 signal level_selected(level_id: StringName)
 @onready var start_button: Button = %BackButton
 @onready var status_label: Label = %StatusLabel
@@ -29,17 +27,12 @@ func _ready() -> void:
 	_fog.material.set_shader_parameter("centers", PackedVector2Array(REGION_CENTERS))
 	_fog.material.set_shader_parameter("clear_rects", PackedVector4Array(CLEAR_RECTS))
 	_sync_fog()
-	%PreviewButton.pressed.connect(func() -> void: preview_requested.emit())
-	%PalacePreviewButton.pressed.connect(func() -> void: palace_preview_requested.emit())
+	for state: String in ["normal","hover","pressed","disabled","focus"]:
+		start_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	start_button.add_theme_color_override("font_color", Color("c9af7c"))
 	start_button.pressed.connect(func() -> void: back_requested.emit())
 	visibility_changed.connect(_on_visibility_changed)
 	resized.connect(_layout_map)
-	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
-		for state: String in ["normal","hover","pressed","disabled","focus"]:
-			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		button.add_theme_color_override("font_color", Color("c9af7c"))
-		button.add_theme_color_override("font_hover_color", Color("f2ddb0"))
-		button.add_theme_color_override("font_focus_color", Color("f2ddb0"))
 	_layout_map()
 
 func configure(levels: Array[Dictionary], progress: RefCounted) -> void:
@@ -139,10 +132,7 @@ func _layout_map() -> void:
 		button.position = paper_size*LABEL_CENTERS[i] - button.size*.5
 	var small := size.x < 600
 	%Actions.add_theme_constant_override("separation", 12 if small else 32)
-	%PreviewButton.text = "试玩观测站" if small else "独立试玩 · 日晷观测站"
-	%PalacePreviewButton.text = "体验沉没王城" if small else "体验第五关 · 沉没王城"
-	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
-		button.add_theme_font_size_override("font_size",14 if small else 19)
+	start_button.add_theme_font_size_override("font_size",14 if small else 19)
 
 func get_level_button(level_id: StringName) -> Button:
 	return _buttons.get(level_id)

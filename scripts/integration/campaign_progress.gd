@@ -54,7 +54,7 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 				var page: Variant = pages[key]
 				if not key is String or not STORY_TEXT.PAGES.has(key) or not page is Dictionary:
 					continue
-				if page.get("id") != key or page.get("level") not in [1, 2, 3, 4, 5]:
+				if page.get("id") != key or page.get("level") not in range(1, LEVEL_IDS.size()+1):
 					continue
 				_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
 		var stored: Variant = config.get_value("campaign", "completed", [])
@@ -70,8 +70,7 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 			_last_played = StringName(played.back())
 
 func is_unlocked(id: StringName) -> bool:
-	# 保留前四关的测试版访问；沉没王城由第四关真实通关记录解锁。
-	if id == &"level5": return is_completed(&"level4")
+	# 本地测试版五关均开放，通关和最近游玩仍按真实行为记录。
 	return String(id) in LEVEL_IDS
 func has_played(id: StringName) -> bool: return String(id) in played
 func is_completed(id: StringName) -> bool: return String(id) in completed
