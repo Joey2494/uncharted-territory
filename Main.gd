@@ -7,8 +7,9 @@ const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
 const LEVEL03_PATH := "res://scenes/dungeon/Level03Run.tscn"
 const LEVEL04_PATH := "res://scenes/dungeon/Level04Run.tscn"
 const LEVEL05_PATH := "res://scenes/dungeon/Level05Run.tscn"
+const LEVEL06_PATH := "res://scenes/dungeon/Level06Run.tscn"
 const PALACE_PREVIEW_PATH := LEVEL05_PATH # Compatibility for older scene callers.
-const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH, 5: LEVEL05_PATH}
+const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH, 5: LEVEL05_PATH, 6: LEVEL06_PATH}
 
 @export var level_id: int = 1
 ## 试玩直接开局，金币、继续游戏与通关记录只在正式战役中保存。
@@ -74,7 +75,8 @@ func _ready() -> void:
 		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
 		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
 		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台收起泊星针并重燃圣灯。",
-		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。"
+		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。",
+		"第六关 · 深渊兵工厂\n穿过检修道，关停夜炉，把迷失的名字带回井口。"
 	]
 	_start_screen.get_node("Center/Card/Padding/Content/Description").text = descriptions[level_id - 1]
 	_hud.get_node("LevelObjective").world = _dungeon
@@ -232,6 +234,7 @@ func _on_boss_died() -> void:
 	_dungeon.unlock_exit()
 	if not _dungeon.is_exit_opening() and not _dungeon.is_exit_open():
 		var objective := "进入大厅解除出口封印"
+		if level_id == 6: objective = "回投料台，接回记忆"
 		if level_id == 3: objective = "完成泄压并清除其余守卫"
 		if level_id == 4: objective = "清除主穹顶近卫后前往北侧升降台"
 		_hud.show_item_message("已击败%s · %s" % [_boss_name, objective])
@@ -250,7 +253,8 @@ func _on_exit_unlocked() -> void:
 			"白鸦：只剩这车星煤，只够圣灯亮七天。下一站去工坊找灯机。",
 			"坊主已经让出灯机。记得取回它，再从出口上山。",
 			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。",
-			"白鸦：顺着地缝里的光下去。夜炉还在吞光，我们得先让它停下。"
+			"白鸦：顺着地缝里的光下去。夜炉还在吞光，我们得先让它停下。",
+			"井下有人应声：小满还在第三座灯台！南边的下行井开了。"
 		]
 		_hud.show_item_message(next[level_id - 1], 65, "拾火者")
 

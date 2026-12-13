@@ -1,10 +1,10 @@
 extends Control
 ## Reads history without changing campaign rules or save data.
 const ENTRY = preload("res://scenes/ui/treasure_map_entry.gd")
-const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站", "沉没王城"]
+const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站", "沉没王城", "深渊兵工厂"]
 const REGION_CENTERS := [Vector2(.18,.67),Vector2(.45,.66),Vector2(.73,.49),Vector2(.74,.18),Vector2(.50,.16),Vector2(.27,.23),Vector2(.15,.43)]
-const LABEL_CENTERS := [Vector2(.18,.79),Vector2(.45,.78),Vector2(.73,.64),Vector2(.76,.34),Vector2(.50,.29)]
-const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vector4(.745,.515,.155,.18),Vector4(.75,.205,.16,.175),Vector4(.50,.17,.115,.13)]
+const LABEL_CENTERS := [Vector2(.18,.79),Vector2(.45,.78),Vector2(.73,.64),Vector2(.76,.34),Vector2(.50,.29),Vector2(.27,.32)]
+const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vector4(.745,.515,.155,.18),Vector4(.75,.205,.16,.175),Vector4(.50,.17,.115,.13),Vector4(.27,.22,.10,.12)]
 const PALACE_ART_RECT := Rect2(.375,.025,.25,.25)
 # Animation memory is cosmetic and never written to the campaign file.
 static var _seen_by_save: Dictionary = {}

@@ -6,8 +6,11 @@ const WITCH = preload("res://addons/ziyuan_level04/catalog.gd")
 const PALACE = preload("res://addons/ziyuan_level05/catalog.gd")
 const PALACE_ROSTERS = preload("res://scenes/dungeon/level05/palace_combat.gd")
 const EARLY = preload("res://data/enemy_balance.gd")
-const IDS: Array[String] = ["ruin_guard", "gatekeeper", "silk_spider", "brood_spider", "broodling", "scorpion", "bone_axe", "bone_spike", "tomb_sword", "chain_jailer", "sand_king", "dawn_shade", "sun_puppet", "iron_thistle", "raven_roost", "witch", "spore_guard", "palace_maid", "headless_guard", "crown_shadow", "lightless_king"]
+const IDS: Array[String] = ["ruin_guard", "gatekeeper", "silk_spider", "brood_spider", "broodling", "scorpion", "bone_axe", "bone_spike", "tomb_sword", "chain_jailer", "sand_king", "dawn_shade", "sun_puppet", "iron_thistle", "raven_roost", "witch", "spore_guard", "palace_maid", "headless_guard", "crown_shadow", "lightless_king", "smelter", "slag", "furnace"]
 const ENTRIES := {
+	"smelter": {"name":"铸夜工","level":6,"role":"投料台 · 烙印","lore":"它只记得给每一件原料打上烙印。","skills":"锁定脚下的地面，延迟引燃。","tips":"借矿车遮断视线，趁它收手时靠近。","numbers":{"hp":5,"damage":1,"speed":2.35}},
+	"slag": {"name":"炉渣兽","level":6,"role":"投料台 · 追逐","lore":"炉底的残渣凝成了会追光的硬壳。","skills":"追近后震击小范围地面。","tips":"绕过矿车，把它与铸夜工隔开。","numbers":{"hp":5,"damage":1,"speed":2.9}},
+	"furnace": {"name":"吞光夜炉","level":6,"role":"首领 · 固定炉口","lore":"炉膛烧不尽那些被人记住的名字。","skills":"地面烙印、近身环震。半血后炉潮加快。","tips":"避开红圈，必要时退到青灯内。","numbers":{"hp":26,"damage":2,"speed":0.0}},
 	"ruin_guard": {"name":"骸骨巡守", "level":1, "role":"近战守卫", "lore":"旧巡逻路线早已被尘土掩埋，持剑的骸骨却仍在回廊中往返。它记得职责，已经忘记了王国。", "skills":"追击斩击：靠近后起剑，向面前挥出一击。", "tips":"观察起剑动作，向侧面闪避；等挥剑结束再反击。", "model":"res://assets/characters/kaykit/skeletons/Skeleton_Warrior.glb", "scale":0.618},
 	"gatekeeper": {"name":"遗迹守门者", "level":1, "role":"首领 · 重装近战", "lore":"青铜甲胄下的守门者从未得到撤退的命令。它用最后的力量，守着一扇早已无人问津的门。", "skills":"近身重斩；蓄力冲锋：锁定前方后快速突进。", "tips":"与冲锋方向错开，利用收招近身；贴身时留意重斩。", "model":"res://assets/characters/kaykit/BronzeGatekeeper.tscn", "scale":1.168},
 	"silk_spider": {"name":"丝蛛", "level":2, "role":"远程牵制", "lore":"洞穴的蛛网牵着每一道气流。丝蛛伏在断裂的石刻旁，等待闯入者走进它精心编织的距离。", "skills":"蛛丝射击：蓄力后喷出蛛丝，命中使目标短暂减速。", "tips":"借石柱阻挡蛛丝，侧移避开射线，再切入收招。", "model":"res://scenes/enemies/CryptSpiderModel.tscn"},
@@ -39,7 +42,7 @@ static func identify(actor: Node) -> String:
 		var path := script.resource_path
 		if path == "res://scenes/enemies/spider_combat.gd": return "silk_spider" if actor.attack_kind == 0 else "brood_spider"
 		if path == "res://scenes/skills/creature_projectile.gd": return "broodling" if actor.kind == 1 else ""
-		if path in ["res://addons/ziyuan_level03/enemy.gd", "res://addons/ziyuan_level04/room_enemy.gd", "res://addons/ziyuan_level04/witch.gd", "res://addons/ziyuan_level04/spore_guard.gd", "res://addons/ziyuan_level05/enemy.gd"]:
+		if path in ["res://addons/ziyuan_level03/enemy.gd", "res://addons/ziyuan_level04/room_enemy.gd", "res://addons/ziyuan_level04/witch.gd", "res://addons/ziyuan_level04/spore_guard.gd", "res://addons/ziyuan_level05/enemy.gd", "res://scenes/dungeon/depths/night_actor.gd"]:
 			return actor.enemy_id if actor.enemy_id in IDS else ""
 		if ALIASES.has(path): return ALIASES[path]
 		script = script.get_base_script()
@@ -53,6 +56,7 @@ static func entry(id: String) -> Dictionary:
 	return data
 
 static func stats(id: String) -> Dictionary:
+	if ENTRIES.get(id,{}).has("numbers"): return ENTRIES[id].numbers.duplicate()
 	var source: Dictionary = {}
 	if THIRD.ENEMIES.has(id): source = THIRD.definition(id)
 	elif FOURTH.ENEMIES.has(id): source = FOURTH.definition(id)
@@ -72,6 +76,7 @@ static func create_model(id: String) -> Node3D:
 	var data := entry(id)
 	if data.is_empty(): return null
 	var model: Node3D
+	if data.has("numbers"): return preload("res://scenes/dungeon/depths/night_model.gd").make(id)
 	if data.has("model"):
 		var rig: Node3D = (load(data.model) as PackedScene).instantiate()
 		if id in ["ruin_guard", "gatekeeper"]:

@@ -35,6 +35,9 @@ func bind(run: Node) -> void:
 	reader.record_read.connect(_mark_read)
 	speech = SPEECH.new()
 	speech.setup(self)
+	if host.level_id >= 6:
+		world.story = self
+		return
 	chapter = PALACE.new() if host.level_id == 5 else (EARLY.new() if host.level_id <= 2 else LATE.new())
 	chapter.setup(self)
 	if host.level_id == 1:
@@ -144,6 +147,7 @@ func can_inspect() -> bool:
 		3: return world._active_room == &""
 		4: return world.combat.active_room.is_empty() and not world.needle.is_folding
 		5: return world.combat.active_room.is_empty()
+		6,7: return not world.in_combat()
 	return true
 
 func inspect(id: String) -> bool:
