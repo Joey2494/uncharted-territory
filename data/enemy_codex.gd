@@ -6,8 +6,10 @@ const WITCH = preload("res://addons/ziyuan_level04/catalog.gd")
 const PALACE = preload("res://addons/ziyuan_level05/catalog.gd")
 const PALACE_ROSTERS = preload("res://scenes/dungeon/level05/palace_combat.gd")
 const EARLY = preload("res://data/enemy_balance.gd")
-const IDS: Array[String] = ["ruin_guard", "gatekeeper", "silk_spider", "brood_spider", "broodling", "scorpion", "bone_axe", "bone_spike", "tomb_sword", "chain_jailer", "sand_king", "dawn_shade", "sun_puppet", "iron_thistle", "raven_roost", "witch", "spore_guard", "palace_maid", "headless_guard", "crown_shadow", "lightless_king", "smelter", "slag", "furnace"]
+const IDS: Array[String] = ["ruin_guard", "gatekeeper", "silk_spider", "brood_spider", "broodling", "scorpion", "bone_axe", "bone_spike", "tomb_sword", "chain_jailer", "sand_king", "dawn_shade", "sun_puppet", "iron_thistle", "raven_roost", "witch", "spore_guard", "palace_maid", "headless_guard", "crown_shadow", "lightless_king", "smelter", "slag", "furnace", "eater", "hollow"]
 const ENTRIES := {
+	"eater": {"name":"噬光者","level":7,"role":"古灯 · 干扰","lore":"最先嗅到灯路上那一丝暖意的影子。","skills":"奔向灯台，扑灭灯火后才追击旅人。","tips":"迎上去拦截；若古灯已灭，清场后在灯下重新接火。","numbers":{"hp":5,"damage":1,"speed":2.35}},
+	"hollow": {"name":"晦 · 吞光外壳","level":7,"role":"夜心 · 抢光","lore":"当灯又一次亮起，古老的伤口也跟着醒来。","skills":"点名落印、环震。半血时夺走三灯的光。","tips":"在护火耗尽前赶往第三灯。破开外壳后停手。","numbers":{"hp":30,"damage":2,"speed":0.0}},
 	"smelter": {"name":"铸夜工","level":6,"role":"投料台 · 烙印","lore":"它只记得给每一件原料打上烙印。","skills":"锁定脚下的地面，延迟引燃。","tips":"借矿车遮断视线，趁它收手时靠近。","numbers":{"hp":5,"damage":1,"speed":2.35}},
 	"slag": {"name":"炉渣兽","level":6,"role":"投料台 · 追逐","lore":"炉底的残渣凝成了会追光的硬壳。","skills":"追近后震击小范围地面。","tips":"绕过矿车，把它与铸夜工隔开。","numbers":{"hp":5,"damage":1,"speed":2.9}},
 	"furnace": {"name":"吞光夜炉","level":6,"role":"首领 · 固定炉口","lore":"炉膛烧不尽那些被人记住的名字。","skills":"地面烙印、近身环震。半血后炉潮加快。","tips":"避开红圈，必要时退到青灯内。","numbers":{"hp":26,"damage":2,"speed":0.0}},

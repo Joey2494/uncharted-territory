@@ -8,6 +8,7 @@ var hatch: StaticBody3D
 var arrows: Array[Node3D] = []
 var rail_light: Node3D
 var tether: MeshInstance3D
+var dock_label: Label3D
 var caption: Label3D
 var valve: Node3D
 var hazard: Node3D
@@ -168,6 +169,7 @@ func use_fixture(id: String) -> void:
 		"dock":
 			escort = true
 			socket.hide()
+			dock_label.hide()
 			rail_light.show()
 			rail_light.position.x = rail_x
 			progression_feedback.emit("走在光的西面引它回井。栅栏透光，料斗会挡住光丝。")
@@ -182,7 +184,7 @@ func actor_down(actor: CharacterBody3D) -> void:
 		socket.show()
 		Art.rod(hall,Vector3(47,0,0),Vector3(47,0.32,0),1.9,mat(INK))
 		Art.ring(hall,Vector3(47,0.35,0),1.75,0.08,mat(BRASS))
-		sign_at("接回记忆",Vector2(13.6,0),2.24,BLUE)
+		dock_label = sign_at("接回记忆",Vector2(13.6,0),2.24,BLUE)
 	elif actors[0].is_dead() and actors[1].is_dead():
 		cleared = true
 		lock_c.position.y = -3

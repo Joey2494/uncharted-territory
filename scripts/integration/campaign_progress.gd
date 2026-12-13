@@ -2,7 +2,7 @@ extends RefCounted
 ## Scene-local facades share one authoritative in-memory state per save file.
 static var override_path: String = ""
 const STORY_TEXT = preload("res://scripts/integration/expedition_text.gd")
-const LEVEL_IDS := ["level1", "level2", "level3", "level4", "level5", "level6"]
+const LEVEL_IDS := ["level1", "level2", "level3", "level4", "level5", "level6", "level7"]
 
 class SessionState:
 	var message: String = ""

@@ -9,7 +9,7 @@ background_mode = 1
 background_color = Color(0.009, 0.009, 0.013, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.64, 0.66, 0.72, 1)
-ambient_light_energy = 0.72
+ambient_light_energy = 0.46
 tonemap_mode = 2
 fog_enabled = true
 fog_light_color = Color(0.14, 0.13, 0.16, 1)
@@ -42,7 +42,7 @@ environment = SubResource("Env")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-59, -23, 0)
 light_color = Color(0.73, 0.77, 0.86, 1)
-light_energy = 0.85
+light_energy = 0.57
 shadow_enabled = true
 
 [node name="Combat" type="Node3D" parent="."]

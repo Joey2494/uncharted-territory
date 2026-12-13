@@ -50,6 +50,7 @@ func _ready() -> void:
 		{"id": &"level3", "name": "第三关"}, {"id": &"level4", "name": "第四关 · 日晷观测站"},
 		{"id": &"level5", "name": "第五关 · 沉没王城"},
 		{"id": &"level6", "name": "第六关 · 深渊兵工厂"},
+		{"id": &"level7", "name": "第七关 · 夜之层"},
 	]
 	level_select.configure(levels, progress)
 	settings_screen.configure(settings)

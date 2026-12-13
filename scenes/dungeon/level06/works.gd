@@ -1,7 +1,7 @@
 extends RefCounted
 ## 投料轨、检修桥和炉膛。承重件与镂空栏共用简化碰撞，导光另行判断。
 const Art = preload("res://addons/ziyuan_level05/art.gd")
-const STEEL := Color("#41465b")
+const STEEL := Color("#373448")
 const SOOT := Color("#282939")
 const COPPER := Color("#a36440")
 var w: Node3D
@@ -44,6 +44,15 @@ func build(world: Node3D) -> void:
 			stack(Vector2(x,z),2.1+absf(sin(x))*2.5)
 			Art.rod(w.hall,Vector3(x-3,1.0,z),Vector3(x+3,1.0,z),0.34,w.mat(COPPER))
 	wall(-17,15,8,0.5)
+	for i in 29:
+		var point := Vector2(-23.0+i*2.82,-15-1.55*cos(i*4.1))
+		stack(point,3.1+1.3*sin(i))
+		for j in 4:
+			var hook := Vector3(point.x+sin(i*j),-0.11*j,point.y+3.5)
+			Art.ring(w.hall,hook,0.16,0.025,w.mat(COPPER)).rotation.x = PI/2
+	for side in [-1,1]:
+		for x in range(-9,11,2):
+			w.strip(Vector2(x-0.23,side*4.03),Vector2(x+0.23,side*4.43),0.18,COPPER,0.038,false)
 	for x in [-12.0,12.0]:
 		w.shape_at(Vector2(x,0),Vector3(0.18,1.1,2.84),0.55)
 		for z in 6:

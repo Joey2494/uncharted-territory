@@ -27,14 +27,22 @@ func run() -> void:
 	var menu := current_scene.get_node("MenuNavigation")
 	current_scene._start_screen.start_button.pressed.emit()
 	menu.character_select.get_node("%ConfirmButton").pressed.emit()
-	var button: Button = menu.level_select.get_level_button(&"level6")
-	check(button != null and button.is_visible_in_tree() and not button.disabled,"原行旅图第六关")
+	var direct := OS.get_cmdline_user_args().has("--seven")
+	var final_path := "res://scenes/dungeon/Level07Run.tscn"
+	var button: Button = menu.level_select.get_level_button(&"level7" if direct else &"level6")
+	check(button != null and button.is_visible_in_tree() and not button.disabled,"原行旅图入口")
 	await capture("行旅图")
 	if not failures:
 		button.pressed.emit()
-		if not await arrive(RUN): return
-		bind_run()
-		await foundry()
+		if not direct:
+			if not await arrive(RUN): return
+			bind_run()
+			await foundry()
+			if not failures: check(host.advance_to_next_level(),"从六进七")
+		if not failures:
+			if not await arrive(final_path): return
+			bind_run()
+			await night()
 	await cleanup()
 
 func bind_run() -> void:
@@ -123,6 +131,93 @@ func foundry() -> void:
 	await walk(-17,11)
 	check(host.get_run_state()==host.RunState.VICTORY and host.get_node("MenuNavigation").progress.is_completed(&"level6"),"真实第六关结算")
 	await capture("6-结算")
+
+func close_page(id: String) -> void:
+	check(host._story.reader.is_open() and host._story.has_evidence(id),"共用手记 "+id)
+	if host._story.reader.is_open(): host._story.reader.close()
+	await frames(4)
+
+func night() -> void:
+	check(host._story.has_evidence("field_note_7"),"第七关手记")
+	await capture("7-起点")
+	await walk(-8,4)
+	await frames(8)
+	await use()
+	await close_page("first_keeper")
+	await map_check(4)
+	if failures: return
+	await walk(-3,0)
+	await walk(0,-5)
+	check(world.eater.lure,"噬光者奔向第二灯")
+	await capture("7-护灯")
+	await frames(285)
+	check(not world.lamps[1].visible and not world.eater.lure,"未拦住，灯熄灭")
+	check(world.eater.take_damage(100),"击退干扰")
+	await walk(0,-8)
+	await use()
+	await close_page("second_keeper")
+	check(world.lamps[1].visible,"二灯修复")
+	await walk(8,4)
+	await use()
+	await close_page("lan_reunion" if player.character_id=="lan" else "unsent_letter")
+	await close_page("quiet_fire")
+	if failures: return
+	await capture("7-月帘")
+	await walk(6.3,4)
+	await use()
+	await frames(150)
+	check(world.shut and not world.seen and world.resting==0,"只移帘不休眠")
+	await walk(9,0)
+	await use()
+	await frames(31)
+	check(not world.shut,"可移回原位")
+	await walk(6.2,4)
+	await use()
+	await walk(4.9,4)
+	check(world.seen and world.resting==0,"碎火认主")
+	await capture("7-靠近")
+	await walk(4,7)
+	await frames(42)
+	var partial: float = world.resting
+	check(partial>0 and partial<2 and not world.can_use("fire"),"提前无法取火")
+	await walk(4,4)
+	await frames(12)
+	var held: float = world.resting
+	await walk(4,6)
+	await frames(30)
+	check(world.resting==held,"边缘不会反复吸引")
+	await walk(4,7)
+	await frames(128)
+	check(world.can_use("fire"),"退开合环")
+	await capture("7-安眠")
+	await walk(4,4)
+	await use()
+	await close_page("sky_signal")
+	if failures: return
+	check(world.boss.is_encounter_active() and host._boss_bar.visible,"晦现身")
+	await capture("7-晦")
+	world.boss.take_damage(999)
+	check(world.boss.shield and not world.boss.take_damage(999),"强攻无法跳过抢光")
+	await revival()
+	await walk(8,4)
+	await use()
+	check(not world.boss.shield and world.lamps[2].visible,"复活后可以重燃")
+	if failures: return
+	world.boss.take_damage(999)
+	check(not world.boss.take_damage(999) and not world.is_completion_ready(),"破壳后无敌且不结算")
+	await walk(0,0)
+	await use()
+	await close_page("broken_pipe")
+	check(not world.is_exit_open(),"出示断管后仍需归还半颗火种")
+	await capture("7-归还名字")
+	await use()
+	await close_page("new_pact")
+	await close_page("sunrise")
+	await frames(15)
+	check(host.get_run_state()==host.RunState.VICTORY,"日夜新约后才结算")
+	check(not host.advance_to_next_level(),"最终关无虚构下关")
+	check(host.get_node("MenuNavigation").progress.is_completed(&"level7"),"写入第七关通关")
+	await capture("7-结算")
 
 func revival() -> void:
 	player._invulnerability_remaining = 0.0
