@@ -23,7 +23,7 @@ const STATIONS := {
 	&"cache": [Vector2(28.0, 1.9), "取用救援龛补给", &"chest"],
 	&"collection": [Vector2(-30.3, -10.2), "打开藏品箱", &"chest"],
 	&"west_latch": [Vector2(-21.5, -6.65), "从背面打开宴厅北门", &"lever"],
-	&"watch_lamp": [Vector2(-3.6, -49.05), "补亮祭灯所宫灯", &"lamp"],
+	&"watch_lamp": [Vector2(-3.6, -47.2), "补亮祭灯所宫灯", &"lamp"],
 	&"store": [Vector2(15.5, -51.4), "开启储烬箱", &"chest"],
 	&"king_left": [Vector2(-4.05, -68.4), "补亮西侧宫灯", &"lamp"],
 	&"king_right": [Vector2(4.1, -68.4), "补亮东侧宫灯", &"lamp"],
@@ -59,6 +59,8 @@ var _board_by_station := {}
 var _imprint_index := {}
 var _rehearsal_views := {}
 var _store_light: MeshInstance3D
+var side_lamps := {}
+var lit_side := -1
 
 func _ready() -> void:
 	player_inventory = player.get_node("ItemInventory")
@@ -75,6 +77,15 @@ func _ready() -> void:
 		if id != &"verdict": _add_station(id, STATIONS[id])
 	_build_rehearsal(lesson)
 	_build_rehearsal(trial)
+	for side in [2,4]:
+		var lamp := PalaceLamp.new()
+		lamp.charge = 0.0
+		lamp.position = Vector3(-3.5,0,-52.0) if side == 2 else Vector3(3.72,0,-54.25)
+		lamp.name = "WestVotive" if side == 2 else "EastVotive"
+		architecture.add_child(lamp)
+		side_lamps[side] = lamp
+	for p in [Vector3(-19.75,0,-9.2),Vector3(26.6,0,5.6),Vector3(-5.55,0,-16.3)]:
+		RehearsalView.build_hint(architecture,p)
 	gallery.build(architecture, Rect2(12.17, -13.5, 10.66, 24.6))
 	_store_light = Layout.block(architecture, Vector3(8.95, 0.045, -50.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
 	_store_light.hide()
@@ -156,7 +167,15 @@ func _refresh_gates() -> void:
 		gates[&"BE"].open_gate()
 	if combat.is_clear(&"C") or west_link_opened: gates[&"CI"].open_gate()
 	if lesson.opened: gates[&"DM"].open_gate()
-	if trial.opened: gates[&"MK"].open_gate()
+	if trial.opened:
+		gates[&"MK"].open_gate()
+		if lit_side == -1:
+			lit_side = trial.first_side
+			side_lamps[lit_side].rekindle()
+			var source: Node3D = side_lamps[lit_side]
+			var art := preload("res://addons/ziyuan_level05/art.gd")
+			art.ring(source,Vector3.UP*0.068,1.12,0.045,art.material(Color("#88e3df"),false,true))
+			_sign(trial.lit_side()+"侧 · 传来的火",source.position+Vector3.UP*2.46)
 	if trial.cache_opened: _store_light.show()
 	if combat.is_clear(&"K"):
 		gates[&"KG"].open_gate()
@@ -181,7 +200,7 @@ func has_station_action(id: StringName) -> bool:
 		var board: RefCounted = _board_by_station[id]
 		if board == lesson and lesson.opened: return false
 		if id == board.reset_id(): return not board.history.is_empty() and not board.cache_opened
-		return not board.attempt_complete() and board.remaining() > 0
+		return not board.attempt_complete() and board.remaining() != 0
 	if id == &"west_latch": return not west_link_opened and not combat.is_clear(&"C")
 	if lamps.has(id): return lamps[id].charge < 0.99
 	if CACHES.has(id): return not claimed.has(id)
@@ -237,8 +256,8 @@ func _play_rehearsal(id: StringName) -> bool:
 func _rehearsal_feedback(board: RefCounted, before: int) -> String:
 	if board.attempt_complete():
 		if board == lesson: return "影子留在火种处，门灯已亮。前往回声礼厅。"
-		if board.cache_opened: return "三幕重演完成。末两拍引亮储烬间，北门开启。"
-		return "三幕重演完成，北门开启。回入口鸣铃可以再排一次，试着给储烬间留下两拍。"
+		if board.cache_opened: return "%s侧副灯已亮。清除祭灯所守卫后可进入储烬间。" % board.lit_side()
+		return "%s侧副灯已亮，北门开启。可回入口鸣铃，重试首次送火奖励。" % board.lit_side()
 	if board.stage > before:
 		return "「%s」已重演。%s" % [board.plan.scenes[before], board.status_text()]
 	return board.status_text()
@@ -290,7 +309,7 @@ func get_hud_objective() -> Dictionary: return ProgressView.context(self)
 func get_map_snapshot(status: Dictionary) -> Dictionary: return ProgressView.map_snapshot(self, status)
 
 func get_route_reference() -> Dictionary:
-	return {"title": "沉没王城 · 路线", "body": "前庭清场并点灯后，西边可借翻倒的长桌迎战宫卫，东边可利用帷影前进。两路都通向传灯前室。\n\n站上地印按 E 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。读礼厅的排演记录，在十二拍内完成三幕。回门鼓旁鸣铃可以重排。\n\n祭灯所的宫灯可逼退冠影。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
+	return {"title": "沉没王城 · 路线", "body": "前庭清场并点灯后，西边可借翻倒的长桌迎战宫卫，东边可利用帷影前进。两路都通向传灯前室。\n\n站上地印按 E 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。让残影留在宴案，自己登上王阶。把一岸的火送到对岸，送达时王阶上不能空。鸣铃可以重试首次送火奖励。\n\n祭灯所的宫灯可逼退冠影。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
 
 func _player_point() -> Vector2:
 	return Vector2(player.global_position.x, player.global_position.z)

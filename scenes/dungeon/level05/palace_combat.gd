@@ -15,7 +15,7 @@ const ROSTERS := {
 	],
 	&"K": [
 		{"id": "headless_guard", "position": Vector3(-1.8, 0.05, -52.0), "hp": 20, "damage": 3},
-		{"id": "crown_shadow", "position": Vector3(4.8, 0.05, -54.0), "hp": 22, "damage": 3},
+		{"id": "crown_shadow", "position": Vector3(0.2, 0.05, -55.25), "hp": 22, "damage": 3},
 	],
 	&"G": [{"id": "lightless_king", "position": Vector3(0, 0.05, -74.8), "hp": 76, "damage": 3}],
 }
@@ -65,7 +65,7 @@ func update(room: StringName, point: Vector2) -> void:
 	encounter.set_encounter_active(true)
 	battle_started.emit(room)
 	if room != &"G":
-		_world.progression_feedback.emit("清除%s守卫。%s" % [Layout.NAMES[room], "补亮宫灯可以逼退冠影。" if room == &"K" else "利用倒塌的陈设拆开它们的阵形。"])
+		_world.progression_feedback.emit("清除%s守卫。%s" % [Layout.NAMES[room], "借副灯逼退冠影，再绕祭案迎战。" if room == &"K" else "利用倒塌的陈设拆开它们的阵形。"])
 
 func is_clear(room: StringName) -> bool:
 	return _cleared.has(room)

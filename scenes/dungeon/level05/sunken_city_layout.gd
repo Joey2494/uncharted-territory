@@ -48,9 +48,9 @@ const GATES := {
 	&"BE": [Vector2(8, 13.5), 5.0, true, false, "前庭清场并点灯"],
 	&"CI": [Vector2(-21, -1), 4.0, false, false, "宴厅守卫尚在"],
 	&"DM": [Vector2(0, -24), 6.0, false, false, "先让残影与拾火者一同传烛"],
-	&"MK": [Vector2(0, -44), 6.0, false, false, "完成开宴、夺灯、撤席三幕"],
+	&"MK": [Vector2(0, -44), 6.0, false, false, "开宴后送火过桥，王阶不能空"],
 	&"KG": [Vector2(-0.5, -57), 9.0, false, false, "祭灯所交战"],
-	&"KL": [Vector2(8, -50), 4.0, true, false, "完成三幕时留两拍并清除祭灯所守卫"],
+	&"KL": [Vector2(8, -50), 4.0, true, false, "本轮第一次送火即成功，再清除祭灯所守卫"],
 	&"GH": [Vector2(0, -79), 8.0, false, false, "调查破碎的日蚀冠"],
 }
 
