@@ -11,6 +11,7 @@ var board: RefCounted
 var plates: Array[Node3D] = []
 var echo: Node3D
 var beats: Array[MeshInstance3D] = []
+var carried_flame: Node3D
 var crown: Node3D
 var bowls := {}
 var preview: Label3D
@@ -33,6 +34,12 @@ func build(model: RefCounted, stations: Dictionary) -> void:
 	var first: Vector2 = plan.points[0]
 	if board.is_palace():
 		var gold := Art.material(READY,false,true)
+		carried_flame = Node3D.new()
+		stations[board.station_id(0)].world.player.add_child(carried_flame)
+		carried_flame.position = Vector3(0.68,1.21,0)
+		Art.ellipsoid(carried_flame,Vector3.ZERO,Vector3(0.28,0.58,0.28),gold)
+		Art.ring(carried_flame,Vector3.ZERO,0.25,0.024,gold)
+		carried_flame.hide()
 		crown = Art.crown(self,_at(plan.points[3],0.1),1.4,gold,Art.material(SHADE,false,true))
 		for mark in [2,4]:
 			var at := _at(plan.points[mark],0.0)+Vector3(1.28 if mark==4 else -1.28,0,0)
@@ -70,6 +77,7 @@ func refresh() -> void:
 	echo.visible = shade >= 0
 	if shade >= 0: echo.position = _at(board.plan.points[shade], 0.055)
 	if not board.is_palace(): return
+	carried_flame.visible = board.carrying >= 0
 	crown.visible = shade == 3 or (not board.history.is_empty() and board.history.back()==3)
 	for mark: int in bowls:
 		bowls[mark].visible = board.stage==1 and board.carrying != mark

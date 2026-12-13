@@ -87,7 +87,8 @@ static func _rehearse(board: RefCounted, id: String, title: String) -> Dictionar
 		detail = board.status_text()
 		point = plan.reset if board.remaining() == 0 else plan.points[plan.goals[0].y]
 		if board.is_palace() and board.stage == 1:
-			title = board.goal_text()
+			title = "送火过桥，王阶不能空"
+			if not board.failed_transfer: detail = detail.replace(board.goal_text()+"。","")
 			point = Vector2(0,-35.5) if board.carrying < 0 else plan.points[6-board.carrying]
 	var task := _task(id, title, detail, board.opened, point, Layout.NAMES[plan.room])
 	task.total = plan.scenes.size()

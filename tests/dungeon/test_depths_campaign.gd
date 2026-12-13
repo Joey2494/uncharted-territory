@@ -20,6 +20,10 @@ func run() -> void:
 	Profile.override_path = "user://depths-profile-" + token + ".cfg"
 	Progress.override_path = "user://depths-campaign-" + token + ".cfg"
 	Profile.ensure_loaded()
+	var first_pass := OS.get_cmdline_user_args().has("--lan")
+	if first_pass:
+		Profile.unlocked.append("lan")
+		Profile.set_selected_character("lan")
 	check(Profile.save(),"隔离试玩档")
 	root.size = Vector2i(1280,720)
 	change_scene_to_file(MAIN)
@@ -37,7 +41,7 @@ func run() -> void:
 		if not direct:
 			if not await arrive(RUN): return
 			bind_run()
-			await foundry()
+			await foundry(first_pass)
 			if not failures: check(host.advance_to_next_level(),"从六进七")
 		if not failures:
 			if not await arrive(final_path): return
@@ -76,7 +80,7 @@ func map_check(total: int) -> void:
 	map.close_map()
 	await frames(3)
 
-func foundry() -> void:
+func foundry(first_pass: bool) -> void:
 	check(host._story.has_evidence("field_note_6"),"交接表进手记")
 	await capture("6-接应井")
 	await walk(-16,-3)
@@ -107,17 +111,24 @@ func foundry() -> void:
 	await use()
 	check(world.escort,"E 接回记忆")
 	if failures: return
-	await walk(13,-3)
-	await walk(6.8,-3)
-	check(is_equal_approx(world.rail_x,8.0) and world.reason.contains("挡光"),"北侧料斗截光")
-	await capture("6-挡光")
-	await walk(-15,-3)
-	check(world.reason.contains("远") and not world.door_open,"跑远不吸附，不提前通关")
-	await walk(13,-3)
-	await walk(13,3)
-	await walk(-5.35,3)
-	check(is_equal_approx(world.rail_x,-4.0) and world.reason.contains("挡光"),"南侧料斗截光")
-	await walk(0,3)
+	if first_pass:
+		check(player.character_id=="lan","Lan 路线")
+		await walk(13,3)
+		await walk(0,3)
+		await frames(8)
+		check(world.crossed and world.rail_x==0.0,"步长未对齐时仍停在桥心")
+	else:
+		await walk(13,-3)
+		await walk(6.8,-3)
+		check(is_equal_approx(world.rail_x,8.0) and world.reason.contains("挡光"),"北侧料斗截光")
+		await capture("6-挡光")
+		await walk(-15,-3)
+		check(world.reason.contains("远") and not world.door_open,"跑远不吸附，不提前通关")
+		await walk(13,-3)
+		await walk(13,3)
+		await walk(-5.35,3)
+		check(is_equal_approx(world.rail_x,-4.0) and world.reason.contains("挡光"),"南侧料斗截光")
+		await walk(0,3)
 	await walk(0,-3)
 	await walk(-6,-3)
 	await capture("6-引光")
@@ -150,8 +161,11 @@ func night() -> void:
 	await walk(0,-5)
 	check(world.eater.lure,"噬光者奔向第二灯")
 	await capture("7-护灯")
-	await frames(285)
-	check(not world.lamps[1].visible and not world.eater.lure,"未拦住，灯熄灭")
+	if player.character_id != "lan":
+		await frames(285)
+		check(not world.lamps[1].visible and not world.eater.lure,"未拦住，灯熄灭")
+	else:
+		check(world.lamps[1].visible and world.eater.lure,"提前拦截")
 	check(world.eater.take_damage(100),"击退干扰")
 	await walk(0,-8)
 	await use()

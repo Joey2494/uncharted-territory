@@ -129,10 +129,11 @@ func guide(p: Vector2,delta: float) -> void:
 		var next := move_toward(rail_x,p.x,delta*5.85)
 		if rail_x > 8 and north: next = maxf(8,next)
 		if rail_x > -4 and not north: next = maxf(-4,next)
-		if rail_x > 0 and next <= 0:
+		# 角色用离散步长移动，桥心和站台接受短于一只脚的偏差。
+		if rail_x > 0 and next <= 0.24:
 			crossed = true
 			next = 0.0
-		rail_x = maxf(-10,next)
+		rail_x = -10.0 if next <= -9.76 else next
 	rail_light.position.x = rail_x
 	if tether.visible: trace(tether,rail_light.position,end,0.065 if blocked else lerpf(0.064,0.015,gap/4.5))
 	caption.position = Vector3(rail_x,2.22,0)
