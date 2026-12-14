@@ -1,5 +1,14 @@
 extends RefCounted
 
+static func close_run(tree: SceneTree) -> void:
+	tree.paused = false
+	if is_instance_valid(tree.current_scene): tree.current_scene.queue_free()
+	await tree.process_frame
+	tree.root.get_node("MusicManager").stop_music()
+	# 固定帧率会加速游戏计时器，混音线程仍按真实时间回收战斗音效。
+	OS.delay_msec(150)
+	await tree.process_frame
+
 static func press(tree: SceneTree, code: Key, repeat := false) -> void:
 	var key := InputEventKey.new()
 	key.keycode = code

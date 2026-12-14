@@ -30,11 +30,7 @@ func run() -> void:
 		check(host.scene_file_path == FOURTH and host.get_run_state() == host.RunState.PLAYING,"从正式卡片进入战役宿主")
 		if not failures: await play_campaign()
 		if not failures: await continue_and_lose()
-	paused = false
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	await frames(4)
-	root.get_node("MusicManager").stop_music()
-	await create_timer(0.3).timeout
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	for path in [PROFILE.override_path,PROGRESS.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("LEVEL04_CAMPAIGN: %d checks, %d failures" % [checks, failures])

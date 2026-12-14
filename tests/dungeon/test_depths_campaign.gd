@@ -57,10 +57,7 @@ func bind_run() -> void:
 	player._invulnerability_remaining = 500
 
 func cleanup() -> void:
-	paused = false
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	root.get_node("MusicManager").stop_music()
-	await process_frame
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	for path: String in [Profile.override_path, Progress.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("DEPTHS ", checks," checks / ",failures," failures")

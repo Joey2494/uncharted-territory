@@ -47,10 +47,7 @@ func run() -> void:
 		current_scene.get_node("MenuNavigation").return_to_level_select()
 		if not await arrive(MAIN): return
 		check(current_scene.get_node("MenuNavigation").level_select.visible, "结束体验后回到原选关页")
-	paused = false
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	root.get_node("MusicManager").stop_music()
-	await process_frame
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	for path: String in [Profile.override_path, Progress.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("LEVEL05_CAMPAIGN %d checks, %d failures" % [checks, failures])
