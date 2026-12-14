@@ -1,5 +1,9 @@
 # Uncharted Territory · 未知之境
 
+第七章「夜之层」四场敌人试炼已可运行。Windows 双击 `PLAY_LEVEL07_ENEMIES.cmd`，或在 Godot 中打开 `addons/ziyuan_level07/CombatLab.tscn` 按 F6。用 1–4 选择敌人，Enter 开战。选晦后按 T 可直达抢光阶段，击散南灯残影后靠近灯台按 E 重燃。试炼与战役存档隔离，第七关正式地图尚未接入行旅图。见[敌人设计、实机画面及三灯机制](docs/level07-enemies.md)。
+
+第六章「深渊兵工厂」敌人独立试炼已可运行。Windows 双击 `PLAY_LEVEL06_ENEMIES.cmd`，或在 Godot 中打开 `addons/ziyuan_level06/CombatLab.tscn` 按 F6。按 1–4 选敌人，Enter 开战，B 看图鉴。试炼新增记录和金币仅在本场景有效。第六关正式地图尚未接入行旅图。详见[敌人设计、实机画面及房间接口](docs/level06-enemies.md)。
+
 本轮整合发布：第五关作为正式关卡在行旅图直接开放；接入法师 L 方向键瞄准、枪弹配套装填与 Knight 基础 5/升级后 4 蓝。保留 PR #34 美术与 PR #35 击败解锁图鉴，指定审查人 `True-my-world-eye`。合入后全组从最新 `main` 创建后续功能分支，见 [开发基线](docs/team-baseline-2026-12-08.md) 和 [本轮发布记录](docs/change/week13-final-release.md)。
 
 2026-12-08 整合发布：保留最新《拾火者》剧情、序章藏宝图、四属性成长及第五关体验，接入双枪不耗蓝、远程射程调整、无数字细血蓝条与五关统一技能按键。指定审查人 `adogfm`；发布 PR 合入后，全组从最新 `main` 创建后续开发分支。当前约定见 [团队开发基线](docs/team-baseline-2026-12-08.md)，详情见 [Week13 发布记录](docs/change/week13-release.md)。下方早期规则作为历史保留。

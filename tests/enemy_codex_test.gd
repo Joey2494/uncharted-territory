@@ -31,6 +31,8 @@ func load_host(path: String, start := true) -> void:
 	host = current_scene
 	controller = host.get_node("EnemyCodexController")
 	if start: host._on_run_started()
+	# Chapter five opens the descent note with call_deferred after starting.
+	if host.level_id == 5: await frames(2)
 	if host._story.reader.is_open(): host._story.reader.close()
 	host._player._invulnerability_remaining = 1000.0
 	await frames()
@@ -103,7 +105,7 @@ func test_menu_and_first_level() -> void:
 	check(controller.screen.detail_name.text == "尚未辨明" and not controller.screen.detail_attacks.text.contains("孢弹"), "locked entry hides its identity and abilities")
 	check(controller.screen.model_view.model == null, "undefeated enemies do not reveal their model or silhouette")
 	controller.screen.select_category("首领 Boss")
-	check(controller.screen.cards.size() == 5, "the boss tab includes the Lightless King")
+	check(controller.screen.cards.size() == 7 and controller.screen.cards.has("hui") and controller.screen.cards.has("night_furnace") and controller.screen.cards.has("lightless_king"), "boss tab includes all second-act bosses")
 	await dismiss()
 	check(host._run_state == host.RunState.MENU and not paused and host._start_screen.visible, "closing title bestiary restores the menu")
 	await press_b()
@@ -284,14 +286,30 @@ func test_persistence_and_practice() -> void:
 	check("raven_roost" in controller.get_known() and Profile.discovered_enemies == saved, "practice discovery stays outside the formal profile")
 	if controller.is_open(): await dismiss()
 	actor.queue_free()
+	await dismiss_card()
+	await test_addon_kills(preload("res://addons/ziyuan_level06/catalog.gd"), saved)
+	await test_addon_kills(preload("res://addons/ziyuan_level07/catalog.gd"), saved)
+
+func test_addon_kills(catalog: Script, saved: Array) -> void:
+	for species in catalog.IDS:
+		var enemy: CharacterBody3D = catalog.create(species, host._player)
+		host._dungeon.add_child(enemy)
+		enemy.set_encounter_active(true)
+		check(species not in controller.get_known(), species + " waits for defeat")
+		enemy.take_damage(999)
+		await wait_popup(species)
+		check(species in controller.get_known() and Profile.discovered_enemies == saved, "practice kill is local " + species)
+		await dismiss_card()
+		enemy.queue_free()
 
 func test_models() -> void:
-	check(Catalog.IDS.size() == 21, "all twenty-one species have distinct entries")
+	check(Catalog.IDS.size() == 29, "all twenty-nine species have distinct entries")
 	for id in Catalog.IDS:
 		check(not Catalog.entry(id).lore.is_empty() and not Catalog.entry(id).tips.is_empty(), "complete dossier: " + id)
 		controller.open_library()
 		var known: Array[String] = Catalog.IDS.duplicate()
 		controller.screen.present(known, id, false, {})
+		await process_frame
 		controller.screen.select_enemy(id)
 		await frames(2)
 		check(is_instance_valid(controller.screen.model_view.model) and controller.screen.model_view.camera.size > 0, "visual-only preview loads and frames: " + id)
