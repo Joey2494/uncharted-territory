@@ -29,6 +29,7 @@ func run() -> void:
 			for lamp in world.lamps: lamp.show()
 		await frames(5)
 		await battle()
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		check(world.boss.is_dead() and not player.is_dead(),"实际攻击完成"+str(level))
 		if failures: break
 	await cleanup()

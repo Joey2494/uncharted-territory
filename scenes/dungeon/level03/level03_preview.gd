@@ -44,10 +44,10 @@ const PUZZLE_BARRIERS := {
 }
 
 const COMBAT_DOORS := {
-	&"C": [[Vector3(-18, 0, 0), true], [Vector3(-32, 0, 0), true], [Vector3(-25, 0, -7), false]],
-	&"E": [[Vector3(18, 0, 0), true], [Vector3(25, 0, -7), false]],
-	&"F": [[Vector3(25, 0, -17), false], [Vector3(18, 0, -24), true], [Vector3(32, 0, -24), true]],
-	&"I": [[Vector3(-25, 0, -17), false], [Vector3(-32, 0, -24), true]],
+	&"C": [[Vector3(-16, 0, 0), true], [Vector3(-34, 0, 0), true], [Vector3(-25, 0, -9), false]],
+	&"E": [[Vector3(16, 0, 0), true], [Vector3(25, 0, -9), false]],
+	&"F": [[Vector3(25, 0, -15), false], [Vector3(16, 0, -24), true], [Vector3(34, 0, -24), true]],
+	&"I": [[Vector3(-25, 0, -15), false], [Vector3(-34, 0, -24), true]],
 	&"G": [[Vector3(0, 0, -17), false]],
 }
 

@@ -48,6 +48,7 @@ func _ready() -> void:
 	_player.run_failed.connect(stop_run)
 	$Gates/EntranceGate.opened.connect(_on_entrance_gate_opened)
 	$Gates/CourtyardGate.opened.connect(_on_courtyard_gate_opened)
+	$ExitGate.opening_started.connect(_start_exit_unlock)
 	$ExitGate.opened.connect(_finish_exit_unlock)
 	_update_region()
 	_start_standalone.call_deferred()
@@ -106,8 +107,7 @@ func _on_room_completed(room_id: StringName) -> void:
 			$Doorways/CourtyardEntrance/Banner.text = "北门正在开启"
 		&"l1_crossroads":
 			$Gates/CourtyardGate.open_gate()
-			$Doorways/MainRoute/Banner.text = "中庭已清理 · 主路开启中"
-			progression_feedback.emit("中庭守卫已清除 · 通往守门者的主路正在开启")
+			$Doorways/MainRoute/Banner.text = "中庭已清理"
 		&"l1_boss":
 			unlock_exit()
 	room_completed.emit(room_id)
@@ -128,11 +128,12 @@ func unlock_exit() -> bool:
 	# 只有登记的 Boss 真实死亡并完成战斗房才能解除出口进度锁。
 	if not _progress.is_complete(&"l1_boss"):
 		return false
-	if not $ExitGate.open_gate():
-		return false
+	return $ExitGate.open_gate()
+
+
+func _start_exit_unlock(_gate_id: StringName) -> void:
 	_exit_state = ExitState.OPENING
 	exit_opening_started.emit()
-	return true
 
 
 func _finish_exit_unlock(_gate_id: StringName) -> void:

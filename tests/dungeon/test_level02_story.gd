@@ -53,6 +53,7 @@ func clear_room(world: Node3D, player: Node3D, region: String, enemy_ids: Array)
 	await physics(10)
 	for id: String in enemy_ids:
 		check(world.get_node("Enemies/" + id).take_damage(999), "清敌 " + id)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, world.get_parent())
 	await physics(20)
 
 func run() -> void:
@@ -126,6 +127,7 @@ func run() -> void:
 	await go(player, world.get_node("Regions/Boss").global_position + Vector3(0, 0.05, 4))
 	await physics(10)
 	check(world.boss.take_damage(999), "灾厄巨蝎真实死亡")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await create_timer(1.3).timeout
 	await physics(10)
 	check(story.has_evidence("coal_cart_mark") and world.get_node("coal_cart_mark").visible, "击败巨蝎后取得最后一车星煤，七日用量标记出现")

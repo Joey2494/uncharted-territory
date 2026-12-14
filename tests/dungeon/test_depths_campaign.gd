@@ -92,6 +92,7 @@ func foundry(first_pass: bool) -> void:
 	await capture("6-投料台")
 	if failures: return
 	for unit in world.actors.slice(0,2): check(unit.take_damage(999),"清理"+unit.enemy_id)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await walk(27,-3)
 	await walk(27,0)
 	await use()
@@ -103,6 +104,7 @@ func foundry(first_pass: bool) -> void:
 	check(world.boss.phase==2 and not world.boss.is_dead(),"不跳过半血")
 	await revival()
 	world.boss.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	check(not world.is_completion_ready() and world.returning,"炉停不结算")
 	await walk(27,0)
 	await walk(26,-3)
@@ -136,8 +138,9 @@ func foundry(first_pass: bool) -> void:
 	await frames(8)
 	check(world.received and host._story.reader.is_open(),"接应后打开手记")
 	if failures: return
-	host._story.reader.close()
-	await frames(5)
+	check(not world.door_open and world.hatch.position.y >= 0, "井下回信未读时井盖关闭")
+	await close_page("foundry_reply")
+	check(world.door_open and world.hatch.position.y < 0, "井下回信读完后开井")
 	await walk(-17,-3)
 	await walk(-17,11)
 	check(host.get_run_state()==host.RunState.VICTORY and host.get_node("MenuNavigation").progress.is_completed(&"level6"),"真实第六关结算")
@@ -145,7 +148,10 @@ func foundry(first_pass: bool) -> void:
 
 func close_page(id: String) -> void:
 	check(host._story.reader.is_open() and host._story.has_evidence(id),"共用手记 "+id)
-	if host._story.reader.is_open(): host._story.reader.close()
+	if host._story.reader.required_read:
+		await create_timer(0.55).timeout
+		await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self, host._story.reader)
+	elif host._story.reader.is_open(): host._story.reader.close()
 	await frames(4)
 
 func night() -> void:
@@ -167,6 +173,7 @@ func night() -> void:
 	else:
 		check(world.lamps[1].visible and world.eater.lure,"提前拦截")
 	check(world.eater.take_damage(100),"击退干扰")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await walk(0,-8)
 	await use()
 	await close_page("second_keeper")
@@ -218,6 +225,7 @@ func night() -> void:
 	check(not world.boss.shield and world.lamps[2].visible,"复活后可以重燃")
 	if failures: return
 	world.boss.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	check(not world.boss.take_damage(999) and not world.is_completion_ready(),"破壳后无敌且不结算")
 	await walk(0,0)
 	await use()

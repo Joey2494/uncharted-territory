@@ -22,11 +22,11 @@ func build(world: Node3D) -> void:
 		wall(-17+side*3.5,7,3,0.55)
 		wall(-12,side*5.85,0.48,2.6)
 		wall(0,side*4.81,24,0.6)
-		wall(12,side*6.25,0.55,3.6)
-		wall(21,side*8,18,0.6)
-		wall(30,side*6.3,0.8,7.6)
-		wall(42,side*10,24,0.6)
-		wall(54,side*5,0.55,10.4)
+		wall(12,side*7.5,0.55,6.1)
+		wall(21,side*10.5,18,0.6)
+		wall(30,side*7.3,0.8,9.6)
+		wall(44,side*12,28,0.6)
+		wall(58,side*6,0.55,12.4)
 		for z in [side*0.54,side*1.08]:
 			w.strip(Vector2(-16,z),Vector2(13,z),0.105,COPPER,0.085,false)
 		for dir in [-1,1]:
@@ -40,7 +40,7 @@ func build(world: Node3D) -> void:
 				Art.box(w.hall,Vector3(x,0.63,edge),Vector3(0.08,1.22,0.1),w.mat(SOOT))
 			if dir != side: hopper(center*0.889,side)
 		for x in [-11,-6,0,6,11,19,26,35,43,51]:
-			var z: float = side*(5.39 if x < 12 else (8.62 if x < 30 else 10.66))
+			var z: float = side*(5.39 if x < 12 else (11.12 if x < 30 else 12.66))
 			stack(Vector2(x,z),2.1+absf(sin(x))*2.5)
 			Art.rod(w.hall,Vector3(x-3,1.0,z),Vector3(x+3,1.0,z),0.34,w.mat(COPPER))
 	wall(-17,15,8,0.5)
@@ -77,7 +77,7 @@ func build(world: Node3D) -> void:
 		var tag := Art.box(w.hall,Vector3(-20.45+i*0.8,0.08,-4+0.53*sin(i)),Vector3(0.4,0.04,0.66),w.mat(w.GOLD))
 		tag.rotation.y = i*0.7
 		Art.ring(w.hall,tag.position+Vector3.UP*0.03,0.095,0.027,w.mat(SOOT))
-	cart(Vector2(20,1))
+	cart(Vector2(21,4))
 	w.press = w.slab(Vector2(30,0),Vector2(1.25,5.25),2.85,SOOT)
 	for i in 8:
 		Art.box(w.press,Vector3(-0.65,0.0,-2.2+0.63*i),Vector3(0.07,2.4,0.27),w.mat(COPPER))
@@ -86,7 +86,7 @@ func build(world: Node3D) -> void:
 		Art.rod(w.hall,Vector3(30,0,z),Vector3(30,3.35,z),0.47,w.mat(COPPER))
 		for i in 4:
 			Art.ring(w.hall,Vector3(30,0.4+i*0.79,z),0.5,0.09,w.mat(SOOT))
-		Art.rod(w.hall,Vector3(47,0.5,side*1.65),Vector3(54,1.4,side*6),0.6,w.mat(COPPER))
+		Art.rod(w.hall,Vector3(47,0.5,side*1.65),Vector3(58,1.4,side*7),0.6,w.mat(COPPER))
 	for r in [2.1,2.4,5.3,5.52]:
 		Art.ring(w.hall,Vector3(47,0.05,0),r,0.048,w.mat(COPPER))
 	for i in 18:

@@ -21,31 +21,31 @@ func build(world: Node3D) -> void:
 	w.hall.add_child(floor_body)
 	var c := CollisionShape3D.new()
 	var s := CylinderShape3D.new()
-	s.radius = 14.7
+	s.radius = 17.2
 	s.height = 0.8
 	c.shape = s
 	floor_body.add_child(c)
 	floor_body.position.y = -0.4
-	Art.rod(w.hall,Vector3.DOWN*1.4,Vector3.ZERO,15.3,w.mat(BASALT))
+	Art.rod(w.hall,Vector3.DOWN*1.4,Vector3.ZERO,18.0,w.mat(BASALT))
 	for i in 36:
 		var dir := Vector2.RIGHT.rotated(TAU*i/36)
 		var side := dir.orthogonal()
-		var edge: StaticBody3D = w.slab(dir*13.75,Vector2(0.55,2.53),0.7,ICE)
+		var edge: StaticBody3D = w.slab(dir*16.25,Vector2(0.55,3.05),0.7,ICE)
 		edge.rotation.y = -dir.angle()
 		for j in 2:
-			var p := dir*rng.randf_range(14.3,18.0)+side*rng.randf_range(-1.25,1.25)
+			var p := dir*rng.randf_range(16.85,20.55)+side*rng.randf_range(-1.25,1.25)
 			var h := rng.randf_range(1.45,6.9) if dir.y < 0.35 else rng.randf_range(0.8,2.45)
 			shard(p,h,rng.randf_range(0.58,1.65),-2.2)
-		var bend := dir*rng.randf_range(9.8,12.4)+side*rng.randf_range(-0.67,0.67)
-		w.strip(dir*13.45,bend,0.049,ICE,0.016,false)
+		var bend := dir*rng.randf_range(11.6,14.9)+side*rng.randf_range(-0.67,0.67)
+		w.strip(dir*15.95,bend,0.049,ICE,0.016,false)
 		w.strip(bend,dir*rng.randf_range(8.1,9.5),0.023,ICE,0.016,false)
 		Art.rod(w.hall,w.pos(dir*6.73,0.06),w.pos(dir*(6.42 if i%3 else 6.17),0.06),0.031,w.mat(PALE))
 	for i in 130:
-		var point := Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(2,14)
+		var point := Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(2,16)
 		Art.ellipsoid(w.hall,w.pos(point,0.038),Vector3.ONE*rng.randf_range(0.025,0.077),w.mat(PALE,true))
-	for r in [1.45,1.68,2.62,6.8,6.96,12.9]:
+	for r in [1.45,1.68,2.62,6.8,6.96,15.4]:
 		Art.ring(w.hall,Vector3.UP*0.041,r,0.03,w.mat(ICE))
-	for p in [Vector2(-8,-3),Vector2(-6.6,-4.36),Vector2(5,-6.8),Vector2(6.55,-5.45),Vector2(-1,8.9),Vector2(1,9.22)]:
+	for p in [Vector2(-10.3,-4.3),Vector2(-8.9,-5.66),Vector2(6.3,-9.6),Vector2(7.85,-8.25),Vector2(-2.8,11.5),Vector2(-0.8,11.82)]:
 		w.shape_at(p,Vector3(1.62,1.15,1.57),0.57)
 		for i in 3:
 			shard(p+Vector2(i*0.48-0.47,rng.randf_range(-0.31,0.31)),rng.randf_range(0.87,1.72),0.58,0.0)

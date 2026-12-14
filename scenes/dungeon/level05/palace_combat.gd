@@ -89,11 +89,19 @@ func _reward(source_id: String, coins: int, room: StringName) -> void:
 func _room_key(room: StringName) -> String:
 	return "%s:%s" % [get_instance_id(), room]
 
+var after_battle: Callable
+
 func _on_clear(room: StringName) -> void:
 	if active_room != room: return
 	_cleared[room] = true
 	active_room = &""
 	_world.player.get_node("CharacterAbility").complete_combat_room(_room_key(room))
+	if after_battle.is_valid():
+		after_battle.call(String(room), _release_room.bind(room))
+	else:
+		_release_room(room)
+
+func _release_room(room: StringName) -> void:
 	for id: StringName in LOCKS[room]:
 		_world.gates[id].set_combat_locked(false)
 	cleared.emit(room)

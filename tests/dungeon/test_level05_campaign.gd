@@ -186,12 +186,16 @@ func route(east: bool,right: bool) -> void:
 		await walk(0, -68)
 		await verify_revival()
 	boss.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(3)
 	check(world.is_completion_ready() and not world.is_exit_open(), "国王倒下后仍要调查碎冠")
 	await walk(3.4, -75.7)
 	await use()
 	check(host._story.reader.is_open() and host._story.has_evidence("palace_verdict"), "王冠剧情使用共用读物")
-	host._story.reader.close()
+	await create_timer(0.55).timeout
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
+	check(host._story.reader.is_open() and not world.is_exit_open(), "王冠剧情未确认时不能离场")
+	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self, host._story.reader)
 	if failures: return
 	await frames(55)
 	await walk(0, -78)
@@ -275,6 +279,8 @@ func clear_room(id: StringName) -> void:
 	check(world.combat.active_room == id, "进入房内才封场 " + String(id))
 	for enemy in world.combat.get_encounter_enemies():
 		check(enemy.take_damage(999), "伤害入口可击败 " + enemy.enemy_id)
+	for gate_id in world.combat.LOCKS[id]: check(world.gates[gate_id]._combat_locked, "确认前保持实体门 " + gate_id)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(64)
 
 func use() -> void:

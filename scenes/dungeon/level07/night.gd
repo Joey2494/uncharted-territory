@@ -36,7 +36,7 @@ var released: Array[Node3D] = []
 
 func _ready() -> void:
 	names = {"A":"第一古灯","B":"第二古灯","C":"第三古灯","D":"夜心"}
-	zones = {"A":Rect2(-13.5,-4,10,17.5),"B":Rect2(-10,-13.5,20,9.5),"C":Rect2(3.5,-4,10,17.5),"D":Rect2(-3.5,-4,7,17.5)}
+	zones = {"A":Rect2(-16,-4,12.5,20),"B":Rect2(-16,-16,32,12),"C":Rect2(3.5,-4,12.5,20),"D":Rect2(-3.5,-4,7,20)}
 	Ice.new().build(self)
 	curtain.rotation.y = -0.5
 	memory = mote(ORIGIN)
@@ -285,6 +285,13 @@ func half_phase() -> void:
 	progression_feedback.emit("晦：我不想再疼了！趁碎火还护着你，去小满身边驱散伤夜。")
 
 func actor_down(actor: CharacterBody3D) -> void:
+	if actor != boss and actor != eater: return
+	if story != null:
+		story.after_battle("D" if actor == boss else "B", _release_room.bind(actor))
+	else:
+		_release_room(actor)
+
+func _release_room(actor: CharacterBody3D) -> void:
 	if actor == eater:
 		step = Step.SECOND
 		fixtures.second.title = "修复熄灭的二灯" if not lamps[1].visible else "拆除聚光件，接通灯路"
@@ -323,7 +330,7 @@ func get_map_snapshot(status: Dictionary) -> Dictionary:
 		var start := [PI/2,-5*PI/6,-PI/6,0.0]
 		var count := 35 if i==3 else 12
 		for j in count+1:
-			points.append(Vector2.RIGHT.rotated(start[i]+j*TAU/36)*(5.0 if i==3 else 13.5))
+			points.append(Vector2.RIGHT.rotated(start[i]+j*TAU/36)*(5.0 if i==3 else 16.0))
 		if i!=3:
 			for j in range(count,-1,-1):
 				points.append(Vector2.RIGHT.rotated(start[i]+j*TAU/36)*5.0)

@@ -34,6 +34,7 @@ func run() -> void:
 		presentation.line_started.connect(func(_speaker: String, text: String) -> void: lines.append(text))
 		await go(Vector3(0, 0.05, -23))
 		check(host._dungeon.get_node("MeleeEnemy").take_damage(999), "original guard can be defeated")
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await create_timer(1.0).timeout
 		await go(Vector3(28, 0.05, -23))
 		check(lines == [presentation.CHALLENGE], role + " hears the entry challenge once")
@@ -41,14 +42,17 @@ func run() -> void:
 		presentation._challenge()
 		check(lines.size() == 1, "repeated encounter signals do not repeat the challenge")
 		var boss: CharacterBody3D = host._boss
-		check(boss.max_hp == 24 and boss.move_speed == 1.8 and boss.charge_damage == 2 and boss.charge_windup == 1.0
-			and boss.get_node("MeleeAttack").attack_damage == 2, "authored combat stats and attack timing preserved")
+		var stats: Dictionary = preload("res://data/enemy_balance.gd").ENEMIES.gatekeeper
+		check(boss.max_hp == stats.hp and boss.move_speed == stats.speed and boss.charge_damage == stats.damage and boss.charge_windup == 1.0
+			and boss.get_node("MeleeAttack").attack_damage == stats.damage, "authored combat stats and attack timing preserved")
 		await advance(presentation, 6.0)
 		check(boss.take_damage(boss.max_hp), "lethal damage uses the existing defeat")
 		check(boss.is_dead() and not boss.get_node("MeleeAttack").can_process(), "defeated actor cannot attack")
 		var original_actor: WeakRef = weakref(boss)
 		var death: Node = boss.get_node("DeathAnimation")
 		check(death._started and boss.get_node("Visuals").visible and death._animator.assigned_animation == &"death/Death_A", "original visible actor immediately plays Death_A")
+		check(host._dungeon.get_node("ExitGate")._combat_locked, "封锁保持到最后一页")
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await frames(3)
 		check(host._dungeon.is_exit_opening() or host._dungeon.is_exit_open(), "normal defeat unlocks the existing exit")
 		check(not host._dungeon.has_node("GatekeeperFarewell") and host._dungeon.has_node("BossRemains"), "original corpse presentation replaces the standing farewell")

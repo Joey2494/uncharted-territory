@@ -53,6 +53,7 @@ func go(player: CharacterBody3D, point: Vector3) -> void:
 func defeat(map: Node, paths: Array) -> void:
 	for path in paths:
 		check(map.get_node(path).take_damage(999), path + " 实际死亡")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, map.get_parent())
 
 func scene_ready() -> void:
 	# Scene handoff now includes actual threaded resources and optional baked art.
@@ -74,6 +75,9 @@ func run() -> void:
 	var run_id := str(OS.get_process_id()) + "-" + str(Time.get_ticks_usec())
 	PROFILE.override_path = "user://campaign-test-profile-" + run_id + ".cfg"
 	PROGRESS.override_path = "user://campaign-test-progress-" + run_id + ".cfg"
+	# 已有档案走选角流程。初次启动另有独立序章，不能在其背后点选隐藏按钮。
+	PROFILE.ensure_loaded()
+	check(PROFILE.save(), "创建独立的选角测试档案")
 	change_scene_to_file(FIRST)
 	await scene_ready()
 	var first := current_scene
@@ -112,10 +116,10 @@ func run() -> void:
 	await create_timer(1.1).timeout
 	check(dungeon.get_node("Gates/EntranceGate").is_open(), "入口门实际打开")
 	await go(player, Vector3(0, 0.05, -23))
-	defeat(dungeon, ["MeleeEnemy"])
+	await defeat(dungeon, ["MeleeEnemy"])
 	await create_timer(1.1).timeout
 	await go(player, Vector3(22, 0.05, -23))
-	defeat(dungeon, ["RuinGatekeeper"])
+	await defeat(dungeon, ["RuinGatekeeper"])
 	check(hud.get_result_screen() == null, "只击败 Boss 不显示通关按钮")
 	await create_timer(1.1).timeout
 	check(dungeon.is_exit_open(), "第一关出口实际开门")
@@ -146,19 +150,19 @@ func run() -> void:
 	check(player.get_node("ItemInventory").potion_count == 1, "第一关结算的药剂随永久背包进入第二关")
 	await checkpoint("06_second_started")
 	await go(player, map.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
-	defeat(map, ["Enemies/Hub1", "Enemies/Hub2"])
+	await defeat(map, ["Enemies/Hub1", "Enemies/Hub2"])
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
+	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
 	await go(player, map.get_node("Devices/Relay").global_position + Vector3(0, 0.05, 1.35))
 	action("interact")
 	check(map.relay_activated, "按 E 真正启动导能核心")
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
-	defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Boss").global_position + Vector3(0, 0.05, 4))
-	defeat(map, ["Boss"])
+	await defeat(map, ["Boss"])
 	check(second.get_run_state() == second.RunState.PLAYING, "第二关击败 Boss 后仍需抵达出口")
 	await create_timer(1.1).timeout
 	check(map.get_node("Gates/BossNorth").is_open(), "第二关真实出口门开放")
@@ -194,7 +198,9 @@ func verify_restarts() -> void:
 	action("pause")
 	check(first._run_state == first.RunState.DYING and not paused, "死亡动画期间不能暂停")
 	await create_timer(2.0).timeout
-	check(first._run_state == first.RunState.DEAD and not first.open_guide() and not first.set_paused(false), "死亡界面不能恢复探索")
+	check(first.get_run_state() == first.RunState.REVIVE, "死亡动画后先开放复活选择")
+	first._revive.abandon()
+	check(first.get_run_state() == first.RunState.DEAD and not first.open_guide() and not first.set_paused(false), "死亡界面不能恢复探索")
 
 	change_scene_to_file(SECOND)
 	await scene_ready()
@@ -217,6 +223,8 @@ func verify_restarts() -> void:
 	press(second, START)
 	check(second.get_node("DungeonTest/Player").take_damage(999), "第二关真实死亡")
 	await create_timer(2.0).timeout
+	check(second.get_run_state() == second.RunState.REVIVE, "死亡动画后先开放复活选择")
+	second._revive.abandon()
 	check(second.get_run_state() == second.RunState.DEAD, "第二关死亡动画后进入结算")
 	var death_result: Control = second._hud.get_result_screen()
 	if death_result != null and press(death_result, "%RestartButton"):

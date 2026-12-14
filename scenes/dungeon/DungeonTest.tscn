@@ -91,34 +91,34 @@ locked_message = "开始探索后开启"
 show_lock_label = false
 
 [node name="CourtyardGate" parent="Gates" instance=ExtResource("20_progress_gate")]
-position = Vector3(9, 0, -23)
+position = Vector3(11, 0, -23)
 rotation = Vector3(0, 1.5707963, 0)
 gate_id = &"G02"
 locked_message = "清除中庭守卫后开启"
 show_lock_label = false
 
 [node name="CourtyardSouthSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
-position = Vector3(0, 0, -16)
+position = Vector3(0, 0, -14)
 gate_id = &"L1_COURTYARD_SOUTH"
 show_lock_label = false
 initially_open = true
 
 [node name="CourtyardWestSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
-position = Vector3(-9, 0, -23)
+position = Vector3(-11, 0, -23)
 rotation = Vector3(0, 1.5707963, 0)
 gate_id = &"L1_COURTYARD_WEST"
 show_lock_label = false
 initially_open = true
 
 [node name="BossWestSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
-position = Vector3(19, 0, -23)
+position = Vector3(17, 0, -23)
 rotation = Vector3(0, 1.5707963, 0)
 gate_id = &"L1_BOSS_WEST"
 show_lock_label = false
 initially_open = true
 
 [node name="BossNorthSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
-position = Vector3(30, 0, -33)
+position = Vector3(30, 0, -35)
 gate_id = &"L1_BOSS_NORTH"
 show_lock_label = false
 initially_open = true
@@ -145,8 +145,8 @@ floor_color = Color(0.32, 0.30, 0.25, 1)
 open_north = true
 
 [node name="EntrancePassage" parent="Regions" instance=ExtResource("7_region")]
-position = Vector3(0, 0, -12)
-dimensions = Vector2(5, 8)
+position = Vector3(0, 0, -11)
+dimensions = Vector2(5, 6)
 display_name = "中庭走廊"
 exploration_room = false
 optional_branch = false
@@ -156,7 +156,7 @@ open_south = true
 
 [node name="Crossroads" parent="Regions" instance=ExtResource("13_crossroads")]
 position = Vector3(0, 0, -23)
-dimensions = Vector2(18, 14)
+dimensions = Vector2(22, 18)
 display_name = "回廊中庭"
 exploration_room = true
 optional_branch = false
@@ -167,7 +167,7 @@ open_east = true
 
 [node name="EastPassage" parent="Regions" instance=ExtResource("7_region")]
 position = Vector3(14, 0, -23)
-dimensions = Vector2(10, 5)
+dimensions = Vector2(6, 5)
 display_name = "守门者走廊"
 exploration_room = false
 optional_branch = false
@@ -177,7 +177,7 @@ open_east = true
 
 [node name="BossArena" parent="Regions" instance=ExtResource("15_boss_hall")]
 position = Vector3(30, 0, -23)
-dimensions = Vector2(22, 20)
+dimensions = Vector2(26, 24)
 display_name = "守门者大厅"
 exploration_room = true
 optional_branch = false
@@ -186,8 +186,8 @@ open_west = true
 open_north = true
 
 [node name="ExitPassage" parent="Regions" instance=ExtResource("7_region")]
-position = Vector3(30, 0, -37)
-dimensions = Vector2(5, 8)
+position = Vector3(30, 0, -38)
+dimensions = Vector2(5, 6)
 display_name = "出口走廊"
 exploration_room = false
 optional_branch = false
@@ -205,8 +205,8 @@ floor_color = Color(0.29, 0.36, 0.32, 1)
 open_south = true
 
 [node name="WestPassage" parent="Regions" instance=ExtResource("7_region")]
-position = Vector3(-14, 0, -23)
-dimensions = Vector2(10, 5)
+position = Vector3(-15, 0, -23)
+dimensions = Vector2(8, 5)
 display_name = "支线走廊"
 exploration_room = false
 optional_branch = true
@@ -262,14 +262,14 @@ rotation = Vector3(0, 0, 0)
 text = "北门封闭"
 
 [node name="MainRoute" parent="Doorways" instance=ExtResource("9_doorway")]
-position = Vector3(9, 0, -23)
+position = Vector3(11, 0, -23)
 rotation = Vector3(0, 1.570796, 0)
 
 [node name="Banner" parent="Doorways/MainRoute" index="3"]
 text = "清除中庭守卫 → 开启主路"
 
 [node name="OptionalBranch" parent="Doorways" instance=ExtResource("9_doorway")]
-position = Vector3(-9, 0, -23)
+position = Vector3(-11, 0, -23)
 rotation = Vector3(0, 1.570796, 0)
 
 [node name="Banner" parent="Doorways/OptionalBranch" index="3"]
@@ -277,14 +277,14 @@ text = "← 支线 · 补给密室"
 modulate = Color(0.4, 0.94, 0.79, 1)
 
 [node name="BossEntrance" parent="Doorways" instance=ExtResource("9_doorway")]
-position = Vector3(19, 0, -23)
+position = Vector3(17, 0, -23)
 rotation = Vector3(0, 1.570796, 0)
 
 [node name="Banner" parent="Doorways/BossEntrance" index="3"]
 text = "遗迹守门者"
 
 [node name="BossExit" parent="Doorways" instance=ExtResource("9_doorway")]
-position = Vector3(30, 0, -33)
+position = Vector3(30, 0, -35)
 rotation = Vector3(0, 0, 0)
 
 [node name="Banner" parent="Doorways/BossExit" index="3"]

@@ -7,16 +7,16 @@ const BRASS := Color("#96713c")
 const MASONRY := preload("res://scenes/dungeon/level05/palace_stone.gdshader")
 const ROOMS := {
 	&"A": Rect2i(-6, 19, 12, 9),
-	&"B": Rect2i(-8, 9, 16, 10),
-	&"C": Rect2i(-26, -1, 14, 19),
+	&"B": Rect2i(-8, 4, 16, 15),
+	&"C": Rect2i(-29, -1, 17, 20),
 	&"D": Rect2i(-9, -24, 17, 12),
 	&"E": Rect2i(12, -18, 11, 36),
 	&"F": Rect2i(23, -1, 7, 8),
-	&"G": Rect2i(-13, -79, 26, 16),
+	&"G": Rect2i(-16, -81, 32, 18),
 	&"H": Rect2i(-5, -92, 10, 8),
 	&"I": Rect2i(-25, -15, 13, 10),
 	&"J": Rect2i(-33, -12, 6, 8),
-	&"K": Rect2i(-9, -57, 17, 13),
+	&"K": Rect2i(-12, -60, 20, 16),
 	&"L": Rect2i(11, -55, 8, 9),
 	&"M": Rect2i(-10, -44, 20, 20),
 }
@@ -28,9 +28,9 @@ const NAMES := {
 const OPTIONAL := [&"F", &"J", &"L"]
 ## 正式房间名下的真实足迹。边墙、区域识别和地图共同使用这些数据。
 const FOOTPRINTS := {
-	&"C": [Rect2i(-24, -1, 10, 6), Rect2i(-26, 5, 14, 10), Rect2i(-24, 15, 12, 3)],
-	&"G": [Rect2i(-10, -79, 20, 4), Rect2i(-13, -75, 26, 8), Rect2i(-8, -67, 16, 4)],
-	&"K": [Rect2i(-6, -57, 11, 5), Rect2i(-9, -52, 17, 8)],
+	&"C": [Rect2i(-27, -1, 14, 6), Rect2i(-29, 5, 17, 11), Rect2i(-27, 16, 14, 3)],
+	&"G": [Rect2i(-13, -81, 26, 5), Rect2i(-16, -76, 32, 9), Rect2i(-11, -67, 22, 4)],
+	&"K": [Rect2i(-9, -60, 16, 8), Rect2i(-12, -52, 20, 8)],
 	&"M": [Rect2i(-3, -32, 6, 8), Rect2i(-10, -40, 5, 12), Rect2i(5, -40, 5, 12),
 		Rect2i(-3, -44, 6, 6), Rect2i(-5, -32, 2, 3), Rect2i(3, -32, 2, 3),
 		Rect2i(-5, -40, 2, 2), Rect2i(3, -40, 2, 2), Rect2i(-5, -36, 10, 2)],
@@ -39,7 +39,7 @@ const PASSAGES := {
 	&"BC": Rect2i(-12, 11, 4, 5), &"BE": Rect2i(8, 11, 4, 5),
 	&"CI": Rect2i(-23, -5, 4, 4), &"ID": Rect2i(-12, -15, 3, 3),
 	&"DE": Rect2i(8, -17, 4, 4), &"IJ": Rect2i(-27, -10, 2, 3),
-	&"KG": Rect2i(-5, -63, 9, 6), &"KL": Rect2i(8, -52, 3, 4), &"GH": Rect2i(-4, -84, 8, 5),
+	&"KG": Rect2i(-5, -63, 9, 3), &"KL": Rect2i(8, -52, 3, 4), &"GH": Rect2i(-4, -84, 8, 3),
 }
 ## 门数据依次是中心、净宽、是否横向旋转、初始开关和持久锁原因。
 const GATES := {
@@ -49,9 +49,9 @@ const GATES := {
 	&"CI": [Vector2(-21, -1), 4.0, false, false, "宴厅守卫尚在"],
 	&"DM": [Vector2(0, -24), 6.0, false, false, "先让残影与拾火者一同传烛"],
 	&"MK": [Vector2(0, -44), 6.0, false, false, "开宴后送火过桥，王阶不能空"],
-	&"KG": [Vector2(-0.5, -57), 9.0, false, false, "祭灯所交战"],
+	&"KG": [Vector2(-0.5, -60), 9.0, false, false, "祭灯所交战"],
 	&"KL": [Vector2(8, -50), 4.0, true, false, "本轮第一次送火即成功，再清除祭灯所守卫"],
-	&"GH": [Vector2(0, -79), 8.0, false, false, "调查破碎的日蚀冠"],
+	&"GH": [Vector2(0, -81), 8.0, false, false, "调查破碎的日蚀冠"],
 }
 
 static func room_at(point: Vector2) -> StringName:

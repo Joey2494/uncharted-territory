@@ -3,7 +3,7 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const FOURTH := "res://scenes/dungeon/Level04Run.tscn"
-const PALACE := "res://scenes/dungeon/Level05CampaignRun.tscn"
+const PALACE := "res://scenes/dungeon/Level05Run.tscn"
 var host: Node
 var progress
 
@@ -122,7 +122,7 @@ func play_campaign() -> void:
 	var result: Control = hud.get_result_screen()
 	check(host.get_run_state() == host.RunState.VICTORY and is_instance_valid(result),"登台打开正式胜利结算")
 	if not result: return
-	check(result.next_level_button.visible and progress.is_unlocked(&"level5"),"第四关实际通关解锁正式第五关并显示下一关")
+	check(not result.next_level_button.visible and progress.is_unlocked(&"level5"),"第四关结算使用下潜入口进入第五关，避免重复按钮")
 	check(result.get_node("%PalaceDescentButton").visible,"重燃圣灯后的结算可随白鸦下潜")
 	check(host._run_result.rooms_visited == 8 and host._run_result.rooms_total == 12,"零支线结算显示探索八房")
 	var disk := ConfigFile.new()
@@ -148,7 +148,7 @@ func continue_and_lose() -> void:
 	var wallet: int = PROFILE.coins
 	var backpack: Dictionary = PROFILE.inventory.duplicate(true)
 	change_scene_to_file("res://Main.tscn")
-	await frames(14)
+	await wait_handoff("res://Main.tscn")
 	current_scene._start_screen.get_node("%ContinueButton").pressed.emit()
 	await wait_handoff(PALACE)
 	host = current_scene

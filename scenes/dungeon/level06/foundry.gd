@@ -28,7 +28,7 @@ var reason := ""
 
 func _ready() -> void:
 	names = {"A":"接应井","B":"双侧检修道","C":"投料台","D":"吞光夜炉","E":"下行井"}
-	zones = {"A":Rect2(-22,-7,10,14),"B":Rect2(-12,-4.8,24,9.6),"C":Rect2(12,-8,18,16),"D":Rect2(30,-10,24,20),"E":Rect2(-21,7,8,8)}
+	zones = {"A":Rect2(-22,-7,10,14),"B":Rect2(-12,-4.8,24,9.6),"C":Rect2(12,-10.5,18,21),"D":Rect2(30,-12,28,24),"E":Rect2(-21,7,8,8)}
 	Works.new().build(self)
 	lock_c = slab(Vector2(12.2,0),Vector2(0.28,9.3),1.4,BRASS,-3)
 	lock_d = slab(Vector2(30,0),Vector2(0.32,5.25),1.5,BRASS,-3)
@@ -144,9 +144,14 @@ func guide(p: Vector2,delta: float) -> void:
 		tether.hide()
 		caption.hide()
 		safe_lamp.show()
-		hatch.position.y = -3.0
-		open_exit()
-		read("foundry_reply")
+		if story != null:
+			story.read_before_release("foundry_reply", _open_hatch)
+		else:
+			_open_hatch()
+
+func _open_hatch() -> void:
+	hatch.position.y = -3.0
+	open_exit()
 
 func can_use(id: String) -> bool:
 	match id:
@@ -176,6 +181,13 @@ func use_fixture(id: String) -> void:
 			progression_feedback.emit("走在光的西面引它回井。栅栏透光，料斗会挡住光丝。")
 
 func actor_down(actor: CharacterBody3D) -> void:
+	if actor != boss and not (actors[0].is_dead() and actors[1].is_dead()): return
+	if story != null:
+		story.after_battle("D" if actor == boss else "C", _release_room.bind(actor))
+	else:
+		_release_room(actor)
+
+func _release_room(actor: CharacterBody3D) -> void:
 	if actor == boss:
 		returning = true
 		stopped_at = elapsed

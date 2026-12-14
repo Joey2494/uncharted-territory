@@ -23,10 +23,10 @@ func run() -> void:
 	check(map.get_room_count() == 8, "仅八个功能房计入探索数量")
 	var specs := {
 		"Arrival": [Vector3(0, 0, -5), Vector2(14, 12)],
-		"Hub": [Vector3(0, 0, -26), Vector2(22, 18)],
-		"Relay": [Vector3(28, 0, -26), Vector2(18, 14)],
-		"Antechamber": [Vector3(14, 0, -45), Vector2(20, 16)],
-		"Boss": [Vector3(14, 0, -69), Vector2(26, 24)],
+		"Hub": [Vector3(0, 0, -26), Vector2(26, 19)],
+		"Relay": [Vector3(28, 0, -26), Vector2(22, 18)],
+		"Antechamber": [Vector3(14, 0, -45), Vector2(21, 18)],
+		"Boss": [Vector3(14, 0, -69), Vector2(32, 26)],
 		"Exit": [Vector3(14, 0, -89), Vector2(12, 8)],
 		"Archive": [Vector3(-34, 0, -26), Vector2(16, 14)],
 		"Vault": [Vector3(-34, 0, -52), Vector2(12, 10)]
@@ -82,25 +82,25 @@ func route_length(map: Node3D, points: Array) -> float:
 func verify_physics(map: Node3D) -> void:
 	var seams := [
 		[Vector3(0, 0, -11), Vector3.FORWARD, "Arrival"],
-		[Vector3(0, 0, -17), Vector3.FORWARD, "HubSouth"],
-		[Vector3(11, 0, -26), Vector3.RIGHT, "HubEast"],
-		[Vector3(19, 0, -26), Vector3.RIGHT, "RelayWest"],
-		[Vector3(28, 0, -33), Vector3.FORWARD, "RelayNorth"],
+		[Vector3(0, 0, -16.5), Vector3.FORWARD, "HubSouth"],
+		[Vector3(13, 0, -26), Vector3.RIGHT, "HubEast"],
+		[Vector3(17, 0, -26), Vector3.RIGHT, "RelayWest"],
+		[Vector3(28, 0, -35), Vector3.FORWARD, "RelayNorth"],
 		[Vector3(28, 0, -42.5), Vector3.FORWARD, ""],
 		[Vector3(25.5, 0, -45), Vector3.LEFT, ""],
-		[Vector3(24, 0, -45), Vector3.LEFT, "AntechamberSouth"],
-		[Vector3(14, 0, -53), Vector3.FORWARD, "AntechamberNorth"],
-		[Vector3(14, 0, -57), Vector3.FORWARD, "BossSouth"],
-		[Vector3(14, 0, -81), Vector3.FORWARD, "BossNorth"],
+		[Vector3(24.5, 0, -45), Vector3.LEFT, "AntechamberSouth"],
+		[Vector3(14, 0, -54), Vector3.FORWARD, "AntechamberNorth"],
+		[Vector3(14, 0, -56), Vector3.FORWARD, "BossSouth"],
+		[Vector3(14, 0, -82), Vector3.FORWARD, "BossNorth"],
 		[Vector3(14, 0, -85), Vector3.FORWARD, ""],
-		[Vector3(-11, 0, -26), Vector3.LEFT, "HubWest"],
+		[Vector3(-13, 0, -26), Vector3.LEFT, "HubWest"],
 		[Vector3(-26, 0, -26), Vector3.LEFT, ""],
 		[Vector3(-34, 0, -33), Vector3.FORWARD, "Vault"],
 		[Vector3(-34, 0, -47), Vector3.FORWARD, ""],
-		[Vector3(0, 0, -35), Vector3.FORWARD, "HubNorth"],
+		[Vector3(0, 0, -35.5), Vector3.FORWARD, "HubNorth"],
 		[Vector3(0, 0, -42.5), Vector3.FORWARD, ""],
 		[Vector3(2.5, 0, -45), Vector3.RIGHT, ""],
-		[Vector3(4, 0, -45), Vector3.RIGHT, "AntechamberWest"]
+		[Vector3(3.5, 0, -45), Vector3.RIGHT, "AntechamberWest"]
 	]
 	var initially_locked := ["Arrival", "HubEast", "RelayNorth", "AntechamberNorth", "BossNorth", "Vault", "HubNorth", "AntechamberWest"]
 	check(map.begin_run(), "布局可进入运行态")

@@ -193,28 +193,28 @@ func _build_dressing(walls: Node3D) -> void:
 			_add_model(_nearest_wall(walls, position), "corner", "Corner_%s_%s" % [x, z], position, 0.0, Vector3(0.947, 3.04 / 3.12, 0.947))
 	# 高物件随原墙体一起淡出。两侧柱身为实体，中央五米通路留空。
 	var layout: Array[Dictionary] = [
-		{"model": "pillar", "position": Vector3(-3.1, 0, 6.75)},
-		{"model": "pillar", "position": Vector3(3.1, 0, 6.75)},
-		{"model": "pillar", "position": Vector3(-8.75, 0, -3.1)},
-		{"model": "pillar", "position": Vector3(-8.75, 0, 3.1)},
-		{"model": "pillar", "position": Vector3(8.75, 0, -3.1)},
-		{"model": "pillar", "position": Vector3(8.75, 0, 3.1)},
-		{"model": "broken_pillar", "position": Vector3(-7.7, 0, -5.6), "yaw": PI * 0.5},
-		{"model": "broken_pillar", "position": Vector3(7.6, 0, -5.5), "yaw": PI},
-		{"model": "broken_pillar", "position": Vector3(-7.7, 0, 5.4), "yaw": -PI * 0.5},
-		{"model": "broken_pillar", "position": Vector3(7.6, 0, 5.3)},
-		{"model": "rubble", "position": Vector3(-6.6, 0, -5.6), "yaw": 0.4},
-		{"model": "rubble", "position": Vector3(6.5, 0, -5.6), "yaw": 1.8},
-		{"model": "rubble", "position": Vector3(-6.6, 0, 5.4), "yaw": 2.6},
-		{"model": "rubble", "position": Vector3(6.5, 0, 5.3), "yaw": -0.6},
-		{"model": "wall_torch", "position": Vector3(-5.9, 1.7, -6.98)},
-		{"model": "wall_torch", "position": Vector3(5.9, 1.7, -6.98)},
-		{"model": "wall_torch", "position": Vector3(-8.98, 1.7, -4.4), "yaw": PI * 0.5},
-		{"model": "wall_torch", "position": Vector3(8.98, 1.7, -4.4), "yaw": -PI * 0.5},
-		{"model": "wall_torch", "position": Vector3(-5.8, 1.7, 6.98), "yaw": PI},
-		{"model": "wall_torch", "position": Vector3(5.8, 1.7, 6.98), "yaw": PI},
-		{"model": "banner", "position": Vector3(8.98, 2.75, -5.7), "yaw": -PI * 0.5},
-		{"model": "banner", "position": Vector3(8.98, 2.75, 4.8), "yaw": -PI * 0.5},
+		{"model": "pillar", "position": Vector3(-3.1, 0, 8.75)},
+		{"model": "pillar", "position": Vector3(3.1, 0, 8.75)},
+		{"model": "pillar", "position": Vector3(-10.75, 0, -3.1)},
+		{"model": "pillar", "position": Vector3(-10.75, 0, 3.1)},
+		{"model": "pillar", "position": Vector3(10.75, 0, -3.1)},
+		{"model": "pillar", "position": Vector3(10.75, 0, 3.1)},
+		{"model": "broken_pillar", "position": Vector3(-9.7, 0, -7.6), "yaw": PI * 0.5},
+		{"model": "broken_pillar", "position": Vector3(9.6, 0, -7.5), "yaw": PI},
+		{"model": "broken_pillar", "position": Vector3(-9.7, 0, 7.4), "yaw": -PI * 0.5},
+		{"model": "broken_pillar", "position": Vector3(9.6, 0, 7.3)},
+		{"model": "rubble", "position": Vector3(-8.6, 0, -7.6), "yaw": 0.4},
+		{"model": "rubble", "position": Vector3(8.5, 0, -7.6), "yaw": 1.8},
+		{"model": "rubble", "position": Vector3(-8.6, 0, 7.4), "yaw": 2.6},
+		{"model": "rubble", "position": Vector3(8.5, 0, 7.3), "yaw": -0.6},
+		{"model": "wall_torch", "position": Vector3(-7.9, 1.7, -8.98)},
+		{"model": "wall_torch", "position": Vector3(7.9, 1.7, -8.98)},
+		{"model": "wall_torch", "position": Vector3(-10.98, 1.7, -6.4), "yaw": PI * 0.5},
+		{"model": "wall_torch", "position": Vector3(10.98, 1.7, -6.4), "yaw": -PI * 0.5},
+		{"model": "wall_torch", "position": Vector3(-7.8, 1.7, 8.98), "yaw": PI},
+		{"model": "wall_torch", "position": Vector3(7.8, 1.7, 8.98), "yaw": PI},
+		{"model": "banner", "position": Vector3(10.98, 2.75, -7.7), "yaw": -PI * 0.5},
+		{"model": "banner", "position": Vector3(10.98, 2.75, 6.8), "yaw": -PI * 0.5},
 	]
 	for index in range(layout.size()):
 		var entry: Dictionary = layout[index]
@@ -223,16 +223,15 @@ func _build_dressing(walls: Node3D) -> void:
 
 
 func _build_combat_dressing(walls: Node3D) -> void:
-	# 铁栏贴着围墙，兵器架和木箱留在中央战斗区与五米主通路之外。
+	# 铁栏贴着围墙，兵器架和破桶留在中央战斗区与五米主通路之外。
 	var layout: Array[Dictionary] = [
-		{"model": "cell_bars", "position": Vector3(4.25, 0, -6.88)},
-		{"model": "cell_bars", "position": Vector3(8.86, 0, 4.9), "yaw": -PI * 0.5},
-		{"model": "weapon_rack", "position": Vector3(3.9, 0, -5.65)},
-		{"model": "cage", "position": Vector3(8.25, 0, 4.0), "yaw": -PI * 0.5},
-		{"model": "bones", "position": Vector3(3.05, 0, -6.4), "yaw": 0.25},
-		{"model": "bones", "position": Vector3(7.5, 0, 3.5), "yaw": -0.4},
-		{"model": "broken_barrel", "position": Vector3(4.6, 0, 5.6)},
-		{"model": "small_crate", "position": Vector3(3.5, 0, 5.2), "yaw": 0.2},
+		{"model": "cell_bars", "position": Vector3(4.25, 0, -8.88)},
+		{"model": "cell_bars", "position": Vector3(10.86, 0, 6.9), "yaw": -PI * 0.5},
+		{"model": "weapon_rack", "position": Vector3(3.9, 0, -7.65)},
+		{"model": "cage", "position": Vector3(10.25, 0, 6), "yaw": -PI * 0.5},
+		{"model": "bones", "position": Vector3(3.05, 0, -8.4), "yaw": 0.25},
+		{"model": "bones", "position": Vector3(9.5, 0, 3.5), "yaw": -0.4},
+		{"model": "broken_barrel", "position": Vector3(4.6, 0, 7.6)},
 	]
 	for index in range(layout.size()):
 		var entry: Dictionary = layout[index]
