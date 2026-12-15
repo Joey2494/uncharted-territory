@@ -4,6 +4,8 @@ const Third = preload("res://addons/ziyuan_level03/catalog.gd")
 const Rooms = preload("res://addons/ziyuan_level04/room_catalog.gd")
 const Fourth = preload("res://addons/ziyuan_level04/catalog.gd")
 const Fifth = preload("res://addons/ziyuan_level05/catalog.gd")
+const Sixth = preload("res://addons/ziyuan_level06/catalog.gd")
+const Seventh = preload("res://addons/ziyuan_level07/catalog.gd")
 const Codex = preload("res://data/enemy_codex.gd")
 # 王城首次遭遇显示战役房间属性。独立实验室仍用 Fifth 的默认属性。
 const PALACE_CODEX_STATS := {
@@ -51,7 +53,7 @@ func check(ok: bool, label: String) -> void:
 		printerr("FAIL ", label)
 
 func config(id: String) -> Dictionary:
-	for catalog in [Early, Third, Rooms, Fourth, Fifth]:
+	for catalog in [Early, Third, Rooms, Fourth, Fifth, Sixth, Seventh]:
 		if catalog.ENEMIES.has(id): return catalog.definition(id)
 	return {}
 
