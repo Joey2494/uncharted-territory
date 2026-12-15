@@ -12,6 +12,11 @@ var enemy_id: String
 var boss_name: String
 var hp: int
 var max_hp: int
+# Preserve actual room stats in the canonical collection's per-run snapshot.
+var move_speed: float:
+	get: return 0.0 if chief else (2.9 if enemy_id == "slag" else 2.35)
+var damage_override: int:
+	get: return 2 if chief else 1
 var chief := false
 var awake := false
 var shield := false
