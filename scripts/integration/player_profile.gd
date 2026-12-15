@@ -89,7 +89,9 @@ static func ensure_loaded() -> void:
 	var discoveries: Variant = config.get_value("profile", "defeated_enemies", [])
 	if discoveries is Array:
 		for id in discoveries:
-			if id is String and id in EnemyCodex.IDS and id not in discovered_enemies: discovered_enemies.append(id)
+			if not id is String: continue
+			var canonical := EnemyCodex.canonical_id(id)
+			if canonical in EnemyCodex.IDS and canonical not in discovered_enemies: discovered_enemies.append(canonical)
 	var upgrades: Variant = config.get_value("profile", "upgrades", {})
 	if upgrades is Dictionary:
 		character_upgrades = _clean_upgrades(upgrades.get("character",{}), true)
@@ -99,6 +101,7 @@ static func ensure_loaded() -> void:
 
 
 static func discover_enemy(id: String) -> bool:
+	id = EnemyCodex.canonical_id(id)
 	# Called only after a verified combat death; keep the public API stable.
 	ensure_loaded()
 	if id not in EnemyCodex.IDS or id in discovered_enemies: return false

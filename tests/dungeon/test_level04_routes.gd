@@ -149,6 +149,9 @@ func clear(id: String, x: float, z: float) -> void:
 		if level.combat.is_clear(id): break
 		await physics_frame
 	check(level.combat.is_clear(id),"清除包括增援在内的 "+id)
+	if level.after_battle.is_valid():
+		check_battle_seals(id)
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, current_scene)
 	await frames(80)
 
 ## 沿指定连桥逐段行走，弯角不会被寻路捷径替代。终点走进房内一米，仍可观察、撤回。

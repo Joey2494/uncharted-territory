@@ -12,7 +12,7 @@ const FONT := FONT_PAPER
 const SURFACE := preload("res://assets/shaders/adventure_record_surface.gdshader")
 const ROUTE_SKETCH := preload("res://scripts/integration/adventure_route_sketch.gd")
 const ERASURE := preload("res://scripts/integration/record_erasure.gd")
-const CHAPTERS := ["旧王城", "深矿", "潮汐工坊", "日晷观测站", "沉没王城"]
+const CHAPTERS := ["旧王城", "深矿", "潮汐工坊", "日晷观测站", "沉没王城", "深渊兵工厂", "夜之层"]
 # 材质名、基色、磨损色、正文墨色和题签色。墨色与整页纹理保持对比。
 const STOCK := [
 	["纸页", "#f0e2c3", "#bc9869", "#30251d", "#794522"],
@@ -33,6 +33,8 @@ var _rule: ColorRect
 var _scroll: ScrollContainer
 var _column: VBoxContainer
 var _footer: Button
+var required_read := false
+var _confirm_delay := 0.0
 var _index_button: Button
 var _seal: Control
 var _erasure: Control
@@ -137,9 +139,33 @@ func open_journal(entries: Array, initial_id: String = "") -> void:
 				break
 
 
+func require_confirmation() -> void:
+	required_read = true
+	_confirm_delay = 0.4
+	_footer.text = "读完继续   E"
+	set_process(true)
+
+func _more_below() -> bool:
+	var bar := _scroll.get_v_scroll_bar()
+	return bar.value + bar.page < bar.max_value - 2.0
+
+func _process(delta: float) -> void:
+	if not required_read:
+		set_process(false)
+		return
+	_confirm_delay = maxf(0.0, _confirm_delay - delta)
+	_footer.text = "下一页   E" if _more_below() else "读完继续   E"
+
 func close() -> void:
 	if not is_open():
 		return
+	if required_read:
+		if _confirm_delay > 0.0: return
+		if _more_below():
+			_scroll.scroll_vertical += maxi(28, int(_scroll.size.y) - 26)
+			_confirm_delay = 0.25
+			return
+		required_read = false
 	_veil.hide()
 	_entries.clear()
 	if _previous_focus != null:
@@ -270,7 +296,7 @@ func _show_index() -> void:
 	_footer.text = "返回结算   Esc" if _from_victory else "合上地图   Esc"
 	var selected: Button
 	var first: Button
-	for level in range(1, 5):
+	for level in range(1, CHAPTERS.size() + 1):
 		var has_chapter := false
 		for entry: Dictionary in _entries:
 			if int(entry.get("level", 0)) != level:
@@ -385,6 +411,7 @@ func _input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.keycode in [KEY_ESCAPE, KEY_E] or key.physical_keycode in [KEY_ESCAPE, KEY_E]:
 			get_viewport().set_input_as_handled()
+			if required_read and (key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE): return
 			if key.pressed and not key.echo:
 				_back()
 		elif not _on_index and key.keycode in [KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN]:

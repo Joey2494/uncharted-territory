@@ -40,7 +40,14 @@ func go(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	await frames(6)
+func confirm_battle_record() -> void:
+	await frames(2)
+	if not host._story._battle_page.is_empty():
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+		await frames(2)
+
 func wait_popup(id: String) -> void:
+	await confirm_battle_record()
 	var deadline := Time.get_ticks_msec() + 2500
 	while controller.unlock_card.current_id != id and Time.get_ticks_msec() < deadline: await physics_frame
 	check(controller.unlock_card.visible and controller.unlock_card.current_id == id, "first defeat displays side card: " + id)
@@ -253,6 +260,7 @@ func test_fifth_level() -> void:
 			if id not in controller.get_known() and id not in new_ids: new_ids.append(id)
 		check(not controller.unlock_card.visible, "palace room activation alone has no card")
 		for enemy in roster: enemy.take_damage(999)
+		await confirm_battle_record()
 		for id in new_ids:
 			await wait_popup(id)
 			await dismiss_card()

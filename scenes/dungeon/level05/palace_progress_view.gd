@@ -9,8 +9,8 @@ static func objectives(world: Node3D) -> Dictionary:
 		_task("lamp", "点亮前庭宫灯", "走近宫灯按 E，清场并点灯后开放东西两路。", world.lamp_lit, world.STATIONS[&"lamp"][0], "沉城前庭"),
 		_task("junction", "选择一路抵达传灯前室", "西宴厅可借长桌掩护。东廊沿帷影前进，救援龛外可横穿。", world.visited.has(&"D"), Vector2(-1, -17), "传灯前室"),
 		_rehearse(world.lesson, "echo_lesson", "让残影和你一起传烛"),
-		_rehearse(world.trial, "echo_ritual", "在十二拍内重演宫礼"),
-		_battle(world, &"K", "清除祭灯所的宫卫和冠影", "亮着的宫灯可以逼退冠影，借石祭案分开两只守卫。"),
+		_rehearse(world.trial, "echo_ritual", "开宴，让残影留在宴案"),
+		_battle(world, &"K", "清除祭灯所的宫卫和冠影", "%s侧副灯能逼退冠影，借祭案分开守卫。" % world.trial.lit_side()),
 		_battle(world, &"G", "击败无光之王", "国王会吸走两侧宫灯的光。双灯同亮时，攻击王冠可造成双倍伤害。"),
 		_task("verdict", "调查碎裂的日蚀冠", "走近王座右侧的碎冠，听国王和白鸦说完。", world.revelation_confirmed, world.STATIONS[&"verdict"][0], "王座厅"),
 		_task("exit", "沿引管进入夜炉地缝", "王座北门开启后，循着仍在流动的光离开。", world.finished, Rect2(Layout.ROOMS[&"H"]).get_center(), "夜炉地缝"),
@@ -26,7 +26,7 @@ static func context(world: Node3D) -> Dictionary:
 	var claimed: Array[String] = []
 	for id: StringName in world.claimed: claimed.append(String(id))
 	if room == &"M" and world.trial.opened and not world.trial.cache_opened:
-		return {"title": "给储烬间留下两拍", "progress": "可从门鼓旁鸣铃重排", "category": "支线任务",
+		return {"title": "首次送火成功可开储烬间", "progress": "可从门鼓旁鸣铃重排", "category": "支线任务",
 			"is_optional": true, "completed": claimed}
 	return {
 		"title": "取用" + Layout.NAMES[room] + "的补给" if cache_id != &"" else "",
@@ -85,10 +85,13 @@ static func _rehearse(board: RefCounted, id: String, title: String) -> Dictionar
 	var point: Vector2 = plan.points[0]
 	if not board.history.is_empty():
 		detail = board.status_text()
-		var goal: Vector2i = plan.goals[mini(board.stage, plan.goals.size() - 1)]
-		point = plan.reset if board.remaining() == 0 else plan.points[goal.y]
+		point = plan.reset if board.remaining() == 0 else plan.points[plan.goals[0].y]
+		if board.is_palace() and board.stage == 1:
+			title = "送火过桥，王阶不能空"
+			if not board.failed_transfer: detail = detail.replace(board.goal_text()+"。","")
+			point = Vector2(0,-35.5) if board.carrying < 0 else plan.points[6-board.carrying]
 	var task := _task(id, title, detail, board.opened, point, Layout.NAMES[plan.room])
-	task.total = plan.goals.size()
+	task.total = plan.scenes.size()
 	task.count = task.total if board.opened else board.stage
 	return task
 

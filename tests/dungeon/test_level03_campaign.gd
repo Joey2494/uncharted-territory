@@ -21,7 +21,7 @@ func run() -> void:
 	progress.complete(1)
 	check(progress.is_unlocked(&"level3") and not progress.is_completed(&"level2"), "第三关不依赖第二关通关记录")
 	progress.complete(2)
-	check(progress.is_unlocked(&"level3") and progress.recommended_level() == &"level4", "第三关仍可选择，测试版推荐最高可选关卡")
+	check(progress.is_unlocked(&"level3") and progress.recommended_level() == StringName(PROGRESS.LEVEL_IDS.back()), "第三关仍可选择，测试版推荐最高可选关卡")
 	var legacy := ConfigFile.new()
 	legacy.set_value("campaign", "completed", ["level1", "level2"])
 	legacy.set_value("campaign", "played", ["level1", "level2"])
@@ -88,6 +88,7 @@ func second_to_third() -> void:
 		else:
 			for enemy in map.get_node("Enemies").get_children():
 				if enemy.name.begins_with(room): check(enemy.take_damage(999), "清除二关守卫 " + String(enemy.name))
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		if room == "Relay":
 			await go(map.get_node("Devices/Relay").global_position + Vector3(0, 0.05, 1.35))
 			check(host._items.try_interact_nearest(), "真实交互启动二关导能")
@@ -126,6 +127,7 @@ func clear_room(id: StringName) -> void:
 	for enemy in host._dungeon.get_node("Enemies").get_children():
 		if enemy.get_meta("room", &"") == id and not enemy.get_meta("summoned", false) and not enemy.is_dead():
 			check(enemy.take_damage(999), "实际伤害清除第三关 " + String(enemy.name))
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await create_timer(0.45).timeout
 
 func third_route() -> void:

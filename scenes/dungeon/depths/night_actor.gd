@@ -1,0 +1,166 @@
+extends CharacterBody3D
+## 角色攻击和复活沿用原战役。警示圈锁定落点，出圈、掩体或灯下都可以避险。
+signal hp_changed(current: int, maximum: int)
+signal state_changed(message: String)
+signal battle_started
+signal died
+
+const Art = preload("res://addons/ziyuan_level05/art.gd")
+const Model = preload("res://scenes/dungeon/depths/night_model.gd")
+var world: Node3D
+var enemy_id: String
+var boss_name: String
+var hp: int
+var max_hp: int
+# Preserve actual room stats in the canonical collection's per-run snapshot.
+var move_speed: float:
+	get: return 0.0 if chief else (2.9 if enemy_id == "slag" else 2.35)
+var damage_override: int:
+	get: return 2 if chief else 1
+var chief := false
+var awake := false
+var shield := false
+var phase := 1
+var model: Node3D
+var label: Label3D
+var warning: Node3D
+var progress: Node3D
+var cooldown := 0.85
+var wind := 0.0
+var duration := 0.0
+var stun := 0.0
+var slow := 0.0
+var cycle := 0
+var aim := Vector2.ZERO
+var radius := 1.6
+var flare: OmniLight3D
+var home: Vector2
+var lure := false
+
+func _ready() -> void:
+	hp = max_hp
+	home = point()
+	add_to_group("camera_targets")
+	if chief:
+		add_to_group("bosses")
+		set_meta("preserves_corpse",true)
+	model = Model.make(enemy_id)
+	add_child(model)
+	var body := CollisionShape3D.new()
+	body.name = "CollisionShape3D"
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.21 if chief else 0.52
+	shape.height = 2.8 if chief else 1.6
+	body.shape = shape
+	body.position.y = shape.height/2
+	add_child(body)
+	collision_layer = 0
+	collision_mask = 0
+	flare = world.light(self,Vector3.UP*1.45,world.FIRE if enemy_id in ["smelter","slag","furnace"] else world.WOUND,4,0.6)
+	if not chief:
+		label = world.sign_at("",home)
+	warning = world.group_at(home,0.13)
+	var red: Material = world.mat(Color("#ff4052"),true)
+	Art.ring(warning,Vector3.ZERO,1.0,0.025,red)
+	progress = Art.ring(warning,Vector3.ZERO,1.0,0.018,red)
+	Art.rod(warning,Vector3.ZERO,Vector3.UP*0.01,1.0,world.mat(Color(1,0.13,0.2,0.26)))
+	warning.hide()
+	hide()
+
+func point() -> Vector2: return Vector2(position.x,position.z)
+func is_boss() -> bool: return chief
+func is_dead() -> bool: return hp <= 0
+func is_encounter_active() -> bool: return awake and not is_dead()
+func is_camera_threat() -> bool: return is_encounter_active()
+func apply_control(seconds: float) -> void:
+	if not chief: stun = maxf(stun,seconds)
+func apply_slow(seconds: float) -> void: slow = maxf(slow,seconds)
+func apply_weapon_slow(seconds: float,_factor: float) -> void: apply_slow(seconds)
+
+func wake() -> void:
+	if awake: return
+	awake = true
+	show()
+	collision_layer = 4
+	collision_mask = 3
+	battle_started.emit()
+	state_changed.emit("苏醒")
+
+func take_damage(amount: int) -> bool:
+	if not is_encounter_active() or shield or amount <= 0 or not world.is_run_active() or world.player.is_dead(): return false
+	hp = maxi(0,hp-amount)
+	if chief and phase == 1 and hp <= max_hp/2:
+		hp = max_hp/2
+		phase = 2
+		cancel_cast()
+		world.half_phase()
+	hp_changed.emit(hp,max_hp)
+	flare.light_energy = 6.0
+	if is_dead():
+		cancel_cast()
+		collision_layer = 0
+		collision_mask = 0
+		hide()
+		if label: label.hide()
+		world.player.get_node("ItemInventory").add_gold(38 if chief else 10,"depths:"+enemy_id)
+		world.actor_down(self)
+		died.emit()
+	return true
+
+func cancel_cast() -> void:
+	warning.hide()
+	wind = 0.0
+	cooldown = 1.05
+
+func _clear_line(p: Vector2) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(position+Vector3.UP*0.83,world.pos(p,0.83),1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _physics_process(delta: float) -> void:
+	if not is_encounter_active() or not world.is_run_active() or world.player.is_dead(): return
+	var p: Vector2 = world.here()
+	var diff := p-point()
+	flare.light_energy = move_toward(flare.light_energy,0.85,delta*13)
+	if label:
+		label.text = "%s  %d" % [boss_name,hp]
+		label.position = position+Vector3.UP*2.32
+	model.position.y = sin(world.elapsed*3.6)*0.075
+	if diff.length() > 0.05 and wind <= 0: model.rotation.y = atan2(diff.x,diff.y)
+	if shield: return
+	stun -= delta
+	slow -= delta
+	if stun > 0: return
+	if wind > 0:
+		wind -= delta
+		progress.scale = Vector3.ONE*clampf(1.0-wind/duration,0.02,1)
+		flare.light_energy = 2.5
+		if wind <= 0:
+			warning.hide()
+			if p.distance_to(aim) <= radius and not world.protected_at(p) and _clear_line(p):
+				world.player.take_direct_damage(2 if chief else 1,position)
+			cooldown = (1.55 if phase == 1 else 0.98) if chief else 1.8
+			state_changed.emit("余波")
+		return
+	cooldown -= delta
+	var to := Vector2(0,-8)-point() if lure else diff
+	if not chief and to.length() > (0.7 if lure else 1.42):
+		var speed := 1.55 if lure else (2.9 if enemy_id == "slag" else 2.35)
+		velocity = world.pos(to.normalized()*speed*(0.45 if slow > 0 else 1.0))
+		move_and_slide()
+	if lure:
+		if to.length() < 0.8:
+			lure = false
+			world.lamp_drained()
+		return
+	if cooldown > 0 or (not chief and diff.length() > (5.8 if enemy_id == "smelter" else 2.2)) or not _clear_line(p): return
+	cycle += 1
+	var surge := chief and cycle%3 == 0
+	duration = 1.75 if surge else (0.97 if chief else 0.82)
+	wind = duration
+	aim = point() if surge else p
+	radius = 6.2 if surge else (2.55 if chief else 1.45)
+	warning.position = world.pos(aim,0.12)
+	warning.scale = Vector3(radius,1,radius)
+	progress.scale = Vector3.ONE*0.01
+	warning.show()
+	state_changed.emit("环震 · 退至灯下" if surge else "避开地面红印")

@@ -136,6 +136,7 @@ func defeat(paths: Array) -> void:
 	await frames(3)
 	for path: String in paths:
 		check(map.get_node(path).take_damage(999), "真实伤害结束战斗 " + path)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, map.get_parent())
 	await frames(65)
 
 func interact(path: String) -> void:

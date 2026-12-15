@@ -42,11 +42,19 @@ const ENTRIES := {
 }
 const ALIASES := {"res://scenes/enemies/MeleeEnemy.gd":"ruin_guard", "res://scenes/bosses/RuinGatekeeper.gd":"gatekeeper", "res://scenes/bosses/ruin_colossus.gd":"scorpion"}
 
+# Map prototypes use these IDs; the collection and saved defeats use Ziyuan's IDs.
+const DEPTHS_ALIASES := {"smelter":"night_smith", "slag":"slag_beast", "furnace":"night_furnace", "eater":"light_devourer", "hollow":"hui"}
+
+static func canonical_id(id: String) -> String:
+	return DEPTHS_ALIASES.get(id, id)
+
 static func identify(actor: Node) -> String:
 	if not is_instance_valid(actor): return ""
 	var script: Script = actor.get_script()
 	while script != null:
 		var path := script.resource_path
+		if path == "res://scenes/dungeon/depths/night_actor.gd":
+			return canonical_id(actor.enemy_id) if DEPTHS_ALIASES.has(actor.enemy_id) else ""
 		if path == "res://scenes/enemies/spider_combat.gd": return "silk_spider" if actor.attack_kind == 0 else "brood_spider"
 		if path == "res://scenes/skills/creature_projectile.gd": return "broodling" if actor.kind == 1 else ""
 		if path in ["res://addons/ziyuan_level03/enemy.gd", "res://addons/ziyuan_level04/room_enemy.gd", "res://addons/ziyuan_level04/witch.gd", "res://addons/ziyuan_level04/spore_guard.gd", "res://addons/ziyuan_level05/enemy.gd", "res://addons/ziyuan_level06/enemy.gd", "res://addons/ziyuan_level07/enemy.gd"]:
