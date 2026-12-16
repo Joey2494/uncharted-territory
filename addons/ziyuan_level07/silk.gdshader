@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled;
 
 uniform vec4 ink : source_color;
 uniform vec4 rim : source_color;
@@ -19,5 +19,11 @@ void fragment(){
 	float silk = 0.5 + 0.5 * cos(39.0 * UV.x + model_point.y * 2.0);
 	float wash = 0.08 + 0.16 * max(0., NORMAL.y) + 0.09 * silk;
 	float glow = (wash + edge * 1.18 + UV.y * UV.y * 0.28) * sheen;
-	ALBEDO = mix(ink.rgb, rim.rgb, min(1.0, glow + pulse * 0.35));
+	vec3 color = mix(ink.rgb, rim.rgb, min(.94, glow + pulse * 0.35));
+	float luminance=dot(color,vec3(.2126,.7152,.0722));
+	ALBEDO = mix(vec3(luminance),color,.72)*( .98+.015*sin(UV.x*182.)*sin(UV.y*157.));
+	ROUGHNESS=.76;
+	SPECULAR=.22;
+	METALLIC=.03;
+	EMISSION=rim.rgb*(edge*.09+pulse*.045);
 }

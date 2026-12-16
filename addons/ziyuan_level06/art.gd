@@ -1,13 +1,13 @@
 extends "res://addons/ziyuan_level05/art.gd"
 ## All joints face -Z. Keep the palette local to each rig so its embers can cool independently.
-var iron := material(Color("34313c"), true)
-var edge := material(Color("969398"), true)
-var ash := material(Color("574951"))
-var brass := material(Color("cf8945"), true)
-var soot := material(Color("181320"))
-var hide_red := material(Color("8e3028"))
-var heat := material(Color("ed390e"), false, true)
-var gold := material(Color("ffb638"), false, true)
+var iron := material(Color("58616a"), true)
+var edge := material(Color("959892"), true)
+var ash := material(Color("85867d"))
+var brass := material(Color("858071"), true)
+var soot := material(Color("454b51"))
+var hide_red := material(Color("55352f"))
+var heat := material(Color("e3ac56"), false, true)
+var gold := material(Color("d8b578"), false, true)
 var void_ink := material(Color("06040e"))
 
 static func joint(parent: Node3D, label: String, at: Vector3) -> Node3D:
@@ -213,3 +213,39 @@ func furnace(body: Node3D, base: Node3D) -> void:
 		box(shell, Vector3(s * 0.215, 0, -0.36), Vector3(0.35, 1.75, 0.13), iron)
 		for j in 4:
 			box(shell, Vector3(s * 0.22, -0.36 + j * 0.24, -0.434), Vector3(0.23, 0.063, 0.025), gold)
+
+static var _surface_noise: NoiseTexture2D
+static var _normal_noise: NoiseTexture2D
+static func material(color: Color,metal:=false,glow:=false) -> StandardMaterial3D:
+	var result:=preload("res://addons/ziyuan_level05/art.gd").material(color,metal,glow)
+	if glow or color.a<1.0: return result
+	if _surface_noise==null:
+		var noise:=FastNoiseLite.new()
+		noise.seed=6017
+		noise.frequency=.045
+		noise.fractal_octaves=4
+		_surface_noise=NoiseTexture2D.new()
+		_surface_noise.width=512
+		_surface_noise.height=512
+		_surface_noise.noise=noise
+		_surface_noise.seamless=true
+		var ramp:=Gradient.new()
+		ramp.set_color(0,Color(.91,.91,.91))
+		ramp.set_color(1,Color(.97,.97,.97))
+		_surface_noise.color_ramp=ramp
+		_normal_noise=NoiseTexture2D.new()
+		_normal_noise.width=512
+		_normal_noise.height=512
+		_normal_noise.noise=noise
+		_normal_noise.seamless=true
+		_normal_noise.as_normal_map=true
+		_normal_noise.bump_strength=.08
+	result.albedo_texture=_surface_noise
+	result.roughness_texture=_surface_noise
+	result.roughness=.7 if metal else .91
+	result.normal_enabled=true
+	result.normal_texture=_normal_noise
+	result.normal_scale=.12
+	result.uv1_triplanar=true
+	result.uv1_scale=Vector3.ONE*1.7
+	return result

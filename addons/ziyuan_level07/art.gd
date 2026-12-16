@@ -1,17 +1,17 @@
 extends RefCounted
-## Tapered spline volumes with a soft ink wash. Local -Z is the face.
+## Layered night forms with subdued mineral and woven surfaces. Local -Z is the face.
 const SILK = preload("silk.gdshader")
-var dark := wash("030616", "375893", 0.62)
-var dusk := wash("090b24", "647ccd", 0.7)
-var plume := wash("0b1034", "6076cf", 0.85, 0.12)
-var veil := wash("070b23", "488deb", 0.66, 0.19)
-var pearl := wash("6b89c2", "e3fbff", 0.92)
-var frost := wash("2466a9", "9cefff", 0.95)
-var iris := wash("3a226b", "d6a1ff", 0.89)
-var moon := glow("b9fbff")
-var star := glow("669cf2")
-var lilac := glow("d3aeff")
-var abyss := glow("030417")
+var dark := wash("101b2b", "526875", 0.55)
+var dusk := wash("182538", "778e9b", 0.64)
+var plume := wash("1c2b3b", "728995", 0.66, 0.08)
+var veil := wash("1b2e40", "6f9baa", 0.60, 0.12)
+var pearl := wash("77858e", "b9c4c3", 0.74)
+var frost := wash("345a6d", "8bb1bb", 0.80)
+var iris := wash("3a4058", "aaa6ba", 0.65)
+var moon := glow("b2d0d0")
+var star := glow("7194aa")
+var lilac := glow("aba9c0")
+var abyss := glow("121b28")
 
 static func wash(ink: String, rim: String, shine: float, flutter := 0.0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()

@@ -1,4 +1,5 @@
 extends RefCounted
+const Surfaces = preload("res://scenes/dungeon/level06/civilization_surfaces.gd")
 const Art = preload("res://addons/ziyuan_level05/art.gd")
 
 static func make(id: String) -> Node3D:
@@ -7,6 +8,13 @@ static func make(id: String) -> Node3D:
 	var rim := Art.material(Color("#b57946") if id in ["furnace","smelter","slag"] else Color("#8787ca"))
 	var hot := Art.material(Color("#ff6737") if id in ["furnace","smelter","slag"] else Color("#c36aff"),false,true)
 	var pale := Art.material(Color("#ffd78d"),false,true)
+	if id in ["furnace","smelter","slag"]:
+		dark.albedo_color=Color("525c66")
+		rim.albedo_color=Color("858174")
+		hot.albedo_color=Color("e4af5d")
+		hot.emission=Color("e4af5d")
+		hot.emission_energy_multiplier=.65
+		pale.emission_energy_multiplier=.65
 	if id == "furnace":
 		for i in 5:
 			var h := i*0.54
@@ -48,4 +56,34 @@ static func make(id: String) -> Node3D:
 			for i in 2:
 				Art.ring(rig,c,0.84+i*0.32,0.032,hot).rotation = Vector3(1.12,i*0.8,0)
 			Art.cloth(rig,Vector3.UP*0.8,0.35,0.66,0.77,dark)
+	if id in ["furnace","smelter","slag"]:
+		for node: Node in rig.find_children("*","MeshInstance3D",true,false):
+			var material: Material=node.material_override
+			if material is StandardMaterial3D and not material.emission_enabled:
+				node.material_override=Surfaces.make(material.albedo_color,1.0)
+		_industrial_trim(rig,id)
 	return rig
+
+static func _industrial_trim(rig: Node3D,id: String) -> void:
+	var gold:=Surfaces.make(Color("938670"),1.0)
+	var iron:=Surfaces.make(Color("5a646d"),1.0)
+	var bone:=Surfaces.make(Color("8b908b"))
+	if id=="furnace":
+		for i in 12:
+			var a:=i*TAU/12
+			var p:=Vector3(sin(a)*1.3,.6,cos(a)*1.3)
+			Art.rod(rig,p,p+Vector3(0,1.6,0),.045,gold)
+			for h in [.2,.8,1.4]: Art.ellipsoid(rig,p+Vector3.UP*h,Vector3.ONE*.085,gold)
+		for side: int in [-1,1]:
+			Art.rod(rig,Vector3(side*1.2,.4,-.1),Vector3(side*1.5,3.2,-.1),.18,iron)
+			for y in [.6,1.4,2.2,2.9]: Art.ring(rig,Vector3(side*(1.2+(y-.4)*.107),y,-.1),.23,.035,gold)
+		for y in [.5,2.3]: Art.box(rig,Vector3(0,y,1.12),Vector3(1.65,.10,.10),bone)
+	elif id=="smelter":
+		Art.box(rig,Vector3(0,.95,.4),Vector3(.63,.67,.06),iron)
+		for i in 4:
+			for side: int in [-1,1]: Art.ellipsoid(rig,Vector3(side*.27,.7+i*.16,.45),Vector3.ONE*.045,gold)
+		for side: int in [-1,1]: Art.ring(rig,Vector3(side*.59,.86,.14),.2,.035,bone)
+	else:
+		for i in 9:
+			var a:=i*TAU/9
+			Art.ellipsoid(rig,Vector3(sin(a)*.58,.86+cos(a)*.58,0),Vector3(.34,.24,.58),bone if i%3==0 else iron)

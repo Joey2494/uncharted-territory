@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/dungeon/level07/night.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2"]
 [ext_resource type="Script" path="res://scenes/dungeon/fixed_follow_camera.gd" id="3"]
+[ext_resource type="Script" path="res://scenes/dungeon/level07/sanctum_art.gd" id="4_art"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -46,3 +47,6 @@ light_energy = 0.85
 shadow_enabled = true
 
 [node name="Combat" type="Node3D" parent="."]
+
+[node name="SanctumArt" type="Node3D" parent="."]
+script = ExtResource("4_art")
