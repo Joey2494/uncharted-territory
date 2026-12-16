@@ -1,30 +1,20 @@
-# Level 6/7 art and treasure-map PR scope
+# Complete level 6/7 art and treasure-map integration
 
-本 PR 基于团队最新 main@7bac49bb59ccaef8009b6f37eb8f2443c9d38c0a，迁移本地美术提交 9c4f14eb5c5ff30b2e7fb9afd2759f34437c0b85。仅提交六、七关美术资产、七关藏宝图表现及相关验证文件。
+本 PR 完整接入六、七关已验收美术与七关藏宝图。以 main@7bac49bb59ccaef8009b6f37eb8f2443c9d38c0a 为基线，保留团队 PR #38、#39 的基础关卡和战斗逻辑。
 
-## Included
+## Runtime integration
 
-模型色彩与材质、表面 Shader、灯光和环境装饰层、地图 PNG 及导入描述、名称排版、纸面揭示与云团效果、手绘路线及对应验证说明。原本地提交的 52 个文件中，8 个文件已与最新 main 一致，不重复计入 PR 差异；本 PR 共 44 个变更文件。
+Level06World.tscn 已引用 foundry_art.gd 并实例化 FoundryArt，同时接入经验证的中灰石材、低饱和机械、暖金局部光及薄雾环境配置。Level07World.tscn 已引用 sanctum_art.gd 并实例化 SanctumArt；夜湖、三灯、穹顶、悬岩、夜心、守灯者与晦的视觉层在场景构建后自动加载。正式 Level06Run/Level07Run 已引用这两个 World，无需额外手动挂接。
 
-## Team changes preserved
+## Included and preserved
 
-保持最新 main 中已移除试玩入口的菜单状态，不把旧分支的试玩按钮恢复到主线。地图脚本使用三方合并，仅选择本次插画、布局和绘制相关冲突；现有解锁、存档、启动和角色逻辑保持最新 main。
+完整交付模型/材质与 Shader、环境装饰、正式场景绑定、地图 PNG 与导入描述、名称/入口/路线/云雾揭示及相关验证。保留现有布局、机关、战斗、剧情、角色、镜头、UI 和存档；不夹带本地其他功能。旧地图、第五关插画及原模型不删除。与最新主线相同的 8 个模型/UID 文件不重复计入差异；最终共 46 个变更文件。
 
-旧地图 PNG、第五关原插画及模型资源不删除。模型文件的差异只涉及调色、材质、表面细节与装饰；未修改原模型动作文件、碰撞、数值或攻击逻辑。
+## Verification
 
-## Excluded integration
+2026-12-16 正式接入复验：第六关美术 12 项，第七关美术与 7 张实机截图 25 项，主菜单至六关、六进七、Boss 二阶段/死亡/复活/三灯/碎火休养/和解及最终结算 79 项，共 116 项通过。正式流程检查确认两个场景的视觉层均实际创建，装饰不增加碰撞。战役退出仍有 6 个 ObjectDB 清理警告，断言均通过。
 
-用户明确要求基础关卡及场景接入另行提交，因此不修改 Level06Run.tscn、Level07Run.tscn、Level06World.tscn、Level07World.tscn、foundry.gd、works.gd、night.gd、ice_ring.gd、depths.gd、night_actor.gd、fixture.gd、敌人规则、剧情、主菜单启动、存档、角色、技能、前五关、序章、音乐或图鉴。
-
-远端 main 已合入团队 PR #38、#39 的基础关卡；本 PR 保留这些内容。新装饰层在当前工作区绑定场景后已验证，但对应场景绑定按用户约定不在本 PR 中；仅合入本 PR 不等于已经接通新环境层。
-
-## Validation
-
-本地精确暂存版：地图排版 466 项，原试玩控件/信号额外 3 项，逐关揭示 53 项，六关美术 12 项，七关美术 18 项，合计 552 项通过。美术检查在包含基础关卡与本地场景绑定的工作区运行。
-
-合并到最新 main 的 PR 地图脚本、场景、入口及云雾 Shader 与当前已验证版本逐字核对；保留主线已有的试玩入口移除。发布前再次运行地图排版与逐关揭示检查。先前正式入口/旧档流程 92 项通过，退出保留 4 个 ObjectDB 清理警告，相关功能脚本不在本 PR 范围。
-
-已核对文件白名单、依赖与原工作区文件哈希，不删除原资源、不覆盖他人未提交工作。完整变更清单如下。
+此前最终地图版本通过 466 项多分辨率排版和 53 项揭示检查，共 519 项；本轮未更改地图代码与资源。静态资源闭包、Git 差异/文件清单及工作区哈希核对用于确保完整性和团队工作保护。
 
 ## File manifest
 
@@ -43,6 +33,7 @@
 - `docs/level06_art.md`
 - `docs/level07_art.md`
 - `scenes/dungeon/depths/night_model.gd`
+- `scenes/dungeon/level06/Level06World.tscn`
 - `scenes/dungeon/level06/civilization_surface.gdshader`
 - `scenes/dungeon/level06/civilization_surface.gdshader.uid`
 - `scenes/dungeon/level06/civilization_surfaces.gd`
@@ -53,6 +44,7 @@
 - `scenes/dungeon/level06/iron_floor.gdshader.uid`
 - `scenes/dungeon/level06/night_corrosion.gdshader`
 - `scenes/dungeon/level06/night_corrosion.gdshader.uid`
+- `scenes/dungeon/level07/Level07World.tscn`
 - `scenes/dungeon/level07/night_lake.gdshader`
 - `scenes/dungeon/level07/night_lake.gdshader.uid`
 - `scenes/dungeon/level07/sanctum_art.gd`
