@@ -67,7 +67,7 @@ func setup(level: Node3D) -> void:
 	_blind.color = Color(1.0,0.91,0.71,0.0)
 	_blind_layer.add_child(_blind)
 	_blind.hide()
-	for spec in [["A",Vector2(-2.6,0)],["B",Vector2(-2.2,0)],["B",Vector2(0,0)]]:
+	for spec in [["A",Vector2(-2.6,0)],["B",Vector2(-7,-4)],["B",Vector2(7,4)]]:
 		var crate := CRATE.new()
 		add_child(crate)
 		crate.position = _at(spec[0],spec[1],0)
@@ -87,7 +87,7 @@ func setup(level: Node3D) -> void:
 	for room: String in ["H","I"]:
 		var light := SWEEP.new()
 		add_child(light)
-		light.build(_layout,_layout.room_center(room),Vector2(9.3,7.2) if room == "H" else Vector2(11.2,9.1))
+		light.build(_layout,_layout.room_center(room),Vector2(11.3,9.2) if room == "H" else Vector2(13.6,11.1))
 		_sweeps[room] = light
 
 ## 过横桥时，玩家能从北侧玻璃看见东北增援门的青灯。作战预警沿用独立的琥珀标记。

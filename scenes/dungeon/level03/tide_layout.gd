@@ -7,13 +7,13 @@ var _stone := preload("res://scenes/dungeon/level03/tide_stone_visuals.gd").new(
 const ROOMS := {
 	&"A": Rect2(-6, 19, 12, 10),
 	&"B": Rect2(-10, -10, 20, 20),
-	&"C": Rect2(-32, -7, 14, 14),
+	&"C": Rect2(-34, -9, 18, 18),
 	&"D": Rect2(-56, -7, 14, 14),
-	&"E": Rect2(18, -7, 14, 14),
-	&"F": Rect2(18, -31, 14, 14),
-	&"G": Rect2(-7, -31, 14, 14),
+	&"E": Rect2(16, -9, 18, 18),
+	&"F": Rect2(16, -33, 18, 18),
+	&"G": Rect2(-9, -33, 18, 16),
 	&"H": Rect2(40, -30, 12, 12),
-	&"I": Rect2(-32, -31, 14, 14),
+	&"I": Rect2(-34, -33, 18, 18),
 	&"J": Rect2(-6, -53, 12, 12),
 }
 
@@ -25,17 +25,17 @@ const ROOM_NAMES := {
 
 const ROUTES := {
 	&"AB": [Rect2(-2.5, 10, 5, 9)],
-	&"BC": [Rect2(-18, -2.5, 8, 5)],
-	&"CD": [Rect2(-42, -2.5, 10, 5)],
-	&"CI": [Rect2(-27.5, -17, 5, 10)],
-	&"BE": [Rect2(10, -2.5, 8, 5)],
-	&"EF": [Rect2(22.5, -17, 5, 10)],
-	&"FH": [Rect2(32, -26.5, 8, 5)],
-	&"FB": [Rect2(10, -26.5, 8, 5), Rect2(10, -21.5, 5, 17)],
+	&"BC": [Rect2(-16, -2.5, 6, 5)],
+	&"CD": [Rect2(-42, -2.5, 8, 5)],
+	&"CI": [Rect2(-27.5, -15, 5, 6)],
+	&"BE": [Rect2(10, -2.5, 6, 5)],
+	&"EF": [Rect2(22.5, -15, 5, 6)],
+	&"FH": [Rect2(34, -26.5, 6, 5)],
+	&"FB": [Rect2(10, -26.5, 6, 5), Rect2(10, -21.5, 5, 17)],
 	# 闸门北侧的战前整备位只连通 BG；与 G 房及门南侧均保留实体边界。
 	&"BG": [Rect2(-2.5, -17, 5, 7), Rect2(-6.5, -16.8, 4, 2.7)],
-	&"GJ": [Rect2(-2.5, -41, 5, 10)],
-	&"ID": [Rect2(-51.5, -26.5, 19.5, 5), Rect2(-51.5, -21.5, 5, 14.5)],
+	&"GJ": [Rect2(-2.5, -41, 5, 8)],
+	&"ID": [Rect2(-51.5, -26.5, 17.5, 5), Rect2(-51.5, -21.5, 5, 14.5)],
 }
 
 const LOW_ROUTES := [&"BC", &"CD", &"CI", &"ID"]
@@ -85,9 +85,9 @@ func build(rooms: Node3D) -> void:
 	# 岛状矮掩体给 C 和 E 提供两侧走位。中央通道和交互台前方保持净空。
 	# 角色及守卫的平射高度约为 0.95–1.25 米，石掩体顶部须高于射线。
 	const COVER_HEIGHT := 1.35
-	box(self, Vector3(-28, COVER_HEIGHT / 2, 1.5), Vector3(1.9, COVER_HEIGHT, 1.2), Color("91816c"), true)
-	box(self, Vector3(23.4, COVER_HEIGHT / 2, -1.5), Vector3(1.7, COVER_HEIGHT, 2.2), Color("6e9392"), true)
-	box(self, Vector3(27.5, COVER_HEIGHT / 2, 1.6), Vector3(1.2, COVER_HEIGHT, 2), Color("6e9392"), true)
+	box(self, Vector3(-29.5, COVER_HEIGHT / 2, 4.2), Vector3(1.9, COVER_HEIGHT, 1.2), Color("91816c"), true)
+	box(self, Vector3(23.4, COVER_HEIGHT / 2, -4.2), Vector3(1.7, COVER_HEIGHT, 2.2), Color("6e9392"), true)
+	box(self, Vector3(29.4, COVER_HEIGHT / 2, 4.1), Vector3(1.2, COVER_HEIGHT, 2), Color("6e9392"), true)
 	box(self, Vector3(0, -0.7, -10), Vector3(118, 0.1, 94), Color("1b3037"))
 	_build_conduits()
 

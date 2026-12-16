@@ -50,8 +50,11 @@ func _on_challenge() -> void:
 func _on_defeat() -> void:
 	if _defeated: return
 	_defeated = true
-	_queue.append({"speaker": "沙缚王", "line": DEFEAT, "duration": 8.0})
-	_start_next_line()
+	# 战后对白由手记完整呈现，避免合上手记又从头播放字幕。
+	_queue.clear()
+	_remaining = 0.0
+	if is_instance_valid(subtitle): subtitle.hide()
+	line_started.emit("沙缚王", DEFEAT)
 
 func _start_next_line() -> void:
 	if _remaining > 0.0 or _queue.is_empty(): return

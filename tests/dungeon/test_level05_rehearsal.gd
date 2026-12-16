@@ -31,14 +31,18 @@ func run(rules: Script) -> void:
 	for mark in [1, 2, 3]: trial.imprint(mark)
 	check(trial.stage == 1 and trial.shadow() == 1, "真人与残影须按角色完成第一幕")
 	enumerate(rules, [0])
-	check(completions == {10: 1, 11: 2, 12: 12}, "唯一最短十拍解，另外十四条合法通关序列")
-	trial.reset_attempt()
-	for mark in [0, 1, 2, 3, 2, 4, 3, 2, 3, 4, 5]: trial.imprint(mark)
-	check(trial.opened and not trial.cache_opened, "普通通关能开北门")
+	check(completions == {6: 2}, "六拍两解，无更短解")
+	for mark in [2,3,4]: trial.imprint(mark)
+	check(trial.failed_transfer and trial.stage == 1 and not trial.opened, "王阶空时火被收回，保留开宴")
+	for i in 12:
+		trial.imprint(5)
+		trial.imprint(4)
+	for mark in [3,4,2]: trial.imprint(mark)
+	check(trial.opened and trial.first_side == 2 and not trial.cache_opened, "无十二拍上限，重试只开北门")
 	trial.reset_attempt()
 	check(trial.opened and trial.stage == 0 and trial.history.is_empty(), "重排不会封回已开启的门")
-	for mark in [0, 1, 2, 3, 4, 3, 2, 3, 4, 5]: trial.imprint(mark)
-	check(trial.opened and trial.cache_opened and trial.history.size() == 10, "剩两拍可用于开启储烬间")
+	for mark in [0,1,2,3,2,4]: trial.imprint(mark)
+	check(trial.cache_opened and trial.first_side==2, "重排可补领储烬资格，不能切换已点灯侧")
 	trial.reset_attempt()
 	check(trial.cache_opened, "此前取得的奖励权限持续有效")
 
@@ -47,7 +51,7 @@ func enumerate(rules: Script, marks: Array) -> void:
 	for mark: int in marks: replay.imprint(mark)
 	if replay.opened:
 		completions[marks.size()] = completions.get(marks.size(), 0) + 1
-	elif marks.size() < rules.PALACE.limit:
+	elif marks.size() < 6:
 		for mark: int in rules.PALACE.links[marks.back()]:
 			enumerate(rules, marks + [mark])
 

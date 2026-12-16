@@ -14,6 +14,9 @@ var world: Node
 var reader: Node
 var speech: Label
 var _reading_site := ""
+const REQUIRED_STORY := ["palace_verdict", "broken_pipe", "new_pact", "sunrise"]
+var _battle_page := ""
+var _release: Callable
 var _cinematic := false
 var chapter: RefCounted
 var records: Dictionary = {}
@@ -35,6 +38,17 @@ func bind(run: Node) -> void:
 	reader.record_read.connect(_mark_read)
 	speech = SPEECH.new()
 	speech.setup(self)
+	if host.level_id >= 6:
+		world.story = self
+		return
+	if host.level_id <= 3:
+		var encounters: Array = world._encounters.values() if host.level_id == 2 else world._encounters
+		for encounter: Node in encounters:
+			encounter.after_battle = after_battle
+	elif host.level_id == 4:
+		world.after_battle = after_battle
+	else:
+		world.combat.after_battle = after_battle
 	chapter = PALACE.new() if host.level_id == 5 else (EARLY.new() if host.level_id <= 2 else LATE.new())
 	chapter.setup(self)
 	if host.level_id == 1:
@@ -144,9 +158,29 @@ func can_inspect() -> bool:
 		3: return world._active_room == &""
 		4: return world.combat.active_room.is_empty() and not world.needle.is_folding
 		5: return world.combat.active_room.is_empty()
+		6,7: return not world.in_combat()
 	return true
 
+## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
+func after_battle(room: String, release: Callable) -> void:
+	var id := "battle_%d_%s" % [host.level_id, room]
+	if room == "l1_boss" and host._player.character_id == "iron":
+		id += "_iron"
+	read_before_release(id, release)
+
+func read_before_release(id: String, release: Callable) -> void:
+	assert(_battle_page.is_empty())
+	_battle_page = id
+	_release = release
+	add_page(id, "paper")
+
+func _process(_delta: float) -> void:
+	# 等本轮死亡信号分发完毕。复活、暂停、其他读物结束后仍能接回这一页。
+	if not _battle_page.is_empty() and _reading_site.is_empty():
+		inspect(_battle_page)
+
 func inspect(id: String) -> bool:
+	if not _battle_page.is_empty() and id != _battle_page: return false
 	if not records.has(id) or not can_inspect(): return false
 	_focus = get_viewport().gui_get_focus_owner()
 	if not host.set_paused(true): return false
@@ -155,9 +189,11 @@ func inspect(id: String) -> bool:
 	speech.silence()
 	host._commerce.pause_menu.hide()
 	discover(id)
-	_mark_read(id)
+	var required := id == _battle_page or id in REQUIRED_STORY
+	if not required: _mark_read(id)
 	var page: Dictionary = records[id]
 	reader.open_record(page.kind,page.title,page.body,host.level_id != 1,page.get("visual",{}))
+	if required: reader.require_confirmation()
 	return true
 
 ## The map keeps its existing pause while the back page is unfolded.
@@ -169,6 +205,12 @@ func _on_close() -> void:
 	if _owns_pause:
 		_owns_pause = false
 		if host.get_run_state() == host.RunState.PAUSED: host.set_paused(false)
+		_mark_read(_reading_site)
+		if _reading_site == _battle_page:
+			var release := _release
+			_release = Callable()
+			_battle_page = ""
+			if release.is_valid(): release.call()
 		react(_reading_site)
 		if host.level_id == 5: chapter.record_closed(self, _reading_site)
 		_reading_site = ""

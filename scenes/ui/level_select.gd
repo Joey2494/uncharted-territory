@@ -1,11 +1,12 @@
 extends Control
 ## Reads history without changing campaign rules or save data.
 const ENTRY = preload("res://scenes/ui/treasure_map_entry.gd")
-const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站", "沉没王城"]
-const REGION_CENTERS := [Vector2(.18,.67),Vector2(.45,.66),Vector2(.73,.49),Vector2(.74,.18),Vector2(.50,.16),Vector2(.27,.23),Vector2(.15,.43)]
-const LABEL_CENTERS := [Vector2(.18,.79),Vector2(.45,.78),Vector2(.73,.64),Vector2(.76,.34),Vector2(.50,.29)]
-const CLEAR_RECTS := [Vector4(.195,.69,.135,.16),Vector4(.45,.665,.14,.17),Vector4(.745,.515,.155,.18),Vector4(.75,.205,.16,.175),Vector4(.50,.17,.115,.13)]
-const PALACE_ART_RECT := Rect2(.375,.025,.25,.25)
+const LANDMARKS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站", "沉没王城 · 无光之王", "深渊兵工厂 · 吞光夜炉", "夜之层 · 晦"]
+const CAPTIONS := ["旧王城遗迹", "星煤矿井", "潮汐工坊", "日晷观测站", "沉没王城\n无光之王", "深渊兵工厂\n吞光夜炉", "夜之层 · 晦"]
+const REGION_CENTERS := [Vector2(.20,.22),Vector2(.49,.135),Vector2(.79,.25),Vector2(.80,.535),Vector2(.50,.43),Vector2(.20,.56),Vector2(.48,.79)]
+const ENTRY_CENTERS := [Vector2(.20,.35),Vector2(.49,.215),Vector2(.79,.34),Vector2(.80,.68),Vector2(.56,.572),Vector2(.17,.66),Vector2(.48,.895)]
+const ART_RECTS := [Vector4(.20,.20,.185,.155),Vector4(.49,.13,.15,.12),Vector4(.79,.245,.16,.115),Vector4(.80,.53,.17,.14),Vector4(.50,.43,.18,.15),Vector4(.20,.56,.14,.115),Vector4(.48,.79,.23,.15)]
+const CLEAR_RECTS := [Vector4(.20,.25,.185,.19),Vector4(.49,.17,.145,.145),Vector4(.79,.28,.16,.14),Vector4(.80,.575,.17,.19),Vector4(.49,.48,.18,.20),Vector4(.19,.605,.15,.185),Vector4(.48,.81,.23,.18)]
 # Animation memory is cosmetic and never written to the campaign file.
 static var _seen_by_save: Dictionary = {}
 signal back_requested
@@ -21,8 +22,14 @@ var _buttons: Dictionary = {}
 var _revealed := PackedFloat32Array([1,0,0,0,0,0,0])
 var _reveal_tweens: Dictionary = {}
 var _save_key := ""
+var _routes: Control
 
 func _ready() -> void:
+	_routes=preload("res://scenes/ui/treasure_map_routes.gd").new()
+	_paper.add_child(_routes)
+	_paper.material=_paper.material.duplicate()
+	_paper.material.set_shader_parameter("centers",PackedVector2Array(REGION_CENTERS))
+	_paper.material.set_shader_parameter("regions",PackedVector4Array(ART_RECTS))
 	_fog.material = _fog.material.duplicate()
 	_fog.material.set_shader_parameter("centers", PackedVector2Array(REGION_CENTERS))
 	_fog.material.set_shader_parameter("clear_rects", PackedVector4Array(CLEAR_RECTS))
@@ -99,15 +106,17 @@ func _remember_region(index: int) -> void:
 
 func _sync_fog() -> void:
 	_fog.material.set_shader_parameter("revealed",_revealed)
+	_paper.material.set_shader_parameter("revealed",_revealed)
+	if _routes!=null: _routes.set_reveal(_revealed)
 
 func _update_labels() -> void:
 	for i in mini(_levels.size(),LANDMARKS.size()):
 		var button: Button = _buttons[_levels[i].id]
 		button.exploration = _revealed[i]
 		button.add_theme_color_override("font_color",Color("b3a17f").lerp(Color("3e2c1c"),_revealed[i]))
-		button.text = "\n" + (LANDMARKS[i] if _revealed[i] > .55 else "未探明")
+		button.text = CAPTIONS[i] if _revealed[i] > .55 else ""
+		button.visible = _revealed[i] > .55
 		button.tooltip_text = LANDMARKS[i] if _revealed[i] > .55 else "迷雾中的入口"
-		if i == 4 and _revealed[i] > .55: button.tooltip_text = "沉没王城 · 无光之王"
 		button.queue_redraw()
 
 func _layout_map() -> void:
@@ -117,19 +126,26 @@ func _layout_map() -> void:
 	var paper_size := Vector2(minf(available.x,available.y*1.5),minf(available.y,available.x/1.5))
 	_paper.position = Vector2((size.x-paper_size.x)*.5,(available.y-paper_size.y)*.5+12)
 	_paper.size = paper_size
-	%SunkenCityIllustration.position = paper_size * PALACE_ART_RECT.position
-	%SunkenCityIllustration.size = paper_size * PALACE_ART_RECT.size
 	_fog.position = _paper.position
 	_fog.size = paper_size
 	_entries.position = _paper.position
 	_entries.size = paper_size
-	%TitleLabel.position = _paper.position + paper_size*Vector2(.64,.88)
-	%TitleLabel.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.029),18,36))
+	%TitleLabel.position = _paper.position + paper_size*Vector2(.68,.91)
+	%TitleLabel.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.029),8,36))
+	%TitleLabel.reset_size()
 	for i in mini(_levels.size(),LANDMARKS.size()):
 		var button: Button = _buttons[_levels[i].id]
-		button.add_theme_font_size_override("font_size",clampi(int(paper_size.x*.019),12,23))
-		button.size = Vector2(maxf(85,paper_size.x*.19),maxf(40,paper_size.y*.095))
-		button.position = paper_size*LABEL_CENTERS[i] - button.size*.5
+		var font_size:=clampi(int(paper_size.x*.019),8,23)
+		button.add_theme_font_size_override("font_size",font_size)
+		button.marker_height=maxf(12.,font_size*1.05)
+		for state: String in ["normal","hover","pressed","disabled","focus"]:
+			var empty:=StyleBoxEmpty.new()
+			empty.content_margin_top=button.marker_height+2
+			button.add_theme_stylebox_override(state,empty)
+		var font:=button.get_theme_font("font")
+		var text_size:=font.get_multiline_string_size(CAPTIONS[i],HORIZONTAL_ALIGNMENT_CENTER,-1,font_size)
+		button.size=Vector2(paper_size.x*.21,maxf(paper_size.y*.08,text_size.y+button.marker_height+2))
+		button.position=paper_size*ENTRY_CENTERS[i]-Vector2(button.size.x*.5,button.marker_height*.5)
 	var small := size.x < 600
 	%Actions.add_theme_constant_override("separation", 12 if small else 32)
 	start_button.add_theme_font_size_override("font_size",14 if small else 19)

@@ -110,6 +110,8 @@ func stop() -> void:
 		if is_instance_valid(enemy) and not enemy.is_dead():
 			enemy.process_mode = Node.PROCESS_MODE_DISABLED
 
+var after_battle: Callable
+
 func _on_room_completed(room_id: StringName) -> void:
 	if room_id != _room_id or _stopped or _completed:
 		return
@@ -117,8 +119,14 @@ func _on_room_completed(room_id: StringName) -> void:
 	var ability := _player.get_node_or_null("CharacterAbility")
 	if ability != null:
 		ability.complete_combat_room("%s:%s" % [_controller.get_instance_id(), _room_id])
-	if _active:
+	if _active and after_battle.is_valid():
+		after_battle.call(String(room_id), _release_gates)
+	else:
+		_release_gates()
+	completed.emit(room_id)
+
+func _release_gates() -> void:
+	if _active and not _stopped:
 		for gate in _gates:
 			if is_instance_valid(gate):
 				gate.set_combat_locked(false)
-	completed.emit(room_id)

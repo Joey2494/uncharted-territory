@@ -3,10 +3,12 @@ extends RefCounted
 const THIRD = preload("res://addons/ziyuan_level03/catalog.gd")
 const FOURTH = preload("res://addons/ziyuan_level04/room_catalog.gd")
 const WITCH = preload("res://addons/ziyuan_level04/catalog.gd")
+const NIGHT = preload("res://addons/ziyuan_level07/catalog.gd")
+const FOUNDRY = preload("res://addons/ziyuan_level06/catalog.gd")
 const PALACE = preload("res://addons/ziyuan_level05/catalog.gd")
 const PALACE_ROSTERS = preload("res://scenes/dungeon/level05/palace_combat.gd")
 const EARLY = preload("res://data/enemy_balance.gd")
-const IDS: Array[String] = ["ruin_guard", "gatekeeper", "silk_spider", "brood_spider", "broodling", "scorpion", "bone_axe", "bone_spike", "tomb_sword", "chain_jailer", "sand_king", "dawn_shade", "sun_puppet", "iron_thistle", "raven_roost", "witch", "spore_guard", "palace_maid", "headless_guard", "crown_shadow", "lightless_king"]
+const IDS: Array[String] = ["ruin_guard", "gatekeeper", "silk_spider", "brood_spider", "broodling", "scorpion", "bone_axe", "bone_spike", "tomb_sword", "chain_jailer", "sand_king", "dawn_shade", "sun_puppet", "iron_thistle", "raven_roost", "witch", "spore_guard", "palace_maid", "headless_guard", "crown_shadow", "lightless_king", "night_smith", "slag_beast", "charred_knight", "night_furnace", "faceless_shade", "light_devourer", "shadow_elder", "hui"]
 const ENTRIES := {
 	"ruin_guard": {"name":"骸骨巡守", "level":1, "role":"近战守卫", "lore":"旧巡逻路线早已被尘土掩埋，持剑的骸骨却仍在回廊中往返。它记得职责，已经忘记了王国。", "skills":"追击斩击：靠近后起剑，向面前挥出一击。", "tips":"观察起剑动作，向侧面闪避；等挥剑结束再反击。", "model":"res://assets/characters/kaykit/skeletons/Skeleton_Warrior.glb", "scale":0.618},
 	"gatekeeper": {"name":"遗迹守门者", "level":1, "role":"首领 · 重装近战", "lore":"青铜甲胄下的守门者从未得到撤退的命令。它用最后的力量，守着一扇早已无人问津的门。", "skills":"近身重斩；蓄力冲锋：锁定前方后快速突进。", "tips":"与冲锋方向错开，利用收招近身；贴身时留意重斩。", "model":"res://assets/characters/kaykit/BronzeGatekeeper.tscn", "scale":1.168},
@@ -29,17 +31,33 @@ const ENTRIES := {
 	"headless_guard": {"name":"无头宫卫", "level":5, "role":"并进近战", "lore":"早已没人还能喊口令。它们齐步走过宴厅，继续执行熄灯那晚的王令。", "skills":"正反双斩，或蓄力后踏步突刺。", "tips":"双斩中间还有第二刀。利用翻倒的长桌拆开两人的队形。"},
 	"crown_shadow": {"name":"冠影", "level":5, "role":"精英 · 避光", "lore":"影爪拖着断裂的冠齿，在黯掉的灯之间爬行。", "skills":"伏地扑袭，避光时可发射冠齿。", "tips":"点灯迫使冠影后退，利用掩体避开飞齿，再抢扑空的收招。"},
 	"lightless_king": {"name":"无光之王", "level":5, "role":"首领 · 王冠附身", "lore":"王座周围的光都被日蚀冠吸走。你靠近时，王冠里有人抢着说话。", "skills":"扇列烛光、执杖前探、王冠离体与吸灯。半血后朝贡增强。", "tips":"石柱能挡飞烛。补亮王座厅两盏宫灯，抓住离冠收招打出双倍伤害。"},
+	"night_smith": {"name":"铸夜工", "level":6, "role":"近战突袭", "lore":"他死在投料台前。交班铃沉寂了百年，他手里的料斗却从没停下。", "skills":"反复投料，接近或受击后追扑。贴身时掀起料斗。", "tips":"看他收肘、压低料斗时向侧面闪避，趁他弯腰收斗反击。"},
+	"slag_beast": {"name":"炉渣兽", "level":6, "role":"滚动封路", "lore":"炉渣结了一层又一层的壳。裂缝亮起时，里面的东西开始爬行。", "skills":"收起四肢直线翻滚，沿途留下持续三秒的地火。", "tips":"见它缩头就横移，绕过余火追击。立柱能截住翻滚。"},
+	"charred_knight": {"name":"焦铁骑士", "level":6, "role":"精英 · 重压", "lore":"他是第一批试穿日蚀甲的人。炉门打开时，已经分不清哪一层是铁，哪一层是皮肉。", "skills":"中距离挺肩冲撞，近身交替挥出两记重拳。", "tips":"避开第一拳后别急着回头。等双臂垂落，收招时受到双倍伤害。"},
+	"night_furnace": {"name":"吞光夜炉", "level":6, "role":"首领 · 活熔炉", "lore":"炉底裂口的伤夜一直往上涌。炉内有人叫着彼此的名字，直到今天。", "skills":"扇形喷吐黑火，紫焰会折返并吞去火种能量。半血裂壳，独眼横扫。", "tips":"让立柱挡住回流紫焰。独眼扫过后，从已经熄灭的一侧切入。"},
+	"faceless_shade": {"name":"无面影", "level":7, "role":"近身撕咬", "lore":"伤夜先抹去了名字，又擦掉了五官。它还记得人走路时，肩膀怎样一高一低。", "skills":"斜行靠近，抬脸张颚。贴身啃咬，稍远时错步前扑。", "tips":"空白的脸向后仰时横移。它合颚后会低头停顿。"},
+	"light_devourer": {"name":"噬光者", "level":7, "role":"扑灭古灯", "lore":"它循光而来，一双翅膀合拢，几百年没断过的灯火便没了声息。", "skills":"优先扑向亮灯。蚀光时挨打会侧飞反扑，随后重新寻灯。无灯可扑时俯冲追人。", "tips":"合翼时命中可救灯。等它转向再横移躲开俯冲，靠近暗灯按 E 重燃。"},
+	"shadow_elder": {"name":"影主", "level":7, "role":"精英 · 借影", "lore":"许多影子聚作一位老者，长须垂到胸前。它一抬手，你脚下便轻了。", "skills":"抽走你的影子，令它沿原路反扑。双袖还会放出两束向内合拢的星光。", "tips":"看见自己的影子立起就离开原位。冰棱可以截住回扑的影子。"},
+	"hui": {"name":"晦", "level":7, "role":"首领 · 抢光", "lore":"有意识的夜。它曾替小满护住一小片安静的夜域，也曾把无辜的人吞进伤口。", "skills":"角间垂落星流，双翼掀起弦月。半血时吞灭两灯，伤夜遮住第三灯。", "tips":"先击散南灯残影，再按 E 重燃。灯下可避侵蚀，三灯齐亮时更容易击破外壳。"},
 }
 const ALIASES := {"res://scenes/enemies/MeleeEnemy.gd":"ruin_guard", "res://scenes/bosses/RuinGatekeeper.gd":"gatekeeper", "res://scenes/bosses/ruin_colossus.gd":"scorpion"}
+
+# Map prototypes use these IDs; the collection and saved defeats use Ziyuan's IDs.
+const DEPTHS_ALIASES := {"smelter":"night_smith", "slag":"slag_beast", "furnace":"night_furnace", "eater":"light_devourer", "hollow":"hui"}
+
+static func canonical_id(id: String) -> String:
+	return DEPTHS_ALIASES.get(id, id)
 
 static func identify(actor: Node) -> String:
 	if not is_instance_valid(actor): return ""
 	var script: Script = actor.get_script()
 	while script != null:
 		var path := script.resource_path
+		if path == "res://scenes/dungeon/depths/night_actor.gd":
+			return canonical_id(actor.enemy_id) if DEPTHS_ALIASES.has(actor.enemy_id) else ""
 		if path == "res://scenes/enemies/spider_combat.gd": return "silk_spider" if actor.attack_kind == 0 else "brood_spider"
 		if path == "res://scenes/skills/creature_projectile.gd": return "broodling" if actor.kind == 1 else ""
-		if path in ["res://addons/ziyuan_level03/enemy.gd", "res://addons/ziyuan_level04/room_enemy.gd", "res://addons/ziyuan_level04/witch.gd", "res://addons/ziyuan_level04/spore_guard.gd", "res://addons/ziyuan_level05/enemy.gd"]:
+		if path in ["res://addons/ziyuan_level03/enemy.gd", "res://addons/ziyuan_level04/room_enemy.gd", "res://addons/ziyuan_level04/witch.gd", "res://addons/ziyuan_level04/spore_guard.gd", "res://addons/ziyuan_level05/enemy.gd", "res://addons/ziyuan_level06/enemy.gd", "res://addons/ziyuan_level07/enemy.gd"]:
 			return actor.enemy_id if actor.enemy_id in IDS else ""
 		if ALIASES.has(path): return ALIASES[path]
 		script = script.get_base_script()
@@ -57,6 +75,8 @@ static func stats(id: String) -> Dictionary:
 	if THIRD.ENEMIES.has(id): source = THIRD.definition(id)
 	elif FOURTH.ENEMIES.has(id): source = FOURTH.definition(id)
 	elif WITCH.ENEMIES.has(id): source = WITCH.definition(id)
+	elif NIGHT.ENEMIES.has(id): source = NIGHT.definition(id)
+	elif FOUNDRY.ENEMIES.has(id): source = FOUNDRY.definition(id)
 	elif PALACE.ENEMIES.has(id):
 		# 图鉴默认显示首次出现时的数值，实战再记录实际个体。
 		for roster: Array in PALACE_ROSTERS.ROSTERS.values():
@@ -86,6 +106,12 @@ static func create_model(id: String) -> Node3D:
 			model.add_child(animator)
 		else: model = rig
 		model.scale *= float(data.get("scale", 1.0))
+	elif id in NIGHT.IDS:
+		model = load("res://addons/ziyuan_level07/visual.gd").new()
+		model.enemy_id = id
+	elif id in FOUNDRY.IDS:
+		model = load("res://addons/ziyuan_level06/visual.gd").new()
+		model.enemy_id = id
 	elif id in PALACE.IDS:
 		model = load("res://addons/ziyuan_level05/visual.gd").new()
 		model.enemy_id = id

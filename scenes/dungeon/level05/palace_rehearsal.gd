@@ -1,5 +1,5 @@
 extends RefCounted
-## 每次按印走一拍。残影复现两拍前的印位，跨幕时仍沿用这同一段历史。
+## 每次有效刻印走一拍。传火失败不清除开宴，鸣铃也不改变已送达的副灯。
 
 enum Result { ACCEPTED, START_AT_DOOR, NO_LINK, FULL }
 
@@ -22,8 +22,8 @@ const PALACE := {
 		Vector2i(2, 4): [Vector2(-7.65, -35.5), Vector2(7.65, -35.5)],
 		Vector2i(3, 4): [Vector2(0, -39.0)],
 	},
-	"goals": [Vector2i(1, 3), Vector2i(4, 2), Vector2i(3, 5)],
-	"scenes": ["开宴", "夺灯", "撤席"], "limit": 12, "bonus": 2,
+	"goals": [Vector2i(1, 3)],
+	"scenes": ["开宴", "送火"], "limit": 0,
 	"reset": Vector2(2.05, -26.9),
 }
 
@@ -32,12 +32,27 @@ var history: Array[int] = []
 var stage := 0
 var opened := false
 var cache_opened := false
+var first_side := -1
+var carrying := -1
+var failed_transfer := false
+var missed := false
+
+func is_palace() -> bool: return plan.room == &"M"
+
+func lit_side() -> String:
+	return "东" if first_side == 4 else ("西" if first_side == 2 else "")
+
+func next_shadow() -> int:
+	return history[-2] if history.size() >= 2 else -1
 
 func _init(data: Dictionary) -> void:
 	plan = data
 
 func reset_attempt() -> void:
 	history.clear()
+	carrying = -1
+	failed_transfer = false
+	missed = false
 	stage = 0
 
 func shadow() -> int:
@@ -47,32 +62,48 @@ func available() -> Array:
 	return [0] if history.is_empty() else plan.links[history.back()]
 
 func attempt_complete() -> bool:
-	return stage == plan.goals.size()
+	return stage == plan.scenes.size()
 
 func remaining() -> int:
-	return plan.limit - history.size()
+	return -1 if is_palace() else plan.limit - history.size()
 
 func imprint(mark: int) -> Result:
 	if attempt_complete() or remaining() == 0: return Result.FULL
 	if mark not in available():
 		return Result.START_AT_DOOR if history.is_empty() else Result.NO_LINK
 	history.append(mark)
-	if Vector2i(shadow(), mark) == plan.goals[stage]:
-		stage += 1
-		if attempt_complete():
-			opened = true
-			cache_opened = cache_opened or (plan.bonus > 0 and remaining() >= plan.bonus)
+	failed_transfer = false
+	if stage == 0:
+		if Vector2i(shadow(),mark) == plan.goals[0]:
+			stage = 1
+			if not is_palace(): opened = true
+	elif mark in [2,4]:
+		if carrying < 0:
+			carrying = mark
+		elif carrying != mark:
+			if shadow() == 3:
+				if not opened: first_side = mark
+				cache_opened = cache_opened or not missed
+				opened = true
+				stage = 2
+			else:
+				missed = true
+				failed_transfer = true
+			carrying = -1
 	return Result.ACCEPTED
 
 func goal_text() -> String:
-	if attempt_complete(): return "仪式已完成"
-	var goal: Vector2i = plan.goals[stage]
-	return "%s · 影在%s，人到%s" % [plan.scenes[stage], plan.names[goal.x], plan.names[goal.y]]
+	if attempt_complete(): return "火已送到%s侧祭案" % lit_side() if is_palace() else "传烛完成"
+	if stage == 1: return "把火送往对岸，送达时王座不能空"
+	return "开宴 · 影在宴案，人到王阶" if is_palace() else "影在火种，人到门灯"
 
 func status_text() -> String:
 	if remaining() == 0 and not attempt_complete(): return "铃响用完了。回入口鸣铃重排。"
+	if failed_transfer: return "王阶空了，火被收回。开宴仍有效，回王阶再试。"
 	var shade := "未显" if shadow() < 0 else String(plan.names[shadow()])
-	return "%s · 余%d拍 · 残影在%s" % [goal_text(), remaining(), shade]
+	var next := "未显" if next_shadow() < 0 else String(plan.names[next_shadow()])
+	var prefix := "手持%s的火 · " % plan.names[carrying] if carrying >= 0 else ""
+	return "%s%s。影在%s，下一拍在%s。" % [prefix,goal_text(),shade,next]
 
 func station_id(mark: int) -> StringName:
 	return StringName("%s_mark_%d" % [plan.room, mark])

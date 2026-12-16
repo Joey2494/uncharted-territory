@@ -13,13 +13,13 @@ const COPPER := Color("#47645e")
 static func build(parent: Node3D) -> void:
 	# 搜救线上的倒伏碑座。前庭屏风留出正面开灯路和两个侧翼。
 	_slab(parent, "SalvageStone", Vector3(-3.8, 0, 24.2), Vector3(2.2, 0.88, 0.93), -0.35)
-	_screen(parent, Vector3(-5.05, 0, 11.9), 2.9, -0.15)
-	_screen(parent, Vector3(5.05, 0, 11.65), 2.75, 0.34)
+	_screen(parent, Vector3(-5.5, 0, 8.0), 2.9, -0.15)
+	_screen(parent, Vector3(5.35, 0, 9.35), 2.75, 0.34)
 	_carpet(parent, Vector3(0, 0.022, 21.8), Vector2(2.4, 9.0), Color("#464f51"))
 
 	# 宴厅的两张翻桌错开，守卫可从两侧绕行。正中的红毡保留通路。
-	banquet_table(parent, Vector3(-22.5, 0, 12.45), 3.85, -0.20)
-	banquet_table(parent, Vector3(-21.95, 0, 7.35), 3.15, 0.19)
+	banquet_table(parent, Vector3(-25.2, 0, 13.85), 3.85, -0.20)
+	banquet_table(parent, Vector3(-22.95, 0, 5.0), 3.15, 0.19)
 	_pedestal(parent, "OverturnedWineJar", Vector3(-14.75, 0, 8.1), 0.56, 1.04, WOOD)
 	_carpet(parent, Vector3(-17.8, 0.023, 7.85), Vector2(2.2, 13.5), BROCADE)
 	_slab(parent, "RoyalInscriptionFragment", Vector3(-18.1, 0, -8.0), Vector3(1.38, 1.50, 2.45), 0.16)
@@ -42,20 +42,20 @@ static func build(parent: Node3D) -> void:
 		_candle(parent, at + Vector3.UP * 0.92)
 
 	# 石祭案和香炉隔开两名守卫。北侧缩窄的门道把玩家引回中间。
-	altar(parent, Vector3(-4.05, 0, -54.25), 2.65)
-	altar(parent, Vector3(3.7, 0, -51.5), 2.82)
-	_pedestal(parent, "VotiveBasin", Vector3(-6.7, 0, -49.3), 0.72, 1.03, STONE)
+	altar(parent, Vector3(-6.25, 0, -55.45), 2.65)
+	altar(parent, Vector3(4.6, 0, -53.35), 2.82)
+	_pedestal(parent, "VotiveBasin", Vector3(-9.2, 0, -49.3), 0.72, 1.03, STONE)
 	_candle(parent, Vector3(-1.7, 0, -53.85))
 	_candle(parent, Vector3(5.65, 0, -49.4))
 
 	# 王座厅前窄后阔，屏风遮住一侧来弹，断柱之间留下可绕行的侧翼。
 	_carpet(parent, Vector3(0, 0.022, -73.0), Vector2(4.4, 11.4), Color("#30212b"))
-	_screen(parent, Vector3(-7.35, 0, -69.8), 3.38, -0.24)
-	_screen(parent, Vector3(8.35, 0, -71.8), 3.18, 0.42)
-	_pillar(parent, Vector3(-5.5, 0, -73.05), 2.18)
-	_pillar(parent, Vector3(6.8, 0, -74.3), 2.76)
-	_pillar(parent, Vector3(-8.25, 0, -76.95), 1.37)
-	_slab(parent, "BrokenSeatDais", Vector3(-5.0, 0, -77.5), Vector3(2.65, 0.88, 1.3), -0.22)
+	_screen(parent, Vector3(-11.75, 0, -69.8), 3.38, -0.24)
+	_screen(parent, Vector3(12.35, 0, -71.8), 3.18, 0.42)
+	_pillar(parent, Vector3(-8.5, 0, -73.05), 2.18)
+	_pillar(parent, Vector3(9.1, 0, -74.3), 2.76)
+	_pillar(parent, Vector3(-10.75, 0, -78.25), 1.37)
+	_slab(parent, "BrokenSeatDais", Vector3(-6.0, 0, -79.3), Vector3(2.65, 0.88, 1.3), -0.22)
 	Layout.block(parent, Vector3(-2.3, 0.03, -85.8), Vector3(0.23, 0.051, 10.9), Layout.BRASS, true)
 
 static func banquet_table(parent: Node3D, at: Vector3, width: float, yaw := 0.0) -> StaticBody3D:

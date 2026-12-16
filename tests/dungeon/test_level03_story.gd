@@ -51,6 +51,7 @@ func clear_room(id: StringName) -> void:
 	for enemy in world.get_node("Enemies").get_children():
 		if enemy.get_meta("room", &"") == id and not enemy.get_meta("summoned", false) and not enemy.is_dead():
 			check(enemy.take_damage(999), "实际伤害清除第三关 " + String(enemy.name))
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await create_timer(0.45).timeout
 
 func read_site(id: String) -> void:
@@ -118,6 +119,7 @@ func run() -> void:
 	check(sand_story.subtitle.size.x <= 490.0 and sand_story.subtitle.get_theme_font_size("font_size") == 17, "沙缚王字幕与玩家自语同样紧凑")
 	check(boss.take_damage(999), "沙缚王真实死亡")
 	check(is_instance_valid(boss) and boss._visual.rotation.z < 0.1, "死亡当帧仍保留倒地动画起点")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await create_timer(0.28).timeout
 	check(is_instance_valid(boss) and boss._visual.rotation.z > 0.1, "倒地动画继续执行")
 	check(not world.get_node("lamp_machine").visible, "灯机不会在原有倒地动画结束前出现")

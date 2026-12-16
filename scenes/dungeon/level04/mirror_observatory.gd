@@ -63,7 +63,15 @@ func _battle_started(id: String) -> void:
 	layout.seal_room(id,true)
 	note("%s封场 · 清除守卫" % NAMES[id])
 
+var after_battle: Callable
+
 func _battle_cleared(id: String) -> void:
+	if after_battle.is_valid():
+		after_battle.call(id, _release_room.bind(id))
+	else:
+		_release_room(id)
+
+func _release_room(id: String) -> void:
 	layout.seal_room(id,false)
 	if id == "F" and not puzzles.calibrated:
 		puzzles.restore_comparison_lamp()

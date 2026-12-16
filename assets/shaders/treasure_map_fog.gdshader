@@ -4,7 +4,7 @@ render_mode unshaded;
 uniform vec2 centers[7];
 uniform float revealed[7];
 // Actual illustration bounds, including each building and its entrance label.
-uniform vec4 clear_rects[5];
+uniform vec4 clear_rects[7];
 uniform float map_aspect = 1.5;
 
 float hash3(vec3 p) {
@@ -27,7 +27,7 @@ float cloud_noise(vec3 p) {
 		+ noise3(p*4.11+vec3(5.1,17.3,11.4))*0.14;
 }
 float rounded_box(vec2 p, vec2 half_size) {
-	float corner = 0.035;
+	float corner = 0.075;
 	vec2 d = abs(p) - half_size + corner;
 	return length(max(d,vec2(0.0))) + min(max(d.x,d.y),0.0) - corner;
 }
@@ -36,10 +36,11 @@ void fragment() {
 	vec2 pos = UV * aspect;
 	float protection = 1.0;
 	// Neighbouring clouds cannot spill across an already revealed landmark.
-	for (int i=0; i<5; i++) {
+	for (int i=0; i<7; i++) {
 		vec2 local = (UV-clear_rects[i].xy)*aspect;
 		float sdf = rounded_box(local,clear_rects[i].zw*aspect);
-		float clear_area = 1.0-smoothstep(-0.006,0.035,sdf);
+		float rolling_edge = cloud_noise(vec3(UV*18.0+vec2(TIME*0.008,0.0),float(i)*1.7))-0.5;
+		float clear_area = 1.0-smoothstep(-0.006,0.045,sdf+rolling_edge*0.035);
 		protection *= 1.0-clear_area*smoothstep(0.12,0.94,revealed[i]);
 	}
 	float paper_edge = smoothstep(0.012,0.05,min(min(UV.x,1.0-UV.x),min(UV.y,1.0-UV.y)));

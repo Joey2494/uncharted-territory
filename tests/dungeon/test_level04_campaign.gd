@@ -3,7 +3,7 @@ extends "res://tests/dungeon/test_level04_routes.gd"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const FOURTH := "res://scenes/dungeon/Level04Run.tscn"
-const PALACE := "res://scenes/dungeon/Level05CampaignRun.tscn"
+const PALACE := "res://scenes/dungeon/Level05Run.tscn"
 var host: Node
 var progress
 
@@ -30,11 +30,7 @@ func run() -> void:
 		check(host.scene_file_path == FOURTH and host.get_run_state() == host.RunState.PLAYING,"从正式卡片进入战役宿主")
 		if not failures: await play_campaign()
 		if not failures: await continue_and_lose()
-	paused = false
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	await frames(4)
-	root.get_node("MusicManager").stop_music()
-	await create_timer(0.3).timeout
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	for path in [PROFILE.override_path,PROGRESS.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("LEVEL04_CAMPAIGN: %d checks, %d failures" % [checks, failures])
@@ -122,7 +118,7 @@ func play_campaign() -> void:
 	var result: Control = hud.get_result_screen()
 	check(host.get_run_state() == host.RunState.VICTORY and is_instance_valid(result),"登台打开正式胜利结算")
 	if not result: return
-	check(result.next_level_button.visible and progress.is_unlocked(&"level5"),"第四关实际通关解锁正式第五关并显示下一关")
+	check(not result.next_level_button.visible and progress.is_unlocked(&"level5"),"第四关结算使用下潜入口进入第五关，避免重复按钮")
 	check(result.get_node("%PalaceDescentButton").visible,"重燃圣灯后的结算可随白鸦下潜")
 	check(host._run_result.rooms_visited == 8 and host._run_result.rooms_total == 12,"零支线结算显示探索八房")
 	var disk := ConfigFile.new()
@@ -148,7 +144,7 @@ func continue_and_lose() -> void:
 	var wallet: int = PROFILE.coins
 	var backpack: Dictionary = PROFILE.inventory.duplicate(true)
 	change_scene_to_file("res://Main.tscn")
-	await frames(14)
+	await wait_handoff("res://Main.tscn")
 	current_scene._start_screen.get_node("%ContinueButton").pressed.emit()
 	await wait_handoff(PALACE)
 	host = current_scene

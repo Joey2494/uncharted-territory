@@ -22,28 +22,32 @@ func run() -> void:
 		return
 	var token := str(Time.get_ticks_usec())
 	Profile.override_path = "user://palace-profile-" + token + ".cfg"
+	Profile.ensure_loaded()
 	Progress.override_path = "user://palace-campaign-" + token + ".cfg"
 	check(Profile.save(), "准备已有角色档案，从主菜单进入行旅图")
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file(MAIN)
 	if not await arrive(MAIN): return
 	print("LEVEL05_CAMPAIGN 菜单已载入")
-	for east in [true, false]:
+	for index in (1 if OS.get_cmdline_user_args().has("--one") else 4):
+		var east := index%2 == 0
+		var right := index in [0,3]
 		await open_preview()
 		if failures: break
 		print("LEVEL05_CAMPAIGN 开始", "东翼帷影" if east else "西翼宴厅")
-		await route(east)
+		await route(east,right)
 		if failures: break
 		check(host.get_run_state() == host.RunState.VICTORY, "体验实际走到了结算")
 		if failures: break
 		print("LEVEL05_CAMPAIGN 完成", "东翼帷影" if east else "西翼宴厅")
-		host.get_node("MenuNavigation").return_to_level_select()
+		if index == 0:
+			check(host.advance_to_next_level(), "第五关结算进入第六关")
+			if not await arrive("res://scenes/dungeon/Level06Run.tscn"): return
+			check(current_scene.level_id==6 and current_scene._hud.visible, "第六关使用共用 HUD")
+		current_scene.get_node("MenuNavigation").return_to_level_select()
 		if not await arrive(MAIN): return
 		check(current_scene.get_node("MenuNavigation").level_select.visible, "结束体验后回到原选关页")
-	paused = false
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	root.get_node("MusicManager").stop_music()
-	await process_frame
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	for path: String in [Profile.override_path, Progress.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("LEVEL05_CAMPAIGN %d checks, %d failures" % [checks, failures])
@@ -54,7 +58,7 @@ func open_preview() -> void:
 	if not menu.level_select.visible:
 		current_scene._start_screen.start_button.pressed.emit()
 		menu.character_select.get_node("%ConfirmButton").pressed.emit()
-	var button := menu.level_select.get_node_or_null("%PalacePreviewButton") as Button
+	var button: Button = menu.level_select.get_level_button(&"level5")
 	check(button != null and button.is_visible_in_tree(), "从原选关页看得到第五关体验按钮")
 	if failures: return
 	await capture("01-关卡选择")
@@ -66,19 +70,19 @@ func open_preview() -> void:
 	saw_unlock_card = false
 	await frames(3)
 	print("LEVEL05_CAMPAIGN 体验已载入")
-	check(host.practice_run and world.get_room_count() == 13 and host._hud.visible, "同一战役 HUD 显示十三个区域")
+	check(not host.practice_run and world.get_room_count() == 13 and host._hud.visible, "同一战役 HUD 显示十三个区域")
 	check(host._story.reader.is_open() and host._story.has_evidence("field_note_5"), "下潜时使用游戏共用读物界面")
 	check(host._story.evidence.field_note_5.body.contains("七天"), "幕间交代圣灯期限")
 	await capture("02-下潜剧情")
 	host._story.reader.close()
 	await frames(3)
 
-func route(east: bool) -> void:
+func route(east: bool,right: bool) -> void:
 	player._invulnerability_remaining = 500
 	await walk(0, 16.3)
 	await clear_room(&"B")
 	check("palace_maid" in host.get_node("EnemyCodexController").get_known(), "第一次击败侍女后解锁王城图鉴")
-	if not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
+	if east and right and not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
 		check(saw_unlock_card and not paused, "首次击败显示侧边小卡片，战斗保持进行")
 	await walk(2.2, 16.9)
 	await use()
@@ -109,9 +113,10 @@ func route(east: bool) -> void:
 		await walk(-17.5, 3.1)
 		await walk(-21, 3.1)
 		await walk(-21, -9)
+		var guards: int = host._items.guard_count
 		await walk(-30.3, -8.7)
 		await use()
-		check(world.claimed.has(&"collection") and host._items.guard_count == 1, "藏品室提供可选奖励")
+		check(world.claimed.has(&"collection") and host._items.guard_count == guards+1, "藏品室提供可选奖励")
 		await walk(-21, -9)
 		await walk(-21, -13.5)
 		await walk(-7, -13.5)
@@ -141,15 +146,17 @@ func route(east: bool) -> void:
 	if failures: return
 	host._story.reader.close()
 	await frames(3)
-	if not await walk_rehearsal(east): return
+	if not await walk_rehearsal(east,right): return
 	await walk(0, -48)
+	await capture("05-传灯"+world.trial.lit_side())
 	await clear_room(&"K")
-	check(world.gates[&"KL"].is_open() == east, "可选储烬间由礼厅剩余拍数决定")
+	check(world.gates[&"KL"].is_open() == east, "可选储烬间由本轮首次送火决定")
 	if east:
 		await walk(0, -49.6)
 		await walk(14.2, -49.6)
 		await walk(14.2, -51.1)
 		await use()
+		check(not world.has_station_action(&"store"),"储烬奖励不能重复领取")
 		check(world.visited.has(&"L") and world.claimed.has(&"store"), "额外供光以后可以步行进入储烬间并领奖")
 		await walk(14.2, -49.6)
 		await walk(0, -49.6)
@@ -176,21 +183,25 @@ func route(east: bool) -> void:
 		await walk(0, -68)
 		await verify_revival()
 	boss.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(3)
 	check(world.is_completion_ready() and not world.is_exit_open(), "国王倒下后仍要调查碎冠")
 	await walk(3.4, -75.7)
 	await use()
 	check(host._story.reader.is_open() and host._story.has_evidence("palace_verdict"), "王冠剧情使用共用读物")
-	host._story.reader.close()
+	await create_timer(0.55).timeout
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
+	check(host._story.reader.is_open() and not world.is_exit_open(), "王冠剧情未确认时不能离场")
+	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self, host._story.reader)
 	if failures: return
 	await frames(55)
 	await walk(0, -78)
 	await walk(0, -87)
-	check(host._run_result.get("completion_summary", "").contains("夜炉") and not host.get_node("MenuNavigation").progress.has_played(&"level5"), "剧情指向夜炉，体验不写战役进度")
+	check(host._run_result.get("completion_summary", "").contains("夜炉") and host.get_node("MenuNavigation").progress.is_completed(&"level5"), "剧情指向夜炉，正式战役记录完成")
 
-func walk_rehearsal(east: bool) -> bool:
+func walk_rehearsal(east: bool,right: bool) -> bool:
 	var board: RefCounted = world.trial
-	check(not world.gates[&"MK"].is_open(), "北门等候三幕完成")
+	check(not world.gates[&"MK"].is_open(), "北门等候送火")
 	check(world.get_region_at(Vector3(0, 0.05, -37.1)) == null and world.get_region_at(Vector3(0, 0.05, -35.5)) != null,
 		"洼水留空，中间是可走的跨水石梁")
 	if east:
@@ -204,25 +215,22 @@ func walk_rehearsal(east: bool) -> bool:
 		await walk(bell.x, bell.y - 1.22)
 		await use()
 		check(board.history.is_empty() and board.shadow() == -1, "真实鸣铃清除本轮历史")
-	var sequence: Array = [0, 1, 2, 3, 4, 3, 2, 3, 4, 5] if east else [0, 1, 2, 3, 2, 4, 3, 2, 3, 4, 5]
+	var sequence: Array = [0,1,2,3] if east else [0,1,2,3,2,3,4,3]
+	sequence.append_array([2,4] if right else [4,2])
 	var previous := -1
 	for i in sequence.size():
 		await visit_mark(board, previous, sequence[i])
 		previous = sequence[i]
 		if i == 3:
 			check(board.stage == 1 and board.shadow() == 1, "第四拍真人在王阶，残影在宴案")
-		if i == 6 and east and not OS.get_environment("PALACE_CAPTURE_DIR").is_empty():
-			await walk(-7.65, -35.5)
-			await walk(0, -35.5)
-			await frames(28)
-			await capture("04-回声礼厅")
-			await walk(-7.65, -35.5)
-			await walk(-7.65, -39.0)
+		if i == 6 and not east:
+			check(board.failed_transfer and board.stage==1,"空座送火退回")
+		if i == 4 and east and right: await capture("04-回声礼厅")
 	if failures: return false
 	await frames(50)
-	check(board.opened and board.cache_opened == east and world.gates[&"MK"].is_open(), "三幕打开北门，多留两拍点亮储烬间")
-	await walk_edge(board, 5, 4)
-	await walk_edge(board, 4, 3)
+	check(board.opened and board.cache_opened == east and world.gates[&"MK"].is_open(), "送火开北门，首次送到才开储烬间")
+	check(world.side_lamps[4].is_lit()==right and world.side_lamps[2].is_lit()!=right,"两侧副灯只亮所选一侧")
+	await walk_edge(board, previous, 3)
 	return failures == 0
 
 func visit_mark(board: RefCounted, from: int, to: int) -> void:
@@ -247,11 +255,12 @@ func walk_edge(board: RefCounted, from: int, to: int) -> void:
 
 func capture(label: String) -> void:
 	var output := OS.get_environment("PALACE_CAPTURE_DIR")
-	if output.is_empty(): return
+	if output.is_empty() or DisplayServer.get_name()=="headless": return
 	await RenderingServer.frame_post_draw
 	check(root.get_texture().get_image().save_png(output.path_join(label + ".png")) == OK, "截取 " + label)
 
 func verify_revival() -> void:
+	var before: int = host._items.get_revive_card_count()
 	player._invulnerability_remaining = 0.0
 	check(player.take_damage(999), "战斗中可触发正式死亡流程")
 	await frames(150)
@@ -259,7 +268,7 @@ func verify_revival() -> void:
 	if failures: return
 	host._revive.use_button.pressed.emit()
 	check(host.get_run_state() == host.RunState.PLAYING and world.combat.active_room == &"G" and host._boss_bar.visible, "复活回到同一场王座战")
-	check(host._items.get_revive_card_count() == 0, "试玩复活只消耗本局卡")
+	check(host._items.get_revive_card_count() == before-1, "战役复活只消耗一张卡")
 	player._invulnerability_remaining = 500
 
 func clear_room(id: StringName) -> void:
@@ -267,6 +276,8 @@ func clear_room(id: StringName) -> void:
 	check(world.combat.active_room == id, "进入房内才封场 " + String(id))
 	for enemy in world.combat.get_encounter_enemies():
 		check(enemy.take_damage(999), "伤害入口可击败 " + enemy.enemy_id)
+	for gate_id in world.combat.LOCKS[id]: check(world.gates[gate_id]._combat_locked, "确认前保持实体门 " + gate_id)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(64)
 
 func use() -> void:
