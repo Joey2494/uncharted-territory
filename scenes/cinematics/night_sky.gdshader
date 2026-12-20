@@ -4,6 +4,8 @@ shader_type sky;
 uniform float shot_time = 0.0;
 uniform float darkness = 0.0;
 uniform float lantern = 1.0;
+uniform float morning = 0.0;
+uniform vec2 dawn_disc = vec2(-.295,.11);
 uniform float daylight = 0.0;
 
 void sky() {
@@ -22,4 +24,12 @@ void sky() {
 	vec3 edge = vec3(0.20, 0.125, 0.069) * lantern * horizon;
 	edge *= exp(-pow((direction.x + 0.17) * 2.4, 2.0)) * smoothstep(0.18, 0.67, clouds);
 	COLOR = air * (0.62 + 0.57 * banks) + edge;
+	vec2 sky_pos=direction.xy;
+	// Project the luminous disc onto the lens plane at the end of the pullback.
+	vec2 centre=dawn_disc/sqrt(max(.001,1.-dot(dawn_disc,dawn_disc)));
+	float sun=length(sky_pos/max(.01,-direction.z)-centre);
+	vec3 dawn=mix(vec3(.96,.68,.45),vec3(.135,.245,.40),smoothstep(-.08,.34,elevation));
+	dawn+=vec3(.54,.36,.21)*exp(-sun*6.)+vec3(1.,.87,.56)*(1.-smoothstep(.031,.036,sun));
+	dawn+=vec3(.17,.14,.12)*(banks-.5);
+	COLOR=mix(COLOR,dawn,morning);
 }

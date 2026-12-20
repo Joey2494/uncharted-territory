@@ -6,9 +6,11 @@ signal run_finished
 const LEVEL02_PATH := "res://scenes/dungeon/Level02Run.tscn"
 const LEVEL03_PATH := "res://scenes/dungeon/Level03Run.tscn"
 const LEVEL04_PATH := "res://scenes/dungeon/Level04Run.tscn"
-const LEVEL05_PATH := "res://scenes/dungeon/Level05CampaignRun.tscn"
-const PALACE_PREVIEW_PATH := "res://scenes/dungeon/Level05Run.tscn"
-const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH, 5: LEVEL05_PATH}
+const LEVEL05_PATH := "res://scenes/dungeon/Level05Run.tscn"
+const LEVEL06_PATH := "res://scenes/dungeon/Level06Run.tscn"
+const LEVEL07_PATH := "res://scenes/dungeon/Level07Run.tscn"
+const PALACE_PREVIEW_PATH := LEVEL05_PATH # Compatibility for older scene callers.
+const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4: LEVEL04_PATH, 5: LEVEL05_PATH, 6: LEVEL06_PATH, 7: LEVEL07_PATH}
 
 @export var level_id: int = 1
 ## 试玩直接开局，金币、继续游戏与通关记录只在正式战役中保存。
@@ -74,7 +76,9 @@ func _ready() -> void:
 		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
 		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
 		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台收起泊星针并重燃圣灯。",
-		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。"
+		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。",
+		"第六关 · 深渊兵工厂\n穿过检修道，关停夜炉，把迷失的名字带回井口。",
+		"第七关 · 夜之层\n接通三盏古灯，找到小满，替坠火寻一夜安眠。"
 	]
 	_start_screen.get_node("Center/Card/Padding/Content/Description").text = descriptions[level_id - 1]
 	_hud.get_node("LevelObjective").world = _dungeon
@@ -232,6 +236,10 @@ func _on_boss_died() -> void:
 	_dungeon.unlock_exit()
 	if not _dungeon.is_exit_opening() and not _dungeon.is_exit_open():
 		var objective := "进入大厅解除出口封印"
+		if level_id == 7:
+			_hud.show_item_message("吞光的外壳碎了 · 在夜心出示断管")
+			return
+		if level_id == 6: objective = "回投料台，接回记忆"
 		if level_id == 3: objective = "完成泄压并清除其余守卫"
 		if level_id == 4: objective = "清除主穹顶近卫后前往北侧升降台"
 		_hud.show_item_message("已击败%s · %s" % [_boss_name, objective])
@@ -239,20 +247,22 @@ func _on_boss_died() -> void:
 
 ## 以世界真正开始开门的事件提示，不能把提前击败Boss误报为出口已解锁。
 func _on_exit_opening_started() -> void:
-	if _run_state == RunState.PLAYING:
+	if _run_state == RunState.PLAYING and level_id != 7:
 		_hud.show_item_message("已击败%s · 出口封印正在解除" % _boss_name if not _boss_name.is_empty() else "最终守卫已清除 · 远航出口正在开启")
 
 
 func _on_exit_unlocked() -> void:
-	if _run_state == RunState.PLAYING:
-		var next := [
-			"白鸦：沿北门的旧矿轨走。深矿还留着一车星煤。",
-			"白鸦：只剩这车星煤，只够圣灯亮七天。下一站去工坊找灯机。",
-			"坊主已经让出灯机。记得取回它，再从出口上山。",
-			"黎：试炼结束。带着星煤和灯机去北侧重燃台，我有事必须先告诉你。",
-			"白鸦：顺着地缝里的光下去。夜炉还在吞光，我们得先让它停下。"
-		]
-		_hud.show_item_message(next[level_id - 1], 65, "拾火者")
+	# 第一关在北门开启时播放白鸦的原有对白。
+	if _run_state != RunState.PLAYING or level_id == 7: return
+	var routes := [
+		"白鸦：沿北门的旧矿轨走。深矿还留着一车星煤。", "矿道已通 · 向北前往出口",
+		"北闸已开 · 可在坊主倒下处取回灯机", "通往北侧升降台的路已开",
+		"地缝已通 · 从王座后下行", "接应井南侧的下行井已开"
+	]
+	if level_id == 1:
+		_hud.show_item_message(routes[0], 65, "拾火者")
+	else:
+		_hud.show_item_message(routes[level_id - 1], 65)
 
 
 func _on_exit_reached() -> void:
@@ -483,7 +493,7 @@ func get_next_level_block_reason() -> String:
 		return "已完成独立试玩 · 可再次挑战，或返回关卡选择"
 	var progress: RefCounted = get_node("MenuNavigation").progress
 	if not LEVEL_PATHS.has(level_id + 1):
-		# 测试版允许从第四关直接开局，只有四个真实通关记录才算全战役完成。
+		# 允许单关开局，只有全部关卡通关才算战役完成。
 		for id in progress.LEVEL_IDS:
 			if not progress.is_completed(id):
 				return "已完成战役末关 · 可返回关卡选择查看通关进度"

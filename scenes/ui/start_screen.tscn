@@ -5,9 +5,10 @@
 [ext_resource type="Script" path="res://scenes/ui/menu_dungeon_preview.gd" id="3_preview"]
 [ext_resource type="Shader" path="res://assets/shaders/menu_atmosphere.gdshader" id="4_atmosphere"]
 [ext_resource type="Material" path="res://scenes/ui/stone_material.tres" id="5_stone"]
-[ext_resource type="Shader" path="res://assets/shaders/menu_title_metal.gdshader" id="6_metal"]
+[ext_resource type="Shader" path="res://scenes/cinematics/ending_inscription.gdshader" id="6_metal"]
 
 [sub_resource type="ShaderMaterial" id="TitleMetal"]
+resource_local_to_scene = true
 shader = ExtResource("6_metal")
 
 [sub_resource type="StyleBoxEmpty" id="ClearPanel"]
@@ -109,18 +110,14 @@ theme_override_constants/margin_bottom = 4
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TitleLabel" type="Label" parent="Center/Card/Padding/Content"]
+[node name="TitleLogo" type="TextureRect" parent="Center/Card/Padding/Content"]
 unique_name_in_owner = true
 material = SubResource("TitleMetal")
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.81, 0.54, 1)
-theme_override_colors/font_outline_color = Color(0.13, 0.105, 0.055, 0.9)
-theme_override_constants/outline_size = 1
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 3
-theme_override_font_sizes/font_size = 72
-text = "未知之境"
+mouse_filter = 2
+texture_filter = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Eyebrow" type="Label" parent="Center/Card/Padding/Content"]
 unique_name_in_owner = true

@@ -1,5 +1,5 @@
 extends "res://scenes/dungeon/level03/tide_layout.gd"
-## 陵墓建筑复用水机关地图，把可见石构件的实体安装在同一关卡中。
+## 潮汐工坊沿用原石构件的实体，水道和机械饰面随潮位显示。
 const Cache = preload("res://scripts/rendering/static_art_cache.gd")
 const Art = preload("res://scenes/dungeon/level03/tomb_geometry.gd")
 const MummySkin = preload("res://scenes/dungeon/level03/tomb_mummy_skin.gd")
@@ -71,7 +71,7 @@ func _build_edges(rect: Rect2, tiles: Array[Rect2]) -> void:
 			wall.add_child(column)
 			_solid_stone(column,["FlutedShaftAndLotusCapital"])
 			if not foreground and length > 5.1:
-				_torch(wall,at-normal*0.42-tangent*minf(1.8,length*0.20)+Vector3.UP*2.25,_torch_count%2 == 0)
+				_torch(wall,at-normal*0.42-tangent*(length*0.5-0.97)+Vector3.UP*2.25,_torch_count%2 == 0)
 
 func _mount(parent: Node3D, art: Node3D) -> void:
 	parent.add_child(art)
@@ -122,13 +122,9 @@ func _solid_stone(art: Node3D, parts: Array[String]) -> void:
 		body.add_child(collider)
 
 func label(parent: Node3D, content: String, point: Vector3, color: Color, flat := false) -> Label3D:
-	var captions := {"A":"砂封前室","B":"祭仪潮井","C":"陪葬墓库","D":"折流铭文廊","E":"列柱守卫厅","F":"日轮蓄能殿","G":"王陵闸庭","H":"陪葬秘室","I":"沉沙泄压井","J":"陵墓出口"}
-	if flat and captions.has(String(parent.name)) and content.begins_with(String(parent.name)+"  "):
-		content = String(parent.name)+" · "+captions[String(parent.name)]
-	content = content.replace("最终守卫 · 白盒占位","王陵墓门守卫")
 	var marker := super.label(parent,content,point,Color(0.85,0.74,0.53),flat)
 	marker.font_size = 38
-	marker.pixel_size = 0.0065 if flat else 0.0055
+	marker.pixel_size = 0.0078 if flat else 0.0072
 	return marker
 
 func _wire(parent: Node3D, points: Array, color: Color, _y: float, _width: float) -> void:
@@ -208,11 +204,15 @@ func finish_tomb(level: Node3D) -> void:
 		var arch := _art.arch("Portal%d" % i,frames[i][0],frames[i][1])
 		add_child(arch)
 		_solid_stone(arch,["SolidVaultAndPylons"])
+		arch.set_meta("mill_frame",frames[i])
 	for enemy: CharacterBody3D in level.get_node("Enemies").get_children():
 		_attach_mummy(enemy)
 	level.get_node("Enemies").child_entered_tree.connect(_on_enemy_entered)
 	set_meta("tomb_wall_count",_wall_count)
 	set_meta("tomb_torch_count",_torch_count)
+	var mill := preload("res://scenes/dungeon/level03/tidal_mill.gd").new()
+	add_child(mill)
+	mill.build(self,level)
 
 func _on_enemy_entered(enemy: Node) -> void:
 	if enemy.is_node_ready(): _attach_mummy(enemy)
@@ -237,9 +237,9 @@ func _torch(parent: Node3D, at: Vector3, shadows: bool) -> void:
 	var light := OmniLight3D.new()
 	light.name = "WarmTorchLight"
 	light.position = at+Vector3.UP*0.30
-	light.light_color = Color(1.0,0.70,0.43)
-	light.light_energy = 1.9
-	light.omni_range = 8.0
+	light.light_color = Color(1.0,0.768,0.54)
+	light.light_energy = 1.18
+	light.omni_range = 5.7
 	light.omni_attenuation = 1.3
 	light.shadow_enabled = shadows
 	light.shadow_bias = 0.10
@@ -272,7 +272,7 @@ func _dust(rect: Rect2, label: String) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.75,0.62,0.43,0.12)
+	material.albedo_color = Color(0.63,0.81,0.87,0.089)
 	quad.material = material
 	dust.draw_pass_1 = quad
 	add_child(dust)

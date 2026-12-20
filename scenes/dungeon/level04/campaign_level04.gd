@@ -42,8 +42,8 @@ func _record_location() -> void:
 	if last != current_room and NAMES.has(current_room):
 		room_changed.emit(current_room + " " + NAMES[current_room], get_visited_count())
 
-func _battle_cleared(id: String) -> void:
-	super._battle_cleared(id)
+func _release_room(id: String) -> void:
+	super._release_room(id)
 	if id == "I": exit_opening_started.emit()
 
 func get_current_room_id() -> StringName: return StringName(current_room)

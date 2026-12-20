@@ -2,6 +2,8 @@ extends Label3D
 ## Billboard bar. Ordinary: aggro or recent hit; elite: active encounter. Never draw through walls.
 @export var hide_when_empty := true
 @export var elite := false
+@export var show_before_aggro := false
+@export_range(3, 16) var fill_height := 3
 @export var fit_visual_size := true
 @export var minimum_width := 40.0
 @export var maximum_width := 108.0
@@ -62,7 +64,8 @@ func update_hp(current: int, maximum: int) -> void:
 		_bar.current = _current
 		_bar.maximum = maxi(0, maximum)
 		_bar.elite = elite
-		_bar.size = Vector2(clampf(_bar.size.x, minimum_width, maximum_width), 18 if elite else 17)
+		_bar.size = Vector2(clampf(_bar.size.x, minimum_width, maximum_width), 14 + fill_height + int(elite))
+		if _current == 0: _bar.hide()
 		_bar.queue_redraw()
 	visible = _current > 0 and maximum > 0
 
@@ -77,7 +80,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	visible = _current > 0 and source.can_process() and is_instance_valid(target) and not target.is_dead() and camera != null
 	if not visible: return
-	visible = (elite or source.get("_aggro") == true or _recent > 0) and not camera.is_position_behind(global_position)
+	visible = (show_before_aggro or elite or source.get("_aggro") == true or _recent > 0) and not camera.is_position_behind(global_position)
 	if visible:
 		var ray := PhysicsRayQueryParameters3D.create(camera.global_position, global_position, 1)
 		visible = get_world_3d().direct_space_state.intersect_ray(ray).is_empty()

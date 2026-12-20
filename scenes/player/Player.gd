@@ -125,6 +125,8 @@ func _physics_process(delta: float) -> void:
 	if _dodge_cooldown_remaining < 0.000001:
 		_dodge_cooldown_remaining = 0.0
 	var move_direction := _get_move_direction()
+	# Astra's movement keys aim the held/casting field without walking away.
+	if $CharacterAbility.is_casting(): move_direction = Vector3.ZERO
 	var dodging := is_dodging()
 	if dodging:
 		# move_and_slide uses the entire physics delta. Scale the last step so

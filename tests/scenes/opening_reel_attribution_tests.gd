@@ -81,12 +81,12 @@ func run() -> void:
 	for line: String in KEEPER_LINES:
 		check(seen_dialogue.has("烬伯：" + line), "烬伯对白逐字保留并署名：" + line)
 
-	reel._switch_stage(reel.EMBER_STAGE, Color.BLACK)
+	reel._switch_stage(reel.EMBER_STAGE)
 	reel._present_embers(2.0)
 	var ember_keeper: Node3D = reel._stage._keeper
 	check(ember_keeper._mouth.scale.y <= 0.013, "旁白段烬伯闭口（口型不随旁白播放）")
 
-	reel._switch_stage(reel.FIREBEARER_STAGE, Color.BLACK)
+	reel._switch_stage(reel.FIREBEARER_STAGE, &"handover")
 	var mouth_opens := false
 	for i in 20:
 		reel._present_firebearer(4.6 + i * 0.15)

@@ -1,6 +1,7 @@
 @tool
 extends "res://scenes/dungeon/dungeon_region.gd"
 ## Level-two natural cave shell; shared base still owns every floor and wall collider.
+const WORKS = preload("res://scenes/dungeon/level02/mine_workings.gd")
 const CAVERN = preload("res://scenes/dungeon/level02/cavern_geometry.gd")
 const HABITAT = preload("res://scenes/dungeon/level02/spider_habitat.gd")
 const GROUND = preload("res://scenes/dungeon/level02/cavern_floor_detail.gd")
@@ -26,6 +27,7 @@ func _rebuild_geometry() -> void:
 		elif String(wall.name).begins_with("East"): normal = Vector3.RIGHT
 		elif String(wall.name).begins_with("West"): normal = Vector3.LEFT
 		_mount(wall,maker.wall_mesh(String(name)+String(wall.name),wall.position,size,normal,exploration_room,global_position,dimensions))
+		WORKS.new().wall_art(wall,String(name),normal,maxf(size.x,size.z),exploration_room)
 	_build_habitat(walls,dimensions*0.5)
 
 func _protected_ground() -> PackedVector3Array:
@@ -78,7 +80,7 @@ func _build_habitat(walls: Node3D, half: Vector2) -> void:
 			var at := Vector3(side*(half.x-0.12),0,-0.65) if vertical else Vector3(-0.65,0,side*(half.y-0.12))
 			# Tiny room connectors have no space for low hanging silk beside their door mouths.
 			if (dimensions.y if vertical else dimensions.x) < 3.0:
-				at.y = 0.6
+				at.y = 1.0 if name == &"BossPass" else 0.6
 			_mount_habitat(walls,maker.corridor(String(name),half,vertical,side,not opposite_open),at)
 		return
 	var density: float = {"Arrival":0.18,"Hub":0.58,"Relay":0.70,"Antechamber":0.84,"Boss":1.0,"Archive":0.91,"Vault":0.95,"Exit":0.30}.get(String(name),0.55)

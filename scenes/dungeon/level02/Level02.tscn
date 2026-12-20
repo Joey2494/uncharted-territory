@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/dungeon/level02/haul_tracks.gd" id="tracks"]
 [ext_resource type="Script" path="res://scripts/rendering/static_art_provider.gd" id="static_art"]
 [ext_resource type="Script" path="res://scenes/dungeon/level02/level02.gd" id="map"]
 [ext_resource type="Script" path="res://scenes/dungeon/level02/stone_region.gd" id="stone_region"]
@@ -20,10 +21,10 @@
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 1
-background_color = Color(0.024, 0.029, 0.03, 1)
+background_color = Color(0.038, 0.046, 0.084, 1)
 ambient_light_source = 3
-ambient_light_color = Color(0.57, 0.65, 0.69, 1)
-ambient_light_energy = 0.48
+ambient_light_color = Color(0.65, 0.72, 0.88, 1)
+ambient_light_energy = 0.64
 reflected_light_source = 2
 tonemap_mode = 2
 
@@ -82,9 +83,9 @@ family = "cave"
 environment = SubResource("Environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-48, -38, 0)
-light_color = Color(0.95, 0.96, 0.95, 1)
-light_energy = 0.78
+rotation_degrees = Vector3(-63, -32, 0)
+light_color = Color(0.91, 0.94, 1.0, 1)
+light_energy = 0.53
 shadow_enabled = true
 light_angular_distance = 8.0
 directional_shadow_max_distance = 85.0
@@ -104,7 +105,7 @@ open_north = true
 [node name="Hub" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
 position = Vector3(0, 0, -26)
-dimensions = Vector2(22, 18)
+dimensions = Vector2(26, 19)
 display_name = "B · 分流中庭"
 floor_color = Color(0.29, 0.29, 0.25, 1)
 open_north = true
@@ -115,7 +116,7 @@ open_west = true
 [node name="Relay" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
 position = Vector3(28, 0, -26)
-dimensions = Vector2(18, 14)
+dimensions = Vector2(22, 18)
 display_name = "C · 导能回廊"
 floor_color = Color(0.23, 0.29, 0.3, 1)
 open_north = true
@@ -124,7 +125,7 @@ open_west = true
 [node name="Antechamber" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
 position = Vector3(14, 0, -45)
-dimensions = Vector2(20, 16)
+dimensions = Vector2(21, 18)
 display_name = "D · 共鸣前厅"
 floor_color = Color(0.32, 0.29, 0.23, 1)
 open_north = true
@@ -134,7 +135,7 @@ open_west = true
 [node name="Boss" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
 position = Vector3(14, 0, -69)
-dimensions = Vector2(26, 24)
+dimensions = Vector2(32, 26)
 display_name = "E · 巨蝎大厅"
 floor_color = Color(0.32, 0.24, 0.22, 1)
 open_north = true
@@ -169,8 +170,8 @@ open_south = true
 
 [node name="ArrivalPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(0, 0, -14)
-dimensions = Vector2(5, 6)
+position = Vector3(0, 0, -13.75)
+dimensions = Vector2(5, 5.5)
 display_name = "入口通道"
 floor_color = Color(0.25, 0.24, 0.19, 1)
 exploration_room = false
@@ -180,7 +181,7 @@ open_south = true
 [node name="EastPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
 position = Vector3(15, 0, -26)
-dimensions = Vector2(8, 5)
+dimensions = Vector2(4, 5)
 display_name = "导能通道"
 floor_color = Color(0.25, 0.24, 0.19, 1)
 exploration_room = false
@@ -189,8 +190,8 @@ open_west = true
 
 [node name="RelayPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(28, 0, -37.75)
-dimensions = Vector2(5, 9.5)
+position = Vector3(28, 0, -38.75)
+dimensions = Vector2(5, 7.5)
 display_name = "前厅通道"
 floor_color = Color(0.25, 0.24, 0.19, 1)
 exploration_room = false
@@ -209,8 +210,8 @@ open_west = true
 
 [node name="AntechamberPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(24.75, 0, -45)
-dimensions = Vector2(1.5, 5)
+position = Vector3(25, 0, -45)
+dimensions = Vector2(1, 5)
 display_name = "前厅入口"
 floor_color = Color(0.25, 0.24, 0.19, 1)
 exploration_room = false
@@ -220,7 +221,7 @@ open_west = true
 [node name="BossPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
 position = Vector3(14, 0, -55)
-dimensions = Vector2(5, 4)
+dimensions = Vector2(5, 2)
 display_name = "大厅通道"
 floor_color = Color(0.25, 0.24, 0.19, 1)
 exploration_room = false
@@ -229,8 +230,8 @@ open_south = true
 
 [node name="ExitPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(14, 0, -83)
-dimensions = Vector2(5, 4)
+position = Vector3(14, 0, -83.5)
+dimensions = Vector2(5, 3)
 display_name = "出口通道"
 floor_color = Color(0.25, 0.24, 0.19, 1)
 exploration_room = false
@@ -239,8 +240,8 @@ open_south = true
 
 [node name="ArchivePass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(-18.5, 0, -26)
-dimensions = Vector2(15, 5)
+position = Vector3(-19.5, 0, -26)
+dimensions = Vector2(13, 5)
 display_name = "支线通道"
 floor_color = Color(0.18, 0.26, 0.27, 1)
 exploration_room = false
@@ -261,8 +262,8 @@ open_south = true
 
 [node name="ShortcutVertical" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(0, 0, -38.75)
-dimensions = Vector2(5, 7.5)
+position = Vector3(0, 0, -39)
+dimensions = Vector2(5, 7)
 display_name = "回环北段"
 floor_color = Color(0.22, 0.24, 0.22, 1)
 exploration_room = false
@@ -281,8 +282,8 @@ open_east = true
 
 [node name="ShortcutHorizontal" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
-position = Vector3(3.25, 0, -45)
-dimensions = Vector2(1.5, 5)
+position = Vector3(3, 0, -45)
+dimensions = Vector2(1, 5)
 display_name = "回环东段"
 floor_color = Color(0.22, 0.24, 0.22, 1)
 exploration_room = false
@@ -297,67 +298,67 @@ gate_id = &"Arrival"
 locked_message = "开始探索后开启"
 
 [node name="HubSouth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(0, 0, -17)
+position = Vector3(0, 0, -16.5)
 gate_id = &"HubSouth"
 locked_message = "中庭战斗封锁"
 initially_open = true
 
 [node name="HubEast" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(11, 0, -26)
+position = Vector3(13, 0, -26)
 gate_id = &"HubEast"
 locked_message = "清除中庭守卫"
 rotation_degrees = Vector3(0, 90, 0)
 
 [node name="HubWest" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(-11, 0, -26)
+position = Vector3(-13, 0, -26)
 gate_id = &"HubWest"
 locked_message = "中庭战斗封锁"
 rotation_degrees = Vector3(0, 90, 0)
 initially_open = true
 
 [node name="HubNorth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(0, 0, -35)
+position = Vector3(0, 0, -35.5)
 gate_id = &"HubNorth"
 locked_message = "从前厅开启回环"
 
 [node name="RelayWest" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(19, 0, -26)
+position = Vector3(17, 0, -26)
 gate_id = &"RelayWest"
 locked_message = "回廊战斗封锁"
 rotation_degrees = Vector3(0, 90, 0)
 initially_open = true
 
 [node name="RelayNorth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(28, 0, -33)
+position = Vector3(28, 0, -35)
 gate_id = &"RelayNorth"
 locked_message = "清敌后启动导能核心"
 
 [node name="AntechamberSouth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(24, 0, -45)
+position = Vector3(24.5, 0, -45)
 gate_id = &"AntechamberSouth"
 locked_message = "前厅战斗封锁"
 rotation_degrees = Vector3(0, 90, 0)
 initially_open = true
 
 [node name="AntechamberNorth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(14, 0, -53)
+position = Vector3(14, 0, -54)
 gate_id = &"AntechamberNorth"
 locked_message = "清除前厅守卫"
 
 [node name="AntechamberWest" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(4, 0, -45)
+position = Vector3(3.5, 0, -45)
 gate_id = &"AntechamberWest"
 locked_message = "清敌后启动回环控制柄"
 rotation_degrees = Vector3(0, 90, 0)
 
 [node name="BossSouth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(14, 0, -57)
+position = Vector3(14, 0, -56)
 gate_id = &"BossSouth"
 locked_message = "大厅战斗封锁"
 initially_open = true
 
 [node name="BossNorth" parent="Gates" instance=ExtResource("gate")]
-position = Vector3(14, 0, -81)
+position = Vector3(14, 0, -82)
 gate_id = &"BossNorth"
 locked_message = "击败灾厄巨蝎"
 
@@ -436,7 +437,7 @@ detection_range = 20.0
 [node name="Cover" type="Node3D" parent="."]
 
 [node name="West" type="StaticBody3D" parent="Cover" groups=["camera_occluders"]]
-position = Vector3(-5, 0.6, -24)
+position = Vector3(-8, 0.6, -21)
 collision_mask = 0
 
 [node name="Mesh" type="MeshInstance3D" parent="Cover/West"]
@@ -446,7 +447,7 @@ mesh = SubResource("CoverMesh")
 shape = SubResource("CoverShape")
 
 [node name="East" type="StaticBody3D" parent="Cover" groups=["camera_occluders"]]
-position = Vector3(5, 0.6, -24)
+position = Vector3(8, 0.6, -30.5)
 collision_mask = 0
 
 [node name="Mesh" type="MeshInstance3D" parent="Cover/East"]
@@ -722,6 +723,7 @@ material_override = SubResource("ShortcutPath")
 mesh = SubResource("SignalCap")
 
 [node name="Paths" type="Node3D" parent="."]
+script = ExtResource("tracks")
 
 [node name="Arrival" type="MeshInstance3D" parent="Paths"]
 position = Vector3(0, 0.02, -12.5)

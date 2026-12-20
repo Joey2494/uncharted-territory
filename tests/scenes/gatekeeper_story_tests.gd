@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	captures = "--capture" in OS.get_cmdline_user_args()
+	var main_scene := load("res://Main.tscn") as PackedScene
 	var roles := ["iron"] if captures else ["knight", "lan", "astra", "iron"]
 	for role: String in roles:
 		var token := "%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -21,7 +22,7 @@ func run() -> void:
 		if role != "knight":
 			PROFILE.unlock_character(role)
 		PROFILE.set_selected_character(role)
-		change_scene_to_file("res://Main.tscn")
+		change_scene_to_packed(main_scene)
 		await scene_changed
 		await frames(8)
 		host = current_scene
@@ -41,8 +42,9 @@ func run() -> void:
 		presentation._challenge()
 		check(lines.size() == 1, "repeated encounter signals do not repeat the challenge")
 		var boss: CharacterBody3D = host._boss
-		check(boss.max_hp == 24 and boss.move_speed == 1.8 and boss.charge_damage == 2 and boss.charge_windup == 1.0
-			and boss.get_node("MeleeAttack").attack_damage == 2, "authored combat stats and attack timing preserved")
+		var stats: Dictionary = preload("res://data/enemy_balance.gd").ENEMIES.gatekeeper
+		check(boss.max_hp == stats.hp and is_equal_approx(boss.move_speed, stats.speed) and boss.charge_damage == stats.damage and boss.charge_windup == 1.0
+			and boss.get_node("MeleeAttack").attack_damage == stats.damage, "authored combat stats and attack timing preserved")
 		await advance(presentation, 6.0)
 		check(boss.take_damage(boss.max_hp), "lethal damage uses the existing defeat")
 		check(boss.is_dead() and not boss.get_node("MeleeAttack").can_process(), "defeated actor cannot attack")

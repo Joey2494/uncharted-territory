@@ -3,8 +3,8 @@ extends SceneTree
 const Layout = preload("res://scenes/dungeon/level03/tomb_layout.gd")
 const Player = preload("res://scenes/player/Player.tscn")
 const Factory = preload("res://addons/ziyuan_level03/factory.gd")
-const COVER_Z := -1.5
-const CLEAR_Z := -4.25
+const COVER_Z := -4.2
+const CLEAR_Z := -1.5
 var world := Node3D.new()
 var failures := 0
 var checks := 0

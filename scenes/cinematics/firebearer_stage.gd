@@ -24,8 +24,13 @@ var _journey: JOURNEY
 var _started := 0
 
 
+func _enter_tree() -> void:
+	$EmberTown/Valley.wide_tracking_shot=true
+
 func _ready() -> void:
 	_build_north_gate()
+	var bounce:=TOWER.light_at(_tower,Vector3(1.68,2.65,-1.93),Color("a3c8ec"),.84,4.7)
+	bounce.light_specular=.18
 	_journey = JOURNEY.new()
 	_journey.name = "FirstJourney"
 	add_child(_journey)
@@ -59,34 +64,34 @@ func present_firebearer(elapsed: float, speaking := 0.0) -> void:
 		_leave_town(time)
 
 
-func cut_veil(elapsed: float) -> float:
-	var distance := absf(DEPARTURE_CUT - (DIALOGUE_START + elapsed))
-	return 1.0 - smoothstep(0.0, 0.23, distance)
-
-
 func present_journey(time: float) -> void:
 	_town.present_embers(EMBER_TOWN.DURATION + (DURATION + time) * 0.72)
 	_hero.visible = true
 	_map.visible = false
+	_town._environment.ambient_light_energy=.46
+	_town.get_node("ColdNight").light_energy=.67
 	_journey.present(_hero, _camera, time, DEPARTURE_END_Z, DEPARTURE_START_Z - DEPARTURE_END_Z, TIMELINE_END)
 
 
 func _inside_tower(time: float, keeper_hand: Vector3) -> void:
+	_town._environment.ambient_light_energy=.34
+	_town.get_node("ColdNight").light_energy=.43
 	_hero.position = _tower.to_global(Vector3(1.30, 0.07, 0.13))
-	_hero.rotation.y = -1.46
+	_hero.rotation.y = -1.94-.16*smoothstep(8.1,10.2,time)
 	var reach := smoothstep(9.11, 10.22, time) * (1.0 - smoothstep(12.88, 14.60, time))
-	var hero_hand: Vector3 = _hero.present(time, -1.0, keeper_hand + Vector3(0.18, 0.01, 0.0), reach)
+	var hero_hand: Vector3 = _hero.present(time, -1.0, keeper_hand + Vector3(0.13, -0.095, 0.0), reach)
 	var transfer := smoothstep(10.23, 10.84, time)
-	_map.global_position = keeper_hand.lerp(hero_hand + Vector3(0, 0.10, -0.01), transfer)
-	_map.rotation = Vector3(0.23 + transfer * 0.12, -0.18 + transfer * 0.28, 0.07 - transfer * 0.17)
+	_map.global_position = keeper_hand.lerp(hero_hand + Vector3(-.10, .046, -.078), transfer)
+	_map.rotation = Vector3(0.19 + transfer * 0.10, -0.18 + transfer * 0.28, 0.07 - transfer * 0.17)
+	_map.scale=Vector3.ONE*(.76+.035*transfer)
 	if time < HANDOFF_CUT:
 		var easing := smoothstep(DIALOGUE_START, HANDOFF_CUT, time)
 		var eye := Vector3(1.10, 1.85, 3.28).lerp(Vector3(0.78, 1.88, 3.32), easing)
-		_tower_view(eye, Vector3(-0.56, 1.27, -1.01), 55.0)
+		_tower_view(eye, Vector3(-0.18, 1.34, -1.01), 49.0)
 	else:
 		var settle := smoothstep(HANDOFF_CUT, 13.45, time)
-		var eye := Vector3(-2.84, 1.92, 1.24).lerp(Vector3(-3.05, 1.94, 1.15), settle)
-		_tower_view(eye, Vector3(0.55, 1.12, -0.67), 51.0)
+		var eye := Vector3(-1.62, 1.87, 2.96).lerp(Vector3(-1.28, 1.83, 2.77), settle)
+		_tower_view(eye, Vector3(1.22, 1.13, -0.48), 46.5)
 
 
 func _tower_view(eye: Vector3, target: Vector3, fov: float) -> void:
@@ -104,10 +109,12 @@ func _leave_town(time: float) -> void:
 	var next := Vector2(_trail_x(z - 0.24) - x, -0.24)
 	_hero.rotation.y = atan2(next.x, next.y)
 	_hero.present(time, DEPARTURE_START_Z - z)
-	var camera_z := z - lerpf(5.78, 5.25, step)
+	var camera_z := z - lerpf(5.78, 5.25, smoothstep(0.,1.,step))
 	_camera.position = _ground(_trail_x(camera_z) - lerpf(0.68, 0.49, step), camera_z, 1.88)
-	_camera.look_at(at + Vector3.UP * 1.05)
+	_camera.look_at(at + Vector3.UP * 1.04 - Vector3.RIGHT*.29*(1.-smoothstep(.68,1.,step)))
 	_camera.fov = 46.0
+	_town._environment.ambient_light_energy=.45
+	_town.get_node("ColdNight").light_energy=.63
 
 
 func _trail_x(z: float) -> float:
@@ -125,6 +132,7 @@ func _build_north_gate() -> void:
 	stone.weathered(&"paved", Color("484138"), 0.0, 0.83)
 	stone.weathered(&"brass", Color("786344"), 0.0, 0.75, 0.62)
 	stone.stone(&"oak", Color("48372b"), 0.89)
+	stone.solid(&"wick",Color("ffcc79"),0.,1.25)
 	var gate := _ground(_trail_x(GATE_Z), GATE_Z, -0.08)
 	stone.arch(gate, 1.87, 2.44, 1.45, 0.47, 1.77, &"basalt", true)
 	stone.arch(gate + Vector3.FORWARD * 0.98, 1.88, 2.47, 1.46, 0.17, 0.26, &"trim", true)
@@ -139,7 +147,12 @@ func _build_north_gate() -> void:
 			var x := gate.x + side * (4.18 + section * 2.18)
 			var at := _ground(x, GATE_Z + section * 0.54, 0.8)
 			stone.box(at, Vector3(2.32, 2.90, 1.41), &"basalt", Vector3(0, side * 0.24, 0))
-		TOWER.light_at($NorthGate, pier + Vector3(0, 2.06, -1.27), Color("bc854e"), 0.37, 4.1)
+		var bracket:=pier+Vector3(0,2.13,-1.27)
+		stone.rod(bracket+Vector3.BACK*.4,bracket,.053,&"brass")
+		stone.cone(bracket,.16,.14,.065,&"brass")
+		stone.cone(bracket+Vector3.UP*.064,.089,.064,.32,&"wick")
+		stone.cone(bracket+Vector3.UP*.39,.18,.043,.14,&"brass")
+		TOWER.light_at($NorthGate,bracket+Vector3(0,.22,-.14),Color("ffc57d"),1.45,4.6)
 	for row in 31:
 		var z := -22.4 - row * 0.68
 		for i in 4:

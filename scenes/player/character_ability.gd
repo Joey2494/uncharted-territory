@@ -22,6 +22,9 @@ var _shield_restored: Dictionary = {}
 var _rewarded_rooms: Dictionary = {}
 var _credited_kills: Dictionary = {}
 var _preparation_label: Label3D
+var _field_aiming := false
+var _field_direction := Vector3.FORWARD
+var _field_preview: MeshInstance3D
 
 func _ready() -> void:
 	_aura = MeshInstance3D.new()
@@ -58,13 +61,20 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("character_skill") and not event.is_echo():
-		try_activate()
+		try_activate(true)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_released("character_skill") and can_process() and not actor.is_dead() and is_guarding():
-		_finish_guard(true)
+	elif event.is_action_released("character_skill"):
+		release_activation()
 		get_viewport().set_input_as_handled()
 
-func try_activate() -> bool:
+func release_activation() -> void:
+	if not can_process() or actor.is_dead(): return
+	if is_guarding(): _finish_guard(true)
+	elif _field_aiming:
+		_update_field_aim()
+		_field_aiming = false
+
+func try_activate(hold_to_aim: bool = false) -> bool:
 	if not is_node_ready() or not can_process() or actor.is_dead() or actor.is_dodging() or remaining > 0.0 or cooldown_remaining > 0.0:
 		return false
 	if not actor.get_node("MeleeAttack").can_chain_cast() or actor.get_node("WeaponLoadout").action_remaining > 0:
@@ -86,11 +96,17 @@ func try_activate() -> bool:
 			actor.get_node("CastAnimation").cancel()
 		"astra":
 			remaining = get_configuration().duration
+			_field_aiming = hold_to_aim
+			_field_direction = -actor.visuals.global_basis.z
+			_field_direction.y = 0.0
+			_field_direction = _field_direction.normalized()
+			_update_field_aim()
 	feedback.emit(CATALOG.definition(actor.character_id).skill)
 	return true
 
 func _physics_process(delta: float) -> void:
 	if actor.is_dead(): return
+	if is_casting(): _update_field_aim()
 	if actor.character_id == "lan":
 		var velocity_xz := Vector2(actor.velocity.x, actor.velocity.z)
 		if velocity_xz.length_squared() > 0.01 or actor.is_dodging():
@@ -109,7 +125,7 @@ func _physics_process(delta: float) -> void:
 		_preparation_label.visible = prepared_remaining > 4.0
 	cooldown_remaining = maxf(0.0, cooldown_remaining - delta)
 	if remaining > 0.0:
-		remaining = maxf(0.0, remaining - delta)
+		if not _field_aiming: remaining = maxf(0.0, remaining - delta)
 		if remaining <= 0.000001:
 			if actor.character_id == "iron":
 				_finish_guard(true)
@@ -132,8 +148,22 @@ func is_casting() -> bool:
 	return actor.character_id == "astra" and remaining > 0.0
 
 func _release_field() -> void:
+	_hide_field_preview()
+	var target := _field_target()
+	if not target.valid:
+		cooldown_remaining = 1.0
+		feedback.emit("无法放置法阵")
+		return
+	var field := Node3D.new()
+	field.set_script(FIELD)
+	field.source = actor
+	actor.get_parent().add_child(field)
+	field.global_position = target.position
+	cooldown_remaining = get_cooldown_duration()
+
+func _field_target() -> Dictionary:
 	var start := actor.global_position + Vector3.UP * 0.5
-	var finish: Vector3 = start - actor.visuals.global_basis.z * 6.0
+	var finish: Vector3 = start + _field_direction * 6.0
 	var ray := PhysicsRayQueryParameters3D.create(start, finish, 1)
 	ray.hit_from_inside = true
 	var hit := actor.get_world_3d().direct_space_state.intersect_ray(ray)
@@ -144,20 +174,36 @@ func _release_field() -> void:
 	query.shape = clearance
 	query.transform.origin = center
 	query.collision_mask = 1
-	if start.distance_to(center) < 0.2 or not actor.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
-		cooldown_remaining = 1.0
-		feedback.emit("无法放置法阵")
-		return
-	var field := Node3D.new()
-	field.set_script(FIELD)
-	field.source = actor
-	actor.get_parent().add_child(field)
-	field.global_position = center - Vector3.UP * 0.45
-	cooldown_remaining = get_cooldown_duration()
+	return {"position":center - Vector3.UP * 0.45,"valid":start.distance_to(center) >= 0.2 and actor.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()}
+
+func _update_field_aim() -> void:
+	var direction: Vector3 = actor._get_move_direction()
+	if not direction.is_zero_approx(): _field_direction = direction.normalized()
+	actor.visuals.global_rotation.y = atan2(-_field_direction.x,-_field_direction.z)
+	if _field_preview == null:
+		_field_preview = MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 2.43
+		ring.outer_radius = 2.5
+		_field_preview.mesh = ring
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_field_preview.material_override = material
+		add_child(_field_preview)
+		_field_preview.top_level = true
+	var target := _field_target()
+	_field_preview.global_position = target.position
+	_field_preview.material_override.albedo_color = Color("9bdce8") if target.valid else Color("ed665e")
+	_field_preview.show()
+
+func _hide_field_preview() -> void:
+	_field_aiming = false
+	if is_instance_valid(_field_preview): _field_preview.hide()
 
 func _on_dodge() -> void:
 	if is_casting():
 		remaining = 0.0
+		_hide_field_preview()
 		cooldown_remaining = 1.0
 	elif is_guarding():
 		cancel()
@@ -192,6 +238,7 @@ func _finish_guard(counter: bool) -> void:
 	feedback.emit("反击 · %d次格挡" % blocked_hits)
 
 func cancel() -> void:
+	_hide_field_preview()
 	if remaining > 0.0:
 		remaining = 0.0
 		cooldown_remaining = get_cooldown_duration()

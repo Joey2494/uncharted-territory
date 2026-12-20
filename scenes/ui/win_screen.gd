@@ -27,6 +27,7 @@ func _ready() -> void:
 		_run_result["runes_remaining"] = items.rune_count
 		%LevelSelectButton.pressed.connect(host.get_node("MenuNavigation").return_to_level_select)
 		if host.can_descend_to_palace():
+			offer_next_level = false
 			%PalaceDescentButton.show()
 			%PalaceDescentButton.pressed.connect(host.descend_to_palace)
 		if host.level_id == 4 and host._story.has_evidence("lamp_lit"):

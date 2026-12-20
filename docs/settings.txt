@@ -1,0 +1,37 @@
+设置数据与界面同步
+
+唯一运行时实例：/root/GameSettings.data。
+GameSettings 是常驻 Autoload，在 MusicManager 和 LoadingEntry 前读取并应用配置。
+Main/第二关/第三关 MenuNavigation 均取得同一个实例，不在切关时重新创建或覆盖设置。
+主菜单和暂停菜单共用 settings_screen；额外设置视图也可订阅同一个 changed 信号。
+
+界面修改统一调用 data.update({字段: 值})：校验 → 立即应用 → 保存 → 通知所有视图。
+刷新控件使用无信号赋值，打开/关闭设置和界面同步不会反过来覆盖保存值。
+音量变化只操作对应音频总线，画质变化只操作渲染参数，不重设窗口尺寸。
+主音量作用于 Master；背景音乐作用于 Music 子总线。
+
+支持字段
+- fullscreen：窗口/无边框全屏；全屏采用当前桌面分辨率。
+- resolution：窗口模式的尺寸；全屏期间保留并禁用该选项，返回窗口时恢复。
+  尺寸依据当前屏幕工作区约束，列表还显示已保存的合法自定义尺寸。
+- vsync：垂直同步。
+- volume / music_volume：0～1，支持零音量静音。
+- quality：low / medium / high。
+  medium 保留每个视口原有设置；low 降低抗锯齿、阴影图集和细节等级；
+  high 使用 4× MSAA、较高阴影图集与细节等级。
+  新创建的菜单预览和其他视口会自动应用当前画质。
+
+配置：user://settings.cfg（通常为 %APPDATA%/Godot/app_userdata/未知之境/settings.cfg）。
+display 分组：fullscreen、vsync、resolution；audio 分组：volume、music_volume；
+graphics 分组：quality。保留旧字段及未知分组，旧配置缺少新字段时提供默认值。
+写入 settings.cfg.tmp 后原子替换；有效旧文件保存至 settings.cfg.bak。
+读取主文件失败时尝试备份，没有可用文件时使用默认值。
+写入失败仍保留本次即时效果，并在所有设置视图显示未保存的明确提示。
+不要从新界面另建一个默认 Model，也不要绕过 update 直接修改活动设置字段。
+
+测试
+- tests/scenes/settings_sync_tests.gd：模型、同步、暂停、显示、画质和三关交接。
+- tests/scenes/settings_restart_tests.gd：--write 与读取必须分两次独立进程执行。
+- tests/audio/test_background_music.gd：音乐与音效的既有生命周期回归。
+- tests/scenes/loading_screen_tests.gd：加载、真实进度和失败重试回归。
+测试通过隔离 APPDATA 与存档路径执行，证据在项目外 output/settings-sync-2026-11-20。

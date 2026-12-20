@@ -10,8 +10,6 @@ const CLEAR_RECTS := [Vector4(.20,.25,.185,.19),Vector4(.49,.17,.145,.145),Vecto
 # Animation memory is cosmetic and never written to the campaign file.
 static var _seen_by_save: Dictionary = {}
 signal back_requested
-signal preview_requested
-signal palace_preview_requested
 signal level_selected(level_id: StringName)
 @onready var start_button: Button = %BackButton
 @onready var status_label: Label = %StatusLabel
@@ -36,17 +34,12 @@ func _ready() -> void:
 	_fog.material.set_shader_parameter("centers", PackedVector2Array(REGION_CENTERS))
 	_fog.material.set_shader_parameter("clear_rects", PackedVector4Array(CLEAR_RECTS))
 	_sync_fog()
-	%PreviewButton.pressed.connect(func() -> void: preview_requested.emit())
-	%PalacePreviewButton.pressed.connect(func() -> void: palace_preview_requested.emit())
+	for state: String in ["normal","hover","pressed","disabled","focus"]:
+		start_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	start_button.add_theme_color_override("font_color", Color("c9af7c"))
 	start_button.pressed.connect(func() -> void: back_requested.emit())
 	visibility_changed.connect(_on_visibility_changed)
 	resized.connect(_layout_map)
-	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
-		for state: String in ["normal","hover","pressed","disabled","focus"]:
-			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		button.add_theme_color_override("font_color", Color("c9af7c"))
-		button.add_theme_color_override("font_hover_color", Color("f2ddb0"))
-		button.add_theme_color_override("font_focus_color", Color("f2ddb0"))
 	_layout_map()
 
 func configure(levels: Array[Dictionary], progress: RefCounted) -> void:
@@ -129,9 +122,19 @@ func _update_labels() -> void:
 func _layout_map() -> void:
 	if not is_node_ready():
 		return
-	var available := Vector2(maxf(200,size.x-32),maxf(150,size.y-108))
-	var paper_size := Vector2(minf(available.x,available.y*1.5),minf(available.y,available.x/1.5))
-	_paper.position = Vector2((size.x-paper_size.x)*.5,(available.y-paper_size.y)*.5+12)
+	# Reserve the same space above and below so the map itself stays centred.
+	var compact := size.y < 480 or size.x < 600
+	var gap := 5.0 if compact else 10.0
+	start_button.custom_minimum_size.y = 32.0 if compact else 44.0
+	start_button.add_theme_font_size_override("font_size",14 if compact else 19)
+	var footer: VBoxContainer = $Footer
+	footer.size = Vector2(maxf(1.,size.x-24.),0.)
+	var margin := gap + footer.size.y + 4.
+	var available := Vector2(maxf(1.,size.x-32.),maxf(1.,size.y-2.*margin))
+	var original := _paper.texture.get_size()
+	var paper_size := original * minf(available.x/original.x,available.y/original.y)
+	_paper.position = (size-paper_size)*.5
+	footer.position = Vector2(12.,_paper.position.y+paper_size.y+gap)
 	_paper.size = paper_size
 	_fog.position = _paper.position
 	_fog.size = paper_size
@@ -153,12 +156,6 @@ func _layout_map() -> void:
 		var text_size:=font.get_multiline_string_size(CAPTIONS[i],HORIZONTAL_ALIGNMENT_CENTER,-1,font_size)
 		button.size=Vector2(paper_size.x*.21,maxf(paper_size.y*.08,text_size.y+button.marker_height+2))
 		button.position=paper_size*ENTRY_CENTERS[i]-Vector2(button.size.x*.5,button.marker_height*.5)
-	var small := size.x < 600
-	%Actions.add_theme_constant_override("separation", 12 if small else 32)
-	%PreviewButton.text = "试玩观测站" if small else "独立试玩 · 日晷观测站"
-	%PalacePreviewButton.text = "体验沉没王城" if small else "体验第五关 · 沉没王城"
-	for button: Button in [start_button, %PreviewButton, %PalacePreviewButton]:
-		button.add_theme_font_size_override("font_size",14 if small else 19)
 
 func get_level_button(level_id: StringName) -> Button:
 	return _buttons.get(level_id)

@@ -17,3 +17,5 @@
 验证：`test_level06_enemies.gd`、`test_level06_lab.gd`、`test_depths_attacks.gd`、`test_depths_campaign.gd`、`test_level06_art.gd`。后者增加 `-- --capture` 输出检修道、投料台与夜炉的实际渲染截图到 `.godot/level06-art/`。测试使用隔离存档。
 
 本轮色彩平衡验证：实际渲染与美术检查 12 项、敌人检查 129 项、动作演出检查 87 项通过。检修道、投料台、夜炉三个区域均检查实机截图。
+
+2026-12-16 完整接入：对应 World 正式场景已挂接美术层，进入正式六、七关即自动加载。两关美术与正式六进七流程共 116 项复验通过；剧情、战斗、镜头、UI、存档及原资源保持不变。

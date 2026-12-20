@@ -8,17 +8,19 @@ var gold: StandardMaterial3D
 var candles: Array[OmniLight3D] = []
 var wisps: Array[MeshInstance3D] = []
 var crown_fx: Node3D
+var umbra: MeshInstance3D
 var world: Node3D
 var clock := 0.0
 var _absorbing := false
 
 func _ready() -> void:
 	world = get_parent()
-	stone = _stone(Color("242326"))
-	bone = _stone(Color("a39882"))
+	stone = _stone(Color("3c3c44"))
+	bone = _stone(Color("a39b8a"))
 	bone.set_shader_parameter("blockwork",0.0)
 	gold = Art.material(Color("94703c"), true)
-	gold.roughness = 0.56
+	gold.roughness = 0.78
+	gold.metallic = 0.48
 	for gate: Node3D in world.gates.values():
 		for part: Node in gate.get_node("Visuals").get_children():
 			if part is MeshInstance3D:
@@ -35,6 +37,7 @@ func _ready() -> void:
 	for at: Vector3 in [Vector3(-10,0,17),Vector3(-28,0,-8),Vector3(25,0,-16),Vector3(-15,0,-71),Vector3(15,0,-76)]:
 		_statue(at)
 	_throne()
+	preload("res://scenes/dungeon/level05/palace_arcades.gd").new().build(self)
 	for at: Vector3 in [Vector3(-5.2,0,22),Vector3(5.2,0,22),Vector3(-7,0,-18),Vector3(6.2,0,-19),Vector3(-11.8,0,-70),Vector3(11.8,0,-70),Vector3(-8.5,0,-77.6),Vector3(8.5,0,-77.6)]:
 		_candelabrum(at)
 	# Light absorption follows the existing king and his actual attack signals.
@@ -44,9 +47,15 @@ func _ready() -> void:
 	king._visual.crown.add_child(crown_fx)
 	var void_mat := Art.material(Color("09070d"))
 	void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	Art.ellipsoid(crown_fx, Vector3(0,.19,0), Vector3(.35,.27,.35), void_mat)
-	var ember := Art.material(Color("bd8a43"), true, true)
-	ember.emission_energy_multiplier = .45
+	umbra = Art.ellipsoid(crown_fx, Vector3(0,.22,0), Vector3(.42,.33,.42), void_mat)
+	umbra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rim := Art.ring(crown_fx,Vector3(0,.28,0),.34,.024,bone)
+	rim.rotation.x = .32
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ember := Art.material(Color("d39a59"), false, true)
+	ember.roughness = 0.94
+	ember.metallic_specular = 0.05
+	ember.emission_energy_multiplier = .32
 	for i in 14:
 		var mote := Art.ellipsoid(crown_fx, Vector3.ZERO, Vector3(.035,.11,.035), ember)
 		mote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -174,9 +183,14 @@ func _process(delta: float) -> void:
 		if _absorbing and candles[i].position.z < -65: target *= .48
 		candles[i].light_energy = lerpf(candles[i].light_energy,target,1-exp(-delta*4))
 	if not is_instance_valid(crown_fx): return
+	# Expand the dark core inside the coronet only during its existing draw phase.
+	var size := 0.68 if _absorbing else 0.42
+	umbra.scale = umbra.scale.lerp(Vector3(size,size*0.82,size),1.0-exp(-delta*5.5))
 	for i in wisps.size():
 		var t := fposmod(clock*(.36 if _absorbing else .13)+i/float(wisps.size()),1.0)
 		var angle := i*2.4+t*2.7
 		var radius := lerpf(1.7 if _absorbing else .9,.15,t)
 		wisps[i].position = Vector3(cos(angle)*radius,.12+(1-t)*.45,sin(angle)*radius)
-		wisps[i].scale = Vector3.ONE*sin(t*PI)*(.9 if _absorbing else .45)
+		var inward := -wisps[i].position.normalized()
+		wisps[i].quaternion = Quaternion(Vector3.UP,inward)
+		wisps[i].scale = Vector3(0.065,0.32,0.065)*sin(t*PI)*(1.0 if _absorbing else 0.54)

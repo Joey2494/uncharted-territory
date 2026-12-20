@@ -43,6 +43,12 @@ func present(time: float, distance := -1.0, reach := Vector3.ZERO, offer := 0.0)
 		_motion.advance(0.0)
 	var phase := time * 0.75 if distance < 0.0 else distance * 0.63 / scale.x
 	_motion.seek(fposmod(phase, _motion.get_animation(clip).length), true)
+	if distance<0.:
+		var head:=_skeleton.find_bone("head")
+		var glance:=smoothstep(9.15,10.4,time)*(1.-smoothstep(12.35,14.4,time))
+		var nod:=sin(PI*smoothstep(13.6,15.18,time))
+		var tilt:=Vector3(.22*glance+.12*nod,-.20*(1.-glance),.025*glance)
+		_skeleton.set_bone_pose_rotation(head,_skeleton.get_bone_pose_rotation(head)*Quaternion.from_euler(tilt))
 	if offer > 0.0:
 		_reach_for_map(reach, offer)
 	var chest := _skeleton.get_bone_global_pose(_skeleton.find_bone("chest")).origin

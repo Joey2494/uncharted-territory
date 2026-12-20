@@ -224,7 +224,7 @@ func hui(body: Node3D) -> void:
 			spark(branch,tip,0.068+0.016*i,moon)
 		stroke(skull,[Vector3(s*0.3,0.11,0),Vector3(s*0.92,0.14,0.04),Vector3(s*1.32,0.38,0.15)], [0.11,0.21,0],frost,0.39)
 		stroke(skull,[Vector3(s*0.033,0.51,-0.32),Vector3(s*0.39,0.31,-0.33),Vector3(s*0.45,0.01,-0.31),Vector3(s*0.16,-0.52,-0.61)], [0.047,0.129,0.064,0],pearl)
-		stroke(skull,[Vector3(s*0.065,-0.127,-0.65),Vector3(s*0.24,-0.025,-0.59),Vector3(s*0.41,0.042,-0.48)],[0,0.071,0],moon)
+		stroke(skull,[Vector3(s*0.065,-0.127,-0.65),Vector3(s*0.24,-0.025,-0.59),Vector3(s*0.41,0.042,-0.48)],[0,0.071,0],moon).name="EyeL" if s<0. else "EyeR"
 		var mantle := joint(body,"MantleL" if s < 0 else "MantleR",Vector3(s*0.45,2.06,-0.02))
 		for j in 6:
 			var reach := 2.48-j*0.24

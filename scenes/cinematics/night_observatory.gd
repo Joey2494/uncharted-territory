@@ -49,18 +49,18 @@ func _ready() -> void:
 func present_night(time: float, atmosphere_time: float) -> void:
 	lantern_power = _decay(time)
 	var pullback := smoothstep(0.15, 12.90, time)
-	_camera.position = NIGHT_CAMERA_START.lerp(NIGHT_CAMERA_END, pullback)
+	_camera.position = NIGHT_CAMERA_START.lerp(NIGHT_CAMERA_END, pullback)+Vector3(-2.3,.82,0)*sin(PI*pullback)
 	_camera.look_at(NIGHT_TARGET_START.lerp(Vector3(10.0, -3.2, -2.7), pullback))
-	_camera.fov = 45.0
+	_camera.fov = lerpf(41.5,46.,pullback)
 	_present_lighting(atmosphere_time, time)
 
 
 func _present_lighting(atmosphere_time: float, night_time: float) -> void:
 	var darkness := smoothstep(2.6, 11.55, night_time)
-	_environment.ambient_light_energy = lerpf(0.44, 0.16, darkness)
-	_environment.fog_density = lerpf(0.008, 0.018, darkness)
-	_environment.fog_light_color = Color("39434f").lerp(Color("151d29"), darkness)
-	_cool_fill.light_energy = lerpf(0.51, 0.19, darkness)
+	_environment.ambient_light_energy = lerpf(0.44, 0.235, darkness)
+	_environment.fog_density = lerpf(0.007, 0.013, darkness)
+	_environment.fog_light_color = Color("39434f").lerp(Color("243247"), darkness)
+	_cool_fill.light_energy = lerpf(0.51, 0.30, darkness)
 	_set_air(_sky, atmosphere_time, darkness)
 	for mist in _mist_views:
 		_set_air(mist.material_override, atmosphere_time, darkness)

@@ -1,38 +1,26 @@
-# Level 6/7 art and treasure-map commit scope
+# Complete level 6/7 art and treasure-map integration
 
-本次只提交六、七关美术资产、七关藏宝图表现及相关验证文件。关卡基础代码和场景接入由用户明确要求留待另行提交。
+本 PR 完整接入六、七关已验收美术与七关藏宝图。以 main@7bac49bb59ccaef8009b6f37eb8f2443c9d38c0a 为基线，保留团队 PR #38、#39 的基础关卡和战斗逻辑。
 
-## Included
+## Runtime integration
 
-模型构建与纯视觉动画、材质和 Shader、灯光与环境装饰层、地图 PNG 和导入描述、名称排版、纸面揭示与云团效果、路线绘制、对应验证及说明。
+Level06World.tscn 已引用 foundry_art.gd 并实例化 FoundryArt，同时接入经验证的中灰石材、低饱和机械、暖金局部光及薄雾环境配置。Level07World.tscn 已引用 sanctum_art.gd 并实例化 SanctumArt；夜湖、三灯、穹顶、悬岩、夜心、守灯者与晦的视觉层在场景构建后自动加载。正式 Level06Run/Level07Run 已引用这两个 World，无需额外手动挂接。
 
-## Excluded and preserved
+## Included and preserved
 
-不包含 Level06Run.tscn、Level07Run.tscn、Level06World.tscn、Level07World.tscn、foundry.gd、works.gd、night.gd、ice_ring.gd、depths.gd、night_actor.gd、fixture.gd、敌人规则/数值、剧情流程、主菜单启动规则、存档、角色、技能、前五关、序章、音乐、图鉴等现有未提交功能。旧 PNG 与原资源不删除。
+完整交付模型/材质与 Shader、环境装饰、正式场景绑定、地图 PNG 与导入描述、名称/入口/路线/云雾揭示及相关验证。保留现有布局、机关、战斗、剧情、角色、镜头、UI 和存档；不夹带本地其他功能。旧地图、第五关插画及原模型不删除。与最新主线相同的 8 个模型/UID 文件不重复计入差异；最终共 46 个变更文件。
 
-地图提交使用部分暂存，保留 HEAD 中已有的两个试玩按钮、信号、连接和布局；工作区原先删除试玩按钮的改动没有被覆盖，也没有混入此提交。
+## Verification
 
-## Validation boundary
+2026-12-16 正式接入复验：第六关美术 12 项，第七关美术与 7 张实机截图 25 项，主菜单至六关、六进七、Boss 二阶段/死亡/复活/三灯/碎火休养/和解及最终结算 79 项，共 116 项通过。正式流程检查确认两个场景的视觉层均实际创建，装饰不增加碰撞。战役退出仍有 6 个 ObjectDB 清理警告，断言均通过。
 
-- 精确暂存版地图：六种分辨率排版 466 项，加原试玩节点、信号及处理器 3 项，共 469 项通过。
-- 精确暂存版逐关揭示与底图遮蔽：53 项通过。
-- 六关美术：12 项通过；七关美术：18 项通过。以上关卡检查在当前包含基础关卡的工作区运行。
-- 先前正式入口、旧档与继续流程 92 项通过，但其功能脚本及该回归脚本不纳入本提交；该回归退出仍有 4 个 ObjectDB 清理警告。
-- 六、七关基础场景尚未进入 Git，本提交不能单独提供新关卡。基础关卡与场景绑定需在后续独立提交中接入这些美术层。
-- 静态美术/地图 preload 和 extends 依赖均存在于 HEAD 或本次暂存文件中；没有已跟踪文件删除。暂存白名单核对、git diff --cached --check 及工作区 SHA-256 检查用于确认范围。
+此前最终地图版本通过 466 项多分辨率排版和 53 项揭示检查，共 519 项；本轮未更改地图代码与资源。静态资源闭包、Git 差异/文件清单及工作区哈希核对用于确保完整性和团队工作保护。
 
 ## File manifest
 
 - `addons/ziyuan_level06/art.gd`
-- `addons/ziyuan_level06/art.gd.uid`
-- `addons/ziyuan_level06/visual.gd`
-- `addons/ziyuan_level06/visual.gd.uid`
 - `addons/ziyuan_level07/art.gd`
-- `addons/ziyuan_level07/art.gd.uid`
 - `addons/ziyuan_level07/silk.gdshader`
-- `addons/ziyuan_level07/silk.gdshader.uid`
-- `addons/ziyuan_level07/visual.gd`
-- `addons/ziyuan_level07/visual.gd.uid`
 - `assets/shaders/treasure_map_fog.gdshader`
 - `assets/shaders/treasure_map_reveal.gdshader`
 - `assets/shaders/treasure_map_reveal.gdshader.uid`
@@ -45,7 +33,7 @@
 - `docs/level06_art.md`
 - `docs/level07_art.md`
 - `scenes/dungeon/depths/night_model.gd`
-- `scenes/dungeon/depths/night_model.gd.uid`
+- `scenes/dungeon/level06/Level06World.tscn`
 - `scenes/dungeon/level06/civilization_surface.gdshader`
 - `scenes/dungeon/level06/civilization_surface.gdshader.uid`
 - `scenes/dungeon/level06/civilization_surfaces.gd`
@@ -56,6 +44,7 @@
 - `scenes/dungeon/level06/iron_floor.gdshader.uid`
 - `scenes/dungeon/level06/night_corrosion.gdshader`
 - `scenes/dungeon/level06/night_corrosion.gdshader.uid`
+- `scenes/dungeon/level07/Level07World.tscn`
 - `scenes/dungeon/level07/night_lake.gdshader`
 - `scenes/dungeon/level07/night_lake.gdshader.uid`
 - `scenes/dungeon/level07/sanctum_art.gd`

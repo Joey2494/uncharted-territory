@@ -10,7 +10,7 @@ const EFFECTS := {
 	"guard":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],
 	"pistol":["弹匣 8 → 10 发", "伤害 1 → 2", "换弹 1.2 → 1 秒，射程 8 → 9 米"],
 	"practice":["弹速 12 → 15 米/秒", "伤害 1 → 2", "攻击间隔 0.5 → 0.45 秒，射程 6 → 7 米"],
-	"rune":["能耗 10 → 9", "伤害 2 → 3", "攻击间隔 0.8 → 0.72 秒"],
+	"rune":["能耗 5 → 4", "伤害 2 → 3", "攻击间隔 0.8 → 0.72 秒"],
 	"coil":["弹匣 6 → 8 发", "伤害 2 → 3", "换弹 1.5 → 1.3 秒，射击只消耗子弹"],
 	"frost":["减速 30% → 40%", "伤害 2 → 3", "减速时长 2 → 2.5 秒"],
 	"fire":["余烬伤害 1 → 2", "伤害 2 → 3", "能耗减少 1"]
@@ -31,7 +31,7 @@ static func weapon_stats(id: String, base: Dictionary, level: int) -> Dictionary
 		"traveler", "guard": d.interval = 0.45
 		"pistol": d.magazine = 10
 		"practice": d.speed = 15.0
-		"rune": d.cost = 9
+		"rune": d.cost = 4
 		"coil": d.magazine = 8
 		"frost": d.slow_factor = 0.6
 		"fire": d.ember_damage = 2
