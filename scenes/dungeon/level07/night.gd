@@ -269,19 +269,12 @@ func use_fixture(id: String) -> void:
 				else: _complete_connection()
 
 func _complete_connection() -> void:
-	if step!=Step.SHARE or soothed: return
-	step=Step.DAWN
-	soothed=true
+	if step != Step.SHARE or soothed: return
+	step = Step.DAWN
+	soothed = true
 	ember.hide()
-	# The third act already shows the connection. Keep the blue night and Hui;
-	# do not spawn a second sun or replace the sanctuary with a yellow sky.
-	if story!=null and story.has_method("archive_ending") and get_node_or_null("FireNightConnection")!=null:
-		story.archive_ending()
-		step=Step.END
-		open_exit()
-		finish()
-	else:
-		read("new_pact")
+	read("new_pact")
+
 
 func lamp_drained() -> void:
 	lamps[1].hide()

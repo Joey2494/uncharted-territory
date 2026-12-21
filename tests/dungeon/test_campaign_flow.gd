@@ -53,8 +53,7 @@ func go(player: CharacterBody3D, point: Vector3) -> void:
 func defeat(map: Node, paths: Array) -> void:
 	for path in paths:
 		check(map.get_node(path).take_damage(999), path + " 实际死亡")
-	if map.get_parent().level_id != 1:
-		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, map.get_parent())
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, map.get_parent())
 
 func scene_ready() -> void:
 	# Scene handoff now includes actual threaded resources and optional baked art.

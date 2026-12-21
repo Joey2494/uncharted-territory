@@ -144,9 +144,6 @@ func foundry(first_pass: bool) -> void:
 	await capture("6-结算")
 
 func close_page(id: String) -> void:
-	if id=="new_pact":
-		var connection: Node=world.get_node_or_null("FireNightConnection")
-		while connection!=null and connection.playing: await process_frame
 	check(host._story.reader.is_open() and host._story.has_evidence(id),"共用手记 "+id)
 	if host._story.reader.required_read:
 		await create_timer(0.55).timeout
@@ -233,9 +230,11 @@ func night() -> void:
 	check(not world.is_exit_open(),"出示断管后仍需归还半颗火种")
 	await capture("7-归还名字")
 	await use()
-	while world.get_node("FireNightConnection").playing: await process_frame
-	for id in ["new_pact","sunrise"]:
-		check(host._story.has_evidence(id) and host._story.evidence[id].read,"片尾手记归档 "+id)
+	var connection: Node = world.get_node("FireNightConnection")
+	check(connection.playing and not world.is_exit_open(), "片尾演出时出口保持关闭")
+	if connection.playing: await connection.finished
+	await close_page("new_pact")
+	await close_page("sunrise")
 	await frames(15)
 	check(host.get_run_state()==host.RunState.VICTORY,"日夜新约后才结算")
 	check(not host.advance_to_next_level(),"最终关无虚构下关")

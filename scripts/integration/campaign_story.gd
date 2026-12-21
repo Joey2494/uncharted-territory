@@ -41,13 +41,13 @@ func bind(run: Node) -> void:
 	if host.level_id >= 6:
 		world.story = self
 		return
-	if host.level_id in [2, 3]:
+	if host.level_id <= 3:
 		var encounters: Array = world._encounters.values() if host.level_id == 2 else world._encounters
 		for encounter: Node in encounters:
 			encounter.after_battle = after_battle
 	elif host.level_id == 4:
 		world.after_battle = after_battle
-	elif host.level_id == 5:
+	else:
 		world.combat.after_battle = after_battle
 	chapter = PALACE.new() if host.level_id == 5 else (EARLY.new() if host.level_id <= 2 else LATE.new())
 	chapter.setup(self)
@@ -164,6 +164,8 @@ func can_inspect() -> bool:
 ## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
 func after_battle(room: String, release: Callable) -> void:
 	var id := "battle_%d_%s" % [host.level_id, room]
+	if room == "l1_boss" and host._player.character_id == "iron":
+		id += "_iron"
 	read_before_release(id, release)
 
 func read_before_release(id: String, release: Callable) -> void:
@@ -176,12 +178,6 @@ func _process(_delta: float) -> void:
 	# 等本轮死亡信号分发完毕。复活、暂停、其他读物结束后仍能接回这一页。
 	if not _battle_page.is_empty() and _reading_site.is_empty():
 		inspect(_battle_page)
-
-func archive_ending() -> void:
-	for id in ["new_pact","sunrise"]:
-		if not records.has(id): add_page(id,"paper")
-		discover(id)
-		_mark_read(id)
 
 func inspect(id: String) -> bool:
 	if not _battle_page.is_empty() and id != _battle_page: return false

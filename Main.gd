@@ -252,17 +252,14 @@ func _on_exit_opening_started() -> void:
 
 
 func _on_exit_unlocked() -> void:
-	# 第一关在北门开启时播放白鸦的原有对白。
+	# 剧情已经在开门前读完。抬闸结束只提示实际通路，不再排队播放同一段对白。
 	if _run_state != RunState.PLAYING or level_id == 7: return
 	var routes := [
-		"白鸦：沿北门的旧矿轨走。深矿还留着一车星煤。", "矿道已通 · 向北前往出口",
+		"北门已开 · 沿旧矿轨前进", "矿道已通 · 向北前往出口",
 		"北闸已开 · 可在坊主倒下处取回灯机", "通往北侧升降台的路已开",
 		"地缝已通 · 从王座后下行", "接应井南侧的下行井已开"
 	]
-	if level_id == 1:
-		_hud.show_item_message(routes[0], 65, "拾火者")
-	else:
-		_hud.show_item_message(routes[level_id - 1], 65)
+	_hud.show_item_message(routes[level_id - 1], 65)
 
 
 func _on_exit_reached() -> void:

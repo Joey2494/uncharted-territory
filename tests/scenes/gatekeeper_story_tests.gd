@@ -12,7 +12,6 @@ func _initialize() -> void:
 
 func run() -> void:
 	captures = "--capture" in OS.get_cmdline_user_args()
-	var main_scene := load("res://Main.tscn") as PackedScene
 	var roles := ["iron"] if captures else ["knight", "lan", "astra", "iron"]
 	for role: String in roles:
 		var token := "%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -22,7 +21,7 @@ func run() -> void:
 		if role != "knight":
 			PROFILE.unlock_character(role)
 		PROFILE.set_selected_character(role)
-		change_scene_to_packed(main_scene)
+		change_scene_to_file("res://Main.tscn")
 		await scene_changed
 		await frames(8)
 		host = current_scene
@@ -35,6 +34,7 @@ func run() -> void:
 		presentation.line_started.connect(func(_speaker: String, text: String) -> void: lines.append(text))
 		await go(Vector3(0, 0.05, -23))
 		check(host._dungeon.get_node("MeleeEnemy").take_damage(999), "original guard can be defeated")
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await create_timer(1.0).timeout
 		await go(Vector3(28, 0.05, -23))
 		check(lines == [presentation.CHALLENGE], role + " hears the entry challenge once")
@@ -43,7 +43,7 @@ func run() -> void:
 		check(lines.size() == 1, "repeated encounter signals do not repeat the challenge")
 		var boss: CharacterBody3D = host._boss
 		var stats: Dictionary = preload("res://data/enemy_balance.gd").ENEMIES.gatekeeper
-		check(boss.max_hp == stats.hp and is_equal_approx(boss.move_speed, stats.speed) and boss.charge_damage == stats.damage and boss.charge_windup == 1.0
+		check(boss.max_hp == stats.hp and boss.move_speed == stats.speed and boss.charge_damage == stats.damage and boss.charge_windup == 1.0
 			and boss.get_node("MeleeAttack").attack_damage == stats.damage, "authored combat stats and attack timing preserved")
 		await advance(presentation, 6.0)
 		check(boss.take_damage(boss.max_hp), "lethal damage uses the existing defeat")
@@ -51,6 +51,8 @@ func run() -> void:
 		var original_actor: WeakRef = weakref(boss)
 		var death: Node = boss.get_node("DeathAnimation")
 		check(death._started and boss.get_node("Visuals").visible and death._animator.assigned_animation == &"death/Death_A", "original visible actor immediately plays Death_A")
+		check(host._dungeon.get_node("ExitGate")._combat_locked, "封锁保持到最后一页")
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await frames(3)
 		check(host._dungeon.is_exit_opening() or host._dungeon.is_exit_open(), "normal defeat unlocks the existing exit")
 		check(not host._dungeon.has_node("GatekeeperFarewell") and host._dungeon.has_node("BossRemains"), "original corpse presentation replaces the standing farewell")
