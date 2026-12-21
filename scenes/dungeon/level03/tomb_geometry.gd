@@ -27,12 +27,12 @@ func begin(label: String) -> void:
 		linen = baked.linen
 		flame = baked.flame
 		return
-	stone = _material("Stratified ochre sandstone",Color(0.38,0.33,0.25),Color(0.55,0.49,0.38),0.94)
-	sand = _material("Settled sand and limestone dust",Color(0.34,0.27,0.18),Color(0.50,0.41,0.28),0.98)
-	shadow = _material("Recessed weathered sandstone",Color(0.16,0.12,0.085),Color(0.28,0.22,0.15),1.0)
+	stone = _material("Dressed workshop basalt",Color(0.235,0.259,0.273),Color(0.365,0.398,0.407),0.94)
+	sand = _material("Settled sand and limestone dust",Color(0.19,0.225,0.24),Color(0.355,0.37,0.355),0.98)
+	shadow = _material("Recessed weathered sandstone",Color(0.095,0.136,0.17),Color(0.21,0.25,0.29),1.0)
 	pigment = _material("Worn ochre and malachite inlay",Color(0.40,0.36,0.27),Color(0.71,0.63,0.44),0.95)
-	bronze = _material("Tarnished funerary bronze",Color(0.29,0.19,0.095),Color(0.49,0.35,0.17),0.74)
-	bronze.metallic = 0.50
+	bronze = _material("Hammered pump bronze",Color(0.34,0.192,0.115),Color(0.63,0.398,0.216),0.74)
+	bronze.metallic = 0.36
 	linen = _material("Dust-filled ancient linen",Color(0.32,0.28,0.20),Color(0.66,0.59,0.43),1.0)
 	flame = StandardMaterial3D.new()
 	flame.resource_name = "Torch ember core"
@@ -44,7 +44,7 @@ func begin(label: String) -> void:
 func _material(label: String, dark: Color, light: Color, roughness: float) -> StandardMaterial3D:
 	var field := FastNoiseLite.new()
 	field.seed = 381
-	field.frequency = 0.028
+	field.frequency = 0.016
 	field.fractal_octaves = 4
 	var ramp := Gradient.new()
 	ramp.colors = PackedColorArray([dark,light])
@@ -75,9 +75,9 @@ func _material(label: String, dark: Color, light: Color, roughness: float) -> St
 	material.uv1_scale = Vector3.ONE*0.13
 	material.normal_enabled = true
 	material.normal_texture = normal
-	material.normal_scale = 0.34
+	material.normal_scale = 0.19
 	material.roughness = roughness
-	material.metallic_specular = 0.20
+	material.metallic_specular = 0.16
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return material
 

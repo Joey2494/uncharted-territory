@@ -6,6 +6,7 @@ const PLAZA_HEIGHT := 3.25
 const TOWER_SITE := Vector2(-0.72, -13.25)
 
 var firebearer_route := false
+var wide_tracking_shot := false
 var _noise := FastNoiseLite.new()
 
 
@@ -51,7 +52,8 @@ func height_at(x: float, z: float) -> float:
 		height += _ridge(x, z, Vector2(27, -83), Vector2(23, 18), 27.0)
 		var tower := 1.0 - smoothstep(4.4, 5.8, Vector2(x, z).distance_to(TOWER_SITE))
 		height = lerpf(height, 3.72, tower)
-		var path_width := 1.0 - smoothstep(2.05, 5.85, absf(x - north_path_x(z)))
+		var offset:=absf(x-north_path_x(z))
+		var path_width := 1.0 - (smoothstep(2.85,7.35,offset) if wide_tracking_shot else smoothstep(2.05,5.85,offset))
 		var path_length := smoothstep(18.0, 25.0, -z)
 		var ascent := 4.12 + maxf(-z - 23.0, 0.0) * 0.103
 		height = lerpf(height, ascent, path_width * path_length)

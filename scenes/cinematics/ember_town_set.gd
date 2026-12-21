@@ -9,6 +9,8 @@ var _rng := RandomNumberGenerator.new()
 var _land: VALLEY
 
 
+var _window_centres: Array[Vector3]=[]
+
 func _init() -> void:
 	_rng.seed = 4080
 	_masonry.weathered(&"walls", Color("43423e"), 0.40, 0.77)
@@ -48,6 +50,7 @@ func _hamlet(parent: Node3D) -> void:
 		var x := (-1.0 if index % 2 == 0 else 1.0) * (11.1 + _rng.randf_range(0.0, 3.2))
 		_house(_ground(x, z), Vector3(4.28, 3.45, 4.35), count + index, index == 4, parent)
 	_masonry.mount(parent)
+	parent.set_meta("window_centres",_window_centres)
 	parent.set_meta("house_count", count + 8)
 
 
@@ -89,6 +92,7 @@ func _house(foot: Vector3, size: Vector3, index: int, lit: bool, parent: Node3D)
 func _window(at: Vector3, lit: bool) -> void:
 	_masonry.box(at, Vector3(0.69, 0.86, 0.14), &"unlit")
 	for side: float in [-1, 1]:
+		_window_centres.append(at+Vector3(side*.152,.013,.126))
 		_masonry.box(at + Vector3(side * 0.152, 0.013, 0.08), Vector3(0.233, 0.66, 0.075),
 			(&"near_hearth" if side < 0 else &"hearth") if lit else &"unlit")
 		_masonry.box(at + Vector3(side * 0.355, 0.0, 0.14), Vector3(0.095, 0.93, 0.15), &"oak")

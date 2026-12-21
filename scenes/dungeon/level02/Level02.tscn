@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/dungeon/level02/haul_tracks.gd" id="tracks"]
 [ext_resource type="Script" path="res://scripts/rendering/static_art_provider.gd" id="static_art"]
 [ext_resource type="Script" path="res://scenes/dungeon/level02/level02.gd" id="map"]
 [ext_resource type="Script" path="res://scenes/dungeon/level02/stone_region.gd" id="stone_region"]
@@ -20,10 +21,10 @@
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 1
-background_color = Color(0.024, 0.029, 0.03, 1)
+background_color = Color(0.038, 0.046, 0.084, 1)
 ambient_light_source = 3
-ambient_light_color = Color(0.57, 0.65, 0.69, 1)
-ambient_light_energy = 0.48
+ambient_light_color = Color(0.65, 0.72, 0.88, 1)
+ambient_light_energy = 0.64
 reflected_light_source = 2
 tonemap_mode = 2
 
@@ -82,9 +83,9 @@ family = "cave"
 environment = SubResource("Environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-48, -38, 0)
-light_color = Color(0.95, 0.96, 0.95, 1)
-light_energy = 0.78
+rotation_degrees = Vector3(-63, -32, 0)
+light_color = Color(0.91, 0.94, 1.0, 1)
+light_energy = 0.53
 shadow_enabled = true
 light_angular_distance = 8.0
 directional_shadow_max_distance = 85.0
@@ -722,6 +723,7 @@ material_override = SubResource("ShortcutPath")
 mesh = SubResource("SignalCap")
 
 [node name="Paths" type="Node3D" parent="."]
+script = ExtResource("tracks")
 
 [node name="Arrival" type="MeshInstance3D" parent="Paths"]
 position = Vector3(0, 0.02, -12.5)

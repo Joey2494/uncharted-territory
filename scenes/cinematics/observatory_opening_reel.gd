@@ -70,9 +70,23 @@ var _crossfade: Tween
 var _prepared_viewports := {}
 var _started_at := 0
 var _elapsed := 0.0
+var _grade:=ShaderMaterial.new()
+var _cut_seconds:=CROSSFADE_DURATION
 
 
 func _ready() -> void:
+	var shade:=ColorRect.new()
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_grade.shader=preload("res://scenes/cinematics/opening_frame.gdshader")
+	shade.material=_grade
+	_frame.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame.move_child(shade,_subtitle.get_index())
+	for label: Label in [_subtitle,_narration]:
+		label.add_theme_constant_override("outline_size",3)
+		label.add_theme_constant_override("shadow_offset_y",2)
+		label.add_theme_color_override("font_shadow_color",Color(0,0,0,.75))
+	_subtitle.add_theme_color_override("font_color",Color("ffdfaa"))
 	_frame.resized.connect(_size_subtitle)
 	_size_subtitle()
 	if DisplayServer.get_name() != "headless":
@@ -95,9 +109,9 @@ func _process(_delta: float) -> void:
 
 
 func _size_subtitle() -> void:
-	var font_size := clampi(roundi(_frame.size.x * 0.024), 20, 33)
+	var font_size := clampi(roundi(_frame.size.x * 0.022), 12, 40)
 	_subtitle.add_theme_font_size_override("font_size", font_size)
-	_narration.add_theme_font_size_override("font_size", font_size)
+	_narration.add_theme_font_size_override("font_size", roundi(font_size*.94))
 
 
 func _show_narration(text: String, alpha: float) -> void:
@@ -113,6 +127,13 @@ func _show_dialogue(speaker: String, text: String, alpha: float) -> void:
 
 
 func _present() -> void:
+	_present_frame()
+	_grade.set_shader_parameter("narration",_narration.modulate.a)
+	_grade.set_shader_parameter("dialogue",_subtitle.modulate.a)
+	var warm:=1. if _mounted_scene==KINGDOM_STAGE or _camera_shot in [&"hearth",&"handover"] else .12
+	_grade.set_shader_parameter("warmth",warm)
+
+func _present_frame() -> void:
 	_veil.color = Color(VEIL_COLOR, 1.0 - smoothstep(0.0, 0.65, _elapsed))
 	if start_with_kingdom and _elapsed < KINGDOM_DURATION:
 		_switch_stage(KINGDOM_STAGE)
@@ -153,6 +174,9 @@ func _switch_stage(scene: PackedScene, camera_shot: StringName = &"") -> void:
 	if scene == _mounted_scene and camera_shot == _camera_shot:
 		return
 	var started := Time.get_ticks_msec()
+	_cut_seconds=.74 if scene==RUIN_STAGE or scene==EMBER_STAGE else CROSSFADE_DURATION
+	if camera_shot==&"handover": _cut_seconds=.21
+	if camera_shot==&"journey": _cut_seconds=.32
 	_hold_previous_frame()
 	if scene != _mounted_scene:
 		_mount_stage(scene)
@@ -186,7 +210,7 @@ func _hold_previous_frame() -> void:
 
 func _dissolve_previous_frame() -> void:
 	_crossfade = create_tween().set_trans(Tween.TRANS_SINE)
-	_crossfade.tween_property(_previous_frame, "modulate:a", 0.0, CROSSFADE_DURATION)
+	_crossfade.tween_property(_previous_frame, "modulate:a", 0.0, _cut_seconds)
 	_crossfade.tween_callback(_release_previous_frame)
 
 
@@ -280,12 +304,13 @@ func _present_ruin(time: float) -> void:
 
 func _present_embers(time: float) -> void:
 	_present_cues(EMBER_CUES, time)
-	_stage.present_embers(maxf(0.0, time), _subtitle.modulate.a)
+	_stage.present_embers(maxf(0.0, time), 0.0)
 
 
 func _present_firebearer(time: float) -> void:
 	var scene_time := time + FIREBEARER_SHOT.DIALOGUE_START
-	var shot := &"departure" if scene_time >= FIREBEARER_SHOT.DEPARTURE_CUT else &"handover"
+	var shot:=&"hearth" if scene_time<FIREBEARER_SHOT.HANDOFF_CUT else &"handover"
+	if scene_time>=FIREBEARER_SHOT.DEPARTURE_CUT: shot=&"departure"
 	_switch_stage(FIREBEARER_STAGE, shot)
 	_present_cues(FIREBEARER_CUES, scene_time)
 	_stage.present_firebearer(time, _subtitle.modulate.a)
@@ -309,6 +334,8 @@ func _present_cues(cues: Array, time: float) -> void:
 	if speaker.is_empty():
 		_show_narration(cue.text, alpha)
 	else:
+		if time<FIREBEARER_SHOT.HANDOFF_CUT:
+			alpha*=smoothstep(FIREBEARER_SHOT.DIALOGUE_START,FIREBEARER_SHOT.DIALOGUE_START+.42,time)
 		_show_dialogue(speaker, cue.text, alpha)
 
 

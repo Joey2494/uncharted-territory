@@ -230,6 +230,9 @@ func night() -> void:
 	check(not world.is_exit_open(),"出示断管后仍需归还半颗火种")
 	await capture("7-归还名字")
 	await use()
+	var connection: Node = world.get_node("FireNightConnection")
+	check(connection.playing and not world.is_exit_open(), "片尾演出时出口保持关闭")
+	if connection.playing: await connection.finished
 	await close_page("new_pact")
 	await close_page("sunrise")
 	await frames(15)

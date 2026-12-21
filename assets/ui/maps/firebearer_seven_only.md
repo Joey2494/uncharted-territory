@@ -1,0 +1,7 @@
+# 仅保留七关的藏宝图
+
+当前关卡选择使用 `firebearer_seven_only.png`。使用内置 imagegen 编辑原七关地图，移除左下角余烬镇灯塔、港口、起始名称卷轴和通向第一关的短路线。七个关卡、卷轴位置和彼此连接路线保留。同步移除动态 OriginLabel 及灯塔专用雾效豁免区域。
+
+提示词：
+
+Precise-object-edit of this existing game treasure map. Remove ONLY the coastal lighthouse village and harbor at far lower-left, its small buildings, boats and quay, its blank scroll nameplate underneath, and the short dashed starting path between this lighthouse village and the old Gothic castle immediately above it. The edit area is exclusively normalized x=0.02..0.19, y=0.58..0.79. Replace this removed eighth/start location with seamlessly matching aged yellow parchment, sparse natural coastline/earth contour ink hatching, with no new landmark or scroll. Do not leave a rectangular patch or abrupt texture boundary. Preserve ALL SEVEN main quest landmarks and all their blank scroll labels exactly: Gothic ruins middle-left, coal mine top-left, tidal workshop top-center, observatory top-right, sunken royal palace middle-right with broken crown, furnace lower-center, three-lamp night cavern bottom-left-center. Preserve the entire connecting route between those seven locations, their positions, sizes, architecture, linework, paper edges, folds, compass and decorative borders. The old Gothic castle is now the first location, without an incoming route from a lighthouse. Do NOT add text or new markers, do not redesign anything else. Keep same 3:2 dimensions and warm sepia/dark-gold antique parchment drawing style. Output complete edited map with opaque parchment background.

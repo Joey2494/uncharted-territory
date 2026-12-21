@@ -66,13 +66,22 @@ func _begin(label: String) -> void:
 func _material(label: String, floor_surface: bool) -> StandardMaterial3D:
 	var noise := FastNoiseLite.new()
 	noise.seed = 991
-	noise.frequency = 0.005
+	noise.frequency = 0.014
+	noise.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	noise.domain_warp_enabled = true
+	noise.domain_warp_amplitude = 18.0
+	if floor_surface:
+		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+		noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		noise.frequency = 0.007
+		noise.domain_warp_amplitude = 15.0
+		noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	noise.fractal_octaves = 3
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0,0.25,0.45,0.68,1.0])
 	ramp.colors = PackedColorArray([Color(0.24,0.26,0.25),Color(0.31,0.32,0.30),Color(0.36,0.37,0.35),Color(0.41,0.41,0.385),Color(0.46,0.45,0.42)])
 	if floor_surface:
-		ramp.colors = PackedColorArray([Color(0.27,0.28,0.26),Color(0.31,0.32,0.30),Color(0.35,0.35,0.33),Color(0.375,0.37,0.345),Color(0.40,0.39,0.36)])
+		ramp.colors = PackedColorArray([Color(0.295,0.31,0.30),Color(0.335,0.34,0.33),Color(0.35,0.35,0.33),Color(0.375,0.37,0.345),Color(0.40,0.39,0.36)])
 	var texture := NoiseTexture2D.new()
 	texture.width = 1024
 	texture.height = 1024
@@ -82,7 +91,7 @@ func _material(label: String, floor_surface: bool) -> StandardMaterial3D:
 	texture.color_ramp = ramp
 	var roughness_ramp := Gradient.new()
 	roughness_ramp.offsets = ramp.offsets
-	roughness_ramp.colors = PackedColorArray([Color(0.24,0.24,0.24),Color(0.40,0.40,0.40),Color(0.76,0.76,0.76),Color(0.98,0.98,0.98),Color.WHITE])
+	roughness_ramp.colors = PackedColorArray([Color(0.67,0.67,0.67),Color(0.72,0.72,0.72),Color(0.76,0.76,0.76),Color(0.98,0.98,0.98),Color.WHITE])
 	var roughness_map := NoiseTexture2D.new()
 	roughness_map.width = 1024
 	roughness_map.height = 1024
@@ -118,14 +127,14 @@ func _material(label: String, floor_surface: bool) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.resource_name = label
 	material.albedo_texture = texture
-	material.albedo_color = Color(0.96,0.96,0.93) if floor_surface else Color.WHITE
+	material.albedo_color = Color(0.91,0.95,1.0) if floor_surface else Color(0.7,0.77,0.84)
 	material.vertex_color_use_as_albedo = true
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
-	material.uv1_scale = Vector3.ONE*0.045
+	material.uv1_scale = Vector3(0.065,0.19,0.065)
 	material.normal_enabled = true
 	material.normal_texture = normal_texture
-	material.normal_scale = 0.12 if floor_surface else 0.25
+	material.normal_scale = 0.24 if floor_surface else 0.36
 	material.detail_enabled = true
 	material.detail_albedo = grain_texture
 	material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
@@ -141,7 +150,7 @@ func _material(label: String, floor_surface: bool) -> StandardMaterial3D:
 	material.ao_texture = _ambient_ramp
 	material.ao_light_affect = 0.12
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	material.metallic_specular = 0.40
+	material.metallic_specular = 0.16
 	material.cull_mode = BaseMaterial3D.CULL_BACK
 	return material
 
@@ -191,10 +200,12 @@ func floor_mesh(label: String, dimensions: Vector2, origin: Vector3, openings: V
 			if (at.x < 0 and absf(at.z) < openings.z) or (at.x > 0 and absf(at.z) < openings.w): edge = half.y-absf(at.z)
 			var world := at+origin
 			var wash := _noise.get_noise_2d(world.x*0.65,world.z*0.65)
-			var margin := 1.35+wash*0.9
+			var margin := 2.65+wash*1.5
 			var contact := 1.0-smoothstep(0.10,margin,edge)
 			var damp := smoothstep(-0.1,0.42,wash)*contact
-			shades.append(Color(1.0,0.99,0.95).lerp(Color(0.62,0.67,0.65),damp*0.55))
+			var patina := 0.93+0.12*_noise.get_noise_2d(world.x*0.31,world.z*0.47)
+			var shade := Color(1.0,0.99,0.95).lerp(Color(0.62,0.67,0.65),damp*0.55)
+			shades.append(Color(shade.r*patina,shade.g*patina,shade.b*patina))
 			occlusions.append(clampf(1.0-contact*0.46,0.42,0.995))
 	for z in rows:
 		for x in columns:
@@ -320,7 +331,7 @@ func wall_mesh(label: String, center: Vector3, size: Vector3, normal: Vector3, r
 	for j in ROOF_STEPS:
 		for i in columns:
 			var a := j*stride+i
-			stone.quad(roof[a],roof[a+1],roof[a+stride],roof[a+stride+1],Color(0.90,0.90,0.85))
+			stone.quad(roof[a],roof[a+1],roof[a+stride],roof[a+stride+1],Color(0.58,0.6,0.62))
 	# Doorway reveals and corner ends close the solid shell, rather than exposing a plane.
 	for side in [0,columns]:
 		var cap: Array[Vector3] = []

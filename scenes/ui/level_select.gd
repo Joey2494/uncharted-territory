@@ -122,9 +122,19 @@ func _update_labels() -> void:
 func _layout_map() -> void:
 	if not is_node_ready():
 		return
-	var available := Vector2(maxf(200,size.x-32),maxf(150,size.y-108))
-	var paper_size := Vector2(minf(available.x,available.y*1.5),minf(available.y,available.x/1.5))
-	_paper.position = Vector2((size.x-paper_size.x)*.5,(available.y-paper_size.y)*.5+12)
+	# Reserve the same space above and below so the map itself stays centred.
+	var compact := size.y < 480 or size.x < 600
+	var gap := 5.0 if compact else 10.0
+	start_button.custom_minimum_size.y = 32.0 if compact else 44.0
+	start_button.add_theme_font_size_override("font_size",14 if compact else 19)
+	var footer: VBoxContainer = $Footer
+	footer.size = Vector2(maxf(1.,size.x-24.),0.)
+	var margin := gap + footer.size.y + 4.
+	var available := Vector2(maxf(1.,size.x-32.),maxf(1.,size.y-2.*margin))
+	var original := _paper.texture.get_size()
+	var paper_size := original * minf(available.x/original.x,available.y/original.y)
+	_paper.position = (size-paper_size)*.5
+	footer.position = Vector2(12.,_paper.position.y+paper_size.y+gap)
 	_paper.size = paper_size
 	_fog.position = _paper.position
 	_fog.size = paper_size
@@ -146,9 +156,6 @@ func _layout_map() -> void:
 		var text_size:=font.get_multiline_string_size(CAPTIONS[i],HORIZONTAL_ALIGNMENT_CENTER,-1,font_size)
 		button.size=Vector2(paper_size.x*.21,maxf(paper_size.y*.08,text_size.y+button.marker_height+2))
 		button.position=paper_size*ENTRY_CENTERS[i]-Vector2(button.size.x*.5,button.marker_height*.5)
-	var small := size.x < 600
-	%Actions.add_theme_constant_override("separation", 12 if small else 32)
-	start_button.add_theme_font_size_override("font_size",14 if small else 19)
 
 func get_level_button(level_id: StringName) -> Button:
 	return _buttons.get(level_id)

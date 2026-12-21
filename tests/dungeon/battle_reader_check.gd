@@ -19,6 +19,8 @@ static func press(tree: SceneTree, code: Key, repeat := false) -> void:
 	tree.root.push_input(key)
 
 static func confirm(tree: SceneTree, host: Node) -> void:
+	var reel: Node=host._dungeon.get_node_or_null("VictoryReel")
+	if reel!=null and reel.playing: await reel.finished
 	var story: Node = host._story
 	var reader: Node = story.reader
 	for i in 15:

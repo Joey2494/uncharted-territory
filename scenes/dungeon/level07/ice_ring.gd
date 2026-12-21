@@ -60,7 +60,7 @@ func build(world: Node3D) -> void:
 		w.lamps[i].hide()
 	keeper(Vector2(-9.7,3.2),Color("#6b77b4"))
 	keeper(Vector2(-1.6,-9.3),Color("#277f93"))
-	keeper(Vector2(9.65,4.6),Color("#c65544"))
+	keeper(w.XIAOMAN_START,Color("#c65544"))
 	for i in 9:
 		var a := TAU*i/9
 		var dir := Vector2.RIGHT.rotated(a)

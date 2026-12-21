@@ -1,0 +1,55 @@
+Static environment cache (second and third levels)
+
+Runtime scope
+- Cave: floor_mesh and wall_mesh. Tomb: wall, floor_art, column and arch.
+- 92 cave and 175 tomb visual prototypes are stored in two compressed resources.
+- The existing generators still create every collider, room, enemy, gate, station,
+  light, particle effect and gameplay state. Cached nodes have no scripts or physics.
+- Main sandstone/limestone noise textures, cave ripple/cocoon textures and the blue
+  reservoir ripple are losslessly saved as ImageTexture resources, including the
+  original pixel format and mipmaps. Identical images share one texture.
+
+Cache identity and fallback
+- Keys include all generator arguments. Cave floor keys also include protected
+  areas, planned basins and crack cells. Changed positions/dimensions therefore
+  cannot use geometry baked for another room.
+- Each hit restores the generator's final RNG state so following procedural
+  details retain their original placement. No global gameplay RNG is modified.
+- Bundles contain generator source hashes, a schema/revision and engine version.
+  Available source files are checked at activation. Missing, stale or unsupported
+  caches, unknown keys and absent optional textures use the original generator.
+- Exported builds without source files validate revision/schema/engine version;
+  regenerate and run the cache tests as part of a build after changing generators.
+- Mesh surfaces/materials are immutable shared resources. Node instances are new
+  each time. The existing camera still duplicates materials into per-mesh overrides
+  for fading, so it cannot change another instance or the baked prototype.
+- Providers reference-count active bundles and release them when their level leaves.
+  There is no accumulating in-memory node cache and no user save/config dependency.
+
+Loading
+- resource_transition queues the level PackedScene and its optional art bundle
+  with ResourceLoader. The displayed resource progress is the mean of the actual
+  request progress values (one unit per queued resource request), not elapsed time.
+- A 100% resource-complete frame is still presented only after those requests have
+  finished. Scene initialization then uses the already-read visual resources.
+- A missing bundle is skipped; a failed optional bundle falls back to procedural
+  visuals. Standalone/editor scenes can load their bundle directly through a provider.
+- Include assets/environment_cache/*.res when exporting. No export preset existed
+  in this checkout when this cache was added.
+
+Regeneration (from the active project only)
+  godot --headless --path . --script res://tools/rendering/bake_static_art.gd
+
+The baker disables playback, runs the existing deterministic visual generators,
+waits for noise images, deduplicates identical images, then saves compressed bundles
+through a temporary file. It never reads/writes the player's actual profile.
+
+Validation
+  godot --headless --path . --script res://tests/scenes/static_art_cache_tests.gd
+
+The cache contract covers static-only prototypes, input misses, source/schema
+invalidation, RNG state, independent node/material overrides and provider release.
+Existing cave, ground, habitat, tomb, camera and campaign/loading tests also apply.
+Native before/after geometry/material/collision signatures and fixed-view captures,
+performance measurements and rendering isolation probes are under:
+  output/loading-static-cache-2026-11-20 (outside the project root)

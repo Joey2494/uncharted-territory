@@ -1,6 +1,7 @@
 extends "res://scenes/dungeon/depths/depths.gd"
 const Ice = preload("res://scenes/dungeon/level07/ice_ring.gd")
 const LAMPS := [Vector2(-8,4),Vector2(0,-8),Vector2(8,4)]
+const XIAOMAN_START := Vector2(10.,6.45)
 const NEST := Vector2(4,4)
 const PANEL := Vector2(6,4)
 const SHIELD := Vector2(9,0)
@@ -89,6 +90,7 @@ func protected_at(p: Vector2) -> bool:
 	return false
 
 func advance(delta: float) -> void:
+	if _victory_playing(): return
 	var p := here()
 	# 阅读期间由战役暂停，合上手记才推进下一段。
 	if next_page != "":
@@ -139,15 +141,18 @@ func advance(delta: float) -> void:
 			shadow.rotation.y += delta*2.4
 			if shield_time <= 0 and p.distance_to(LAMPS[2]) < 2.85: burn()
 		Step.SHARE,Step.DAWN:
-			for i in released.size():
-				var n := released[i]
-				n.position = n.position.move_toward(pos(LAMPS[i%3],1.4),delta*2.4)
+			_move_released(delta)
 			if step == Step.DAWN:
 				step = Step.END
 				read("sunrise")
 		Step.END:
 			open_exit()
 			finish()
+
+func _move_released(delta: float) -> void:
+	for i in released.size():
+		var n:=released[i]
+		n.position=n.position.move_toward(pos(LAMPS[i%3],1.4),delta*2.4)
 
 func _update_rift(p: Vector2) -> void:
 	var end := SHIELD if shut else NEST
@@ -183,6 +188,7 @@ func _rest(p: Vector2,delta: float) -> void:
 			progression_feedback.emit("光环合拢了。回到静夜中心取回碎火。")
 
 func can_use(id: String) -> bool:
+	if _victory_playing(): return false
 	match id:
 		"first": return step == Step.FIRST
 		"second": return step == Step.SECOND
@@ -258,18 +264,17 @@ func use_fixture(id: String) -> void:
 					released.append(n)
 				read("broken_pipe")
 			else:
-				step = Step.DAWN
-				soothed = true
-				ember.hide()
-				var sun := mote(Vector2.ZERO,GOLD)
-				sun.scale = Vector3.ONE*2.0
-				sun.create_tween().tween_property(sun,"position:y",4.1,1.8)
-				$Sun.light_color = GOLD
-				$Sun.light_energy = 1.42
-				var env: Environment = $WorldEnvironment.environment
-				env.background_color = Color("#f2b071")
-				env.fog_light_color = Color("#f4ab83")
-				read("new_pact")
+				var connection:=get_node_or_null("FireNightConnection")
+				if connection!=null: connection.play(_complete_connection)
+				else: _complete_connection()
+
+func _complete_connection() -> void:
+	if step != Step.SHARE or soothed: return
+	step = Step.DAWN
+	soothed = true
+	ember.hide()
+	read("new_pact")
+
 
 func lamp_drained() -> void:
 	lamps[1].hide()
@@ -286,6 +291,18 @@ func half_phase() -> void:
 
 func actor_down(actor: CharacterBody3D) -> void:
 	if actor != boss and actor != eater: return
+	var reel:=get_node_or_null("VictoryReel")
+	if actor==boss and reel!=null:
+		if reel.played: return
+		if reel.play(_report_battle.bind(actor)): return
+	_report_battle(actor)
+
+func _victory_playing() -> bool:
+	var reel:=get_node_or_null("VictoryReel")
+	var connection:=get_node_or_null("FireNightConnection")
+	return (reel!=null and reel.playing) or (connection!=null and connection.playing)
+
+func _report_battle(actor: CharacterBody3D) -> void:
 	if story != null:
 		story.after_battle("D" if actor == boss else "B", _release_room.bind(actor))
 	else:
@@ -296,6 +313,8 @@ func _release_room(actor: CharacterBody3D) -> void:
 		step = Step.SECOND
 		fixtures.second.title = "修复熄灭的二灯" if not lamps[1].visible else "拆除聚光件，接通灯路"
 	elif actor == boss:
+		var reel:=get_node_or_null("VictoryReel")
+		if reel!=null: reel.restore_lamps()
 		step = Step.PIPE
 		ember.show()
 		for source in lamps: source.show()

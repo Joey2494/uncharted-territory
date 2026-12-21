@@ -11,13 +11,13 @@ func apply(level: Node3D) -> void:
 	if not layout.has_node("G/MailMaintenanceArt"): MAIL.new().build(layout.get_node("G"),level.get_node("Mail"))
 	if not layout.has_node("K/MirrorRoomArt"): MIRROR.new().build(layout.get_node("K"),level.get_node("Puzzles"))
 	if not layout.has_node("L/NightDarkroomArt"): DARKROOM.new().build(layout.get_node("L"),level.get_node("Puzzles"))
-	# Keep the tagged abyss surface outside material batching and use the same
-	# background treatment as the restored well and the original courtyard.
+	# Keep the tagged abyss surface outside material batching and fade its outer
+	# edge into the distant vault.
 	for view: MeshInstance3D in layout.get_node("F/WalkwayArt").find_children("*","MeshInstance3D",true,false):
 		if view.get_meta("observatory_background_surface","") != "abyss": continue
 		if view.get_meta("observatory_background_finished",false): continue
 		var material := ShaderMaterial.new()
-		material.shader = level.get_node("WorldEnvironment").finish.ABYSS
+		material.shader = preload("res://scenes/dungeon/level04/lower_gallery.gdshader")
 		view.material_override = material
 		view.set_meta("ignore_shutter_overlay",true)
 		view.set_meta("observatory_background_finished",true)

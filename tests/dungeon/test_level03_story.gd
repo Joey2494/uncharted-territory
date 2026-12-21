@@ -204,6 +204,7 @@ func run() -> void:
 
 	for path: String in [PROFILE.override_path, PROGRESS.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	print("LEVEL03_STORY: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
