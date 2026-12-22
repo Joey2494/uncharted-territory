@@ -14,7 +14,7 @@ var world: Node
 var reader: Node
 var speech: Label
 var _reading_site := ""
-const REQUIRED_STORY := ["palace_verdict", "broken_pipe", "new_pact", "sunrise"]
+const REQUIRED_STORY := ["palace_servant", "palace_verdict", "broken_pipe", "new_pact", "sunrise"]
 var _battle_page := ""
 var _release: Callable
 var _cinematic := false

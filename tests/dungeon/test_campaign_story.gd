@@ -101,6 +101,7 @@ func run() -> void:
 		host._on_player_died()
 		check(not hud.hint_dock.is_running(), "死亡优先接管")
 		paused = false
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	print("战役剧情与取景：%d 项，%d 失败" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -127,8 +128,8 @@ func verify_saved_journal(token: String) -> void:
 		and migrated.get_last_played_level() == &"level4", "迁移保留灯机、正式通关和继续游戏")
 	check(route.get("body", "").contains("绘图人：铁誓守卫") and not route.body.contains("旧正文")
 		and route.read and route.rooms == ["A", "B"] and route.links == ["AB"], "按新正文恢复已读状态、绘图人及归路")
-	check(pages.get("half_list", {}).get("visual", {}).get("erased_first_line", false),
-		"半尺纸页迁移后仍使用真实刮除效果")
+	check(pages.get("half_list", {}).get("body","").contains("1 至 6") and not pages.half_list.visual.get("erased_first_line",false),
+		"搜查清单迁移后可读到已经撬开的六层，旧刮痕不再遮住数字")
 	check(pages.get("cave_sign", {}).get("variant") == "powered" and not pages.has("obsolete"),
 		"保留导能变体并清退过期读物")
 	migrated.mark_played(4)

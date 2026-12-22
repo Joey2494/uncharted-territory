@@ -74,7 +74,7 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 			_last_played = StringName(played.back())
 
 func is_unlocked(id: StringName) -> bool:
-	# 本地测试版五关均开放，通关和最近游玩仍按真实行为记录。
+	# 本地测试版七关均开放，通关和最近游玩仍按真实行为记录。
 	return String(id) in LEVEL_IDS
 func has_played(id: StringName) -> bool: return String(id) in played
 func is_completed(id: StringName) -> bool: return String(id) in completed
