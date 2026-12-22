@@ -49,14 +49,14 @@ static func build(parent: Node3D) -> void:
 	_candle(parent, Vector3(5.65, 0, -49.4))
 
 	# 王座厅前窄后阔，屏风遮住一侧来弹，断柱之间留下可绕行的侧翼。
-	_carpet(parent, Vector3(0, 0.022, -73.0), Vector2(4.4, 11.4), Color("#30212b"))
-	_screen(parent, Vector3(-11.75, 0, -69.8), 3.38, -0.24)
-	_screen(parent, Vector3(12.35, 0, -71.8), 3.18, 0.42)
-	_pillar(parent, Vector3(-8.5, 0, -73.05), 2.18)
-	_pillar(parent, Vector3(9.1, 0, -74.3), 2.76)
-	_pillar(parent, Vector3(-10.75, 0, -78.25), 1.37)
-	_slab(parent, "BrokenSeatDais", Vector3(-6.0, 0, -79.3), Vector3(2.65, 0.88, 1.3), -0.22)
-	Layout.block(parent, Vector3(-2.3, 0.03, -85.8), Vector3(0.23, 0.051, 10.9), Layout.BRASS, true)
+	_carpet(parent, Vector3(0, 0.022, -93.0), Vector2(4.4, 11.4), Color("#30212b"))
+	_screen(parent, Vector3(-11.75, 0, -89.8), 3.38, -0.24)
+	_screen(parent, Vector3(12.35, 0, -91.8), 3.18, 0.42)
+	_pillar(parent, Vector3(-8.5, 0, -93.05), 2.18)
+	_pillar(parent, Vector3(9.1, 0, -94.3), 2.76)
+	_pillar(parent, Vector3(-10.75, 0, -98.25), 1.37)
+	_slab(parent, "BrokenSeatDais", Vector3(-6.0, 0, -99.3), Vector3(2.65, 0.88, 1.3), -0.22)
+	Layout.block(parent, Vector3(-2.3, 0.03, -105.8), Vector3(0.23, 0.051, 10.9), Layout.BRASS, true)
 
 static func banquet_table(parent: Node3D, at: Vector3, width: float, yaw := 0.0) -> StaticBody3D:
 	var hitbox := Vector3(width, 1.16, 0.99)

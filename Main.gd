@@ -75,7 +75,7 @@ func _ready() -> void:
 		"太阳坠落后，王国用圣灯照亮了千年。百年前灯灭了，如今余烬镇的最后一座灯塔也快烧尽。你带着火种，从旧王城出发。",
 		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",
 		"第三关 · 潮汐工坊\n调节潮位并泄压，穿过中心闸，取回灯机。",
-		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，在北侧升降台收起泊星针并重燃圣灯。",
+		"第四关 · 日晷观测站\n校准双翼，通过主穹顶试炼，到北侧升降台与黎确认库存，拉下供光杆。",
 		"第五关 · 沉没王城\n追踪夺光管路，打开祭灯所的门，打碎日蚀冠。",
 		"第六关 · 深渊兵工厂\n穿过检修道，关停夜炉，把迷失的名字带回井口。",
 		"第七关 · 夜之层\n接通三盏古灯，找到小满，替坠火寻一夜安眠。"
@@ -237,10 +237,10 @@ func _on_boss_died() -> void:
 	if not _dungeon.is_exit_opening() and not _dungeon.is_exit_open():
 		var objective := "进入大厅解除出口封印"
 		if level_id == 7:
-			_hud.show_item_message("吞光的外壳碎了 · 在夜心出示断管")
+			_hud.show_item_message("外壳碎了 · 收住武器，听晦说完")
 			return
 		if level_id == 6: objective = "回投料台，接回记忆"
-		if level_id == 3: objective = "完成泄压并清除其余守卫"
+		if level_id == 3: objective = "检查井壁暗格，取走灯机并读完警报"
 		if level_id == 4: objective = "清除主穹顶近卫后前往北侧升降台"
 		_hud.show_item_message("已击败%s · %s" % [_boss_name, objective])
 
@@ -256,7 +256,7 @@ func _on_exit_unlocked() -> void:
 	if _run_state != RunState.PLAYING or level_id == 7: return
 	var routes := [
 		"北门已开 · 沿旧矿轨前进", "矿道已通 · 向北前往出口",
-		"北闸已开 · 可在坊主倒下处取回灯机", "通往北侧升降台的路已开",
+		"灯机已经收好 · 沿北闸前往山顶", "通往北侧升降台的路已开",
 		"地缝已通 · 从王座后下行", "接应井南侧的下行井已开"
 	]
 	_hud.show_item_message(routes[level_id - 1], 65)
@@ -437,7 +437,7 @@ func _resume_playing() -> void:
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
 	var codex := get_node_or_null("EnemyCodexController")
-	return (codex != null and codex.is_open()) or (_story != null and (_story._cinematic or (_story.reader != null and _story.reader.is_open()))) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
+	return (codex != null and codex.is_open()) or (_story != null and (is_instance_valid(_story.panel) or _story._cinematic or (_story.reader != null and _story.reader.is_open()))) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:

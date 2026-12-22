@@ -292,6 +292,9 @@ func _tick_battle(delta: float) -> void:
 		if _enemies.is_empty() and _reinforced:
 			_finish_battle()
 			return
+		if active_room == "I" and _level.trial.dark and is_instance_valid(_jailer):
+			light.effect.set_shader_parameter("enabled",false)
+			return
 		if active_room == "H" and not _reinforced and _warning_left < 0 and light.elapsed+delta >= SWEEP.LOCK_END:
 			_warn_reinforcement(SWEEP.ROUND_END-light.elapsed)
 		var targets: Array = [_player]
@@ -321,7 +324,7 @@ func _handle_half_health(light: Node3D) -> bool:
 		var target := _at("I",Vector2(5.4,2.0),0)
 		_jailer.announce_advance(target)
 		_jailer.state_changed.emit("移步开道")
-		feedback.emit("女巫移步开道 · 百叶暂歇，绕至东侧扳杆")
+		feedback.emit("黎移步开道 · 百叶暂歇，绕至东侧扳杆")
 		return true
 	return false
 

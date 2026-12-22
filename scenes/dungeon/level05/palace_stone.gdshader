@@ -40,13 +40,13 @@ void fragment() {
 	if(floor_face && abs(at.y)<0.005){
 		base=mix(base,vec3(0.295,0.305,0.322)*(0.54+0.46*grout),0.30);
 		float aisle=abs(at.x);
-		if(at.z < -63.0 && at.z > -81.0){
+		if(at.z < -83.0 && at.z > -101.0){
 			float edge_distance=abs(aisle-2.74);
 			base*=1.0-0.22*(1.0-smoothstep(0.22,0.28,edge_distance));
 			float inlay=1.0-smoothstep(0.013,0.042,abs(edge_distance-0.205));
 			base=mix(base,vec3(0.435,0.362,0.25),inlay*0.70);
 			for(int i=0;i<3;i++){
-				vec2 foot=i==0 ? vec2(-8.5,-73.05) : (i==1 ? vec2(9.1,-74.3) : vec2(-10.75,-78.25));
+				vec2 foot=i==0 ? vec2(-8.5,-93.05) : (i==1 ? vec2(9.1,-94.3) : vec2(-10.75,-98.25));
 				base*=mix(0.46,1.0,smoothstep(0.62,1.65,distance(at.xz,foot)));
 			}
 		}

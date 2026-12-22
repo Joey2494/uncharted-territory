@@ -53,8 +53,8 @@ func walk(to: Vector2, label: String) -> void:
 func run() -> void:
 	capture_enabled="--capture" in OS.get_cmdline_user_args()
 	var token := "%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
-	Profile.override_path="res://.godot/review-camera-profile-"+token+".cfg"
-	Progress.override_path="res://.godot/review-camera-progress-"+token+".cfg"
+	Profile.override_path="user://review-camera-profile-"+token+".cfg"
+	Progress.override_path="user://review-camera-progress-"+token+".cfg"
 	for size in [Vector2i(1280,720),Vector2i(1920,1080),Vector2i(720,720)]:
 		root.mode=Window.MODE_WINDOWED
 		root.size=size
@@ -62,6 +62,7 @@ func run() -> void:
 		await frames(10)
 		host=current_scene
 		host._on_run_started()
+		host.get_node("EnemyCodexController")._auto_popup=false
 		map=host._dungeon
 		player=host._player
 		player._invulnerability_remaining=100000
@@ -84,6 +85,7 @@ func run() -> void:
 			root.get_texture().get_image().save_png("res://docs/review/pr18-evidence/maintenance-camera-%dx%d.png" % [size.x,size.y])
 		for enemy in map.get_node("Enemies").get_children():
 			if enemy.get_meta("room",&"")==&"I": enemy.take_damage(999)
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 		await frames(45)
 		await walk(Vector2(-25,-20),str(size)+" leaving I center")
 		await walk(Vector2(-25,-11),str(size)+" exiting I to corridor")

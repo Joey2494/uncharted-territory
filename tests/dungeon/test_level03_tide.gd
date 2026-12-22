@@ -2,6 +2,7 @@ extends SceneTree
 ## 第三关独立预览的状态、实体门锁和交互回归。
 
 const SCENE := "res://scenes/dungeon/level03/Level03Preview.tscn"
+const Items = preload("res://data/item_catalog.gd")
 
 var level: Node3D
 var player: CharacterBody3D
@@ -43,8 +44,13 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	await _walk(Vector2(20, -24.6))
 	await _walk(Vector2(44.8, -24.6))
+	var inventory = player.get_node("ItemInventory")
+	var guards_before: int = inventory.guard_count
+	var gold_before: int = inventory.gold
 	await _press_e(&"reward")
-	_check(player.get_node("ItemInventory").rune_count == 1, "经 F 东侧实走探访 H 并领取支线奖励")
+	await create_timer(3.1).timeout
+	await _press_e(&"reward")
+	_check(inventory.guard_count == guards_before + 1 and inventory.gold == gold_before + 10, "经 F 东侧实走探访 H，领取一枚守护符文及十金币")
 	await _walk(Vector2(20, -24.6))
 	Input.action_release("sprint")
 
@@ -60,7 +66,8 @@ func _run() -> void:
 	await _clear_room(&"I")
 	await _use(&"director")
 	await _use(&"tide")
-	await _use(&"charge")
+	for i in 3: await _use(&"charge")
+	await create_timer(1.5).timeout
 	_check(level.get_storage_state() == 1, "东向高水位允许 F 储能")
 	await _use(&"tide")
 	_check(level.get_storage_state() == 1, "降潮保留储能")
@@ -69,17 +76,22 @@ func _run() -> void:
 	await _use(&"director")
 	await _use(&"release")
 	_check(level.get_storage_state() == 2 and not _blocked(&"BG"), "西向低水位回流永久解锁 G")
-	_check(not level.get_node("Supplies/ServicePotion").is_visible_in_tree(), "泄压完成但未开维修门时仍无补给")
+	_check(not level.get_node("Supplies/ServiceRevivalCard").is_visible_in_tree(), "泄压完成但未开维修门时仍无补给")
 	await _use(&"service")
-	_check(level.get_node("Supplies/ServicePotion").is_visible_in_tree(), "低潮开门后才显示维修廊补给")
+	_check(not level.get_node("Supplies/ServiceRevivalCard").is_visible_in_tree(), "开门但未实走维修廊时不显示卡片")
+	player.global_position = Vector3(-41,0.05,-24)
+	await _settle()
+	player.global_position = Vector3(-43,0.05,-24)
+	await _settle()
+	_check(level.get_node("Supplies/ServiceRevivalCard").is_visible_in_tree(), "低潮开门并沿回廊走过弯道后显示补给")
 	_check(not _blocked(&"ID"), "I 手动开启小回环")
 
 	await _use(&"tide")
-	_check(not level.get_node("Supplies/ServicePotion").is_visible_in_tree(), "涨潮封路时收起未领的补给")
+	_check(not level.get_node("Supplies/ServiceRevivalCard").is_visible_in_tree(), "涨潮封路时收起未领的补给")
+	gold_before = inventory.gold
 	await _use(&"reward")
 	await _use(&"reward")
-	var inventory = player.get_node("ItemInventory")
-	_check(inventory.rune_count == 1 and inventory.energy_potion_count == 2, "H 组合奖励同局仅可领取一次")
+	_check(inventory.guard_count == guards_before + 1 and inventory.gold == gold_before, "回访 H 不会重复获得符文或金币")
 	_check(not _blocked(&"BG"), "高水位不会让泄压后的闸门重新锁上")
 
 	await _use(&"reset")
@@ -88,19 +100,23 @@ func _run() -> void:
 	_check(level.get_storage_state() == 0 and _blocked(&"BG") and _blocked(&"BE") and not _blocked(&"BC"), "确认重置恢复初始谜题")
 	_check(_blocked(&"FB") and _blocked(&"CI") and _blocked(&"ID"), "重置恢复三条谜题门")
 	_check(level.get_node("Progress").is_complete(&"C") and level.get_node("Progress").is_complete(&"F"), "重置保留清敌")
-	_check(inventory.rune_count == 1, "重置保留已领的奖励")
+	_check(inventory.guard_count == guards_before + 1, "重置保留已领的奖励")
 	_check(level.get_node_or_null("Supplies/ArrivalPotion") == null and inventory.potion_count == 1, "复位不刷新已收走的地面补给")
 	await _use(&"conductor")
 	await _use(&"director")
 	await _use(&"tide")
 	await _use(&"highwalk")
-	await _use(&"charge")
+	for i in 3: await _use(&"charge")
+	await create_timer(1.5).timeout
 	await _use(&"reward")
-	_check(inventory.rune_count == 1, "谜题重置不能刷新 H 奖励")
+	_check(inventory.guard_count == guards_before + 1, "谜题重置不能刷新 H 奖励")
 	await _use(&"tide")
 	await _use(&"director")
 	await _use(&"release")
 	_check(not level.is_victorious(), "解谜不能替代步入出口")
+	player.global_position = Vector3(-5.6,0.05,-24.25)
+	await _settle()
+	await _press_e(&"well")
 	await _clear_room(&"G")
 	await create_timer(0.45).timeout
 	_check(not level.is_victorious(), "击败守卫不能替代步入出口")
@@ -161,7 +177,8 @@ func _walk_main_route() -> void:
 	await _defeat(&"F")
 	await create_timer(0.4).timeout
 	await _walk(Vector2(25, -21.9))
-	await _press_e(&"charge")
+	for i in 3: await _press_e(&"charge")
+	await create_timer(1.5).timeout
 	await _walk(Vector2(20, -25.9))
 	await _press_e(&"highwalk")
 	await _walk(Vector2(21.8, -25.0))
@@ -188,7 +205,7 @@ func _walk_main_route() -> void:
 	await _press_e(&"service")
 	await _walk(Vector2(-29, -24))
 	await _walk(Vector2(-47.5, -24))
-	await _collect_supply("ServicePotion", 0)
+	await _collect_supply("ServiceRevivalCard", Items.REVIVE_CARD)
 	await _walk(Vector2(-49, -24))
 	await _walk(Vector2(-49, -2))
 	await _walk(Vector2(-48, -2))
@@ -201,6 +218,8 @@ func _walk_main_route() -> void:
 	await _collect_supply("GateRune", 2)
 	await _walk(Vector2(0, -15.4))
 	await _walk(Vector2(0, -21))
+	await _walk(Vector2(-5.65,-24.25))
+	await _press_e(&"well")
 	# 从战场向凹室侧和闸门正中各探测一次，两条退路都应有真实碰撞。
 	await create_timer(0.5).timeout
 	for x in [-5.2, 0.0]:
@@ -209,6 +228,7 @@ func _walk_main_route() -> void:
 		_check(not hit.is_empty() and hit.collider is StaticBody3D, "G 封场后不可退到闸后整备位 x=%s" % x)
 	await _defeat(&"G")
 	await create_timer(0.4).timeout
+	await _walk(Vector2(0, -24.25))
 	await _walk(Vector2(0, -47))
 	Input.action_release("sprint")
 	_check(level.is_victorious(), "用常规输入可连续跑通主线，且可以跳过 H")
@@ -279,10 +299,10 @@ func _check_restart() -> void:
 	level = current_scene
 	player = level.get_node("Player")
 	await _settle()
-	_check(level.get_node("Supplies").get_child_count() == 5 and not level.get_node("Supplies/ServicePotion").visible and not level.get_node("Supplies/HighwalkPotion").visible, "新局恢复三个常驻补给及两份随捷径开启的补给")
+	_check(level.get_node("Supplies").get_child_count() == 5 and not level.get_node("Supplies/ServiceRevivalCard").visible and not level.get_node("Supplies/HighwalkPotion").visible, "新局恢复三个常驻补给及两份随捷径开启的补给")
 	_check(level.get_storage_state() == 0 and _blocked(&"BG") and not _blocked(&"BC"), "新局恢复低水位和闸门初态")
 	_check(level.get_node("Enemies").get_child_count() == 8 and not level.get_node("Progress").is_complete(&"C"), "新局刷新四个战斗房的八名字远敌人")
-	_check(player.get_node("ItemInventory").rune_count == 0 and not level.is_victorious(), "新局没有保留奖励或结算状态")
+	_check(player.get_node("ItemInventory").guard_count == 0 and not level.is_victorious(), "新局没有保留奖励或结算状态")
 
 
 func _find_restart(parent: Node) -> Button:

@@ -2,6 +2,8 @@ extends Node3D
 ## Owns only character abilities. Movement, damage and weapon combat remain separate.
 
 signal feedback(message: String)
+## 每次进攻性技能实际出手时发一次。瞄准、增益和持续伤害不算新的出手。
+signal attack_released(kind: String)
 const CATALOG = preload("res://scenes/player/character_catalog.gd")
 const FIELD = preload("res://scenes/skills/gravity_field.gd")
 @onready var actor: CharacterBody3D = get_parent()
@@ -159,6 +161,7 @@ func _release_field() -> void:
 	field.source = actor
 	actor.get_parent().add_child(field)
 	field.global_position = target.position
+	attack_released.emit(get_configuration().kind)
 	cooldown_remaining = get_cooldown_duration()
 
 func _field_target() -> Dictionary:
@@ -227,6 +230,7 @@ func _finish_guard(counter: bool) -> void:
 	cooldown_remaining = get_cooldown_duration()
 	if not counter or actor.is_dead():
 		return
+	attack_released.emit(get_configuration().kind)
 	# Prototype counter: 2 base + one per blocked hit, capped at 5.
 	for target in FIELD.targets_in_radius(actor, actor.global_position, 2.5):
 		var direction: Vector3 = target.global_position - actor.global_position

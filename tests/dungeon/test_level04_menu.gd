@@ -1,5 +1,5 @@
 extends "res://tests/dungeon/test_level04_routes.gd"
-## 由选关按钮进入试玩，以同一条最短路线验证共享 HUD、弹窗、重开、结算和存档隔离。
+## 正式卡片进入战役。另用独立试玩场景检查共享 HUD、弹窗、重开、结算和存档隔离。
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const Campaign = preload("res://scripts/integration/campaign_progress.gd")
 const PRACTICE := "res://scenes/dungeon/Level04Practice.tscn"
@@ -20,19 +20,17 @@ func run() -> void:
 	await frames(10)
 	var nav: Node = current_scene.get_node("MenuNavigation")
 	nav._open_levels()
-	var button := nav.level_select.get_node("%PreviewButton") as Button
-	check(button.is_visible_in_tree(), "选关页提供独立试玩")
-	button.pressed.emit()
-	button.pressed.emit()
+	var button: Button = nav.level_select.get_level_button(&"level4")
+	check(button.is_visible_in_tree() and not button.disabled, "正式选关提供第四关卡片")
+	change_scene_to_file(PRACTICE)
 	await wait_handoff(PRACTICE)
-	check(current_scene.scene_file_path == PRACTICE, "多次点击进入同一个试玩场景")
+	check(current_scene.scene_file_path == PRACTICE, "独立场景保留试玩和存档隔离")
 	if current_scene.scene_file_path == PRACTICE:
 		await check_hud_and_inputs()
 		await check_restarts()
 		await check_pause_return()
 		if failures == 0:
-			# 从选关第二次开始，加上击败首领后离站的完整回程，检查通关也不会写盘。
-			current_scene.get_node("MenuNavigation").level_select.get_node("%PreviewButton").pressed.emit()
+			change_scene_to_file(PRACTICE)
 			await wait_handoff(PRACTICE)
 			await route(0)
 			if failures == 0: await check_victory()
@@ -40,6 +38,12 @@ func run() -> void:
 	check(progress.get_last_played_level() == &"level2", "继续游戏仍指向第二关")
 	check(FileAccess.get_sha256(Profile.override_path) == profile_digest, "角色与金币存档逐字节一致")
 	check(FileAccess.get_sha256(Campaign.override_path) == progress_digest, "正式进度存档逐字节一致")
+	if not failures:
+		var entry: Button = current_scene.get_node("MenuNavigation").level_select.get_level_button(&"level4")
+		entry.pressed.emit()
+		entry.pressed.emit()
+		await wait_handoff("res://scenes/dungeon/Level04Run.tscn")
+		check(not current_scene.practice_run and current_scene.level_id == 4 and current_scene._dungeon.is_run_active(), "连点正式卡片进入同一场第四关战役")
 	paused = false
 	if is_instance_valid(current_scene): current_scene.queue_free()
 	await frames(4)
@@ -85,7 +89,9 @@ func check_hud_and_inputs() -> void:
 	await tap(KEY_TAB)
 	await tap(KEY_M)
 	await tap(KEY_P)
-	check(world.puzzles.modal_open() and not map.root.visible and not host._commerce.shop.visible, "读片时地图和商城保持关闭")
+	check(host._story.reader.is_open() and world.puzzles.modal_open() and not map.root.visible and not host._commerce.shop.visible, "读片中按 Tab 查看手记，地图和商城保持关闭")
+	await tap(KEY_ESCAPE)
+	check(paused and world.puzzles.bench.visible and not host._story.reader.is_open(),"先回到照片，不提前恢复战斗")
 	await tap(KEY_ESCAPE)
 	check(not paused and not world.puzzles.modal_open() and not host._commerce.pause_menu.visible, "Esc 收起照片并恢复战斗")
 	await tap(KEY_P)
@@ -109,6 +115,8 @@ func check_restarts() -> void:
 	var second := current_scene.get_instance_id()
 	current_scene._player.take_damage(999)
 	for tick in 220:
+		if current_scene.get_run_state() == current_scene.RunState.REVIVE:
+			current_scene._revive.abandon()
 		if current_scene.get_run_state() == current_scene.RunState.DEAD: break
 		await physics_frame
 	var result: Control = current_scene._hud.get_result_screen()

@@ -7,17 +7,24 @@ static func objectives(world: Node3D) -> Dictionary:
 	var tasks: Array[Dictionary] = [
 		_battle(world, &"B", "清除前庭的宫灯侍女", "从搜救碑向北进入前庭，留意她举灯夺能。"),
 		_task("lamp", "点亮前庭宫灯", "走近宫灯按 E，清场并点灯后开放东西两路。", world.lamp_lit, world.STATIONS[&"lamp"][0], "沉城前庭"),
-		_task("junction", "选择一路抵达传灯前室", "西宴厅可借长桌掩护。东廊沿帷影前进，救援龛外可横穿。", world.visited.has(&"D"), Vector2(-1, -17), "传灯前室"),
+		_task("score","去东侧救援龛翻看侍从日记","沿东侍从廊的帷影找到救援龛，读完日记即收录灯谱。西路宴厅可选。",world.ritual.score,Vector2(27.9,-.12),"救援龛"),
 		_rehearse(world.lesson, "echo_lesson", "让残影和你一起传烛"),
 		_rehearse(world.trial, "echo_ritual", "开宴，让残影留在宴案"),
-		_battle(world, &"K", "清除祭灯所的宫卫和冠影", "%s侧副灯能逼退冠影，借祭案分开守卫。" % world.trial.lit_side()),
+		_battle(world, &"K", "清除祭灯所的宫卫和冠影", "%s侧已传来礼火。用它补亮入口西侧的灯可驱散冠影。" % world.trial.lit_side()),
+		_task("royal_score","寝殿 · 压下四盏暗灯" if world.ritual.board.locked() else "寝殿 · 两拍残影接力点灯","对照手记中的侍从日记，真人和残影须各守一侧。五灯锁定后压下暗灯熄火栓。",world.ritual.done(),Vector2(0,-71.6),"寝殿"),
 		_battle(world, &"G", "击败无光之王", "国王会吸走两侧宫灯的光。双灯同亮时，攻击王冠可造成双倍伤害。"),
 		_task("verdict", "调查碎裂的日蚀冠", "走近王座右侧的碎冠，听国王和白鸦说完。", world.revelation_confirmed, world.STATIONS[&"verdict"][0], "王座厅"),
 		_task("exit", "沿引管进入夜炉地缝", "王座北门开启后，循着仍在流动的光离开。", world.finished, Rect2(Layout.ROOMS[&"H"]).get_center(), "夜炉地缝"),
 	]
 	var result := {"tasks": tasks, "chapter": "追查夺光的王冠", "ending": "已抵达夜炉地缝"}
+	if world.combat.active_room == &"O":
+		result.focus = _battle(world,&"O","清除冠影巢","利用残柱切断冠影的视线。")
+	if world.combat.active_room == &"G" and not world.ritual.faults.is_empty():
+		result.focus = _task("restore","修复安神灯位","正中打灭，左右补亮。等王冠停止吸光再攻击。",false,_point(world.stations["ward"+str(world.ritual.faults[0])]),"王座厅")
+	if world.get_current_room_id()==&"C" and not world.ritual.banquet:
+		result.focus = _task("toast","找到第十三席","十二只杯子的微光指向空席。",false,Vector2(-18,6.8),"翻覆宴厅")
 	if world.combat.active_room == &"C":
-		result.focus = _battle(world, &"C", "清除翻覆宴厅的宫卫", "利用翻倒的长桌分开两名宫卫，清场后北门开启。")
+		result.focus = _battle(world, &"C", "击败凿井大臣", "绕开翻倒的长桌，等大臣出招后再还击。")
 	return result
 
 static func context(world: Node3D) -> Dictionary:
@@ -52,10 +59,13 @@ static func map_snapshot(world: Node3D, status: Dictionary) -> Dictionary:
 		if Layout.FOOTPRINTS.has(id): entry.footprints = Layout.FOOTPRINTS[id]
 		if id == &"D": entry.done = world.lesson.opened
 		if id == &"M": entry.done = world.trial.opened
+		if id == &"N": entry.done = world.ritual.done()
+		if id == &"F": entry.done = world.ritual.score
+		if id == &"I": entry.done = world.ritual.seal
 		rooms.append(entry)
 	for id: StringName in Layout.PASSAGES:
 		paths.append({"id":String(id), "bounds":Rect2(Layout.PASSAGES[id]),
-			"open":not world.gates.has(id) or world.gates[id].is_open(), "optional":id in [&"IJ", &"KL"]})
+			"open":not world.gates.has(id) or world.gates[id].is_open(), "optional":id in [&"IJ", &"KL", &"KO", &"BC", &"CI", &"ID"]})
 	for id: StringName in Layout.GATES:
 		var gate: Node3D = world.gates[id]
 		locks.append({"point":_point(gate), "open":gate.is_open(),

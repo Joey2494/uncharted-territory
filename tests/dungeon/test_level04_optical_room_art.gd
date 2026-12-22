@@ -66,6 +66,7 @@ func room_specific_checks(world: Node3D) -> void:
 	var head: Node3D = world.puzzles.heads[0]
 	var previous_turn: int = world.puzzles.turns[0]
 	world.puzzles.calibrated = true
+	world.puzzles.ledger_open = true
 	world.puzzles.interact(&"p_alpha")
 	check(world.puzzles.heads[0] == head and world.puzzles.turns[0] != previous_turn and head.has_node("CarvedMirrorFrame/WorkingReflection"),"Original mirror mechanism rotates the restored frame and reflection plane")
 	world.player.global_position = world.layout.room_center("K")+Vector3(0,0.05,2)

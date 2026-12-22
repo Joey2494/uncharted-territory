@@ -68,14 +68,14 @@ func test_fit() -> bool:
 	aligned = true
 	for joint in _joints(edges()):
 		if joint != Vector2i.ONE: aligned = false
-	message = "两道痕迹都贯通了。贝屑落在哪一段孔深？对照抽屉上的深度取样。" if aligned else "接缝上留下了断痕。看看断的是矿脉、渗水沟，还是两者。"
+	message = "两道痕迹都贯通了。骨纹落在哪一段孔深？对照抽屉上的深度取样。" if aligned else "接缝上留下了断痕。看看断的是矿脉、渗水沟，还是两者。"
 	return aligned
 
 func choose_drawer(index: int) -> bool:
 	if not tested or not aligned or index < 0 or index >= order.size(): return false
 	drawer = index
 	if order[index] != SHELL_CORE:
-		message = "这层留样没有贝屑。沿着井口到井底的方向，重新对照台上的贝壳。"
+		message = "这层留样没有骨纹。沿着井口到井底的方向，重新对照台上的骨纹。"
 		return false
 	return true
 

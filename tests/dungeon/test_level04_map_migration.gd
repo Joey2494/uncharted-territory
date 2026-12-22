@@ -65,6 +65,10 @@ func run() -> void:
 	check(map.root.visible and paused,"Holding M cannot repeatedly toggle the map")
 	var data: Dictionary = map.view.snapshot
 	check(data.rooms.size() == 12 and data.paths.size() == 16,"All target rooms and sixteen wing passages remain")
+	check(not data.obstacles.is_empty(),"实体掩体投影仍显示在地图上")
+	for polygon: PackedVector2Array in data.obstacles:
+		var footprint: PackedVector2Array = map.view._project_polygon(polygon)
+		check(not Geometry2D.triangulate_polygon(footprint).is_empty(),"第四关掩体投影有效")
 	for entry in data.rooms+data.paths:
 		var deck: Node3D = world.layout.get_node(entry.id+"/Deck")
 		var expected := 0.0
@@ -114,6 +118,7 @@ func run() -> void:
 	var active := DATA.read(world,tracker._snapshot,4)
 	check(active.enemies.size() == world.combat.enemy_count() and active.enemies.size() == 2,"Live enemy markers match the actual encounter")
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(80)
 	tracker.refresh()
 	await key(KEY_M)

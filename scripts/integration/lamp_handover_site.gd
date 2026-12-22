@@ -1,5 +1,5 @@
 extends "res://scripts/integration/adventure_site.gd"
-## Reveal only after the native death completes, then a one-second two-hand pickup.
+## 开砖后灯机显形；双手接过、回到俯视镜头后再读警报。
 const LAMP := preload("res://scripts/integration/ancient_lamp_machine.gd")
 const DURATION := 1.0
 var chapter
@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 
 func _present(time: float) -> void:
 	var forward: Vector3 = (_saved.prop - _saved.at) * Vector3(1, 0, 1)
-	forward = forward.normalized()
+	forward = forward.normalized() if not forward.is_zero_approx() else Vector3.FORWARD
 	var stand: Vector3 = _saved.prop - forward * 0.42
 	stand.y = _saved.at.y
 	_player.global_position = (_saved.at as Vector3).lerp(stand, smoothstep(0, 0.14, time))
@@ -152,6 +152,7 @@ func _choose_interaction_view() -> Transform3D:
 	var at: Vector3 = _saved.at
 	var lamp: Vector3 = _saved.prop
 	var forward := ((lamp - at) * Vector3(1, 0, 1)).normalized()
+	if forward.is_zero_approx(): forward = Vector3.FORWARD
 	var right := forward.cross(Vector3.UP)
 	var focus := at.lerp(lamp, 0.5) + Vector3.UP * 0.85
 	var points: Array[Vector3] = [at + Vector3.UP * 1.8, at + Vector3.UP * 0.65,

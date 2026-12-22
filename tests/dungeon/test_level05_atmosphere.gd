@@ -37,7 +37,7 @@ func run() -> void:
 		var camera: Camera3D = world.get_node("Camera3D")
 		camera.set_process(false)
 		camera.set_physics_process(false)
-		var points := {"entrance":Vector3(0,0,15),"banquet":Vector3(-19,0,8),"throne":Vector3(0,0,-73)}
+		var points := {"entrance":Vector3(0,0,15),"banquet":Vector3(-19,0,8),"bedroom":Vector3(0,0,-71),"throne":Vector3(0,0,-93)}
 		DirAccess.make_dir_recursive_absolute("res://.godot/level05-art")
 		for key in points:
 			var focus: Vector3 = points[key]

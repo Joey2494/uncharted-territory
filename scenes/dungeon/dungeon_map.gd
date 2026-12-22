@@ -14,6 +14,7 @@ const CombatRoomEncounter = preload("res://scenes/dungeon/components/combat_room
 const Rewards = preload("res://data/reward_balance.gd")
 @onready var _player: CharacterBody3D = $Player
 @onready var _progress: Node = $RoomProgress
+var watch: Node3D
 var _entrance_started := false
 var _run_started := false
 var _run_stopped := false
@@ -39,11 +40,17 @@ func _ready() -> void:
 	_progress.configuration_error.connect(_on_configuration_error)
 	_progress.define_room(&"l1_entrance")
 	_progress.define_room(&"l1_crossroads", [&"l1_entrance"], &"enemies", 1)
-	_progress.define_room(&"l1_boss", [&"l1_crossroads"], &"enemies", 1)
+	_progress.define_room(&"l1_badge", [&"l1_entrance"])
+	_progress.define_room(&"l1_order", [&"l1_badge"])
+	_progress.define_room(&"copper_guard", [&"l1_order"], &"enemies", 1)
+	_progress.define_room(&"l1_boss", [&"l1_order"], &"enemies", 1)
 	_add_encounter($Regions/Crossroads, &"l1_crossroads", [$MeleeEnemy],
-		[$Gates/CourtyardSouthSeal, $Gates/CourtyardWestSeal, $Gates/CourtyardGate])
+		[$Gates/CourtyardSouthSeal, $Gates/CourtyardWestSeal, $Gates/CourtyardGate, $Gates/OrderGate])
 	_add_encounter($Regions/BossArena, &"l1_boss", [$RuinGatekeeper],
 		[$Gates/BossWestSeal, $Gates/BossNorthSeal, $ExitGate])
+	_add_encounter($Regions/DutyRoom, &"copper_guard", [$BronzeGuard], [$Gates/DeskSeal])
+	watch = preload("res://scenes/dungeon/early/watch.gd").new()
+	add_child(watch)
 	_progress.room_completed.connect(_on_room_completed)
 	_player.run_failed.connect(stop_run)
 	$Gates/EntranceGate.opened.connect(_on_entrance_gate_opened)
@@ -106,8 +113,15 @@ func _on_room_completed(room_id: StringName) -> void:
 			$Gates/EntranceGate.open_gate()
 			$Doorways/CourtyardEntrance/Banner.text = "北门正在开启"
 		&"l1_crossroads":
+			_progress.activate_room(&"l1_badge")
+		&"l1_badge":
 			$Gates/CourtyardGate.open_gate()
-			$Doorways/MainRoute/Banner.text = "中庭已清理"
+			watch.badge()
+			$Doorways/MainRoute/Banner.text = "值房通行 →"
+		&"l1_order":
+			$Gates/OrderGate.open_gate()
+		&"copper_guard":
+			watch.names.enabled = true
 		&"l1_boss":
 			unlock_exit()
 	room_completed.emit(room_id)
@@ -125,7 +139,7 @@ func _physics_process(_delta: float) -> void:
 func unlock_exit() -> bool:
 	if _exit_state != ExitState.LOCKED or not _run_started or _run_stopped or not can_process() or _player.is_dead():
 		return false
-	# 只有登记的 Boss 真实死亡并完成战斗房才能解除出口进度锁。
+	# 只有登记的 Boss 完成交岗或阵亡并完成战斗房才能解除出口进度锁。
 	if not _progress.is_complete(&"l1_boss"):
 		return false
 	return $ExitGate.open_gate()
@@ -200,6 +214,8 @@ func _update_region() -> void:
 			_progress.activate_room(&"l1_entrance")
 		# 战斗房要求玩家完整进入，不能用探索边界直接触发。
 		for encounter in _encounters:
+			if encounter._room_id == &"l1_crossroads" and not watch.patrol: continue
+			if encounter._room_id == &"copper_guard" and not watch.penalty: continue
 			encounter.try_activate()
 	if region == null or not region.visible or not region.exploration_room or region == _current_region:
 		return
@@ -220,5 +236,11 @@ func _on_entrance_gate_opened(_gate_id: StringName) -> void:
 
 
 func _on_courtyard_gate_opened(_gate_id: StringName) -> void:
-	$Doorways/MainRoute/Banner.text = "主路已开启 → 守门者大厅"
-	progression_feedback.emit("主路已开启 · 可前往守门者大厅，也可返回补给支线")
+	$Doorways/MainRoute/Banner.text = "核验通过 → 近卫值房"
+	progression_feedback.emit("东侧值房已开 · 取得撤令后可通行北门")
+
+func is_modal_open() -> bool:
+	return watch.desk.visible
+
+func get_campaign_objectives() -> Dictionary:
+	return preload("res://scenes/ui/castle_objective_presenter.gd").read(self)

@@ -6,6 +6,25 @@ var advance_goal := Vector3.ZERO
 var _advance_left := 0.0
 var _repath_in := 0.0
 var _next_corner := Vector3.ZERO
+var star_target := 0
+var _cast_progress := 0.0
+var _star_destination := Vector3.ZERO
+
+## 试炼暗场独占施法，已落地的毒池和尖蓟近卫仍然有效。
+func aim_starlight(cell: int, destination: Vector3, progress: float) -> void:
+	if star_target == 0 and state in [State.WINDUP,State.STRIKE]:
+		_clear_warning()
+		attack_resolved.emit(enemy_id,_mode)
+		state = State.CHASE
+	star_target = cell
+	_star_destination = destination
+	_cast_progress = progress
+
+func end_starlight() -> void:
+	star_target = 0
+
+func begin_attack(mode: int = -1) -> bool:
+	return star_target == 0 and super.begin_attack(mode)
 
 func start_dome_encounter() -> void:
 	if not _battle:
@@ -36,6 +55,15 @@ func _walk_toward(goal: Vector3, delta: float, speed: float) -> void:
 	if not heading.is_zero_approx(): _visual.rotation.y = atan2(-heading.x,-heading.z)
 
 func _physics_process(delta: float) -> void:
+	if star_target != 0 and not advancing and state not in [State.TRANSITION, State.RECOVER]:
+		if not is_encounter_active() or not _live_target(): return
+		velocity = Vector3.ZERO
+		_slow = maxf(0,_slow-delta)
+		_stance_cd = maxf(0,_stance_cd-delta)
+		var heading := _star_destination - global_position
+		_visual.rotation.y = atan2(-heading.x,-heading.z)
+		_visual.pose(State.WINDUP if _cast_progress < 0.8 else State.STRIKE,_cast_progress,0.0,delta,0)
+		return
 	if not advancing:
 		super._physics_process(delta)
 		return

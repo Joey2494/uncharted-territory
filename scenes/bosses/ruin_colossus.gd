@@ -36,6 +36,11 @@ const Balance = preload("res://data/enemy_balance.gd")
 @export var recovery_duration: float = 0.85
 @export var gold_reward: int = Balance.ENEMIES.scorpion.gold
 
+var hot_armor := false
+# 生命值显示为整点，炽甲将未满一点的半伤留给下一击。
+var _half_point := 0
+var cracked := 0.0
+var shell_status: Label3D
 var hp: int
 var state: State = State.DORMANT
 var attack_kind: Attack = Attack.SHOCKWAVE
@@ -69,9 +74,28 @@ func _ready() -> void:
 	_stinger = tips[0] if not tips.is_empty() else _tail
 
 
+func crack_shell() -> void:
+	if not hot_armor or is_dead() or not can_process(): return
+	_activate()
+	cracked = 10.0
+	_remaining = 2.2
+	_warning.hide()
+	_tail.rotation = _tail_rest
+	_set_state(State.RECOVER,"外壳碎裂 · 十秒内伤害翻倍")
+	var topple := create_tween()
+	topple.tween_property(_visuals,"rotation:z",1.23,0.21)
+	topple.tween_interval(1.3)
+	topple.tween_property(_visuals,"rotation:z",0.0,0.45)
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead():
 		return
+	if hot_armor:
+		if not shell_status: shell_status = preload("res://scenes/dungeon/early/fittings.gd").tag(self,Vector3(0,3.4,0),"")
+		cracked = maxf(0,cracked-delta)
+		shell_status.text = "裂甲 · 双倍伤害 %d 秒"%ceili(cracked) if cracked > 0 else "炽甲 · 减伤一半"
+		shell_status.modulate = Color("8fe8c2") if cracked > 0 else Color("ff9d62")
 	velocity.x = 0.0
 	velocity.z = 0.0
 	velocity.y = 0.0 if is_on_floor() else velocity.y + get_gravity().y * delta
@@ -270,6 +294,16 @@ func take_damage(amount: int) -> bool:
 	if not is_node_ready() or not can_process() or is_dead() or amount <= 0:
 		return false
 	_activate()
+	if hot_armor:
+		if cracked > 0:
+			amount *= 2
+		else:
+			var incoming := amount + _half_point
+			_half_point = incoming % 2
+			amount = incoming >> 1
+			if amount == 0:
+				$HitFlash.flash()
+				return true
 	var applied := mini(amount, hp)
 	hp -= applied
 	# Reserve death before notifying listeners; callbacks cannot kill/drop twice.

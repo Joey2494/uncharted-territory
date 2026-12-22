@@ -3,6 +3,7 @@ const Art = preload("res://addons/ziyuan_level05/art.gd")
 const ICE := Color("#375377")
 const BASALT := Color("#16253d")
 const PALE := Color("#99b9d3")
+const OUTCROPS: Array[Vector2] = [Vector2(-10.3,-4.3),Vector2(-8.9,-5.66),Vector2(6.0,-6.5),Vector2(7.5,-5.95),Vector2(-2.8,11.5),Vector2(-0.8,11.82)]
 var w: Node3D
 var rng := RandomNumberGenerator.new()
 
@@ -30,12 +31,15 @@ func build(world: Node3D) -> void:
 	for i in 36:
 		var dir := Vector2.RIGHT.rotated(TAU*i/36)
 		var side := dir.orthogonal()
-		var edge: StaticBody3D = w.slab(dir*16.25,Vector2(0.55,3.05),0.7,ICE)
-		edge.rotation.y = -dir.angle()
-		for j in 2:
-			var p := dir*rng.randf_range(16.85,20.55)+side*rng.randf_range(-1.25,1.25)
-			var h := rng.randf_range(1.45,6.9) if dir.y < 0.35 else rng.randf_range(0.8,2.45)
-			shard(p,h,rng.randf_range(0.58,1.65),-2.2)
+		# 两岸各开两座桥口，第三灯南侧另开庇护所。护栏与槽口宽度匹配。
+		if i not in [19,23,31,35,5]:
+			var edge: StaticBody3D = w.slab(dir*16.25,Vector2(0.55,3.05),0.7,ICE)
+			edge.rotation.y = -dir.angle()
+			for j in 2:
+				var p := dir*rng.randf_range(16.85,20.55)+side*rng.randf_range(-1.25,1.25)
+				var h := rng.randf_range(1.45,6.9) if dir.y < 0.35 else rng.randf_range(0.8,2.45)
+				if w.route.is_throat(p): continue
+				shard(p,h,rng.randf_range(0.58,1.65),-2.2)
 		var bend := dir*rng.randf_range(11.6,14.9)+side*rng.randf_range(-0.67,0.67)
 		w.strip(dir*15.95,bend,0.049,ICE,0.016,false)
 		w.strip(bend,dir*rng.randf_range(8.1,9.5),0.023,ICE,0.016,false)
@@ -45,7 +49,7 @@ func build(world: Node3D) -> void:
 		Art.ellipsoid(w.hall,w.pos(point,0.038),Vector3.ONE*rng.randf_range(0.025,0.077),w.mat(PALE,true))
 	for r in [1.45,1.68,2.62,6.8,6.96,15.4]:
 		Art.ring(w.hall,Vector3.UP*0.041,r,0.03,w.mat(ICE))
-	for p in [Vector2(-10.3,-4.3),Vector2(-8.9,-5.66),Vector2(6.3,-9.6),Vector2(7.85,-8.25),Vector2(-2.8,11.5),Vector2(-0.8,11.82)]:
+	for p in OUTCROPS:
 		w.shape_at(p,Vector3(1.62,1.15,1.57),0.57)
 		for i in 3:
 			shard(p+Vector2(i*0.48-0.47,rng.randf_range(-0.31,0.31)),rng.randf_range(0.87,1.72),0.58,0.0)

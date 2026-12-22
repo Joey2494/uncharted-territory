@@ -9,25 +9,25 @@ const Encounter = preload("res://addons/ziyuan_level05/encounter.gd")
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
 const ROSTERS := {
 	&"B": [{"id": "palace_maid", "position": Vector3(-1.5, 0.05, 11.5), "hp": 13, "damage": 2}],
-	&"C": [
-		{"id": "headless_guard", "position": Vector3(-18.0, 0.05, 5.7), "hp": 17, "damage": 3},
-		{"id": "headless_guard", "position": Vector3(-23.0, 0.05, 8.9), "hp": 17, "damage": 3},
-	],
+	&"C": [{"id":"headless_guard","position":Vector3(-20,0.05,5.7),"hp":32,"damage":4}],
+	&"O": [{"id":"crown_shadow","position":Vector3(20,0.05,-53),"hp":34,"damage":4}],
 	&"K": [
 		{"id": "headless_guard", "position": Vector3(-1.8, 0.05, -52.0), "hp": 20, "damage": 3},
 		{"id": "crown_shadow", "position": Vector3(0.2, 0.05, -55.25), "hp": 22, "damage": 3},
 	],
-	&"G": [{"id": "lightless_king", "position": Vector3(0, 0.05, -74.8), "hp": 76, "damage": 3}],
+	&"G": [{"id": "lightless_king", "position": Vector3(0, 0.05, -94.8), "hp": 76, "damage": 3}],
 }
 const LOCKS := {
 	&"B": [&"AB", &"BC", &"BE"],
 	&"C": [&"BC", &"CI"],
-	&"K": [&"MK", &"KG", &"KL"],
-	&"G": [&"KG", &"GH"],
+	&"K": [&"MK", &"KN", &"KL", &"KO"],
+	&"O": [&"KO"],
+	&"G": [&"NG", &"GH"],
 }
 var active_room: StringName
 var boss: CharacterBody3D
 var _cleared := {}
+var pending: StringName
 var _encounters := {}
 var _world: Node3D
 
@@ -42,6 +42,10 @@ func setup(world: Node3D) -> void:
 			continue
 		for enemy in encounter.actors:
 			enemy.set_meta("combat_room_key", _room_key(id))
+			if id == &"C":
+				enemy.definition.name = "凿井大臣"
+				enemy.scale = Vector3.ONE * 1.18
+			if id == &"O": enemy.definition.name = "冠影之主"
 			# 模型可预载，但进房以前不会在镜头中漏出血条或参与伤害。
 			enemy.hide()
 		encounter.encounter_cleared.connect(_on_clear.bind(id))
@@ -49,9 +53,12 @@ func setup(world: Node3D) -> void:
 		encounter.dialogue_requested.connect(func(speaker: String, line: String) -> void: dialogue.emit(speaker, line))
 		_encounters[id] = encounter
 	boss = _encounters[&"G"].actors[0]
+	boss.ritual = world.ritual
 	boss.damage_multiplier = func() -> int: return 2 if _world.throne_lamps_lit() else 1
 
 func update(room: StringName, point: Vector2) -> void:
+	if pending != &"": return
+	if room == &"C" and not _world.ritual.banquet: return
 	if active_room != &"" or not _encounters.has(room) or is_clear(room):
 		return
 	# 靠近门槛不会触发封锁。完整跨过实体门后，入口才在玩家身后关闭。
@@ -93,7 +100,7 @@ var after_battle: Callable
 
 func _on_clear(room: StringName) -> void:
 	if active_room != room: return
-	_cleared[room] = true
+	pending = room
 	active_room = &""
 	_world.player.get_node("CharacterAbility").complete_combat_room(_room_key(room))
 	if after_battle.is_valid():
@@ -102,6 +109,8 @@ func _on_clear(room: StringName) -> void:
 		_release_room(room)
 
 func _release_room(room: StringName) -> void:
+	pending = &""
+	_cleared[room] = true
 	for id: StringName in LOCKS[room]:
 		_world.gates[id].set_combat_locked(false)
 	cleared.emit(room)

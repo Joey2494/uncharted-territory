@@ -36,6 +36,30 @@ var radius := 1.6
 var flare: OmniLight3D
 var home: Vector2
 var lure := false
+# 与兵工厂敌弹共用碰撞、遮挡和耗能规则。
+var _target: CharacterBody3D
+var definition := {"damage":2}
+var volleys:=0
+
+func has_live_target() -> bool:
+	return is_instance_valid(_target) and not _target.is_dead() and world.is_run_active() and not shield
+
+func strike(drain:float) -> void:
+	if not has_live_target() or world.protected_at(world.here()): return
+	if _target.take_direct_damage(2,global_position) and drain>0:
+		_target.spend_energy(minf(_target.energy,drain))
+
+func _fire_volley() -> void:
+	_target=world.player
+	var aim_offset:=aim-point()
+	if aim_offset.length_squared()<.01: return
+	var direction:Vector3=world.pos(aim_offset.normalized())
+	for angle in [-.32,0.,.32]:
+		var bolt:=preload("res://addons/ziyuan_level06/black_fire.gd").new()
+		add_child(bolt)
+		bolt.launch(direction.rotated(Vector3.UP,angle),true,aim_offset.length())
+	volleys+=1
+
 
 func _ready() -> void:
 	hp = max_hp
@@ -88,6 +112,7 @@ func wake() -> void:
 
 func take_damage(amount: int) -> bool:
 	if not is_encounter_active() or shield or amount <= 0 or not world.is_run_active() or world.player.is_dead(): return false
+	if enemy_id == "furnace" and world.has_method("furnace_locked") and world.furnace_locked(): return false
 	hp = maxi(0,hp-amount)
 	if chief and phase == 1 and hp <= max_hp/2:
 		hp = max_hp/2
@@ -136,9 +161,13 @@ func _physics_process(delta: float) -> void:
 		flare.light_energy = 2.5
 		if wind <= 0:
 			warning.hide()
-			if p.distance_to(aim) <= radius and not world.protected_at(p) and _clear_line(p):
+			var safe:bool = world.blocks_attack(p,chief and cycle%3==0) if world.has_method("blocks_attack") else world.protected_at(p)
+			if enemy_id=="furnace" and cycle%3==2:
+				_fire_volley()
+			elif p.distance_to(aim) <= radius and not safe and _clear_line(p):
 				world.player.take_direct_damage(2 if chief else 1,position)
 			cooldown = (1.55 if phase == 1 else 0.98) if chief else 1.8
+			if enemy_id == "furnace" and world.has_method("relief_delay"): cooldown += world.relief_delay()
 			state_changed.emit("余波")
 		return
 	cooldown -= delta
@@ -159,8 +188,15 @@ func _physics_process(delta: float) -> void:
 	wind = duration
 	aim = point() if surge else p
 	radius = 6.2 if surge else (2.55 if chief else 1.45)
+	if surge and world.has_method("shock_radius"):
+		radius = world.shock_radius()
+		duration = 2.25
+		wind = duration
 	warning.position = world.pos(aim,0.12)
 	warning.scale = Vector3(radius,1,radius)
 	progress.scale = Vector3.ONE*0.01
 	warning.show()
-	state_changed.emit("环震 · 退至灯下" if surge else "避开地面红印")
+	if enemy_id=="furnace" and cycle%3==2:
+		state_changed.emit("折返紫焰 · 侧移，留意回程")
+	else:
+		state_changed.emit("环震 · 退至灯下" if surge else "避开地面红印")

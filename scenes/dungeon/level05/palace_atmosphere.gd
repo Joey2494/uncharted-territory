@@ -33,12 +33,12 @@ func _ready() -> void:
 	_wing(Vector3(-29, -1.8, 10), -0.22, 0.12, 5)
 	_wing(Vector3(34, -3, 4), 0.32, -0.18, 4)
 	_wing(Vector3(-16, -2.3, -39), -0.28, -0.2, 4)
-	_wing(Vector3(18, -3.4, -73), 0.19, 0.15, 5)
-	for at: Vector3 in [Vector3(-10,0,17),Vector3(-28,0,-8),Vector3(25,0,-16),Vector3(-15,0,-71),Vector3(15,0,-76)]:
+	_wing(Vector3(18, -3.4, -93), 0.19, 0.15, 5)
+	for at: Vector3 in [Vector3(-10,0,17),Vector3(-28,0,-8),Vector3(25,0,-16),Vector3(-15,0,-91),Vector3(15,0,-96)]:
 		_statue(at)
 	_throne()
 	preload("res://scenes/dungeon/level05/palace_arcades.gd").new().build(self)
-	for at: Vector3 in [Vector3(-5.2,0,22),Vector3(5.2,0,22),Vector3(-7,0,-18),Vector3(6.2,0,-19),Vector3(-11.8,0,-70),Vector3(11.8,0,-70),Vector3(-8.5,0,-77.6),Vector3(8.5,0,-77.6)]:
+	for at: Vector3 in [Vector3(-5.2,0,22),Vector3(5.2,0,22),Vector3(-7,0,-18),Vector3(6.2,0,-19),Vector3(-11.8,0,-90),Vector3(11.8,0,-90),Vector3(-8.5,0,-97.6),Vector3(8.5,0,-97.6)]:
 		_candelabrum(at)
 	# Light absorption follows the existing king and his actual attack signals.
 	var king: Node3D = world.get_campaign_boss()
@@ -142,7 +142,7 @@ func _throne() -> void:
 	var root := Node3D.new()
 	root.name = "RuinedRoyalThrone"
 	add_child(root, true)
-	root.position = Vector3(-6.3,0,-77.6)
+	root.position = Vector3(-6.3,0,-97.6)
 	root.rotation.z = -.12
 	for i in 3: Art.box(root,Vector3(0,.12+i*.15,0),Vector3(3-i*.4,.24,2.5-i*.3),stone)
 	Art.box(root,Vector3(0,1.15,0),Vector3(1.5,1.1,1.35),stone)
@@ -155,8 +155,8 @@ func _throne() -> void:
 	for side in [-1,1]:
 		for i in 3:
 			var x: float = side*(8.8+i*2.1)
-			Art.rod(self,Vector3(x,-.3,-80),Vector3(x+side*.7,5.6-i*.7,-80),.38,stone)
-			Art.rod(self,Vector3(x+side*.7,5.6-i*.7,-80),Vector3(side*6,6.7-i*.4,-81),.18,bone)
+			Art.rod(self,Vector3(x,-.3,-100),Vector3(x+side*.7,5.6-i*.7,-100),.38,stone)
+			Art.rod(self,Vector3(x+side*.7,5.6-i*.7,-100),Vector3(side*6,6.7-i*.4,-101),.18,bone)
 
 func _candelabrum(at: Vector3) -> void:
 	Art.rod(self,at,at+Vector3.UP*1.3,.065,gold)
@@ -171,7 +171,7 @@ func _candelabrum(at: Vector3) -> void:
 	light.light_color = Color("ffbd79")
 	light.light_energy = 1.35
 	light.omni_range = 5.3
-	light.shadow_enabled = at.z < -65
+	light.shadow_enabled = at.z < -85
 	light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	add_child(light)
 	candles.append(light)
@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	for i in candles.size():
 		var target := 1.35 + .065*sin(clock*3.1+i*2.7) + .025*sin(clock*8.3+i)
-		if _absorbing and candles[i].position.z < -65: target *= .48
+		if _absorbing and candles[i].position.z < -85: target *= .48
 		candles[i].light_energy = lerpf(candles[i].light_energy,target,1-exp(-delta*4))
 	if not is_instance_valid(crown_fx): return
 	# Expand the dark core inside the coronet only during its existing draw phase.

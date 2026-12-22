@@ -63,6 +63,10 @@ func _on_defeated() -> void:
 	_queue.clear()
 	_remaining = 0.0
 	if is_instance_valid(subtitle): subtitle.hide()
+	if not story.world.watch.handed_over:
+		if host._player.character_id == "iron":
+			line_started.emit("Iron", "教官，我还是慢了一步。")
+		return
 	line_started.emit("遗迹守门者", DEFEAT)
 	if host._player.character_id == "iron":
 		line_started.emit("Iron", IRON_RELEASE)
