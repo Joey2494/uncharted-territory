@@ -14,6 +14,16 @@ var flame: MeshInstance3D
 var wick: Label3D
 var seal: Node3D
 var names: Node3D
+var tablets: Array[Node3D] = []
+var backs: Array[Node3D] = []
+var verified := [false,false,false]
+var handed_over := false
+const CANDIDATES := ["陆恪","严衡","沈崇"]
+const INSCRIPTIONS := [
+	"第一班、第二班的格子里各有一道铜刻。第三班的格子空着。",
+	"三格各有一道刻痕。熄灯那夜的烟灰覆在铜面上，刻槽底也积着一层。",
+	"三格各有一道刻痕。熄灯那夜留下的焦痕被刀口划断，槽底露着新铜。"
+]
 var salute: Node3D
 var sword: Node3D
 var hand: Node3D
@@ -36,6 +46,9 @@ func _ready() -> void:
 	_build_watch()
 	_build_desk()
 	_build_ash()
+	Fit.way_lamp(self,Vector3(8.4,0,2.4),1)
+	Fit.way_lamp(self,Vector3(-8.5,0,-25.5),2)
+	Fit.way_lamp(self,Vector3(10.6,0,-46.3),3)
 	var boss: Node3D = world.get_node("RuinGatekeeper")
 	boss.allow_salute = true
 	salute = Fit.post(boss,Vector3.ZERO,"交付撤令",_release,6.0)
@@ -132,7 +145,7 @@ func _build_desk() -> void:
 	art.add_model(fixtures,preload("res://assets/dungeon/almsyone/SM_WeaponRack.glb"),"ReserveArms",Transform3D(Basis(Vector3.UP,-PI/2),Vector3(32.15,0,-23)),"weapon_rack")
 	art.add_model(fixtures,preload("res://assets/dungeon/almsyone/SM_Bench.glb"),"WatchBench",Transform3D(Basis.IDENTITY,Vector3(27,0,-17.45)),"bench")
 	art.add_model(fixtures,preload("res://assets/dungeon/almsyone/SM_Bookshelf.glb"),"Roster",Transform3D(Basis.IDENTITY,Vector3(19.34,0,-29.23)),"shelf")
-	art.add_model(seal,preload("res://assets/dungeon/almsyone/SM_Scroll.glb"),"Warrant",Transform3D(Basis(Vector3.UP,0.25),Vector3(0,1.35,0)))
+	art.add_model(seal,preload("res://assets/dungeon/almsyone/SM_Scroll.glb"),"Warrant",Transform3D(Basis(Vector3.UP,0.25),Vector3(0,1.4,0)))
 	for side in [-1,1]:
 		Fit.bar(self,Vector3(23+0.82*side,1.58,-28.95),Vector3(0.16,3.16,0.18),Color("4c3326"))
 		Fit.bar(self,Vector3(23+0.82*side,0.23,-28.95),Vector3(0.45,0.46,0.45),Fit.IRON)
@@ -143,15 +156,66 @@ func _build_desk() -> void:
 	Fit.disc(bell,Vector3(0,-0.4,0),0.31,0.8,Fit.BRASS)
 	Fit.disc(bell,Vector3(0,-0.73,0),0.46,0.17,Fit.GOLD)
 	Fit.disc(bell,Vector3(0,-0.84,0),0.09,0.28,Fit.IRON)
-	names = Fit.post(self, PLAQUES,"比对铭牌 · 拓补收令人",_read_names,2.4)
-	Fit.solid(names,Vector3(4.25,2.32,0.31))
-	Fit.tag(names,Vector3(0,2.85,0),"轮值铭牌")
-	Fit.bar(names,Vector3(0,1.18,-0.11),Vector3(4.25,2.32,0.25),Color("503628"))
-	for i in 12:
-		var at := Vector3((i%6-2.5)*0.66,1.65-floori(i/6.0)*0.9,0.09)
-		Fit.bar(names,at,Vector3(0.5,0.75,0.12),Fit.GOLD if i < 3 else Fit.BRASS,0.42 if i < 3 else 0.0)
-		for n in (2 if i == 0 else 3):
-			Fit.bar(names,at+Vector3((n-1)*0.105,0,0.08),Vector3(0.041,0.28,0.03),Fit.IRON)
+	_build_tablets()
+
+func _build_tablets() -> void:
+	names = Fit.post(self,PLAQUES,"拓补撤令 · 选定收令人",_read_names,1.93)
+	Fit.solid(names,Vector3(7.14,2.5,.30))
+	Fit.bar(names,Vector3(0,1.25,-.1),Vector3(7.14,2.50,.22),Color("503628"))
+	for y in [.05,.98,2.48]:
+		Fit.bar(names,Vector3(0,y,.06),Vector3(7.24,.07,.1),Fit.BRASS)
+	Fit.tag(names,Vector3(0,3.34,0),"轮值铭牌 · 拓印位")
+	# 下排九名近卫，上排三名教官。拓印台单独占中间，不在翻牌时替玩家选人。
+	for i in 9:
+		var p := Vector3((i-4)*.76,.51,.06)
+		Fit.bar(names,p,Vector3(.57,.73,.11),Fit.BRASS)
+		for mark in range(i%3+1):
+			Fit.bar(names,p+Vector3((mark-1)*.106,0,.08),Vector3(.036,.24,.03),Fit.IRON)
+	Fit.bar(names,Vector3(0,1.66,.10),Vector3(1.12,1.14,.17),Fit.IRON)
+	Fit.bar(names,Vector3(0,1.66,.20),Vector3(.86,.89,.04),Color("ead2a7"))
+	Fit.tag(names,Vector3(0,1.72,.28),"拓印").font_size=29
+	for i in 3:
+		var x: float=[-2.88,-1.48,1.65][i]
+		var site := Fit.post(names,Vector3(x,0,.36),"翻看%s牌 · %s"%["甲乙丙"[i],CANDIDATES[i]],_flip.bind(i),1.82)
+		tablets.append(site)
+		var card := Node3D.new()
+		site.add_child(card)
+		backs.append(card)
+		card.position.y=1.71
+		Fit.bar(card,Vector3.ZERO,Vector3(1.1,1.2,.09),Fit.BRASS)
+		var title:=Fit.tag(card,Vector3(0,.04,.064),"北门教官\n%s · %s"%["甲乙丙"[i],CANDIDATES[i]])
+		title.name="Front"
+		title.font_size=24
+		title.pixel_size=.0078
+		title.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+		var soot:=Fit.bar(card,Vector3(.01,.03,-.064),Vector3(1.06,.16,.018),Color("2d2320"))
+		soot.rotation.z=-.17
+		for slot in 3:
+			var sx: float=.32-slot*.32
+			var notch:=Vector3(sx,.04,-.09)
+			Fit.bar(card,notch,Vector3(.206,.71,.03),Fit.IRON)
+			if i==0 and slot==2: continue
+			Fit.bar(card,notch+Vector3(0,0,-.02),Vector3(.053,.59,.024),Fit.GOLD if i==2 else Color("af8962"),.6 if i==2 else 0.)
+			if i!=2:
+				Fit.bar(card,notch+Vector3(0,-.17*sx,-.045),Vector3(.195,.16,.015),Color("2d2320"))
+		Fit.tag(site,Vector3(0,2.61,0),"%s · %s"%["甲乙丙"[i],CANDIDATES[i]]).font_size=24
+
+func _flip(i: int) -> void:
+	if penalty and not names.enabled and not named: return
+	var id := "watch_plate_"+str(i)
+	if verified[i]:
+		if story: story.inspect(id)
+		return
+	verified[i]=true
+	var title := "%s牌 · %s"%["甲乙丙"[i],CANDIDATES[i]]
+	tablets[i].label="复核"+title
+	var plate := backs[i]
+	var spin:=plate.create_tween().set_trans(Tween.TRANS_SINE)
+	spin.tween_property(plate,"position:z",.42,.17)
+	spin.tween_property(plate,"rotation:y",PI,.37)
+	spin.tween_property(plate,"position:z",0.,.19)
+	if story: story.note(id,"北门教官 · "+title,INSCRIPTIONS[i])
+	world.progression_feedback.emit(title+"　"+INSCRIPTIONS[i]+"　（已记入手记）")
 
 func _build_ash() -> void:
 	var puzzle: Node3D = world.get_node("RunePuzzle")
@@ -210,12 +274,13 @@ func badge() -> void:
 
 func _lock() -> void:
 	if not world._progress.is_complete(&"l1_badge"): return
-	desk.open("lock",_take_order)
+	desk.open("lock",_take_order,story)
 
 func _take_order() -> void:
 	if not world._progress.activate_room(&"l1_order"): return
 	seal.enabled = false
 	seal.get_node("Warrant").hide()
+	seal.create_tween().tween_property(seal.get_node("IronLid"),"rotation:x",-1.28,.49).set_trans(Tween.TRANS_SINE)
 	if not player.get_node("ItemInventory").grant_reward("watch:order",{preload("res://data/item_catalog.gd").HEALTH_POTION:1}):
 		var bottle := preload("res://scenes/items/HealthPotion.tscn").instantiate()
 		add_child(bottle)
@@ -228,7 +293,15 @@ func _read_names() -> void:
 		world.progression_feedback.emit("十二块铭牌中有三块刻着「北门教官」。先打开值房的铁匣。")
 		return
 	if story:
-		story.choose("北门教官 · 拓补收令人","交接簿说教官每班必到，不轮休。留岗令下在熄灯前一天。\n甲缺第三班，乙每班都在。丙的刻痕压在熄灯后的焦痕上。\n把哪一块铭牌上的名字拓进撤令？",["甲 · 陆恪","乙 · 严衡","丙 · 沈崇"],_name)
+		var missing:=PackedStringArray()
+		if not story.evidence.get("castle_board",{}).get("read",false): missing.append("入口大厅《动员令》的落款")
+		if not story.evidence.get("courtyard",{}).get("read",false): missing.append("中庭《交接簿》的轮值记录")
+		for i in 3:
+			if not verified[i]: missing.append("甲乙丙"[i]+"牌背面")
+		if not missing.is_empty():
+			world.progression_feedback.emit("补名还要核对"+"、".join(missing)+"。也可先持撤令进北门。")
+			return
+		story.choose("北门教官 · 拓补收令人","撤令上的姓名烧毁了。三个人都挂过教官的牌子，谁在熄灯那晚当值？\n\n翻看手记，对照动员令的日期、交接簿的轮值规定和三块铜牌背面的刀痕。",["甲 · 陆恪","乙 · 严衡","丙 · 沈崇"],_name)
 	else:
 		_name(1)
 
@@ -245,8 +318,12 @@ func _name(index: int) -> void:
 		penalty = true
 		names.enabled = false
 		var guard: Node3D = world.get_node("BronzeGuard")
-		guard.position = Vector3(26 if index == 0 else 30,0.05,-28.6)
+		guard.position = tablets[index].global_position + Vector3(0,.05,1.05)
 		guard.show()
+		var figure: Node3D=guard.get_node("Visuals")
+		var rest:=figure.position
+		figure.position+=Vector3(0,1.27,-.65)
+		figure.create_tween().tween_property(figure,"position",rest,.54).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		world.progression_feedback.emit("错挂的铭牌发出铜响。一具骸骨走下了墙。")
 	else:
 		world.progression_feedback.emit("刻痕与值班时间对不上。再核一次交接簿。")
@@ -265,8 +342,13 @@ func _release() -> void:
 	if not named:
 		world.progression_feedback.emit("遗迹守门者「这不是给我的。」")
 		return
+	# accept_order 同步触发战斗结束，战后记录必须在信号发出前就能辨别交令路线。
+	var prior:=handed_over
+	handed_over=true
 	if world.get_node("RuinGatekeeper").accept_order():
 		world.progression_feedback.emit("遗迹守门者「命令……现在到了。」")
+	else:
+		handed_over=prior
 
 func _map() -> void:
 	var line := "押运路线图上，103 号车原定走三号道。残损封条落款「近卫值房」。"

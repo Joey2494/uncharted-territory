@@ -191,6 +191,22 @@ func third_route() -> void:
 	check(letter.visible and host._story.has_evidence("shore_shift"),"亲手泄压才露出信件并更新手记")
 	for mark: Node3D in host._story.chapter._tide_marks:
 		check(is_equal_approx(mark.position.x,0.40),"井口与检视槽均显示刻度 12")
+	check(map.devices._pulse_dials.size() == 2 and map.devices.clock > 0.0,"B、I 的小潮门指针在战前即运转")
+	await use_station(&"tide")
+	await frames(43)
+	check(map.devices.waterline() == 2 and map.devices._tide_mark.text == "水线 2" and not letter.visible,"泄压后回访 H，水线重新涨到 2")
+	for mark: Node3D in host._story.chapter._tide_marks:
+		check(is_equal_approx(mark.position.x,-0.60),"涨潮时两把实物潮尺回到刻度 2")
+	await go(Vector3(-5.50,0.05,-24.25))
+	check(host._items.try_interact_nearest() and not map.devices.brick_open and map.devices.misses == 0,"涨潮时井壁在水里，不得提前撬砖")
+	await use_station(&"tide")
+	check(map.devices.waterline() == 12 and letter.visible and map.get_storage_state() == 2,"再退潮保留原泄压进度")
+	map.devices.clock = 1.0
+	await frames(2)
+	check("涨潮前" in map.devices._pulse_labels[0].text and not map.devices._jet.get_child(6).visible,"战前潮尺预告与潮沟同步")
+	map.devices.clock = 5.0
+	await frames(2)
+	check("冲刷" in map.devices._pulse_labels[0].text and map.devices._jet.get_child(6).visible,"战前潮尺青灯与实际水流同步")
 	await go(Vector3(-5.50,0.05,-28))
 	check(host._items.try_interact_nearest() and map.devices.misses == 0,"旧撬痕不累计惊醒")
 	await go(Vector3(-5.50,0.05,-24.25))
@@ -207,7 +223,7 @@ func third_route() -> void:
 	var boss: CharacterBody3D = host._boss
 	check(map.devices.alarm_read and boss.is_encounter_active(),"读完警报才唤醒沙缚王")
 	boss.global_position = Vector3(0,0.05,-25)
-	map.devices.clock = 4.6
+	map.devices.clock = (floori(map.devices.clock/map.devices.TIDE_PERIOD)+1)*map.devices.TIDE_PERIOD+4.6
 	await frames(2)
 	var hp: int = boss.hp
 	check(boss.washed > 7.8 and boss.take_damage(1) and boss.hp == hp-2, "引入潮沟后沙甲消失，实伤翻倍")

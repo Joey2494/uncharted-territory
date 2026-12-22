@@ -18,6 +18,10 @@ var walk_time := 0.
 var gait := 0.
 var speed := Vector2.ZERO
 var carried := false
+var natural_shadows := {}
+var homes: Array[Transform3D] = []
+var paths: Array[Array] = [[],[]]
+var returning:=false
 
 static func bank(y: float,x:=X) -> Vector2:
 	return Path.point("E",x,y)
@@ -88,8 +92,14 @@ func _start() -> void:
 	for i in 2:
 		var person: Node3D=art.residents[i].get_parent()
 		figures.append(person)
+		homes.append(person.transform)
 		person.rotation.y=PI/6
 		person.position=w.pos(bank(-6.3 if i==0 else -5.05,X+1.68 if i==0 else X))
+	# 桥面承重用手提灯投影表示，避免日光再投出第二重影子。
+	for actor: Node3D in [w.player.get_node("Visuals"),figures[0],figures[1],keeper]:
+		for mesh: GeometryInstance3D in actor.find_children("*","GeometryInstance3D",true,false):
+			natural_shadows[mesh]=mesh.cast_shadow
+			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage=Stage.PROJECT
 	w.route.toggle("BE",false)
 	keeper.show()
@@ -127,6 +137,9 @@ func _stride(i: int,amount: float) -> void:
 	person.get_node("Offering").rotation.x=-amount*.35
 
 func advance(p: Vector2,dt: float) -> void:
+	if stage==Stage.DONE:
+		_follow_path(dt)
+		return
 	var loc:=Path.local("E",p)
 	if stage==Stage.APPROACH:
 		if loc.x>18.9 and loc.y<0 and absf(loc.y)<8.8: _start()
@@ -169,11 +182,42 @@ func _arrive() -> void:
 	_stride(0,0.)
 	keeper.hide()
 	shadow[0].hide()
+	for mesh: GeometryInstance3D in natural_shadows:
+		if is_instance_valid(mesh): mesh.cast_shadow=natural_shadows[mesh]
+	natural_shadows.clear()
 	stage=Stage.DONE
 	w.route.toggle("BE",true)
 	w.route.toggle("EC",true)
+	# 两位守灯者一起离开对岸，到第三灯旁等直道重新接通。
+	for i in 2:
+		var lane: float=5.6+(.53 if i==1 else -.53)
+		paths[i]=[bank(lane,19.),bank(lane,13.),
+			Vector2(10.75+i*1.4,2.48)]
 	w.step=w.Step.MEET
 	w.hint("两个人的影子落到对岸了。向西走，回到第三灯。")
+
+func return_to_lamps() -> void:
+	if figures.is_empty() or returning: return
+	returning=true
+	paths[0].append_array([Vector2(8.2,6.9),Vector2(.25,8.6),Vector2(-7.2,7.1),Vector2(-9.7,3.2)])
+	paths[1].append_array([Vector2(10.2,1.2),Vector2(8.9,-3.7),Vector2(4.6,-5.45),Vector2(-1.6,-9.3)])
+
+func _follow_path(dt: float) -> void:
+	gait+=dt*9.
+	for i in 2:
+		if paths[i].is_empty(): continue
+		var person:=figures[i]
+		var next: Vector3=w.pos(paths[i][0])
+		var delta:=next-person.position
+		person.rotation.y=lerp_angle(person.rotation.y,atan2(delta.x,delta.z),minf(1.,dt*10.))
+		person.position=person.position.move_toward(next,dt*(5.9 if returning else 3.4))
+		_stride(i,sin(gait+i)*.39)
+		if person.position.is_equal_approx(next):
+			paths[i].pop_front()
+			if paths[i].is_empty():
+				_stride(i,0.)
+				if returning: person.transform=homes[i]
+				else: person.rotation.y=-1.08
 
 func goal() -> Vector2:
 	match stage:

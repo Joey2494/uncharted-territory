@@ -1,5 +1,6 @@
 extends RefCounted
 const LAMP_HANDOVER := preload("res://scripts/integration/lamp_handover_site.gd")
+const FITTINGS := preload("res://scenes/dungeon/early/fittings.gd")
 ## 剧情跟随水位、开砖和曝光信号。
 
 var story
@@ -24,9 +25,13 @@ func setup(owner: Node) -> void:
 func _build_workshop() -> void:
 	story.add_page("shore_shift","stone")
 	world.devices.story = story
+	for item in [["A",-4.7,-2.9],["B",-7.2,-7.0],["F",6.85,-6.8],["G",6.85,6.4]]:
+		var number := "ABFG".find(item[0])+1
+		FITTINGS.way_lamp(world.get_node("Rooms/"+item[0]),Vector3(item[1],0,item[2]),number)
 	story.add_record("workshop_log", world, Vector3(-4.0,0,26.5), "stone")
 	story.add_record("workshop_shutdown", world, Vector3(3.0,0,2.0), "stone")
 	story.add_record("workshop_mural", world, Vector3(-31.0,0,-4.9), "stone")
+	story.add_record("salt_tree", world, Vector3(43.5,0,-26.3), "paper")
 	_lamp_machine = story.add_record("lamp_machine", world, Vector3(-3.5,0,-24.0), "metal", LAMP_HANDOVER)
 	_lamp_machine.chapter = self
 	_lamp_machine.set_available(false)
@@ -57,6 +62,7 @@ func _make_gauge(parent: Node3D, at: Vector3) -> void:
 			digit.pixel_size = 0.007
 	var line := _box(gauge, Vector3(0,0.12,0.08), Vector3(0.08,0.08,0.52), Color("#78e2df"))
 	_tide_marks.append(line)
+	world.devices.add_pulse_dial(gauge)
 
 func _tide_changed(_high: bool) -> void:
 	for tween in _gauge_moves: tween.kill()
@@ -98,6 +104,9 @@ func _alarm_read() -> void:
 
 func _build_observatory() -> void:
 	var layout = world.layout
+	for item in [["A",3.05,2.85],["C",-6.15,4.95],["H",-8.85,7.2],["I",-8.15,9.4]]:
+		var number := "ACHI".find(item[0])+1
+		FITTINGS.way_lamp(layout.get_node(item[0]),Vector3(item[1],0,item[2]),number)
 	world.puzzles.story = story
 	story.add_page("coast_projection","glass")
 	story.add_page("fourth_portrait","glass")

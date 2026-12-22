@@ -167,7 +167,8 @@ func advance(p: Vector2,dt: float) -> void:
 		w.Step.ECHO: _echo_tick(p,dt)
 		w.Step.FIGHT,w.Step.LAST: _crescent(p,dt)
 		w.Step.PIPE:
-			if not blocked and not Input.is_action_pressed("attack"): armed=true
+			if not blocked and not Input.is_action_pressed("attack") and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				armed=true
 
 func _crescent(p: Vector2,dt: float) -> void:
 	if w.boss.is_dead(): return
@@ -179,13 +180,13 @@ func _crescent(p: Vector2,dt: float) -> void:
 		windup=0.
 		slash.show()
 		slash.rotation.y=PI/2.-aim.angle()
-		w.boss.state_changed.emit("弦月 · 侧移或退至灯下")
+		w.boss.state_changed.emit("弦月 · 向侧面闪避")
 	windup+=dt
 	var charge:=.72 if furious else 1.12
 	var distance:=maxf(0.,windup-charge)*(10.5 if furious else 8.5)
 	slash.position=w.pos(aim*distance,.34+.15*sin(windup*6.))
 	slash.scale=Vector3.ONE*minf(1.,.42+windup)
-	if windup>charge and not w.protected_at(p):
+	if windup>charge:
 		var diff:=p-aim*distance
 		if absf(diff.length()-2.4)<.54 and diff.normalized().dot(aim)>.4:
 			w.player.take_direct_damage(2,Vector3.ZERO)
@@ -211,24 +212,35 @@ func truce() -> void:
 			n.set_physics_process(false)
 			n.queue_free()
 
-func intercept(event: InputEvent) -> bool:
+func intercept_attack(pressed: bool) -> bool:
 	if w.step not in [w.Step.PIPE,w.Step.SHARE,w.Step.DAWN,w.Step.END]: return false
-	if not event.is_action("attack"): return false
-	if w.step!=w.Step.PIPE or blocked or not armed or not event.is_action_pressed("attack") or event.is_echo(): return true
+	if w.step!=w.Step.PIPE or blocked or not armed or not pressed: return true
 	armed=false
 	chases+=1
 	if chases==1:
 		_arm_shell()
 	else:
 		blocked=true
-		var art: Node3D=w.get_node("SanctumArt")
-		var xiao: Node3D=art.residents[2].get_parent()
-		var toward: Vector2=w.here().normalized()
-		if toward.length()<.5: toward=Vector2.DOWN
-		xiao.rotation.y=PI/2.-toward.angle()
-		xiao.create_tween().tween_property(xiao,"position",w.pos(toward*1.18),.37).set_trans(Tween.TRANS_QUAD)
+		_interpose()
 		w.hint("小满挡在晦面前。别打了，把断管和守名册给他看。")
 	return true
+
+func _interpose() -> void:
+	# 胜利演出已经让晦退开、小满离开灯座。沿实际站位挡在两人之间，保留灯座锚点。
+	var art: Node3D=w.get_node("SanctumArt")
+	var xiao: Node3D=art.residents[2]
+	var hui: Vector3=art.accord.global_position
+	hui.y=w.global_position.y
+	var delta: Vector3=w.player.global_position-hui
+	delta.y=0.
+	var toward:=delta.normalized() if delta.length()>.05 else Vector3.BACK
+	var mark:=hui+toward*clampf(delta.length()*.55,.74,1.82)
+	xiao.global_rotation.y=atan2(toward.x,toward.z)
+	var move:=xiao.create_tween()
+	move.tween_property(xiao,"global_position",mark,.46).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var arms: Node3D=xiao.get_node("Offering")
+	move.parallel().tween_property(arms,"rotation:x",-.68,.34)
+	move.tween_property(arms,"rotation:x",0.,.38).set_delay(.18)
 
 func _arm_shell() -> void:
 	w.step=w.Step.THIN

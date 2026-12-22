@@ -54,7 +54,7 @@ def main() -> None:
     content = re.sub(r'^config/version=.*\n?', '', content, flags=re.M)
     content = content.replace("[application]\n", f'[application]\nconfig/version="{version}"\n', 1)
     content = content.replace('run/main_scene="res://scenes/ui/LoadingEntry.tscn"', 'run/main_scene="res://tools/export/PackageEntry.tscn"')
-    content, hits = re.subn(r'^config/name=.*$', 'config/name="拾火者-七关重构试玩"\\nplaytest/direct_levels=true', content, flags=re.M)
+    content, hits = re.subn(r'^config/name=.*$', 'config/name="拾火者-七关精修试玩"\\nplaytest/direct_levels=true', content, flags=re.M)
     if hits != 1:
         raise ValueError("未能隔离试玩存档")
     # 编辑器自带 ICU 断行数据，release 默认不携带；中文按词换行必须显式导出。
@@ -83,11 +83,12 @@ def main() -> None:
                 "validation": "导出程序内加载七关并开始游戏。难度和游玩感受留待人工体验。"}
     (package / "version.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     (package / "试玩说明.txt").write_text(
-        f"拾火者 · 七关重构试玩版   {version}\nWindows x64    {commit}\n\n"
+        f"拾火者 · 七关精修试玩版   {version}\nWindows x64    {commit}\n\n"
         "完整解压后打开 Firekeeper.exe，保留同目录的 Firekeeper.pck。\n"
         "启动进入原行旅图。任选一关，或返回主菜单后开始游戏更换旅人。试玩存档独立。\n"
         "WASD 或方向键移动，Shift 奔跑，空格闪避，J 攻击，E 交互，I 换武器，K 换弹，L 技能，R 喝药。\n"
-        "按 M 打开任务地图。战斗结束后按 E 翻至末页确认。机关选项可用鼠标或方向键和 Enter，按 Tab 翻看手记。\n",
+        "按 M 打开任务地图。战斗结束后按 E 翻至末页确认。机关选项可用鼠标或方向键和 Enter，按 Tab 翻看手记。\n"
+        "炉壁回敲用 E，停顿换位，长按为零，Q 重听。机关中可按 Tab 对照手记。\n",
         encoding="utf-8-sig")
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(package.iterdir()) if p.is_file()}
     (package / "SHA256.json").write_text(json.dumps(hashes, ensure_ascii=False, indent=2), encoding="utf-8")

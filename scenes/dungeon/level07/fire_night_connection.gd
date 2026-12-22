@@ -2,6 +2,8 @@ extends Node3D
 ## The third act follows the existing proof and half-ember interaction.
 signal finished
 const Art = preload("res://addons/ziyuan_level07/art.gd")
+const Stone = preload("res://addons/ziyuan_level05/art.gd")
+const Keeper = preload("res://addons/ziyuan_level04/witch_model.gd")
 const PACT_START := 28.0
 const Homecoming=preload("res://scenes/cinematics/ember_homecoming.gd")
 const TOWN_START:=PACT_START+27.
@@ -20,7 +22,7 @@ const LINES := [
 	[.9,3.5,"晦","不再取骨？"],
 	[3.8,7.7,"拾火者","不再取骨。你也不再吞人。"],
 	[8.2,12.2,"小满","别追。你看，坠火也在往这边靠。"],
-	[14.,18.5,"黎 · 山顶","供煤已经停了。镜阵，我来打开。"],
+	[14.,18.5,"黎 · 山顶","供煤已经停了。现在可以拉下「解除镜阵」了。"],
 	[21.,25.8,"晦","这一次，夜不是牢，火也不是刀。"],
 	[30.,33.3,"晦","入夜，我守着它。"],
 	[35.,38.6,"拾火者","天亮了，我来接。"],
@@ -46,6 +48,10 @@ var _sun_material: ShaderMaterial
 var _night_material: StandardMaterial3D
 var _sun_light: OmniLight3D
 var _mirror_locks: Array[Node3D] = []
+var _summit: Node3D
+var _li: Keeper
+var _hinge: Node3D
+var _grip: Node3D
 var _streams: Array = []
 var _callback: Callable
 var _game_camera: Camera3D
@@ -233,6 +239,7 @@ func _build() -> void:
 	for i in 3:
 		var lock:=Art.arc(sun,Vector3.ZERO,1.20+i*.09,i*TAU/3.+.08,(i+1)*TAU/3.-.08,.035,Art.glow("8b9b9d"))
 		_mirror_locks.append(lock)
+	_build_summit()
 	night_cradle=Node3D.new()
 	night_cradle.name="NightCarriesTheFire"
 	_visuals.add_child(night_cradle)
@@ -299,6 +306,67 @@ func _build() -> void:
 	_subtitle.add_theme_constant_override("outline_size",4)
 	_subtitle.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
+# 在坠火旁投出山顶的镜面倒影。沿用第四关黎的实际模型和青色左杆。
+func _build_summit() -> void:
+	_summit=Art.joint(_visuals,"ObservatoryReflection",Vector3.ZERO)
+	_summit.hide()
+	var copper:=Art.glow("bea579")
+	var turquoise:=Art.glow("86d4dc")
+	Art.drop(_summit,Vector3(0,0,-1.35),Vector3(4.62,4.62,.16),Art.glow("172635"))
+	for i in 12:
+		var a:=i*PI/6.
+		Art.arc(_summit,Vector3(0,0,-1.18),2.26,a+.01,a+PI/6.-.01,.038,copper)
+		Art.arc(_summit,Vector3(0,0,-1.21),1.94,a+.06,a+PI/6.-.06,.014,turquoise)
+		var tick:=Vector3(cos(a),sin(a),0.)
+		Stone.rod(_summit,tick*2.1-Vector3.BACK,tick*2.29-Vector3.BACK,.024,copper)
+	var stage:=Art.joint(_summit,"LeverDais",Vector3(.18,-1.83,0))
+	stage.rotation.y=2.34
+	_li=Keeper.new()
+	stage.add_child(_li)
+	_li.right_arm.get_node("Staff").hide()
+	_li.raven.hide()
+	_li.left_arm.rotation=Vector3(.18,0,-.23)
+	var base:=Art.joint(stage,"Unseal",Vector3(.68,1.23,-.68))
+	Stone.box(base,Vector3(0,-.62,0),Vector3(.62,1.23,.55),Art.glow("47546a"))
+	for side in [-1,1]:
+		Stone.box(base,Vector3(side*.2,.66,0),Vector3(.12,.31,.32),Art.glow("977a58"))
+		Stone.rod(base,Vector3(side*.2,-1.14,-.29),Vector3(side*.2,.50,-.29),.022,copper)
+	_hinge=Art.joint(base,"MirrorLever",Vector3.UP*.65)
+	_hinge.rotation.x=-.55
+	_hinge.scale=Vector3.ONE*.72
+	Stone.box(_hinge,Vector3.UP*.35,Vector3(.09,.70,.09),copper)
+	_grip=Stone.box(_hinge,Vector3.UP*.74,Vector3(.5,.13,.13),turquoise)
+	Art.spark(_grip,Vector3(.26,0,0),.064,turquoise)
+	var fill:=OmniLight3D.new()
+	_summit.add_child(fill)
+	fill.position=Vector3(-1.1,1.35,2.15)
+	fill.omni_range=4.2
+	fill.light_color=Color("ceeef8")
+	fill.light_energy=1.24
+	for mesh: GeometryInstance3D in _summit.find_children("*","GeometryInstance3D",true,false):
+		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _reflect_summit() -> void:
+	_summit.visible=elapsed>12.25 and elapsed<21.15
+	if not _summit.visible: return
+	var aspect:=get_viewport().get_visible_rect().size.aspect()
+	var reveal:=smoothstep(12.25,13.75,elapsed)*(1.-smoothstep(19.65,21.15,elapsed))
+	var extent:=9.8*tan(deg_to_rad(27.5))
+	var radius:=.84*maxf(.001,reveal)*minf(1.,aspect/1.12)
+	var center:=Vector3(extent*.55*aspect,extent*.2,-9.8)
+	_summit.global_transform=camera.global_transform*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*radius),center)
+	var grasp:=smoothstep(13.6,15.,elapsed)*(1.-smoothstep(17.3,18.6,elapsed))
+	var pull:=smoothstep(15.,17.1,elapsed)
+	_hinge.rotation.x=lerpf(-.55,1.72,pull)
+	_li.head.rotation.x=-.16*grasp+.10*smoothstep(17.,18.8,elapsed)
+	_li.head.rotation.y=-.27*grasp
+	# 手腕紧贴活动杆末端，按真实接触点解算肩部角度和袖长。
+	var arm:=_li.right_arm
+	var target:=_li.to_local(_grip.global_position)-arm.position
+	var length:=sqrt(maxf(.0001,target.y*target.y+target.z*target.z-.07*.07))
+	arm.scale.y=lerpf(1.,length/.73,grasp)
+	arm.rotation=Vector3(lerpf(.14,atan2(-target.z,-target.y)-atan2(.07,length),grasp),0.,.18*(1.-grasp))
+
 func _root_point(u: float) -> Vector3:
 	var r:=.23*sin(PI*u)
 	return Vector3(r*cos(TAU*u),lerpf(.43,2.7,u),r*sin(TAU*u))
@@ -333,6 +401,7 @@ func _advance(delta: float) -> void:
 	if elapsed>=PACT_START: _promise(elapsed-PACT_START)
 	_lighting.sample(48.+elapsed,.58+.42*smoothstep(5.,27.,elapsed))
 	_camera()
+	_reflect_summit()
 
 
 func _act(delta: float) -> void:
@@ -414,8 +483,8 @@ func _act(delta: float) -> void:
 	night_cradle.scale=Vector3.ONE*lerpf(.96,1.,reply)
 	for i in _mirror_locks.size():
 		_mirror_locks[i].scale=Vector3.ONE*maxf(.001,smoothstep(10.,14.,elapsed))
-		_mirror_locks[i].rotation.y=(i-1)*.72*smoothstep(14.,20.,elapsed)
-		_mirror_locks[i].position.x=(i-1)*.45*smoothstep(14.,20.,elapsed)
+		_mirror_locks[i].rotation.y=(i-1)*.72*smoothstep(16.,20.,elapsed)
+		_mirror_locks[i].position.x=(i-1)*.45*smoothstep(16.,20.,elapsed)
 	for i in _roots.size():
 		var arrival:=13.5+(1.-i/24.)*2.7
 		_roots[i].material_override.albedo_color.a=.78*smoothstep(arrival,arrival+.6,elapsed)

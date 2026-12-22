@@ -32,7 +32,9 @@ func run() -> void:
 			await use()
 			await walk(42,4.5)
 			await use()
-			await answer([2,1,0,3,0])
+			await answer([2,1,0,3])
+			await frames(281)
+			await answer([0])
 			check(world.cycle.window>9.0,"按 E 断管唤名，真实暴露炉眼")
 			if failures: break
 		else:
@@ -70,6 +72,10 @@ func battle() -> void:
 				var point: Vector2=world.LAMPS[i]
 				await walk(point.x,point.y)
 				await use()
+				if i==2: await answer([0,0,0,0])
+				if i==1:
+					await walk(world.rings.WICK.x,world.rings.WICK.y)
+					await use()
 				if failures: break
 			var panel: Node=host._story.panel
 			check(is_instance_valid(panel),"一灯散光与聚光选择")

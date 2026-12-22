@@ -37,6 +37,8 @@ const Balance = preload("res://data/enemy_balance.gd")
 @export var gold_reward: int = Balance.ENEMIES.scorpion.gold
 
 var hot_armor := false
+# 生命值显示为整点，炽甲将未满一点的半伤留给下一击。
+var _half_point := 0
 var cracked := 0.0
 var shell_status: Label3D
 var hp: int
@@ -293,7 +295,15 @@ func take_damage(amount: int) -> bool:
 		return false
 	_activate()
 	if hot_armor:
-		amount = amount*2 if cracked > 0 else ceili(amount*0.5)
+		if cracked > 0:
+			amount *= 2
+		else:
+			var incoming := amount + _half_point
+			_half_point = incoming % 2
+			amount = incoming >> 1
+			if amount == 0:
+				$HitFlash.flash()
+				return true
 	var applied := mini(amount, hp)
 	hp -= applied
 	# Reserve death before notifying listeners; callbacks cannot kill/drop twice.

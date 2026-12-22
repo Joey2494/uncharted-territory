@@ -32,7 +32,7 @@ static func mine(world: Node3D) -> Dictionary:
 		_step("nest","取回三块线路残片","清场后，按 E 搜查回廊西南角的幼蛛巢。",run.pieces == 3,Vector2(24,-22)),
 		_step("relay","拼接导能核心","靠近导能核心，转动铜边的三块导线，接通西口和核心。",world.relay_activated,Vector2(29.25,-28.6)),
 		_step("survey","去 G 勘验岩芯","从中庭向西到勘验室。接好两条纹路，按骨纹所在深度取样。",run.sample,Vector2(-34,-26.8)),
-		_step("dispatch","在 H 核准末班出库量","往北去样本库。用骨纹切片开匣，调准配重和供燃天数。",run.ticket,Vector2(-34,-55)),
+		_step("dispatch","在 H 核准末班出库量","到北侧样本库，靠近三只档案匣比对弧纹，再调配重和供燃天数。",run.ticket,Vector2(-34,-52)),
 		_combat(world,world.ANTECHAMBER,"清理共鸣前厅","经样本库东侧调度廊或回廊北路到达前厅。",Vector2(14,-45)),
 		_step("switch","按车痕核验道岔","南侧扳动道岔，只有出库的轨道可通。去北门前按 E 核验。",run.checked,Vector2(14,-51.5)),
 		_combat(world,world.BOSS,"击败灾厄巨蝎","将巨蝎引到轨上，按 E 松闸撞裂外壳，趁十秒破绽反击。",Vector2(14,-69)),

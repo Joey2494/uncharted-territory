@@ -275,6 +275,8 @@ func _use_tide_control(action: StringName) -> String:
 		_reset_armed = 0.0
 		_high = not _high
 		tide_changed.emit(_high)
+		if _storage == Storage.RELEASED:
+			return "高潮 · 可回访溢流花园。井壁已被淹没，找暗格前请在此退潮。" if _high else "回流阀仍开着。井壁已露出，去中心闸庭查看水线。"
 		return "高水位 · 东侧浮栈升起，西侧地沟关闭。" if _high else "低水位 · 西侧地沟露出，东侧浮栈收回。"
 	if _reset_armed <= 0.0:
 		_reset_armed = 4.0
@@ -392,7 +394,11 @@ func _create_stations() -> void:
 		body.name = "Body"
 		var lamp: Node3D = _layout.box(station, Vector3(0, 0.8, 0), Vector3(0.66, 0.18, 0.5), Color("d5bb76"))
 		_station_lamps[id] = lamp
-		_layout.label(station, entry[1], Vector3(0, 1.55, 0), Color("fce9b5"))
+		var caption: Label3D = _layout.label(station, entry[1], Vector3(0, 1.55, 0), Color("fce9b5"))
+		caption.name = "Caption"
+		if id == &"reward":
+			caption.position.y = 1.93
+			caption.text = "坊主的回信匣 · 日影锁"
 	# A 的检修沙盘用路色和三块标记说明平面通路。
 	_layout.box($Stations/model, Vector3(-0.8, 0.83, 0), Vector3(0.65, 0.11, 0.3), Color("aa8758"))
 	_layout.box($Stations/model, Vector3(0.8, 0.83, 0), Vector3(0.65, 0.11, 0.3), Color("579bb2"))

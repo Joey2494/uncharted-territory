@@ -160,7 +160,7 @@ func _physics_process(delta: float) -> void:
 	_record_location()
 	_refresh_gates()
 	combat.update(_current_room, _player_point())
-	gallery.active = lamp_lit and not lesson.opened and _current_room in [&"E", &"F"]
+	gallery.active = lamp_lit and _current_room in [&"E", &"F"]
 	gallery.tick(delta, player)
 	if is_exit_open() and is_player_in_exit_area():
 		finished = true

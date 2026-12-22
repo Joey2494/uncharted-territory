@@ -161,6 +161,8 @@ func run() -> void:
 	check(not map.get_node("Gates/AntechamberNorth").is_open(), "清除前厅敌人后缺调度单不得入内")
 	await console_at(second,map.dispatch.terminal)
 	check(not map.dispatch.checked and not map.dispatch.ticket,"调度单缺失时核验不能开门")
+	await console_at(second,map.dispatch.switch_points[0])
+	check(map.dispatch.switches==[false,false,false] and map.dispatch.indicator.text.contains("G 勘验室") and map.dispatch.indicator.text.contains("H 档案区"),"没票扳岔不改变轨道，路牌明确指出两处地点")
 	await console_at(second,map.get_node("Devices/Shortcut"))
 	check(map.shortcut_unlocked, "前厅可以先开回环")
 	await assay(second)
@@ -249,6 +251,33 @@ func choice(host: Node, option: int) -> void:
 	if is_instance_valid(panel): panel.decide(option)
 	await process_frame
 
+func journal_roundtrip(host: Node,desk: CanvasLayer,id: String) -> void:
+	var record: Dictionary=host._story.evidence.get(id,{})
+	check(not record.is_empty(),"自动收录 "+id)
+	if record.is_empty(): return
+	var draft: Array=desk.settings.duplicate()
+	var tab: Button
+	var bounds:=Rect2(Vector2.ZERO,desk.desk.size)
+	for widget in desk.desk.get_children():
+		if widget is Button and widget.text.contains("Tab"): tab=widget
+		if widget is Label or widget is Button:
+			check(bounds.encloses(widget.get_rect()),"机关面板内完整显示 "+widget.text)
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_TAB)
+	await process_frame
+	check(host._story.reader.is_open() and paused,"工作台 Tab 翻手记 "+id)
+	if host._story.reader.is_open(): host._story.reader.close()
+	await process_frame
+	check(paused and desk.visible and draft==desk.settings,"手记返回机关保持草稿并暂停 "+id)
+	check(is_instance_valid(tab) and tab.is_visible_in_tree(),"机关手记按钮可见 "+id)
+	if not is_instance_valid(tab): return
+	tab.grab_focus()
+	tab.pressed.emit()
+	await process_frame
+	check(host._story.reader.is_open() and paused,"手记按钮打开日志 "+id)
+	if host._story.reader.is_open(): host._story.reader.close()
+	await process_frame
+	check(tab.has_focus() and paused and draft==desk.settings,"手记按钮恢复焦点和草稿 "+id)
+
 func watch_order(host: Node, mistake: bool) -> void:
 	var world: Node3D = host._dungeon
 	var watch: Node3D = world.watch
@@ -271,11 +300,16 @@ func watch_order(host: Node, mistake: bool) -> void:
 	await process_frame
 	desk.check()
 	check(desk.failed == 0 and desk.visible,"铜轮指示第一处错误")
+	await journal_roundtrip(host,desk,"watch_seal")
 	for i in 3:
-		for n in [6,1,3][i]: desk._turn(i,1)
+		if i>0:
+			desk.check()
+			check(desk.failed==i and desk.visible and not watch.penalty,"铜锁标明第 %d 轮错误且不刷怪"%(i+1))
+		for n in [6,1,3][i]: desk.adjusters[i].pressed.emit()
 	desk.check()
 	await create_timer(1.10).timeout
 	check(world.get_node("Gates/OrderGate").is_open() and not watch.named,"缺收令人仍可通过北门")
+	check(watch.seal.get_node("IronLid").rotation.x < -1,"正确拨锁后铁匣打开")
 
 func reconnect(host: Node) -> void:
 	var world: Node3D = host._dungeon
@@ -287,6 +321,7 @@ func reconnect(host: Node) -> void:
 	await console_at(host,control)
 	await process_frame
 	check(desk.visible and paused,"三块残片齐备，启动线路板")
+	await journal_roundtrip(host,desk,"battle_2_l2_relay")
 	desk.check()
 	check(desk.failed==0 and not world.relay_activated,"断路给出断点且不通电")
 	for i in 3:
@@ -309,7 +344,16 @@ func ticket_and_switch(host: Node) -> void:
 	await process_frame
 	check(desk.visible and desk.kind=="weight","用骨纹打开配重台")
 	var slider: Array = desk.desk.find_children("*","HSlider",false,false)
-	if not slider.is_empty(): slider[0].value = 14
+	check(not slider.is_empty(),"配重必须使用滑块")
+	if not slider.is_empty():
+		slider[0].value=13
+		desk.check()
+		check(desk.failed==0 and desk.pointer<0 and not run.ticket,"配重偏轻")
+		slider[0].value=15
+		desk.check()
+		check(desk.failed==0 and desk.pointer>0 and not run.ticket,"配重偏重")
+		await journal_roundtrip(host,desk,"cave_ledger")
+		slider[0].value = 14
 	desk.check()
 	check(desk.failed==1 and not run.ticket,"吨数正确、日期不符不给调度单")
 	for i in 7: desk._turn(1,1)
@@ -321,8 +365,19 @@ func ticket_and_switch(host: Node) -> void:
 		await defeat(world,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3"])
 	await console_at(host,run.terminal,Vector3(0.9,0.05,0))
 	check(run.pushing and not run.checked,"错岔滑出空车")
+	check(run.get("empty_track")==-1,"全关只撞分流前拦木，不能从未开轨道滑出")
 	await create_timer(1.4).timeout
+	await console_at(host,run.switch_points[0])
+	await console_at(host,run.terminal)
+	check(run.pushing and not run.checked and run.empty_track==0,"仅开一号轨时空车撞上一号轨缓冲墩")
+	await create_timer(1.4).timeout
+	await console_at(host,run.switch_points[0])
 	await console_at(host,run.switch_points[1])
+	await console_at(host,run.switch_points[2])
+	await console_at(host,run.terminal)
+	check(run.pushing and not run.checked and run.get("empty_track")==2,"开二三轨时由误开的三号轨撞墩，不能把正确二轨标错")
+	await create_timer(1.4).timeout
+	await console_at(host,run.switch_points[2])
 	await console_at(host,run.terminal)
 	await create_timer(1.1).timeout
 	check(run.checked and world.get_node("Gates/AntechamberNorth").is_open(),"关开关核验成功，前厅北门放行")

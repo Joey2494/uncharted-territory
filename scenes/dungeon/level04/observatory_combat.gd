@@ -292,6 +292,9 @@ func _tick_battle(delta: float) -> void:
 		if _enemies.is_empty() and _reinforced:
 			_finish_battle()
 			return
+		if active_room == "I" and _level.trial.dark and is_instance_valid(_jailer):
+			light.effect.set_shader_parameter("enabled",false)
+			return
 		if active_room == "H" and not _reinforced and _warning_left < 0 and light.elapsed+delta >= SWEEP.LOCK_END:
 			_warn_reinforcement(SWEEP.ROUND_END-light.elapsed)
 		var targets: Array = [_player]

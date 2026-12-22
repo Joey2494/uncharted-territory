@@ -27,6 +27,8 @@ static func read(world: Node3D) -> Dictionary:
 	if world.has_method("get_storage_state") and not result.complete and world._active_room == &"":
 		if world._high and world._storage == world.Storage.EMPTY and result.current in [1,2,3]:
 			result.focus = _task("lower_first","检查中央潮井的潮位总控","返回中央潮井，观察水路与石刻，在潮位总控尝试调节通路","[E] 检查潮位总控 ×1",0,1,false)
+		if world._high and world._storage == world.Storage.RELEASED and not world.devices.brick_open:
+			result.focus = _task("lower_first","回中央潮井退潮，露出井壁","闸庭水位已涨回刻度 2。回 B 操作潮位总控，等水面降到检修刻度。","[E] 退潮",0,1,false)
 	result.context = _context(world)
 	return result
 

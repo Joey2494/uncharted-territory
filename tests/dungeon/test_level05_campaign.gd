@@ -30,7 +30,7 @@ func run() -> void:
 	if not await arrive(MAIN): return
 	print("LEVEL05_CAMPAIGN 菜单已载入")
 	for index in (1 if OS.get_cmdline_user_args().has("--one") else 4):
-		var east := index%2 == 0
+		var east := index%2 == 0 and not OS.get_cmdline_user_args().has("--west")
 		var right := index in [0,3]
 		await open_preview()
 		if failures: break
@@ -109,9 +109,21 @@ func route(east: bool,right: bool) -> void:
 		check(not world.combat.is_clear(&"C"), "走东路无需打西宴厅")
 	else:
 		await walk(-17.5, 13.5)
-		await capture("03-翻覆宴厅")
 		await walk(-18,6.8)
+		var feast:Node = world.ritual.feast
+		for i in 320:
+			if feast.beat>.75 and feast.beat<1.6: break
+			await frames(1)
+		await capture("03-宴厅举杯")
 		await use()
+		check(not world.ritual.banquet and feast.guests.size()==12,"十二臣举杯时尚不能放灯")
+		for i in 300:
+			if feast.ready_to_sit: break
+			await frames(1)
+		await capture("03-宴厅落座")
+		await use()
+		check(world.ritual.banquet and feast.lamp.visible,"落座那一拍放灯迎战")
+		if failures: return
 		await clear_room(&"C")
 		await walk(-17.5, 3.1)
 		await walk(-21, 3.1)
@@ -125,8 +137,26 @@ func route(east: bool,right: bool) -> void:
 		await walk(-15.4, -13.5)
 		await walk(-15.4, -11.6)
 		await use()
-		for n in [3,7,9,12]: host._story.panel.decide(n-1)
-		check(world.ritual.seal,"倒悬书架从上往下抽取四册")
+		check(paused and is_instance_valid(host._story.panel),"倒悬书架实景可用")
+		if failures: return
+		var key := preload("res://tests/dungeon/battle_reader_check.gd")
+		key.press(self,KEY_E)
+		check(world.ritual.volumes.is_empty(),"取错则书脊缩回")
+		key.press(self,KEY_TAB)
+		check(host._story.reader.is_open() and not host._story.panel.visible,"书架查令牌")
+		host._story.reader.close()
+		await frames(2)
+		for n in [3,7,9,12]:
+			for j in posmod(n-1-host._story.panel.current,12): key.press(self,KEY_DOWN)
+			key.press(self,KEY_E)
+			await frames(2)
+			if n==3:
+				key.press(self,KEY_ESCAPE)
+				check(not paused and world.ritual.volumes==[3],"离开保留取书进度")
+				await frames(2)
+				await use()
+			if n==7: await capture("04-倒悬书架")
+		check(world.ritual.seal and "取晦为薪" in host._story.evidence.palace_order.body,"倒悬书架从上往下抽取四册并复原刻石")
 		await walk(-15.4, -13.5)
 		await walk(-7, -13.5)
 		check(world.combat.is_clear(&"C"), "宴厅清场解锁王令廊")
@@ -146,6 +176,7 @@ func route(east: bool,right: bool) -> void:
 		check(not world.gates[&"DM"].is_open(),"缺灯谱时不能进大礼厅")
 		await walk(0,-15)
 		await walk(15,-15)
+		check(world.gallery.active,"先做教学再回东廊也保留抽光和帷影")
 		await walk(15,3.7)
 		await walk(25.8,3.7)
 		await take_score()
@@ -188,6 +219,13 @@ func route(east: bool,right: bool) -> void:
 		await walk(0, -50)
 	await walk(0, -65)
 	check(not world.gates[&"NG"].is_open(),"缺寝殿灯阵时王座厅关闭")
+	await walk(5.04,-76.3)
+	await use()
+	check(host._story.reader.is_open() and host._story.has_evidence("palace_casket"),"开函前可读国王的刻字")
+	if failures: return
+	host._story.reader.close()
+	await frames(2)
+	await walk(0,-75.4)
 	for n in ([1,4,3,9,7,5,2,6,8] if east else [1,4,6,9,7,1,3,5,8,6,2]):
 		var at:Vector3 = world.stations["seal"+str(n)].position
 		await walk(at.x,at.z)
@@ -221,6 +259,18 @@ func route(east: bool,right: bool) -> void:
 	await walk(0,-92.9)
 	await use()
 	check(world.ritual.grace > 0, "修复灯阵后王冠无法吸光")
+	if not east:
+		for pair in [[4,9],[5],[1,3]]:
+			await frames(481)
+			check(world.ritual.faults==pair,"八秒后应破坏 %s" % str(pair))
+			if failures: return
+			for n in pair:
+				check(world.ritual.warnings[n].visible,"御印拓片标记破坏位置")
+				var mark:Vector3 = world.stations["ward"+str(n)].position
+				await walk(mark.x,mark.z)
+				await use()
+				check(n not in world.ritual.faults,"修复 %d 号灯" % n)
+			check(world.ritual.grace>7.8,"双侧修复后重新打开八秒窗口")
 	boss.take_damage(999)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(3)

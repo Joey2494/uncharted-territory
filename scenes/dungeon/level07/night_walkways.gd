@@ -24,6 +24,7 @@ var seams: Array[Node3D] = []
 var stripes: Array[Node3D] = []
 var arrows: Array[Node3D] = []
 var summit := false
+var shortcuts := false
 var muted := false
 var stone := Dress.surface("506977",0.,1.)
 var pale := Dress.surface("879390")
@@ -98,6 +99,13 @@ func map_layout(map: Dictionary) -> void:
 		map.locks.append({"point":point("E",BRIDGE,-4),"open":false,"name":"骨川断桥","reason":"两人同行，只留一道影子"})
 	if not summit:
 		map.locks.append({"point":Vector2(3,1.5),"open":false,"name":"夜心","reason":"安置四团月牙并配平三灯"})
+	if shortcuts:
+		for lamp: Vector2 in w.LAMPS:
+			var side:=lamp.normalized().orthogonal()*.48
+			var start:=lamp.normalized()*1.3
+			var end:=lamp-start
+			map.paths.append({"open":true,"optional":false,"overlay":true,
+				"polygon":PackedVector2Array([start+side,end+side,end-side,start-side])})
 
 func build(world: Node3D) -> void:
 	w=world
@@ -215,6 +223,7 @@ func unlock_heart() -> void:
 	summit=true
 
 func link_lamps() -> void:
+	shortcuts=true
 	for wall in barriers: _switch(wall,true)
 	for strip in stripes: strip.show()
 

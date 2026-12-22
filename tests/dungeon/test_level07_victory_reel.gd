@@ -25,7 +25,7 @@ func bone_world(reel: Node,bone_name: String) -> Transform3D:
 func run() -> void:
 	root.size=Vector2i(1280,720)
 	root.content_scale_size=Vector2i.ZERO
-	DirAccess.make_dir_recursive_absolute("res://.godot/level07-victory")
+	if "--capture" in OS.get_cmdline_user_args(): DirAccess.make_dir_recursive_absolute("res://.godot/level07-victory")
 	var world:=load("res://scenes/dungeon/level07/Level07World.tscn").instantiate() as Node3D
 	root.add_child(world)
 	await frames(12)

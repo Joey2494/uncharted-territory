@@ -10,6 +10,9 @@ const AQUA := Color("80e2ce")
 var board := Score.new()
 var score := false
 var banquet := false
+var feast := preload("res://scenes/dungeon/level05/banquet_echo.gd").new()
+var lid := Node3D.new()
+var inscription: Label3D
 var seal := false
 var faults: Array[int] = []
 var grace := 0.0
@@ -71,19 +74,26 @@ func build(level: Node) -> void:
 	ghost.hide()
 
 func _banquet() -> void:
-	world._add_station(&"toast",[Vector2(-18,6.8),"第十三席 · 放下宫灯",&"imprint"])
-	for i in 12:
-		var p := Vector3(-21.6,0.06,8.25)+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/12)*3.26
-		Art.rod(self,p,p+Vector3.UP*.28,.053,brass)
-		Art.rod(self,p+Vector3.UP*.28,p+Vector3.UP*.58,.083,brass,2.3)
-		Art.ring(self,p+Vector3.UP*.58,.17,.02,gold)
-		var dest := Vector3(-18,.08,6.8)
-		Art.rod(self,p.lerp(dest,.18),p.lerp(dest,.43),.018,blue)
-	LabelMaker.make_label(self,"空席",Vector3(-18,.66,6.8),GOLD)
-	Art.ring(self,Vector3(-18,.11,6.8),.91,.045,gold)
+	world._add_station(&"toast",[Vector2(-18,6.8),"等待群臣落座",&"imprint"])
+	add_child(feast)
+	feast.build(world.stations.toast)
+	var beacons := [Vector3(-3.7,0,24),Vector3(-5.8,0,17.4),Vector3(-6.8,0,-21.9),Vector3(-7.6,0,-57.5),Vector3(-3.8,0,-81.4)]
+	for i in beacons.size():
+		preload("res://scenes/dungeon/early/fittings.gd").way_lamp(self,beacons[i],i+1)
+	# 日记实物藏在有铰链的函盖下。铭牌在左，正面留给取书。
+	var at := Vector3(6.46,0,-77.68)
+	Art.box(self,at+Vector3.UP*.27,Vector3(1.52,.54,1.02),wood)
+	for y in [.08,.52]: Art.box(self,at+Vector3.UP*y,Vector3(1.55,.048,1.06),brass)
+	add_child(lid)
+	lid.position = at+Vector3(0,.55,-.52)
+	Art.box(lid,Vector3(0,.10,.52),Vector3(1.56,.2,1.06),brass)
+	Art.box(lid,Vector3(0,.14,.52),Vector3(1.38,.17,.86),wood)
+	Art.box(lid,Vector3(0,0,1.06),Vector3(.22,.24,.09),gold)
+	completed.connect(func(): create_tween().tween_property(lid,"rotation:x",-1.87,.54).set_trans(Tween.TRANS_SINE))
 
 func _shelf() -> void:
 	world._add_station(&"shelf",[Vector2(-15.4,-11.6),"倒悬书架 · 从上往下数",&"imprint"])
+	inscription = LabelMaker.make_label(self,"取 □ 为 □",Vector3(-23.6,1.65,-11.3),GOLD)
 	var start := Vector3(-15.4,3.55,-14.16)
 	for i in 12:
 		var p := start-Vector3.UP*.268*i
@@ -127,7 +137,11 @@ func available(id:StringName) -> bool:
 func activate(id:StringName) -> bool:
 	if not available(id): return false
 	if id == &"toast":
+		if not feast.ready_to_sit:
+			world.progression_feedback.emit("群臣尚未落座。等杯子落下、金环亮起，再按 E 放灯。")
+			return true
 		banquet = true
+		feast.place()
 		world.progression_feedback.emit("第十三杯悬在半空。凿井大臣回席了！")
 		return true
 	if id == &"shelf":
@@ -168,10 +182,7 @@ func activate(id:StringName) -> bool:
 	return true
 
 func _books() -> bool:
-	var rows := []
-	for i in 12: rows.append("第 %d 层" % (i+1))
-	var taken := "尚未取书" if volumes.is_empty() else "已取  " + "、".join(volumes.map(func(n): return str(n)))
-	return world.story.choose("倒悬书架","从天顶往下，依令牌抽取四册。"+taken,rows,_pull)
+	return world.story.open_device(preload("res://scenes/dungeon/level05/inverted_shelf.gd").new(self))
 
 func _pull(i:int) -> void:
 	if i<0: return
@@ -182,10 +193,11 @@ func _pull(i:int) -> void:
 		return
 	volumes.append(i+1)
 	books[i].position.z = .36
-	if volumes.size()<4:
-		_books()
-		return
+	if volumes.size()<4: return
 	seal = true
+	inscription.text = "取 晦 为 薪"
+	world.story.update_record("palace_order","restored")
+	world.story.discover("palace_order")
 	world.story.note("royal_seal","御印拓片","取晦为薪。残字上的金线，能映出王座厅里被改动的灯位。")
 	world.progression_feedback.emit("御印拓片 · 王座厅受损灯座将显出金色轮廓。")
 
@@ -233,6 +245,7 @@ func _repair(i:int) -> void:
 func _physics_process(delta:float) -> void:
 	if not world.active: return
 	east.visible = not score
+	if not banquet: feast.tick(delta,world.get_current_room_id()==&"C")
 	clock += delta
 	for id in fires:
 		if fires[id].is_visible_in_tree(): fires[id].scale.y = 1+.135*sin(clock*6+marks[id])

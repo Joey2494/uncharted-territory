@@ -9,7 +9,10 @@ const FAIL = Color("ff9a63")
 const MISSING := [3,4,1]
 # 线路端点按上右下左编码。左、中央、上方三个残片补齐从西口至东北端的导线。
 const PORTS := [[0,1],[2,1],[3,1],[3,1],[3,0],[0,2],[0,3],[1,3],[1,2]]
+const SEAL := "北门共设十二岗，每两岗配一盏巡逻提灯。\n钟响三声换一次班。今夜灯灭，一人离岗探信未归，余下弟兄全在庭院候令。\n若来者真是自己人，拨出巡逻提灯总数、未归人数、换班钟声。"
+const LEDGER := "四车总计 60 吨。每 2 吨供圣灯亮 1 天。\n已运出　100 号 16 吨　　101 号 18 吨　　102 号 12 吨\n103 号　留库未发　□□ 吨（水渍模糊）。核准配重和供燃天数后放行。"
 var kind := ""
+var story: Node
 var settings: Array = []
 var accepted: Callable
 var desk: Control
@@ -61,8 +64,9 @@ func _button(at: Vector2, extent: Vector2, caption: String, press: Callable) -> 
 	desk.add_child(widget)
 	return widget
 
-func open(mode: String, done: Callable) -> void:
+func open(mode: String, done: Callable, journal: Node = null) -> void:
 	if visible or get_tree().paused: return
+	story = journal
 	if mode != kind:
 		settings = {"lock":[0,0,0],"circuit":[1,3,2],"weight":[0,0]}[mode]
 	for child in desk.get_children():
@@ -81,7 +85,8 @@ func open(mode: String, done: Callable) -> void:
 	match kind:
 		"lock":
 			title = "近卫值房    /    教官封条"
-			intro = "北门共设十二岗，每两岗配一盏巡逻提灯。\n钟响三声换一次班。今夜灯灭，一人离岗探信未归，\n余下弟兄全在庭院候令。若来者真是自己人，拨出下列三数。"
+			intro = SEAL
+			if story: story.note("watch_seal","近卫值房 · 教官封条",SEAL)
 			submit = "试开铁匣"
 			for i in 3:
 				var x := 143+i*158
@@ -101,7 +106,8 @@ func open(mode: String, done: Callable) -> void:
 				adjusters.append(b)
 		"weight":
 			title = "矿难后第九天    /    星煤末班出库总账"
-			intro = "四车总计 60 吨。每 2 吨供圣灯亮 1 天。\n100 号   16 吨       101 号   18 吨       102 号   12 吨\n103 号   留库未发，吨数被水浸糊。核准配重和供燃天数后放行。"
+			intro = LEDGER
+			if story: story.note("cave_ledger","矿难后第九天 · 星煤末班出库总账",LEDGER)
 			submit = "核准调度单"
 			_label(Vector2(55,185),Vector2(247,32),"矿车配重")
 			var slider := HSlider.new()
@@ -118,7 +124,8 @@ func open(mode: String, done: Callable) -> void:
 			_label(Vector2(352,185),Vector2(180,32),"供燃阀")
 			adjusters.append(_button(Vector2(334,251),Vector2(48,52),"－",_turn.bind(1,-1)))
 			_button(Vector2(505,251),Vector2(48,52),"＋",_turn.bind(1,1))
-	_label(Vector2(10,10),Vector2(582,42),title,22)
+	_label(Vector2(10,10),Vector2(454 if story else 582,42),title,22)
+	if story: _button(Vector2(462,11),Vector2(123,39),"手记   Tab",_read_notes)
 	_label(Vector2(10,60),Vector2(582,84 if kind != "circuit" else 34),intro,16)
 	hint = _label(Vector2(10,367),Vector2(582,48),"",16)
 	hint.add_theme_color_override("font_color",FAIL)
@@ -167,8 +174,16 @@ func close() -> void:
 	hide()
 	get_tree().paused = false
 
+func _read_notes() -> void:
+	if visible and story and story.has_method("attach_journal"): story.attach_journal(self)
+
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("pause"):
+	if not visible: return
+	if story and event is InputEventKey and event.pressed and (event.keycode==KEY_TAB or event.physical_keycode==KEY_TAB):
+		get_viewport().set_input_as_handled()
+		if not event.echo: _read_notes()
+		return
+	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		close()
 

@@ -31,7 +31,7 @@ var restored_plan := false
 var archive_delivered := false
 const LI_NOTES := "下潜队最后的灯停在工坊检修井外。白鸦折回去三次，带回了一只空灯。第十二年到今天，再没有一盏灯从井下升起。"
 const LEDGER := "第 1 年送粮　　第 12 年下潜队失联\n第 40 年重铺北矿轨　　第 99 年运入最后一批铁件"
-const LEDGER_CLUE := "到今年，下潜队失联后等了多少年？重铺北矿轨后呢？"
+const LEDGER_CLUE := "黎的批注「账上记的不是哪一年，是熬过的年头。从下潜队失联到今年（第 99 年），从重铺矿轨到今年，各等了多少年？」"
 var mirror_solved := false
 var mirror_claimed := false
 var film_developed := false
@@ -41,6 +41,9 @@ var exposure := 0
 var comparison_powered := false
 var dusk_aligned := false
 var pinned: Array[int] = []
+var layered := [false,false,false]
+var layered_once := false
+var _paper: Node3D
 var reader_page := &"plate"
 var paper_phase := 0
 var handover := 0
@@ -185,6 +188,12 @@ func _build_mirrors() -> void:
 	layout.solid(self, center + Vector3(SOURCE.x, 1.15, SOURCE.y), Vector3(0.55, 0.7, 0.6), GOLD, true)
 	layout.solid(self, center + Vector3(TABLET.x, 0.8, TABLET.y), Vector3(2, 1.5, 0.22), BLUE)
 	tablet_label = layout.caption(self, "南壁 · 无字星盘", center + Vector3(TABLET.x, 1.72, TABLET.y))
+	var slot := _station(&"p_tablet", &"K", TABLET.x, TABLET.y-0.45, "把旧图残页嵌入南壁")
+	layout.block(slot,Vector3(0,0.66,0.21),Vector3(1.62,0.11,0.36),BRASS)
+	_paper = layout.block(slot,Vector3(0,0.72,0.22),Vector3(1.32,0.017,0.30),Color("#f0d6a0"))
+	for i in 6:
+		layout.block(_paper, Vector3(-0.52+i*0.20,0.014,0),Vector3(0.074,0.01,0.16),BLUE)
+	_paper.hide()
 	layout.solid(self, center + Vector3(RECEIVER.x, 1.05, RECEIVER.y), Vector3(0.64, 0.85, 0.9), CYAN, true)
 	iris = layout.block(self, center + Vector3(RECEIVER.x - 0.35, 1.05, RECEIVER.y), Vector3(0.16, 1, 1.02), BRASS)
 	var rack := _station(&"p_chart", &"K", 4.4, 2.9, "观测星图架")
@@ -250,6 +259,35 @@ func comparison_phases() -> Array[int]:
 		pair.assign([handover, (handover + 1) % 3])
 	return pair
 
+## 读片台、密码柜共用叠片夹。朝向沿用灯箱缺角；未翻正的暮片也会真实叠入反面孔位。
+func layers_at(cell: int) -> Array[int]:
+	var hits: Array[int] = []
+	for i in 3:
+		if not layered[i]: continue
+		var hole := mirror_cell(cell) if i == 2 and not dusk_aligned else cell
+		if hole in STAR_CELLS[i]: hits.append(i)
+	return hits
+
+func _flip_dusk() -> void:
+	dusk_aligned = not dusk_aligned
+	phase_displays[2].scale.x = 1 if dusk_aligned else -1
+	if dusk_aligned: registration_click.play()
+
+func _stack(action: StringName, index: int) -> void:
+	if action == &"stack":
+		reader_page = &"stack"
+	elif reader_page != &"stack": return
+	elif action == &"layer" and index in [0,1,2]:
+		layered[index] = not layered[index]
+		if layered[index]: registration_click.play()
+		bench.slide_film(index, layered[index])
+	elif action == &"turn_dusk":
+		_flip_dusk()
+	if not layered_once and dusk_aligned and not false in layered:
+		layered_once = true
+		if story != null:
+			story.note("shift_stars","三班交接表","晨交午，午交暮，暮交晨。三张都亮的孔是划痕，只有两张重叠的才是交接星。")
+
 func _operate_reader(action: StringName, delta: int) -> void:
 	match action:
 		&"turn":
@@ -258,9 +296,7 @@ func _operate_reader(action: StringName, delta: int) -> void:
 			if exposure != 2 or dusk_aligned: registration_click.play()
 		&"flip":
 			if exposure == 2:
-				dusk_aligned = not dusk_aligned
-				phase_displays[2].scale.x = 1 if dusk_aligned else -1
-				if dusk_aligned: registration_click.play()
+				_flip_dusk()
 		&"pin":
 			if (exposure != 2 or dusk_aligned) and exposure not in pinned:
 				pinned.append(exposure)
@@ -281,6 +317,7 @@ func available(id: StringName) -> bool:
 		&"p_safe": return not calibrated
 		&"p_ledger": return calibrated
 		&"p_alpha", &"p_beta": return ledger_open and not mirror_solved
+		&"p_tablet": return inscription_lit and not restored_plan and story != null and story.has_token("old_plan")
 		&"p_chart": return mirror_solved
 		&"p_print": return film_developed and not film_claimed
 	return false
@@ -295,6 +332,21 @@ func interact(id: StringName) -> bool:
 		&"p_chart":
 			if not _claim_chart_reward():
 				return false
+			_open_display(id)
+		&"p_tablet":
+			restored_plan = true
+			_paper.show()
+			_paper.position.z = -0.42
+			_paper.create_tween().tween_property(_paper,"position:z",0.22,0.52).set_trans(Tween.TRANS_SINE)
+			tablet_label.text = "北星折向日出 →\n暮入于夜，息而复明"
+			var line := "旧图补完「暮入于夜，息而复明」。"
+			if level.player.character_id == "astra":
+				line += "\nAstra：「原来工坊和观测站，守的是同一段黑夜。」"
+				story.speech.offer("restored_plan","原来工坊和观测站，守的是同一段黑夜。")
+			story.note("restored_plan","南壁镜文",line)
+			level.note(line)
+		&"p_photo":
+			if story != null: story.discover("mirror_log")
 			_open_display(id)
 		&"p_ledger":
 			if story != null: story.note("crow_ledger","白鸦的账本",LEDGER + "\n\n" + LEDGER_CLUE)
@@ -327,7 +379,7 @@ func _claim_chart_reward() -> bool:
 	return true
 
 func _open_display(id: StringName) -> void:
-	display = &"p_cabinet" if id == &"p_lightbox" and not cabinet.found else id
+	display = id
 	if id in [&"p_dial", &"p_safe"]: reader_page = &"plate"
 	status = "本轮试剂用完。复位灯台可开始下一轮。" if display == &"p_lightbox" and film_attempts == 0 else ""
 	plate_zoom = -1
@@ -342,6 +394,10 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 		display = &""
 		bench.dismiss()
 		get_tree().paused = false
+		return
+	if display in [&"p_dial",&"p_safe"] and action in [&"stack",&"layer",&"turn_dusk"]:
+		_stack(action,index)
+		bench.refresh()
 		return
 	match display:
 		&"p_dial":
@@ -382,10 +438,12 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 						level.note("取得交接星片，东侧白鸦账本亮起。两翼就绪，可前往 H。" if comparison_powered else "取得交接星片，东侧白鸦账本亮起。横桥已开，先过 F 清场。")
 						return
 					status = "校准轨迹未闭合。"
+		&"p_negative":
+			if action == &"cabinet" and not cabinet.found: display = &"p_cabinet"
 		&"p_cabinet":
 			if cabinet.operate(action, index):
-				display = &"p_lightbox"
-				status = "已取出值班原片，可以调节三道遮片。"
+				display = &"p_negative"
+				if story != null: story.note("archive_guide","丙柜第四槽 · 冲洗员笔记","拍人要压暗，看镜子要多等，找袖口就让光从侧窗进来。")
 		&"p_lightbox":
 			if action == &"zoom":
 				plate_zoom = -1 if plate_zoom == index else clampi(index, -1, 2)
@@ -458,12 +516,8 @@ func _refresh_optics() -> void:
 					iris.create_tween().tween_property(iris, "position:y", 0.16, 0.4)
 					var line := "南壁显影「北星折向日出」。东侧铜罩已开。"
 					if story != null and story.has_token("old_plan"):
-						restored_plan = true
-						tablet_label.text += "\n暮入于夜，息而复明"
-						line += "旧图补完「暮入于夜，息而复明」。"
-						if level.player.character_id == "astra":
-							line += "\nAstra：「原来工坊和观测站，守的是同一段黑夜。」"
-						story.note("restored_plan","南壁镜文",line)
+						tablet_label.text += "\n缺字 · 放入旧图残页"
+						line += "南墙留有缺口，靠近后按 E 放入工坊旧图。"
 					level.note(line)
 				break
 			3:

@@ -2,6 +2,7 @@ extends CanvasLayer
 ## 暂停期间可核对本关手记。面板只返回本次操作，所有机关状态归关卡。
 const FACE = preload("res://scenes/ui/hand_ledger_font.tres")
 var answer: Callable
+var introducing := false
 var book: VBoxContainer
 var controls: VBoxContainer
 var scroll: ScrollContainer
@@ -109,8 +110,36 @@ func _switch() -> void:
 	scroll.scroll_vertical = 0
 	if controls.visible and not buttons.is_empty(): buttons[current].grab_focus()
 
+## 先让人物说完，留出观察场景的时间。战役继续保持暂停，面板销毁也会结束声音和计时。
+func introduce(caption:String,clip:AudioStream) -> void:
+	introducing=true
+	var veil:Control=get_child(0)
+	veil.hide()
+	var bubble:=PanelContainer.new()
+	bubble.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bubble.offset_left=-229
+	bubble.offset_right=229
+	bubble.offset_top=-161
+	bubble.offset_bottom=-99
+	bubble.add_theme_stylebox_override("panel",box(Color("101d23ef"),Color("cb9f61"),14))
+	add_child(bubble)
+	var line:=label(bubble,caption,18,Color("f1deb6"))
+	line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var voice:=AudioStreamPlayer.new()
+	voice.stream=clip
+	voice.bus="Voice" if AudioServer.get_bus_index("Voice")>=0 else "SFX"
+	add_child(voice)
+	voice.play()
+	var tween:=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_interval(clip.get_length()+.15)
+	tween.tween_callback(func():
+		introducing=false
+		bubble.queue_free()
+		veil.show()
+		if not buttons.is_empty(): buttons[0].grab_focus())
+
 func decide(index:int) -> void:
-	if not answer.is_valid(): return
+	if introducing or not answer.is_valid(): return
 	var done := answer
 	answer = Callable()
 	hide()
@@ -123,6 +152,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_echo(): return
 	var k: Key = event.keycode if event.keycode != 0 else event.physical_keycode
 	get_viewport().set_input_as_handled()
+	if introducing: return
 	if k == KEY_TAB or (book.visible and k == KEY_ESCAPE): _switch()
 	elif k == KEY_ESCAPE: decide(-1)
 	elif book.visible:

@@ -16,7 +16,7 @@ func run() -> void:
 		quit(1)
 		return
 	check(art.find_children("*","CollisionObject3D",true,false).is_empty(),"decoration does not obstruct original movement")
-	check(world.zones.size()==7 and world.fixtures.has_all(["first","second","third","heart","fire","curtain","peg4","mirror1","handlamp","orb8","table","relight2"]),"seven linked rooms and their story stations")
+	check(world.zones.size()==7 and world.fixtures.has_all(["first","second","third","heart","fire","curtain","peg4","mirror1","handlamp","orb8","table","relight2","wick"]),"seven linked rooms and their story stations")
 	check(world.actors.size()==2 and world.boss.max_hp==30,"encounter roster and difficulty retained")
 	check(art.lamp_dressings.size()==3 and world.lamps.size()==3,"three shrines use three original lamps")
 	check(art.residents.size()==3,"two keepers and Xiaoman have human models")
@@ -71,6 +71,10 @@ func run() -> void:
 		art._process(.1)
 		await capture(camera,"night-heart",Vector3(9,13,16),Vector3(0,1,0))
 	world.step=world.Step.SIGNAL
+	art._process(1.)
+	check(not art.core.get_node("SummitSignal").visible,"配平只打开夜心入口，三条近路尚未点亮")
+	world.step=world.Step.FIGHT
+	world.route.link_lamps()
 	art._process(1.)
 	check(art.core.get_node("SummitSignal").visible,"three lamp threads connect to the summit at the correct step")
 	world.boss.hp=0

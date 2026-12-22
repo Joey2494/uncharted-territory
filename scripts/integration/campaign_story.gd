@@ -46,12 +46,24 @@ func note(id:String,title:String,body:String) -> void:
 	records[id] = page
 	discover(id)
 
-func choose(title:String,body:String,options:Array,callback:Callable) -> bool:
-	if not _started or _cinematic or is_instance_valid(panel) or not _battle_page.is_empty(): return false
-	if not host.set_paused(true): return false
+func open_device(view:CanvasLayer) -> bool:
+	if not _started or _cinematic or is_instance_valid(panel) or not _battle_page.is_empty() or not host.set_paused(true):
+		view.free()
+		return false
 	host._commerce.pause_menu.hide()
-	panel = preload("res://scenes/ui/field_panel.gd").new()
+	panel = view
 	add_child(panel)
+	return true
+
+func close_device(view:CanvasLayer) -> void:
+	if panel != view: return
+	view.hide()
+	view.queue_free()
+	panel = null
+	host.set_paused(false)
+
+func choose(title:String,body:String,options:Array,callback:Callable) -> bool:
+	if not open_device(preload("res://scenes/ui/field_panel.gd").new()): return false
 	var pages := evidence.values().filter(func(p): return p.level == host.level_id)
 	pages.reverse()
 	panel.show_options(title,body,options,pages,_answered.bind(callback))
@@ -204,8 +216,9 @@ func can_inspect() -> bool:
 ## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
 func after_battle(room: String, release: Callable) -> void:
 	var id := "battle_%d_%s" % [host.level_id, room]
-	if room == "l1_boss" and host._player.character_id == "iron":
-		id += "_iron"
+	if room == "l1_boss":
+		if not world.watch.get("handed_over"): id += "_force"
+		if host._player.character_id == "iron": id += "_iron"
 	read_before_release(id, release)
 
 func read_before_release(id: String, release: Callable) -> void:
@@ -236,6 +249,21 @@ func inspect(id: String) -> bool:
 	if required: reader.require_confirmation()
 	return true
 
+## 暂借机关已经取得的暂停。返回时恢复焦点和未提交的机关草稿。
+func attach_journal(layer: CanvasLayer) -> void:
+	if not _started or reader.is_open() or not get_tree().paused or not layer.visible: return
+	var previous := layer.process_mode
+	var focus := get_viewport().gui_get_focus_owner()
+	layer.process_mode = Node.PROCESS_MODE_DISABLED
+	layer.hide()
+	reader.closed.connect(func():
+		if not is_instance_valid(layer) or not layer.is_inside_tree(): return
+		layer.process_mode = previous
+		layer.show()
+		if is_instance_valid(focus) and focus.is_visible_in_tree(): focus.grab_focus()
+	, CONNECT_ONE_SHOT)
+	open_journal()
+
 ## The map keeps its existing pause while the back page is unfolded.
 func open_journal(initial_id: String = "") -> void:
 	speech.silence()
@@ -263,8 +291,11 @@ func settle() -> void:
 	if host.level_id == 3:
 		# 保留正式地图记录的战斗、泄压及灯机取得状态。
 		summary = host._run_result.get("completion_summary", summary)
-	if host.level_id == 1 and host._player.character_id == "iron":
-		summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
+	if host.level_id == 1:
+		if not world.watch.get("handed_over"):
+			summary = summary.replace("铜卫终于交岗。", "铜卫倒下了，手里仍攥着那把守门的剑。")
+		elif host._player.character_id == "iron":
+			summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
 	if host.level_id == 4:
 		if has_evidence("needle_folded"):
 			var traveler: String = host.CHARACTERS.definition(host._player.character_id).name

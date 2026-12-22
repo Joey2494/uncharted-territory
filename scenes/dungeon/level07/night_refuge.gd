@@ -157,10 +157,11 @@ func advance(p: Vector2) -> void:
 		if lit:
 			marks[i].rotation.y=.34*sin(w.elapsed*1.7+i)
 			w.fixtures["orb"+str(i)].title="月牙 · 送回灯龛" if i in MOON else "圆点 · 带去告别台（可选）"
+		else:
+			w.fixtures["orb"+str(i)].title="以碎火辨认光团"
 
 func target() -> Vector2:
 	if Path.local("G",w.here()).x<16.: return Path.link("CG")
 	if held>=0: return table()
-	for i in MOON:
-		if i not in saved: return place(i)
-	return w.rings.TABLE
+	# 让玩家自己靠近辨认九个记号。地图只指示灯龛所在的一排。
+	return Path.point("G",24.,-6.45)

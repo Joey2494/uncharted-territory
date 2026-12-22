@@ -28,6 +28,9 @@ func begin_run() -> bool:
 func is_run_active() -> bool:
 	return _run_active and not _terminal
 
+func is_modal_open() -> bool:
+	return is_instance_valid(devices.sandbox) and devices.sandbox.opened
+
 func _physics_process(delta: float) -> void:
 	if not is_run_active(): return
 	_record_location()
@@ -102,6 +105,8 @@ func get_hud_objective() -> Dictionary:
 		title = "奖励已领取，向西返 F" if _inventory.has_claimed(REWARD_ID) else "移灯入夜，等影子消失后复明"
 	elif is_completion_ready():
 		title = "经 J 远航出口携灯机上山" if is_exit_open() else "等待远航出口开启"
+	elif _storage == Storage.RELEASED and _high:
+		title = "回中央潮井退潮，露出井壁"
 	elif _storage == Storage.RELEASED and _last_room == &"G":
 		title = "沿西侧井壁找暗格" if not devices.brick_open else "按 E 取灯机并读完警报"
 		category = "解谜"

@@ -94,7 +94,7 @@ func _battle_cleared(id: String) -> void:
 
 func _release_room(id: String) -> void:
 	layout.seal_room(id,false)
-	if id == "F" and not puzzles.calibrated:
+	if id == "F":
 		puzzles.restore_comparison_lamp()
 	_refresh_gates()
 	Rewards.spawn_task(self, "observatory_encounter_" + id, "l4_" + id, layout.room_center(id) + Vector3(0, 0.05, 3))

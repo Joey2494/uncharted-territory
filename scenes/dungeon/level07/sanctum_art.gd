@@ -474,7 +474,7 @@ func _process(delta: float) -> void:
 	for i in 3:
 		lamp_lights[i].light_energy=lerpf(lamp_lights[i].light_energy,.5 if world.lamps[i].visible else .0,minf(1,delta*2.))
 	for i in core_rings.size(): core_rings[i].rotation.y+=delta*(.035+i*.009)*(1.-maxf(0.,victory_calm))
-	var linked: bool=world.step>=world.Step.SIGNAL
+	var linked: bool=world.route.shortcuts
 	core.get_node("SummitSignal").visible=linked and not victory_lighting
 	core_light.light_energy=lerpf(core_light.light_energy,1.05 if linked else .6,minf(1,delta))
 	pact_light.light_energy=lerpf(pact_light.light_energy,.85 if world.soothed else .0,minf(1,delta))

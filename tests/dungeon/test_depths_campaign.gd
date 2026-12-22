@@ -87,6 +87,24 @@ func answer(choices:Array) -> void:
 		host._story.panel.decide(i)
 	await frames(4)
 
+func knock(groups: String) -> void:
+	for digit in groups:
+		for beat in maxi(1,int(digit)):
+			var e:=InputEventKey.new()
+			e.keycode=KEY_E
+			e.physical_keycode=KEY_E
+			e.pressed=true
+			root.push_input(e)
+			await frames(38 if digit=="0" else 5)
+			e.pressed=false
+			root.push_input(e)
+			await frames(8)
+		await frames(36)
+
+func _slag_blocked() -> bool:
+	var query := PhysicsRayQueryParameters3D.create(Vector3(21,0.85,9),Vector3(21,0.85,12),1)
+	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
 func foundry(first_pass: bool) -> void:
 	check(host._story.has_evidence("field_note_6"),"交接表进手记")
 	await capture("6-接应井")
@@ -113,12 +131,20 @@ func foundry(first_pass: bool) -> void:
 	await walk(0,-15.35)
 	await use()
 	for n in 3:
-		await frames(318)
-		check(cycle.heard, "三位工号已敲完")
+		await frames(355)
+		check(cycle.heard and not paused and cycle.rhythm.visible, "炉壁敲完，现场回敲")
 		if failures: return
+		if n==0:
+			await knock("311")
+			check(cycle.segment==0 and cycle.art.play_segment==0,"敲错重听本段")
+			await frames(355)
+			await knock("3")
+			preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_Q)
+			check(cycle.rhythm.digits.is_empty() and not cycle.heard,"重听清空草稿")
+			await frames(355)
 		await capture("6-炉壁"+str(n))
-		await use()
-		await answer([[2,0,3],[1,5,4],[3,0,1]][n])
+		await knock(["314","205","412"][n])
+		check(cycle.segment==n+1,"键盘短敲、停顿、长按译出工号")
 		if failures:return
 	check(host._story.has_token("crew_list"),"三次应答取得班组名单")
 	await close_page("shift_roll")
@@ -127,6 +153,11 @@ func foundry(first_pass: bool) -> void:
 	await walk(-17,-14.3)
 	await use()
 	await close_page("shift")
+	check(not cycle.roster,"只看排班仍缺家书")
+	await walk(-16.6,-10.25)
+	await use()
+	await close_page("miner_letter")
+	check(cycle.roster,"核过两份线索")
 	await walk(-17,-3)
 	await walk(0,-3)
 	await walk(0,12)
@@ -135,7 +166,7 @@ func foundry(first_pass: bool) -> void:
 	for x in [6,3]:
 		await walk(x,12)
 		await use()
-	check(cycle.opened==0,"错序水压回顶")
+	check(cycle.opened==0 and cycle.art.needle_warning=="205" and cycle.art.alarmed_wheel.visible,"错序水压回顶，仪表指出未排空的闸")
 	for x in [6,-6,3,-3]:
 		await walk(x,12)
 		await use()
@@ -146,9 +177,23 @@ func foundry(first_pass: bool) -> void:
 	await walk(15,-3)
 	check(world.in_combat() and not world.can_use("valve"),"清场前锁闭")
 	await capture("6-投料台")
+	# 穿门前先检查实际物理阻挡，不能让可选战斗抢走 C 的战后阅读。
+	await frames(3)
+	check(_slag_blocked() and cycle.battle.is_empty(),"投料台未清场时，渣池入口有实墙")
+	if not first_pass:
+		await walk(21,-3)
+		await walk(21,8)
+		Input.action_press("move_backward")
+		await frames(53)
+		_release()
+		check(world.here().y<10.5 and cycle.battle.is_empty(),"避开投料台的怪直冲渣池仍无法触发第二场封门")
 	if failures: return
 	for unit in world.actors.slice(0,2): check(unit.take_damage(999),"清理"+unit.enemy_id)
+	await frames(3)
+	check(host._story.reader.is_open() and _slag_blocked() and not world.cleared,"战后阅读期间渣池保持封锁")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	await frames(3)
+	check(not _slag_blocked(),"读完投料台剧情后南门实际可通行")
 	await walk(21,-3)
 	if not first_pass:
 		await walk(21,14)
@@ -158,10 +203,17 @@ func foundry(first_pass: bool) -> void:
 		await walk(21,0)
 	await walk(27,0)
 	await use()
-	await answer([1])
-	check(not world.vented, "照手册点炉无效")
+	await close_page("furnace_manual")
+	check(cycle.authorized and not world.vented,"冠片点亮王族纹，不能替代停炉操作")
+	await walk(27.88,4.23)
 	await use()
-	await answer([2,0,3])
+	check(not world.vented and cycle.feed_step==0, "照手册点炉无效")
+	for i in 3:
+		var part:Vector2=cycle.machine.POINTS[i]
+		await walk(part.x,part.y)
+		await use()
+		check(cycle.feed_step==i+1,"现场操作第 %d 件设备" % (i+1))
+	await walk(27.8,0)
 	check(world.vented and world.lock_d.position.y>0,"压模升起仍要读图纸")
 	if failures:return
 	await walk(21,0)
@@ -169,8 +221,18 @@ func foundry(first_pass: bool) -> void:
 	await use()
 	await close_page("stop_manual")
 	await capture("6-三管辨认")
+	check(cycle.art.speakers.heart is AudioStreamPlayer3D and cycle.art.speakers.backflow is AudioStreamPlayer3D,"声源位于墙面实体管")
+	await walk(21,-18.8)
 	await use()
-	await answer([1,2,0])
+	await answer([1])
+	check(cycle.labeled==0 and world.lock_d.position.y>0,"贴错一管不放行")
+	for i in [1,0,2]:
+		await walk(16+i*5,-18.8)
+		await use()
+		if failures: return
+		await answer([[1,2,0][i]])
+		check(cycle.tagged.has(i) and not world.can_use("tag"+str(i)),"实地贴签不能重复计数")
+	await walk(21,-18.8)
 	check(cycle.labeled==3 and world.lock_d.position.y<0,"贴签完毕")
 	if failures:return
 	await walk(21,0)
@@ -194,7 +256,13 @@ func foundry(first_pass: bool) -> void:
 	await revival()
 	await walk(42,4.5)
 	await use()
-	await answer([2,1,0,3,1])
+	await answer([2,1,0,3])
+	if failures:return
+	check(host._story.panel.introducing and cycle.saved==4 and cycle.window<=0,"第四人先发声，名单未重开")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_E)
+	await frames(281)
+	check(not host._story.panel.introducing and cycle.window<=0,"对白期间输入不触发509")
+	await answer([1])
 	check(cycle.saved==4 and cycle.window<=0, "暂不念 509 保留矿工")
 	await use()
 	await answer([0])
@@ -203,6 +271,7 @@ func foundry(first_pass: bool) -> void:
 	await use()
 	await answer([0])
 	check(cycle.saved==4 and cycle.window>9,"直接复呼 509")
+	check(world.boss.volleys>0,"夜炉真实发出折返紫焰")
 	if failures:return
 	world.boss.take_damage(999)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)

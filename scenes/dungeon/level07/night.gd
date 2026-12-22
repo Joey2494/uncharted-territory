@@ -43,6 +43,8 @@ var drained := false
 var soothed := false
 var next_page := ""
 var released: Array[Node3D] = []
+var gale:=AudioStreamPlayer.new()
+var refuge_rings: Array[Node3D]=[]
 
 func _ready() -> void:
 	names = {"A":"第一古灯","B":"第二古灯","C":"第三古灯","D":"夜心"}
@@ -92,6 +94,14 @@ func _ready() -> void:
 	conflict.setup(self)
 	eater = enemy("eater","噬光者",Vector2(6,-9),5)
 	enemy("hollow","晦 · 吞光外壳",Vector2.ZERO,30,true)
+	gale.stream=preload("res://assets/audio/sfx/mixkit-magic-sparkle-whoosh-2350.wav")
+	gale.volume_db=-13.
+	add_child(gale)
+	for lamp: Vector2 in LAMPS:
+		var outline:=Art.ring(hall,pos(lamp,.14),2.25,.067,route.amber)
+		outline.hide()
+		refuge_rings.append(outline)
+	boss.state_changed.connect(_warn_quake)
 	$Camera3D.reset_follow()
 
 func zone_at(p: Vector2) -> String:
@@ -115,7 +125,11 @@ func hint(text: String) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not active or get_tree().paused or _victory_playing() or player.is_dead(): return
-	if conflict.intercept(event): get_viewport().set_input_as_handled()
+	if event.is_action("attack") and intercept_attack(event.is_action_pressed("attack") and not event.is_echo()):
+		get_viewport().set_input_as_handled()
+
+func intercept_attack(pressed: bool) -> bool:
+	return _victory_playing() or conflict.intercept_attack(pressed)
 
 func protected_at(p: Vector2) -> bool:
 	if shield_time > 0: return true
@@ -123,9 +137,32 @@ func protected_at(p: Vector2) -> bool:
 		if lamps[i].visible and p.distance_to(LAMPS[i]) < 2.25: return true
 	return false
 
+func blocks_attack(p: Vector2,surge: bool) -> bool:
+	# 灯下庇护仅能抵抗环震，红印和弦月仍需侧移。
+	return surge and protected_at(p)
+
+func shock_radius() -> float:
+	return 10.5
+
+func _warn_quake(message: String) -> void:
+	if not message.begins_with("环震"): return
+	gale.pitch_scale=gale.stream.get_length()/boss.duration
+	gale.play()
+	hint("风声在脚底聚拢。进亮着的金圈避震，红印和弦月要另外躲。")
+
+func _show_refuges() -> void:
+	var charging: bool=boss.wind>0. and boss.cycle%3==0 and boss.is_encounter_active()
+	for i in 3:
+		refuge_rings[i].visible=charging and lamps[i].visible
+		if charging: refuge_rings[i].position.y=.14+.06*sin(elapsed*10.)
+	if not charging and gale.playing: gale.stop()
+
 func advance(delta: float) -> void:
-	if _victory_playing(): return
 	var p := here()
+	_show_refuges()
+	if _victory_playing():
+		if escort.returning: escort.advance(p,delta)
+		return
 	# 阅读期间由战役暂停，合上手记才推进下一段。
 	if next_page != "":
 		var id := next_page
@@ -135,7 +172,7 @@ func advance(delta: float) -> void:
 	_update_rift(p)
 	rings.advance(delta)
 	conflict.advance(p,delta)
-	if step==Step.BRIDGE: escort.advance(p,delta)
+	if step>=Step.BRIDGE: escort.advance(p,delta)
 	if step in [Step.REFUGE,Step.TUNE,Step.SIGNAL]: refuge.advance(p)
 	match step:
 		Step.GUIDE:
@@ -166,12 +203,14 @@ func advance(delta: float) -> void:
 			if p.length() < 3.:
 				step = Step.FIGHT
 				route.link_lamps()
+				escort.return_to_lamps()
 				boss.wake()
 				conflict.skip=2.8
 				hint("三条灯路已接通。躲开弦月与红印，亮灯能避震。")
 		Step.FIGHT:
 			drain_time += delta
-			if drain_time > 7.0 and not drained:
+			# 蓄力已经亮出的金圈必须安全到震击结算，避免抵达时脚下忽然熄灯。
+			if drain_time > 7.0 and not drained and boss.wind<=0. and boss.cooldown<1.2:
 				drained = true
 				lamps[2].hide()
 				progression_feedback.emit("第三灯被晦压暗。在灯座按 E 恢复庇护。")
@@ -213,9 +252,12 @@ func _rest(p: Vector2,delta: float) -> void:
 	if dist < 1.6:
 		if not seen: progression_feedback.emit("碎火正往你怀里钻。小满轻声说：让它自己待一会。")
 		seen = true
-		away = false
-	elif dist >= 2.4 and seen:
-		away = true
+	away = seen and dist >= 2.4
+	if not away and resting > 0.:
+		resting = 0.
+		spark.scale = Vector3.ONE*.45
+		for piece in quiet: piece.hide()
+		hint("碎火又惊醒了。退到布条外，连续等满两秒。")
 	var pull := seen and not away
 	spark.position = spark.position.move_toward(pos(NEST.lerp(p,0.75),1.63) if pull else pos(NEST,1.03),delta*3.7)
 	moon.text = "碎火在追你" if pull else ("安 眠" if away else "同源碎火")
@@ -320,6 +362,7 @@ func half_phase() -> void:
 	shield_time = 9.0
 	conflict.cancel()
 	rings.relit=[false,false,false]
+	rings.veil_wick()
 	for source in lamps: source.hide()
 	boss.shield = true
 	shadow.show()
@@ -365,7 +408,7 @@ func get_campaign_objectives() -> Dictionary:
 	var rest_hint := "靠近布条围起的碎火，观察它的反应。"
 	if seen:
 		rest_target=Vector2(4,7.2)
-		rest_hint="保持距离，让光环自己合拢。" if away else "碎火想回到你身上，退到布条外。"
+		rest_hint="保持距离，等满两秒让光环合拢。" if away else "碎火想回到你身上，退到布条外。"
 	var first_point: Vector2=LAMPS[0]
 	var first_hint:="在一灯按 E，读刻有凹点的字。"
 	if step==Step.CATCH:
@@ -379,6 +422,9 @@ func get_campaign_objectives() -> Dictionary:
 	var boss_point: Vector2=LAMPS[dark] if dark>=0 and step==Step.RESCUE else Vector2.ZERO
 	var boss_hint:="看清红印，侧移躲开弦月，亮灯下可避震。"
 	if step==Step.RESCUE: boss_hint="沿三条直道去灯座按 E。已重燃 %d / 3。"%count
+	if step==Step.RESCUE and rings.wick_found:
+		boss_point=rings.WICK
+		boss_hint="跟着借来的影子找到二灯真芯，在金焰旁按 E 接回灯绳。"
 	if step==Step.THIN: boss_hint="只需击破薄壳一次。别再追击了。"
 	var tasks: Array[Dictionary] = [
 		task("guide","带微光回到第一灯","靠近西南微光，与它一起往北走。",step>Step.GUIDE,Vector2(memory.position.x,memory.position.z),"微光"),

@@ -219,6 +219,12 @@ func calibrate() -> void:
 		level.puzzles.operate(&"close")
 	await use(&"p_safe")
 	if failures: return
+	level.puzzles.operate(&"stack")
+	for i in 3: level.puzzles.operate(&"layer",i)
+	if not level.puzzles.dusk_aligned: level.puzzles.operate(&"turn_dusk")
+	await frames(4)
+	check(level.puzzles.layered_once and level.puzzles.layers_at(5).size() == 3, "在柜前叠上三片，翻正暮片对齐缺角")
+	level.puzzles.operate(&"plate_view")
 	for pair in [[0,2],[1,9],[2,8]]: level.puzzles.operate(&"digit",pair[0],pair[1])
 	level.puzzles.operate(&"submit")
 	check(level.puzzles.calibrated and not paused,"数字柜开门")
@@ -228,6 +234,7 @@ func mirrors() -> void:
 	check(not level.layout.passage_open("E","K"),"298 仅供电，不能单独打开旧镜室")
 	await use(&"p_ledger",Vector2(-1,0))
 	if failures: return
+	check("今年（第 99 年）" in level.puzzles.bench.line.text,"首次读账本即明确差值基准")
 	for i in 4: level.puzzles.operate(&"digit",i,[8,7,5,9][i])
 	level.puzzles.operate(&"submit")
 	check(level.puzzles.ledger_open and paused and level.puzzles.bench.line.text == level.puzzles.LI_NOTES,"账本开启百年封火手记")
@@ -242,6 +249,12 @@ func mirrors() -> void:
 	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text.begins_with(level.puzzles.CHART_HINT), "E 领取后显示星图提示")
 	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 领取强化和守护各一枚")
 	level.puzzles.operate(&"close")
+	check(not level.puzzles.restored_plan, "转镜不代替玩家嵌入旧图")
+	if level.puzzles.story != null and level.puzzles.story.has_token("old_plan"):
+		await use(&"p_tablet",Vector2(-1,-0.4))
+		check(level.puzzles.restored_plan and not level.puzzles.available(&"p_tablet"), "亲手放入残页补全文字，不能重复嵌入")
+	else:
+		check(not level.puzzles.available(&"p_tablet"),"缺旧图只影响南壁补文，不锁星图")
 	await use(&"p_chart",Vector2(1,0))
 	check(level.puzzles.display == &"p_chart" and level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 重看提示且奖励不重复入包")
 	level.puzzles.operate(&"close")
@@ -252,10 +265,7 @@ func develop() -> void:
 	check(not level.layout.passage_open("L","I"),"显影前侧门锁住")
 	await use(&"p_lightbox")
 	if failures: return
-	level.puzzles.operate(&"select_mode")
-	level.puzzles.operate(&"cabinet_slot", level.puzzles.cabinet.POSITIONS.find("丙4"))
-	level.puzzles.operate(&"cabinet_submit")
-	check(level.puzzles.cabinet.found and not level.layout.passage_open("L","I"),"找到底片后仍须显影才能打开侧门")
+	check(level.puzzles.display == &"p_lightbox" and not level.puzzles.cabinet.found and not level.layout.passage_open("L","I"),"不用推理笔记位置即可直接调试曝光，须显影后才能打开侧门")
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)
@@ -333,6 +343,7 @@ func route(mask: int) -> void:
 		await clear("F",-2,3)
 		expected += "F"
 	if failures: return
+	check(level.puzzles.comparison_powered and level.puzzles._table_lamp.visible, "无论先解 E 还是先清 F，对照灯都恢复供电")
 	check_trial_gates(true)
 	await cross(second,"H")
 	await frames(370)

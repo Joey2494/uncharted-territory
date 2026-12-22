@@ -4,6 +4,8 @@ const Station = preload("res://scenes/dungeon/level03/tide_station.gd")
 const FACE := Vector3(-6.75, 0, -31)
 const STEP := 0.75
 const TIDE_Z := -25.0
+const TIDE_PERIOD := 7.5
+const FLOW_START := 4.5
 const GOLD := Color("e4ba69")
 const INK := Color("223137")
 const JADE := Color("65efdf")
@@ -25,6 +27,9 @@ var _pressure_marks: Array[MeshInstance3D] = []
 var _needle: Node3D
 var _lantern: Node3D
 var _shade: Node3D
+var _drawer: Node3D
+var _notches: Array[MeshInstance3D] = []
+var _warning := AudioStreamPlayer.new()
 var _wall: Node3D
 var _focus: Node3D
 var _water: Node3D
@@ -39,6 +44,11 @@ var _wash_pulse := -1
 var _materials := {}
 var _sample_high := false
 var _sample: Node3D
+var sandbox: CanvasLayer
+var _pulse_dials: Array[Node3D] = []
+var _pulse_labels: Array[Label3D] = []
+var _pulse_lights: Array[MeshInstance3D] = []
+var _arms: Array[Node3D] = []
 
 func setup(host: Node3D) -> void:
 	world = host
@@ -47,6 +57,7 @@ func setup(host: Node3D) -> void:
 	_gauge()
 	_sundial()
 	_well_wall()
+	_warning_voice()
 	_river()
 	_badge = _station("badge", Vector3.ZERO, "出示坊主工牌")
 	_badge.hide()
@@ -116,21 +127,33 @@ func _puff(at: Vector3, color: Color) -> void:
 		cloud.chain().tween_callback(piece.queue_free)
 
 func _sample_paths() -> void:
+	_part(_sample,Vector3.ZERO,Vector3(2.18,0.11,1.19),INK)
+	for z in [-0.41,-0.15,0.12,0.39]:
+		_part(_sample,Vector3(0,0.12,z),Vector3(0.19,0.12,0.19),COPPER)
 	for side in [-1,1]:
-		var arm := _pivot(_sample, Vector3(side * 0.55,0,0))
-		for i in 3:
-			var pos := Vector3(side * 0.40 * i,0,-0.14 * i)
-			_part(arm,pos,Vector3(0.32,0.12,0.22),GOLD if side == -1 else JADE)
+		var arm := _pivot(_sample, Vector3(side * 0.42,0.065,0))
+		_arms.append(arm)
+		for tile in [Vector2(0,0.12),Vector2(0,-0.15),Vector2(side*0.42,0.12 if side<0 else -0.15)]:
+			var pos := Vector3(tile.x,0.08,tile.y)
+			_part(arm,pos,Vector3(0.26,0.14,0.22),GOLD if side == -1 else JADE)
 		arm.scale.y = 1.0 if side < 0 else 0.03
 
 func preview() -> String:
+	turn_model()
+	if story != null:
+		if sandbox == null:
+			sandbox = preload("res://scenes/dungeon/level03/workshop_model.gd").new()
+			add_child(sandbox)
+		sandbox.present(self)
+		return "检修沙盘 · 仅预览通路，不改变潮位。"
+	return "高潮 · 东栈 E 浮起，可去 F 蓄能，H 取回信。西沟淹没。" if _sample_high else "低潮 · 西沟 C 取铜，D 设方向，I 泄压。东栈沉下。"
+
+func turn_model() -> void:
 	_sample_high = not _sample_high
 	for i in 2:
-		var arm := _sample.get_child(i)
+		var arm := _arms[i]
 		arm.create_tween().tween_property(arm,"scale:y",1.0 if (i == 1) == _sample_high else 0.03,0.30)
-	var message := "高潮 · 东栈 E 浮起，可去 F 蓄能，H 取回信。西沟淹没。" if _sample_high else "低潮 · 西沟 C 取铜，D 设方向，I 泄压。东栈沉下。"
 	world.get_node("Stations/model").caption = "预览低潮" if _sample_high else "预览高潮"
-	return message + "  再按 E 切换预览。"
 
 func _gauge() -> void:
 	var pivot := _pivot(world.get_node("Stations/charge"), Vector3(0,0.87,0))
@@ -175,7 +198,18 @@ func _face(red: bool) -> void:
 	world.get_node("Stations/charge").caption = "蓄能完成" if pressure == 4 else "蓄能器 · 三涨一停　%d / 4" % pressure
 
 func _sundial() -> void:
-	var dial := _pivot(world.get_node("Stations/reward"), Vector3.UP * 0.91)
+	var box := world.get_node("Stations/reward")
+	for side in [-1,1]:
+		_part(box,Vector3(side*0.57,0.42,0),Vector3(0.13,0.68,1.04),COPPER)
+	_part(box,Vector3(0,0.46,0.47),Vector3(1.18,0.45,0.05),INK)
+	_drawer = _pivot(box,Vector3(0,0.44,0.48))
+	_part(_drawer,Vector3(0,0,0.035),Vector3(1.04,0.36,0.055),BRICK)
+	_part(_drawer,Vector3(0,0,0.1),Vector3(0.39,0.07,0.10),GOLD)
+	_part(_drawer,Vector3(0,-0.085,-0.27),Vector3(1.00,0.12,0.58),COPPER)
+	_part(_drawer,Vector3(0,0.042,-0.27),Vector3(0.84,0.025,0.47),Color("f0d5a2"))
+	for i in 4:
+		_part(_drawer,Vector3(0,0.06,-0.42+0.08*i),Vector3(0.52,0.015,0.015),INK)
+	var dial := _pivot(box, Vector3.UP * 0.91)
 	_part(dial,Vector3.ZERO,Vector3(1.52,0.15,1),COPPER,true)
 	_part(dial,Vector3.UP * 0.10,Vector3(1.36,0.08,1),BRICK,true)
 	for i in 12:
@@ -187,25 +221,56 @@ func _sundial() -> void:
 	_lantern = _pivot(dial, Vector3.UP * 0.15)
 	_part(_lantern,Vector3(0.72,0.18,0),Vector3(0.22,0.30,1),GOLD,true)
 	for h in [0.02,0.35]: _part(_lantern,Vector3(0.72,h,0),Vector3(0.28,0.05,1),COPPER,true)
+	for i in 3:
+		_notches.append(_part(dial,Vector3(-0.18+0.18*i,0.119,0.69),Vector3(0.10,0.10,0.095),INK))
+	_label(dial,Vector3(-1.17,0.12,0.01),"入夜").pixel_size = 0.006
+	_label(dial,Vector3(1.17,0.12,0.01),"复明").pixel_size = 0.006
 
 func turn_dial() -> String:
 	if night < 0:
 		night = 0
+		_shade.hide()
 		create_tween().tween_property(_lantern,"rotation:y",PI,0.5)
-		return "日入于夜，息而复明。等日影完全消失，再移灯。"
+		return "影子消失了。灯座上有三道短线。"
 	create_tween().tween_property(_lantern,"rotation:y",0.0,0.5)
 	if night < 3.0:
 		night = -1
-		_shade.scale.x = 1
-		_shade.position.x = -0.28
+		_shade.show()
+		for notch in _notches: notch.material_override = _material(INK)
 		world.get_node("Stations/reward").caption = "日影锁 · 移灯入夜"
 		return "影子还在，日晷已复位。让它在夜里歇足三秒。"
 	sundial_open = true
+	_shade.show()
+	_drawer.create_tween().tween_property(_drawer,"position:z",1.05,0.62).set_trans(Tween.TRANS_SINE)
+	world.get_node("Stations/reward/Caption").text = "回信匣 · 旧图残页"
 	world.get_node("Stations/reward").caption = "坊主的回信匣"
 	if story != null:
 		story.grant_token("old_plan")
 		story.note("old_plan", "坊主的回信 · 旧图残页", "旧镜室南墙缺了半行字。守镜人，带上这一页试试。\n\n暮入于夜，息而复明。")
 	return "回信匣已开，取得旧图残页。"
+
+## 用降调喉音和低通砂噪作井底回响。静音时仍可凭沙尘和警戒次数判断。
+func _warning_voice() -> void:
+	var growl := AudioStreamWAV.new()
+	growl.format = AudioStreamWAV.FORMAT_16_BITS
+	growl.mix_rate = 16000
+	var samples := PackedByteArray()
+	samples.resize(2*growl.mix_rate)
+	var phase := 0.0
+	var hiss := 0.0
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 39
+	for i in growl.mix_rate:
+		var t := float(i)/growl.mix_rate
+		var envelope := smoothstep(0,0.09,t)*(1.0-smoothstep(0.35,1.0,t))
+		phase += TAU*(96.0-40*t+4.2*sin(39*t))/growl.mix_rate
+		hiss = lerpf(hiss,noise.randf_range(-1,1),0.17)
+		var voice := (sin(phase)+0.48*sin(phase*2.04)+0.36*sin(phase*3.91))*(0.8+0.2*sin(85*t))
+		samples.encode_s16(i*2,int(10500*envelope*(voice+0.8*hiss)))
+	growl.data = samples
+	_warning.stream = growl
+	if AudioServer.get_bus_index("SFX") >= 0: _warning.bus = "SFX"
+	add_child(_warning)
 
 func _well_wall() -> void:
 	# 西壁斜井的层号沿坡面展开，玩家在井沿走动选择层位。
@@ -246,13 +311,16 @@ func set_line() -> void:
 	_tide_mark.text = "水线 %d" % line
 
 func waterline() -> int:
-	return 12 if world._storage == world.Storage.RELEASED else (2 if world._high else 8)
+	# 泄压后仍允许临时升潮回访花园。回流阀留在开启位，下次退潮自动降到检修线。
+	if world._high: return 2
+	return 12 if world._storage == world.Storage.RELEASED else 8
 
 func selected_layer() -> int:
 	return clampi(roundi((world._player.position.z - FACE.z) / STEP), 0, 16)
 
 func pry() -> String:
 	if brick_open or world._storage != world.Storage.RELEASED: return "等检修井泄压。"
+	if world._high: return "高潮淹没了井壁。回中央潮井退潮，再按遗书找暗格。"
 	var n := selected_layer()
 	if n == 0: return "从水线往上数，井口是第 0 刻。"
 	if n >= waterline(): return "这层仍在水中，撬不开。"
@@ -262,6 +330,8 @@ func pry() -> String:
 	if n != 9:
 		misses += 1
 		if battle_read: return "只有沙尘。坊主说，从水线往上数第三块。"
+		_warning.pitch_scale = 0.89+misses*0.065
+		_warning.play()
 		return "沙缚王被惊醒了！战后可回来补撬。" if misses >= 3 else "沙尘松动，井下传来低吼。警戒 %d / 3" % misses
 	brick_open = true
 	_focus.hide()
@@ -301,8 +371,53 @@ func _river() -> void:
 		_part(_jet,Vector3(0,0.015,-1.65+i*0.36), Vector3(14.65,0.016,0.255), Color("2d9ca3a9"))
 	_jet.hide()
 
+## 潮尺的长针表示实际水位，旁边短针与 G 的小潮门共用从入关起运行的时钟。
+func add_pulse_dial(gauge: Node3D) -> void:
+	var base := _pivot(gauge, Vector3(0,0.095,-0.55))
+	_part(base, Vector3.ZERO, Vector3(1.86,0.065,0.23), INK)
+	_part(base, Vector3(0.48,0.042,0), Vector3(0.64,0.022,0.15), JADE)
+	_pulse_dials.append(_part(base, Vector3(-0.8,0.08,0), Vector3(0.07,0.07,0.26),GOLD))
+	_pulse_lights.append(_part(base,Vector3(1.06,0.12,0),Vector3(0.24,0.22,0.24),INK,true))
+	var legend := _label(base, Vector3(0,0.53,0),"")
+	legend.pixel_size = 0.007
+	_pulse_labels.append(legend)
+
+func _advance_tide(delta: float) -> void:
+	clock += delta
+	var rhythm := fmod(clock, TIDE_PERIOD)
+	var flowing := rhythm >= FLOW_START
+	for i in _pulse_dials.size():
+		_pulse_dials[i].position.x = -0.80 + 1.60 * rhythm / TIDE_PERIOD
+		var countdown := (TIDE_PERIOD if flowing else FLOW_START) - rhythm
+		_pulse_labels[i].text = ("小潮门 · 冲刷 %.1f" if flowing else "小潮门 · 涨潮前 %.1f") % countdown
+		_pulse_labels[i].modulate = JADE if flowing else GOLD
+		_pulse_lights[i].material_override = _material(JADE if flowing else INK)
+	var king = world.get_campaign_boss()
+	var in_battle: bool = world._active_room == &"G" and king != null and not king.is_dead()
+	_jet.visible = world._storage == world.Storage.RELEASED and not world._high
+	_badge.visible = in_battle and king._phase_two and brick_open and not king.reminded
+	if _badge.visible: _badge.position = world._player.position
+	if not _jet.visible: return
+	_shutter.position.y = 0.5 + smoothstep(FLOW_START-0.45,FLOW_START+0.3,rhythm) * (1.0-smoothstep(TIDE_PERIOD-0.25,TIDE_PERIOD,rhythm))
+	for i in range(6,16):
+		var stream := _jet.get_child(i) as Node3D
+		stream.visible = flowing
+		stream.position.x = fmod(2.25 - rhythm * 2.8 + i * 0.14,0.74)
+	_danger.text = "潮水冲刷" if flowing else "小潮门 · 涨潮前 %.1f" % (FLOW_START-rhythm)
+	if not in_battle: return
+	var pulse := floori(clock/TIDE_PERIOD)
+	if flowing and absf(king.position.z-TIDE_Z) <= 1.82 and _wash_pulse != pulse:
+		_wash_pulse = pulse
+		king.washed = 8.0
+		world.feedback.emit("涨潮冲掉了沙甲。八秒内伤害翻倍！")
+	if king.washed > 0:
+		_danger.text = "沙甲剥落  %.1f" % king.washed
+	elif not flowing:
+		_danger.text = "引他入槽 · 涨潮 %.1f" % (FLOW_START-rhythm)
+
 func advance(delta: float) -> void:
 	if world._player.is_dead(): return
+	_advance_tide(delta)
 	if settling > 0:
 		settling = maxf(0,settling - delta)
 		if settling <= 0:
@@ -313,32 +428,11 @@ func advance(delta: float) -> void:
 			world.feedback.emit("压力稳定在第四格。可拉西侧手柄，再降潮。")
 	if not sundial_open and night >= 0:
 		night = minf(3.0, night + delta)
-		_shade.scale.x = maxf(0.001,1.0 - night/3)
-		_shade.position.x = -0.28 * _shade.scale.x
-		world.get_node("Stations/reward").caption = "影已消 · 移灯复明" if night == 3 else "入夜 · 让日影消失"
+		for i in 3:
+			_notches[i].material_override = _material(JADE if night >= i+1 else INK)
+		world.get_node("Stations/reward").caption = "三息已过 · 移灯复明" if night == 3 else "日影消失 · %d 道短线亮起" % floori(night)
 	if not brick_open:
 		var n := selected_layer()
 		_well.position.z = FACE.z + n * STEP
-		_well.caption = "撬开井壁 · 第 %d 层" % n
+		_well.caption = "高潮 · 回中央潮井退潮" if world._high else "撬开井壁 · 第 %d 层" % n
 		_focus.visible = world._player.position.distance_to(_well.position) < 2.3
-	var king = world.get_campaign_boss()
-	if world._active_room != &"G" or king == null or king.is_dead():
-		_jet.hide()
-		_badge.hide()
-		return
-	_badge.visible = king._phase_two and brick_open and not king.reminded
-	_badge.position = world._player.position
-	clock += delta
-	_jet.show()
-	var rhythm := fmod(clock, 7.5)
-	var flowing := rhythm >= 4.5
-	_shutter.position.y = 0.5 + smoothstep(4.05,4.8,rhythm)
-	for i in range(6,16):
-		var stream := _jet.get_child(i) as Node3D
-		stream.visible = flowing
-		stream.position.x = fmod(2.25 - rhythm * 2.8 + i * 0.14,0.74)
-	if flowing and absf(king.position.z-TIDE_Z) <= 1.82 and _wash_pulse != floori(clock/7.5):
-		_wash_pulse = floori(clock/7.5)
-		king.washed = 8.0
-		world.feedback.emit("涨潮冲掉了沙甲。八秒内伤害翻倍！")
-	_danger.text = ("沙甲剥落  %.1f" % king.washed) if king.washed > 0 else ("潮水冲刷" if flowing else "引他入槽 · 涨潮 %.1f" % (4.5-rhythm))

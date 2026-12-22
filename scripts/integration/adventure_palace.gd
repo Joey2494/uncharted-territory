@@ -10,6 +10,7 @@ func setup(story: Node) -> void:
 	story.add_record("palace_servant", world, Vector3(27.9, 0, -0.12), "paper")
 	story.add_record("palace_echo_lesson", world, Vector3(2.8, 0, -15.5), "metal")
 	story.add_record("palace_rehearsal", world, Vector3(-2.05, 0, -26.9), "paper")
+	story.add_record("palace_casket",world, Vector3(5.04,0,-77.48),"metal")
 	var diary: Node3D = story.add_record("palace_king", world, Vector3(6.6, 0, -77.2), "paper")
 	diary.set_available(false)
 	story.add_page("palace_verdict", "metal")

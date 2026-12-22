@@ -42,6 +42,7 @@ static func read(world: Node3D) -> Dictionary:
 		elif id in [&"left",&"right"]: available = world.combat.is_clear("D") and world.combat.active_room.is_empty()
 		elif id == &"supply": available = not world.inventory.has_claimed("observatory_aid")
 		elif id == &"shutter": available = world.combat.shutter_available()
+		elif id in [&"needle",&"unseal"]: available = world.combat.is_clear("I") and world.layout.passage_open("I","J")
 		data.devices.append({"id":String(id),"point":point(station),"name":station.caption,"available":available})
 	var mapped_enemies: Array = world.combat._enemies + world.combat._minions
 	# An identical decoy must have the same map marker as its real shade.
@@ -126,11 +127,22 @@ static func _obstacles(node: Node, result: Array) -> void:
 				points.append(p*Vector2(shape.size.x,shape.size.z)*0.5)
 		elif shape is CylinderShape3D:
 			height = shape.height
-			for i in 20: points.append(Vector2.from_angle(i*TAU/20)*shape.radius)
+			for i in 12: points.append(Vector2.from_angle(i*TAU/12)*shape.radius)
 		# Omit floors and suspended cages; retain the obstacles that block movement.
 		if not points.is_empty() and node.global_position.y+height*0.5 > 0.35 and node.global_position.y-height*0.5 < 1.2:
+			# 侧立或倾斜的构件取上下两端的俯视外轮廓，只投影中截面会退化成线段。
+			var axis: Vector3 = node.global_basis.y * (height*0.5)
+			var offset := Vector2(axis.x,axis.z)
 			for i in points.size():
 				var p: Vector3 = node.global_transform*Vector3(points[i].x,0,points[i].y)
 				points[i] = Vector2(p.x,p.z)
-			result.append(points)
+			if offset.length_squared() > 0.000001:
+				var cloud := PackedVector2Array()
+				for point in points:
+					cloud.append(point-offset)
+					cloud.append(point+offset)
+				points = Geometry2D.convex_hull(cloud)
+				if points.size() > 1 and points[0].is_equal_approx(points[-1]): points.resize(points.size()-1)
+			if points.size() >= 3 and not Geometry2D.triangulate_polygon(points).is_empty():
+				result.append(points)
 	for child in node.get_children(): _obstacles(child,result)

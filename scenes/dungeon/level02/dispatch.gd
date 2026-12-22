@@ -15,6 +15,10 @@ var pieces := 0
 var wired := false
 var sample := false
 var cabinet: Node3D
+var cases: Array[Node3D] = []
+var slice_view: Node3D
+var drawer: Node3D
+var empty_track := -1
 var ticket := false
 var switch_points: Array[Node3D] = []
 var rods: Array[Node3D] = []
@@ -43,6 +47,9 @@ func _ready() -> void:
 	_setup_vault()
 	_setup_switches()
 	_setup_slope()
+	Fit.way_lamp(self,Vector3(-5.65,0,-5.2),1)
+	Fit.way_lamp(self,Vector3(9.85,0,-31.7),2)
+	Fit.way_lamp(self,Vector3(27.45,0,-59.4),3)
 
 func _setup_relay() -> void:
 	for enemy: Node3D in [world.get_node("Enemies/Relay1"),world.get_node("Enemies/Relay2")]:
@@ -90,7 +97,7 @@ func start_board() -> void:
 	if pieces < 3:
 		world.feedback.emit("还缺一块导线。看看回廊西南角的幼蛛巢。")
 		return
-	desk.open("circuit",_energize)
+	desk.open("circuit",_energize,story)
 
 func _energize() -> void:
 	wired = true
@@ -107,31 +114,72 @@ func turn_sign() -> void:
 
 func _setup_vault() -> void:
 	world.get_node("Gates/Vault").opened.connect(_take_sample)
-	cabinet = Fit.post(self,VAULT,"用骨纹切片打开调度柜",_ledger,2.35)
-	Fit.cabinet(cabinet)
-	for i in 5:
-		Fit.bar(cabinet,Vector3(0.27-i*0.14,1.33,0),Vector3(0.053,0.05,0.36),Fit.GOLD,0.8).rotation.y = (i-2)*0.28
-	Fit.tag(cabinet,Vector3(0,1.93,0),"骨纹匣 · 调度柜")
+	# 匣盖留着上半截弧线。靠近时，取回的切片补在下方，只有一匣能严丝合缝。
+	for i in 3:
+		var day: String = ["第八天","第九天","第十天"][i]
+		var item := Fit.post(self,VAULT+Vector3((i-1)*3.1,0,0),"比对骨纹 · "+day,_compare.bind(i),2.35)
+		Fit.cabinet(item,false)
+		_arc(item,[.78,.55,.28][i],-1.,Fit.GOLD)
+		Fit.tag(item,Vector3(0,2.07,-.53),day+" · 档案匣")
+		cases.append(item)
+	cabinet=cases[1]
+	slice_view=Node3D.new()
+	add_child(slice_view)
+	_arc(slice_view,.55,1.,Fit.GREEN)
+	slice_view.hide()
 	Fit.tag(self,Vector3(-28.9,2,-51),"调度廊 →")
 	Fit.tag(self,Vector3(-22.5,1.4,-46.4),"共鸣前厅 →")
 	for x in [-19,-14,-9,-4]:
 		Fit.disc(self,Vector3(x,0.23,-45),0.18,0.07,Fit.GREEN,0.95)
+
+func _arc(parent: Node3D,radius: float,side: float,tint: Color) -> void:
+	for i in 14:
+		var a := (i+.5)*PI/14.
+		var p := Vector3(cos(a)*radius,1.40,sin(a)*radius*side*.62)
+		var bone := Fit.bar(parent,p,Vector3(.067,.062,PI*radius/14.+.013),tint,.9)
+		bone.rotation.y=atan2(-sin(a),cos(a)*side*.62)
+		if i in [3,7,10]: Fit.disc(parent,p,.074,.071,tint,.55)
+
+func _place_slice() -> void:
+	if not sample or ticket:
+		slice_view.hide()
+		return
+	var nearest:=3.2
+	slice_view.hide()
+	for item in cases:
+		var gap: float=world.player.global_position.distance_to(item.global_position)
+		if gap>=nearest: continue
+		nearest=gap
+		slice_view.position=item.position
+		slice_view.show()
+
+func _compare(index: int) -> void:
+	if index!=1:
+		world.feedback.emit("两端宽度不同。找一只刻痕能和手中骨纹合成整圈的匣子。")
+		return
+	_ledger()
 
 func _take_sample(_id: StringName) -> void:
 	sample = true
 	if story:
 		story.grant_token("bone_sample")
 		story.note("survey_slice","骨纹切片","断面有一道细小的节理，像某种骨头。矿工叫它地底的太阳。柜门上的凹纹与它吻合。")
-	world.feedback.emit("取得骨纹切片 · 北侧 H 样本库里有个刻着相同纹路的档案匣。")
+	world.feedback.emit("取得骨纹切片 · 在北侧 H 样本库比对匣盖，让两道弧纹合成整圈。")
 
 func _ledger() -> void:
 	if not sample:
 		world.feedback.emit("档案匣上留着一排骨纹。先去 G 勘验岩芯。")
 		return
 	if ticket:
-		world.feedback.emit("103 号车停在坡顶，调度廊向东通往共鸣前厅。")
+		if story: story.inspect("cave_dispatch")
+		else: world.feedback.emit("103 号车停在坡顶，调度廊向东通往共鸣前厅。")
 		return
-	desk.open("weight",_issue)
+	if drawer and not drawer.visible:
+		drawer.set_available(true)
+		drawer.position.z=.29
+		drawer.create_tween().tween_property(drawer,"position:z",.64,.43).set_trans(Tween.TRANS_SINE)
+	cabinet.label = "第九天 · 核准配重和供燃天数"
+	desk.open("weight",_issue,story)
 
 func _issue() -> void:
 	if ticket or not sample: return
@@ -181,6 +229,10 @@ func _setup_switches() -> void:
 		signals.append(Fit.tag(post,Vector3(0,1.65,0),"%d 号 · 关"%(i+1)))
 		Fit.tag(self,Vector3(cx,1.53,-48.6),["厚灰未动","深刹痕 ↑","拖痕 ↓"][i])
 		Fit.bar(self,Vector3(cx,0.38,-49.86),Vector3(1.85,0.44,0.37),Color("713925"))
+	# 核验台旁的短横轨承接全关时的空车，和三条纵向出库轨道区分开。
+	for side in [-1,1]:
+		Fit.bar(self,Vector3(8.95,.20,-50.76+side*.59),Vector3(5.14,.058,.11),Color("806c56"))
+	Fit.bar(self,Vector3(11.56,.39,-50.76),Vector3(.25,.52,1.67),Color("73321e"))
 	terminal = Fit.post(self,TICKET,"核验调度单与道岔",_verify,2.5)
 	terminal.enabled = false
 	sign = Fit.bar(terminal,Vector3(-1.82,1.36,0),Vector3(0.96,0.54,0.16),Fit.BRASS)
@@ -202,7 +254,7 @@ func _missing() -> void:
 	var plate := sign.material_override as StandardMaterial3D
 	plate.emission_enabled = true
 	plate.emission = Fit.GOLD
-	indicator.text = "← 经 B 去 G 勘验室、H 档案区"
+	indicator.text = "← 西侧回环柄 · 经 B 到 G 勘验室、H 档案区"
 	world.feedback.emit(GUIDE)
 
 func _toggle(index: int) -> void:
@@ -223,7 +275,8 @@ func _verify() -> void:
 		_missing()
 		return
 	if switches != [false,true,false]:
-		_empty_run(maxi(0,switches.find(true)))
+		# 只让误接通的道岔出错。全关时试车在分流前受阻，不把正确的二轨演成死路。
+		_empty_run(0 if switches[0] else (2 if switches[2] else -1))
 		return
 	checked = true
 	terminal.enabled = false
@@ -234,15 +287,24 @@ func _verify() -> void:
 
 func _empty_run(index: int) -> void:
 	pushing = true
+	empty_track=index
 	var empty := _cart(false)
-	empty.position = Vector3(RAIL_X[index],0.19,-41.1)
 	var run := empty.create_tween()
-	run.tween_property(empty,"position:z",-48.62,0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	run.tween_property(empty,"rotation:x",-0.29,0.09)
-	run.tween_property(empty,"position:z",-48.04,0.29)
+	if index<0:
+		empty.position=Vector3(6.95,.19,-50.76)
+		empty.rotation.y=PI/2
+		run.tween_property(empty,"position:x",10.5,.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		run.tween_property(empty,"rotation:x",.17,.09)
+		run.tween_property(empty,"position:x",10.1,.29)
+	else:
+		empty.position = Vector3(RAIL_X[index],0.19,-41.1)
+		run.tween_property(empty,"position:z",-48.62,0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		run.tween_property(empty,"rotation:x",-0.29,0.09)
+		run.tween_property(empty,"position:z",-48.04,0.29)
 	run.tween_callback(empty.queue_free)
 	run.tween_callback(func() -> void: pushing = false)
-	world.feedback.emit("空车撞上了缓冲墩。只接通有出库刹痕的那条轨道。")
+	if index<0: world.feedback.emit("三道全关。空车没进分岔口就撞上了拦木，先接通一道。")
+	else: world.feedback.emit("%d 号道的空车撞上了缓冲墩。只接通有出库刹痕的那条轨道。"%(index+1))
 
 func _cart(loaded: bool) -> Node3D:
 	var body := Node3D.new()
@@ -295,6 +357,7 @@ func _launch() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not world.is_run_active(): return
+	_place_slice()
 	if not checked and terminal.enabled:
 		var near: bool = world.player.global_position.distance_to(TICKET) < 3.15
 		if near and not near_gate:

@@ -4,6 +4,8 @@ const COPY = preload("res://scripts/integration/expedition_text.gd")
 
 func play_campaign() -> void:
 	var story: Node = host._story
+	for i in 4:
+		check(host._dungeon.layout.has_node("%s/Landmark%d" % ["ACHI"[i],i+1]),"第四关灯台实景编号 %d" % (i+1))
 	var arrival: Dictionary = story.evidence.get("field_note_4", {})
 	check("灯机" in arrival.get("body", "") and "值班表" in arrival.get("body", ""),
 		"入境手记交代灯机与值班表")
@@ -16,6 +18,16 @@ func play_campaign() -> void:
 		await frames(4)
 	var evidence: Dictionary = story.evidence.get("mirror_log", {})
 	check(evidence.get("read", false) and "三个人" in evidence.get("body", "") and "夜班丁" in evidence.body, "合影人数与值班表矛盾记入手记")
+	var instruments = host._dungeon.puzzles
+	check(instruments.interact(&"p_dial") and paused,"打开读片台")
+	instruments.operate(&"stack")
+	instruments.operate(&"layer",0)
+	await key_press(KEY_TAB)
+	check(story.reader.is_open() and paused and not instruments.bench.visible,"Tab 直接打开手记，保留机关")
+	await key_press(KEY_ESCAPE)
+	check(not story.reader.is_open() and instruments.bench.visible and paused and instruments.layered == [true,false,false],"合上手记后叠片夹和草稿仍在")
+	instruments.operate(&"layer",0)
+	instruments.operate(&"close")
 	if not failures:
 		await super.play_campaign()
 

@@ -12,7 +12,9 @@ func run() -> void:
 	var art:=world.get_node("FoundryArt")
 	check(art.get_meta("visual_only",false),"visual layer built")
 	check(art.find_children("*","CollisionObject3D",true,false).is_empty(),"no decorative colliders")
-	check(world.zones.size()==10 and world.fixtures.size()==16,"ten work areas and physical interactions")
+	check(world.zones.size()==10 and world.fixtures.size()==23,"ten work areas and physical interactions")
+	for id in ["shutter","carriage","slot","letter","tag0","tag1","tag2"]:
+		check(world.fixtures.has(id),"实地交互 · "+id)
 	check(world.cycle.art.rivets.size()==16 and world.cycle.art.drops.size()==5 and world.cycle.encounters.size()==2,"rivet wall, rising drops and two workshop encounters")
 	check(world.actors.size()==3 and world.boss.max_hp==26,"actual encounter roster and stats retained")
 	check(art.furnace_lights.size()==2 and art.sparks.amount==34,"restrained furnace light and ash")

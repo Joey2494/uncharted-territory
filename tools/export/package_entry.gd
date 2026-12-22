@@ -1,6 +1,8 @@
 extends Node
 ## 导出模板不接受 --script；测试包只允许白名单自检，不接受外部脚本路径。
-const SUITES := ["test_level03_story","test_level02_story","test_depths_campaign","test_depths_access","test_v4_night","test_depths_attacks","test_early_routes","test_secret_door", "test_room_progress", "test_gate_lifecycle",
+const SUITES := ["test_level03_tide","test_level04_story","test_level04_map_migration","test_level06_art","test_level05_atmosphere",
+	"test_fire_night_connection","test_level07_victory_reel","test_level07_art","test_level04_enemy_integration",
+	"test_level03_story","test_level02_story","test_depths_campaign","test_depths_access","test_v4_night","test_depths_attacks","test_early_routes","test_secret_door", "test_room_progress", "test_gate_lifecycle",
 	"test_gate_integration", "test_level02_layout",
 	"test_energy_relay", "test_level02_integration", "test_level02_navigation", "test_level02_spawn",
 	"test_campaign_flow", "test_export_presentation", "capture_campaign",

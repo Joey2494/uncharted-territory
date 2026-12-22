@@ -88,6 +88,23 @@ func run() -> void:
 
 	await read_site("workshop_log")
 	await read_site("workshop_shutdown")
+	for i in 4:
+		check(world.has_node("Rooms/%s/Landmark%d" % ["ABFG"[i],i+1]),"第三关灯台实景编号 %d" % (i+1))
+	await use_station(&"model")
+	var model = world.devices.sandbox
+	check(paused and world.is_modal_open() and model.PLACES.size()==10 and world.devices._sample_high, "检修沙盘展示十房实景潮位预览")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_E)
+	await frames(3)
+	check(not world.devices._sample_high and not world._high, "沙盘可切换低潮，真实潮位不变")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_TAB)
+	await frames(3)
+	check(story.reader.is_open() and paused and not model.visible, "沙盘内可直接翻阅遗书")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
+	await frames(3)
+	check(model.visible and world.is_modal_open() and not world.devices._sample_high,"回到原先的沙盘页")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
+	await frames(3)
+	check(not paused and not world.is_modal_open(), "关闭预览恢复操作")
 	check(not story.speech.spoken.has("workshop_log") and not story.speech.spoken.has("workshop_shutdown") and not story.speech.spoken.has("workshop_mural"), "工坊记录不添加重复自语")
 
 	var sand_story: Node = story.get_node("SandKingStory")
@@ -105,11 +122,15 @@ func run() -> void:
 	await clear_room(&"F")
 	for i in 3: await use_station(&"charge")
 	await frames(90)
+	await read_site("salt_tree")
+	check(story.has_evidence("salt_tree") and "三道短线" in story.evidence.salt_tree.body,"回信匣谜面可阅读并收入手记")
 	await use_station(&"reward")
+	check(not world.devices._shade.visible,"入夜后日影消失")
 	await use_station(&"reward")
 	check(not story.has_token("old_plan"),"过早移灯无法取得旧图")
 	await use_station(&"reward")
 	await frames(185)
+	check(world.devices.night == 3.0 and not world.devices.sundial_open, "等待三息后仍要亲自复明")
 	await use_station(&"reward")
 	check(story.has_token("old_plan"),"日影消失再复明取得跨关信物")
 	await use_station(&"tide")
@@ -123,6 +144,7 @@ func run() -> void:
 	await go(Vector3(-5.6,0.05,-25.75))
 	for i in 3:
 		check(host._items.try_interact_nearest(), "误撬未搜层")
+		check(world.devices._warning.playing and world.devices._warning.stream.get_length() > 0.9, "误撬伴随井下低吼")
 		await frames(8)
 	check(world.devices.misses == 3 and not world.devices.brick_open,"三次误撬提前惊醒，尚无工牌")
 	# 沙缚王对白必须来自真实战斗信号，死亡动画不得被替换。

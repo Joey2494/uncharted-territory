@@ -7,6 +7,9 @@ func run() -> void:
 	PROGRESS.override_path = "user://mine-route-"+id+".cfg"
 	PROFILE.ensure_loaded()
 	PROFILE.save()
+	if "--iron" in OS.get_cmdline_user_args():
+		if "iron" not in PROFILE.unlocked: PROFILE.unlocked.append("iron")
+		check(PROFILE.set_selected_character("iron"),"切换 Iron")
 	change_scene_to_file(FIRST)
 	await scene_ready()
 	var first := current_scene
@@ -33,10 +36,14 @@ func run() -> void:
 	for i in 27: await physics_frame
 	await photo(world,"salute")
 	await console_at(first,world.watch.salute,Vector3(0,0.05,2.2))
-	check(not boss.recalled and not first._boss_defeated,"未签名撤令无法结束战斗")
+	check(not boss.recalled and not first._boss_defeated and world.watch.get("handed_over")==false,"未签名撤令无法结束战斗")
 	await defeat(world,["RuinGatekeeper"])
+	var ending := "battle_1_l1_boss_force_iron" if player.character_id=="iron" else "battle_1_l1_boss_force"
+	check(first._story.has_evidence(ending) and not first._story.evidence[ending].body.contains("命令……现在到了"),"拒绝后强攻不触发交令台词")
 	await create_timer(1.2).timeout
 	track(player,Vector2(0,-52),Vector2(0,-72))
+	await go(player,Vector3(0,.05,-72))
+	check(first.get_run_state()==first.RunState.VICTORY and first._run_result.completion_summary.contains("铜卫倒下了") and not first._run_result.completion_summary.contains("交岗"),"正面击败守门者的结算与交令分开")
 	change_scene_to_file(SECOND)
 	await scene_ready()
 	var host := current_scene

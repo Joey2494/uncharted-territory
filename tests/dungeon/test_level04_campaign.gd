@@ -182,20 +182,32 @@ func check_trial_stars() -> void:
 	var player: CharacterBody3D = level.player
 	var original := player.global_position
 	var life: int = player.hp + player.shield
+	var witch = level.combat.boss_guard()
+	check(trial.cell_at(trial.global_position + Vector3(10.4,0,5)) == 9,"穹顶外沿归入对应投影，不按全场判伤")
 	for digit in [2,9,8]:
-		trial.advance(3.5)
+		trial.advance(trial.START+0.26-trial.elapsed)
 		check(trial.dark and trial.safe == digit and trial._chart.visible, "交接星片指出安全格 " + str(digit))
 		player.global_position = trial.global_position + trial.cell_center(digit)
-		trial.advance(3.4)
+		var targeted: Array[int] = []
+		for i in 8:
+			var target: int = trial.brightest
+			check(target != digit and target not in targeted and target == witch.star_target and trial._flashes[target-1].visible and not witch.begin_attack(witch.Move.TRIPLE),"黎只对最亮格施法，跳过安全格且不瞄玩家")
+			targeted.append(target)
+			trial.advance(trial.FIRST_CAST+i*trial.INTERVAL+0.01-trial.elapsed)
 		check(player.hp + player.shield == life and trial.cell_at(player.global_position) == digit, "入安全格免疫落光 " + str(digit))
-		trial.advance(1.1)
-		check(not trial.dark and not trial._wash.visible, "暗场后恢复明场")
-	player.global_position = trial.global_position + trial.cell_center(1)
+		trial.advance(trial.CYCLE-trial.elapsed+0.01)
+		check(not trial.dark and not trial._wash.visible and witch.star_target == 0, "暗场后恢复明场及常规施法")
+	level.puzzles.calibrated = false
+	player.global_position = trial.global_position + trial.cell_center(3)
 	player._invulnerability_remaining = 0
-	trial.advance(6.85)
-	check(player.hp + player.shield < life and trial.impacts == 4, "落光伤害与轮换判定同步")
+	trial.advance(trial.FIRST_CAST+0.02-trial.elapsed)
+	check(not trial._chart.visible and trial._last_cell == 1 and player.hp + player.shield == life and trial.brightest == 3,"不看星片也可观察亮格躲开首次落光，不伤及别格")
+	trial.advance(trial.INTERVAL)
+	check(player.hp + player.shield < life and trial.impacts == 26, "玩家所在的 3 格被击中时才受伤")
+	level.puzzles.calibrated = true
 	var after: int = player.hp + player.shield
 	player._invulnerability_remaining = 0
 	trial.advance(0.1)
-	check(player.hp + player.shield == after, "每轮落光只结算一次")
+	check(player.hp + player.shield == after, "同一次落光只结算一次")
+	trial.advance(trial.CYCLE-trial.elapsed+0.01)
 	player.global_position = original
