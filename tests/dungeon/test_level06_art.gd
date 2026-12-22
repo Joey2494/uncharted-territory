@@ -16,6 +16,10 @@ func run() -> void:
 	for id in ["shutter","carriage","slot","letter","tag0","tag1","tag2"]:
 		check(world.fixtures.has(id),"实地交互 · "+id)
 	check(world.cycle.art.rivets.size()==16 and world.cycle.art.drops.size()==5 and world.cycle.encounters.size()==2,"rivet wall, rising drops and two workshop encounters")
+	var drop:StandardMaterial3D=world.cycle.art.drops[0].material_override
+	var heart:StandardMaterial3D=world.cycle.art.pulse.material_override
+	check(drop!=null and drop.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and drop.albedo_color.b>drop.albedo_color.r+.4,"逆流水珠在场景装饰后仍为暗蓝")
+	check(heart!=null and heart.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and heart.albedo_color.r>heart.albedo_color.g+.4,"主井脉冲在场景装饰后仍为暗红")
 	check(world.actors.size()==3 and world.boss.max_hp==26,"actual encounter roster and stats retained")
 	check(art.furnace_lights.size()==2 and art.sparks.amount==34,"restrained furnace light and ash")
 	check(art.wall_lights.size()==16,"warm wall lights illuminate the full route")

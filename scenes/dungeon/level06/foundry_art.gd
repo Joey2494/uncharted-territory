@@ -25,7 +25,8 @@ func _build() -> void:
 	for node: Node in world.hall.find_children("*","MeshInstance3D",true,false):
 		var mesh := node as MeshInstance3D
 		var material := mesh.material_override as StandardMaterial3D
-		if material == null: continue
+		# 留住机关自己的颜色。无光照的水珠、心跳与路标不能统一刷成金属。
+		if material == null or material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED: continue
 		# Chimney caps use their own restrained material; tactical lights stay intact.
 		if material.emission_enabled and mesh.mesh is CylinderMesh and mesh.mesh.height < .08 and mesh.global_position.y > 2:
 			var cap := material.duplicate() as StandardMaterial3D
