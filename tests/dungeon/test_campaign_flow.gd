@@ -115,15 +115,13 @@ func run() -> void:
 	check(player.get_node("ItemInventory").potion_count == 1, "第一关实际拾取药剂")
 	await create_timer(1.1).timeout
 	check(dungeon.get_node("Gates/EntranceGate").is_open(), "入口门实际打开")
-	await go(player, Vector3(0, 0.05, -23))
-	await defeat(dungeon, ["MeleeEnemy"])
-	await create_timer(1.1).timeout
-	await go(player, Vector3(22, 0.05, -23))
+	await watch_order(first,true)
+	await go(player, Vector3(0, 0.05, -45))
 	await defeat(dungeon, ["RuinGatekeeper"])
 	check(hud.get_result_screen() == null, "只击败 Boss 不显示通关按钮")
 	await create_timer(1.1).timeout
 	check(dungeon.is_exit_open(), "第一关出口实际开门")
-	await go(player, Vector3(30, 0.05, -45))
+	await go(player, Vector3(0, 0.05, -72))
 	var result: Control = hud.get_result_screen()
 	check(is_instance_valid(result) and first._run_state == first.RunState.VICTORY, "实体出口触发第一关胜利")
 	if result == null:
@@ -147,20 +145,26 @@ func run() -> void:
 	player = map.get_node("Player")
 	check(second.get_run_state() == second.RunState.PLAYING and map.is_run_active(), "第二关直接开始")
 	check(player.hp == player.max_hp, "第二关以满生命开始")
-	check(player.get_node("ItemInventory").potion_count == 1, "第一关结算的药剂随永久背包进入第二关")
+	check(player.get_node("ItemInventory").potion_count == 2, "值房与第一关结算的药剂随永久背包进入第二关")
 	await checkpoint("06_second_started")
 	await go(player, map.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
 	await defeat(map, ["Enemies/Hub1", "Enemies/Hub2"])
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
 	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
-	await go(player, map.get_node("Devices/Relay").global_position + Vector3(0, 0.05, 1.35))
-	action("interact")
+	await reconnect(second)
 	check(map.relay_activated, "按 E 真正启动导能核心")
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
 	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await create_timer(1.1).timeout
+	check(not map.get_node("Gates/AntechamberNorth").is_open(), "清除前厅敌人后缺调度单不得入内")
+	await console_at(second,map.dispatch.terminal)
+	check(not map.dispatch.checked and not map.dispatch.ticket,"调度单缺失时核验不能开门")
+	await console_at(second,map.get_node("Devices/Shortcut"))
+	check(map.shortcut_unlocked, "前厅可以先开回环")
+	await assay(second)
+	await ticket_and_switch(second)
 	await go(player, map.get_node("Regions/Boss").global_position + Vector3(0, 0.05, 4))
 	await defeat(map, ["Boss"])
 	check(second.get_run_state() == second.RunState.PLAYING, "第二关击败 Boss 后仍需抵达出口")
@@ -234,3 +238,91 @@ func verify_restarts() -> void:
 func finish() -> void:
 	print("CAMPAIGN_FLOW: ", checks, " checks, ", failures, " failures")
 	quit(1 if failures else 0)
+
+func console_at(host: Node, device: Node3D, offset := Vector3(0,0.05,1.13)) -> void:
+	await go(host._player, device.global_position+offset)
+	check(host._items.try_interact_nearest(),"按 E 操作 " + str(device.get_path()))
+
+func choice(host: Node, option: int) -> void:
+	var panel: Node = host._story.panel
+	check(is_instance_valid(panel) and paused,"现场判断面板打开且冻结战斗")
+	if is_instance_valid(panel): panel.decide(option)
+	await process_frame
+
+func watch_order(host: Node, mistake: bool) -> void:
+	var world: Node3D = host._dungeon
+	var watch: Node3D = world.watch
+	await console_at(host,watch.station)
+	if not mistake:
+		await choice(host,0)
+		check(watch.lit and not watch.patrol,"先点灯不惊动巡守")
+		await console_at(host,watch.station)
+	await choice(host,1 if mistake else 0)
+	if mistake:
+		await go(host._player,Vector3(0,0.05,-21))
+		check(watch.patrol and world.get_node("MeleeEnemy").can_process(),"先说灯安触发巡守战")
+		await defeat(world,["MeleeEnemy"])
+	check(world._progress.is_complete(&"l1_badge"),"腰牌已取得")
+	await create_timer(1.1).timeout
+	check(world.get_node("Gates/CourtyardGate").is_open() and not world.get_node("Gates/OrderGate").is_open(),"腰牌仅开东门")
+	await console_at(host,watch.seal)
+	var desk: Node = watch.desk
+	check(desk.visible and paused,"铁匣三轮可操作")
+	await process_frame
+	desk.check()
+	check(desk.failed == 0 and desk.visible,"铜轮指示第一处错误")
+	for i in 3:
+		for n in [6,1,3][i]: desk._turn(i,1)
+	desk.check()
+	await create_timer(1.10).timeout
+	check(world.get_node("Gates/OrderGate").is_open() and not watch.named,"缺收令人仍可通过北门")
+
+func reconnect(host: Node) -> void:
+	var world: Node3D = host._dungeon
+	var control: Node3D = world.get_node("Devices/Relay")
+	var desk: Node = world.dispatch.desk
+	await console_at(host,control)
+	check(not desk.visible and not world.relay_activated and world.dispatch.pieces==2,"清场只有两块残片")
+	await console_at(host,world.dispatch.nest)
+	await console_at(host,control)
+	await process_frame
+	check(desk.visible and paused,"三块残片齐备，启动线路板")
+	desk.check()
+	check(desk.failed==0 and not world.relay_activated,"断路给出断点且不通电")
+	for i in 3:
+		for n in [1,1,2][i]: desk._turn(i,1)
+	desk.check()
+	check(world.relay_activated and not paused,"试通电成功同时恢复游戏")
+
+func assay(host: Node) -> void:
+	var map: Node3D = host._dungeon
+	await console_at(host,map.puzzle.get_node("SurveyBench"),Vector3(0,0.05,1.58))
+	check(preload("res://tests/dungeon/archive_survey_steps.gd").unlock(map.puzzle),"岩芯正确拼合、取中孔")
+	await create_timer(1.2).timeout
+	check(map.dispatch.sample and host._story.has_token("bone_sample"),"骨纹切片已取得")
+
+func ticket_and_switch(host: Node) -> void:
+	var world: Node3D = host._dungeon
+	var run: Node3D = world.dispatch
+	var desk: Node = run.desk
+	await console_at(host,run.cabinet)
+	await process_frame
+	check(desk.visible and desk.kind=="weight","用骨纹打开配重台")
+	var slider: Array = desk.desk.find_children("*","HSlider",false,false)
+	if not slider.is_empty(): slider[0].value = 14
+	desk.check()
+	check(desk.failed==1 and not run.ticket,"吨数正确、日期不符不给调度单")
+	for i in 7: desk._turn(1,1)
+	desk.check()
+	await create_timer(1.2).timeout
+	check(run.ticket and world.get_node("Gates/Transfer").is_open() and not world.get_node("Gates/AntechamberNorth").is_open(), "持票开 H 到 D，仍须扳岔")
+	if not world.progress.is_complete(world.ANTECHAMBER):
+		await go(host._player,Vector3(9,0.05,-45))
+		await defeat(world,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3"])
+	await console_at(host,run.terminal,Vector3(0.9,0.05,0))
+	check(run.pushing and not run.checked,"错岔滑出空车")
+	await create_timer(1.4).timeout
+	await console_at(host,run.switch_points[1])
+	await console_at(host,run.terminal)
+	await create_timer(1.1).timeout
+	check(run.checked and world.get_node("Gates/AntechamberNorth").is_open(),"关开关核验成功，前厅北门放行")

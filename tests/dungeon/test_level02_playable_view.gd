@@ -1,5 +1,6 @@
 extends SceneTree
 ## 正式HUD与完整房间联合验收：不仅在屏幕内，还必须有可玩的尺寸及可辨识的门。
+const Dispatch=preload("res://tests/dungeon/dispatch_steps.gd")
 const Profile=preload("res://scripts/integration/player_profile.gd")
 const Progress=preload("res://scripts/integration/campaign_progress.gd")
 var checks:=0
@@ -49,27 +50,39 @@ func run() -> void:
 			else:
 				for enemy in host._dungeon.get_node("Enemies").get_children():
 					if String(enemy.name).begins_with(room): enemy.take_damage(999)
+			var reader: Node = host._story.reader
+			for i in 16:
+				await create_timer(0.5).timeout
+				if not reader.is_open(): break
+				reader.close()
 			await frames(65)
-			if room=="Relay": host._dungeon.perform_control(&"relay",host._player)
-		host._player.global_position=host._dungeon.puzzle.global_position+Vector3(1,0.05,0)
-		await frames(30)
-		var gate: Node=host._dungeon.get_node("Gates/Vault")
-		check(not gate.is_open() and not gate.get_node("CollisionShape3D").disabled,"谜题未完成时门仍封锁")
-		check(gate.get_node("Visuals/Slab").is_visible_in_tree() and gate.get_node("Visuals/Slab").get_active_material(0).albedo_color.a>=0.55,"关闭门不可被镜头淡成隐形墙")
-		check(host._hud.hotbar.is_visible_in_tree() and host._hud.get_node("CooldownBar").is_visible_in_tree(),"档案室保留一致的操作栏")
-		host._hud.show_item_message("")
-		host._hud.show_item_message("进入档案室")
-		await frames()
-		var card: Control = host._hud.feedback_panel
-		check(card.is_visible_in_tree() and host._hud.item_message.text == "进入档案室" and viewport.get_visible_rect().encloses(card.get_global_rect()), "档案室反馈完整显示在屏内")
-		check(card.size.y <= maxf(64.0, card.get_combined_minimum_size().y) + 1.0, "提示框高度适配当前字号和内容")
-		check(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(host._commerce.shop_button.get_global_rect()),"商城按钮完整在窗口内")
-		# 在静止位置清除上一步移动留下的缓动，再单独测试 HUD 反馈。
-		camera.reset_follow()
-		var pose:=camera.get_camera_transform()
-		host._hud.show_item_message("")
-		await frames()
-		check(camera.get_camera_transform().is_equal_approx(pose),"反馈消失后镜头稳定")
+			if room=="Relay":
+				host._player.global_position=host._dungeon.dispatch.nest.global_position+Vector3.BACK
+				await frames()
+				check(host._dungeon.dispatch.nest.try_interact(host._player),"搜查幼蛛巢")
+				host._dungeon.perform_control(&"relay",host._player)
+				check(Dispatch.wire(host._dungeon),"三个铜片接通西线")
+			if room != "Antechamber": continue
+			host._player.global_position=host._dungeon.puzzle.global_position+Vector3(1,0.05,0)
+			await frames(30)
+			var gate: Node=host._dungeon.get_node("Gates/Vault")
+			check(not gate.is_open() and not gate.get_node("CollisionShape3D").disabled,"谜题未完成时门仍封锁")
+			check(gate.get_node("Visuals/Slab").is_visible_in_tree() and gate.get_node("Visuals/Slab").get_active_material(0).albedo_color.a>=0.55,"关闭门不可被镜头淡成隐形墙")
+			check(host._hud.hotbar.is_visible_in_tree() and host._hud.get_node("CooldownBar").is_visible_in_tree(),"档案室保留一致的操作栏")
+			host._hud.show_item_message("")
+			host._hud.show_item_message("进入档案室")
+			await frames()
+			var card: Control = host._hud.feedback_panel
+			check(card.is_visible_in_tree() and host._hud.item_message.text == "进入档案室" and viewport.get_visible_rect().encloses(card.get_global_rect()), "档案室反馈完整显示在屏内")
+			check(card.size.y <= maxf(64.0, card.get_combined_minimum_size().y) + 1.0, "提示框高度适配当前字号和内容")
+			check(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(host._commerce.shop_button.get_global_rect()),"商城按钮完整在窗口内")
+			# 在静止位置清除上一步移动留下的缓动，再单独测试 HUD 反馈。
+			camera.reset_follow()
+			var pose:=camera.get_camera_transform()
+			host._hud.show_item_message("")
+			await frames()
+			check(camera.get_camera_transform().is_equal_approx(pose),"反馈消失后镜头稳定")
+			check(await Dispatch.authorize(self,host._dungeon),"调度单和道岔放行")
 		viewport.queue_free()
 		await frames(3)
 	root.get_node("MusicManager").stop_music()

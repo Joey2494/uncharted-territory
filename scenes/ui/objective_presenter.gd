@@ -1,82 +1,54 @@
 extends RefCounted
-## A read-only view of the real map, enemy roster and puzzle states.
-const PUZZLE = preload("res://scenes/puzzles/energy_relay/energy_relay_puzzle.gd")
+## 给通用战役 HUD 提供一份与地图相同的关卡进度。
 
 static func read(world: Node3D) -> Dictionary:
-	# 新地图可提供同一只读目标契约，不要求伪造第二关的机关或 Boss。
-	if world.has_method("get_hud_objective"):
-		return world.get_hud_objective()
-	var room: StringName = world.get_current_room_id()
-	var progress: Node = world.progress
-	var puzzle: Node = world.puzzle
-	var state: int = puzzle.get_state()
+	if world.has_method("get_hud_objective"): return world.get_hud_objective()
+	var journal: Dictionary = world.get_campaign_objectives()
 	var completed: Array[String] = []
-	for id in [world.HUB,world.RELAY,world.ANTECHAMBER,world.BOSS]:
-		if progress.is_complete(id): completed.append(String(id))
-	if world.relay_activated: completed.append("relay")
-	if world.shortcut_unlocked: completed.append("shortcut")
-	if state >= PUZZLE.State.OPENING: completed.append("drawer")
-	if state == PUZZLE.State.CLAIMED: completed.append("reward")
-	var status := {"id":"", "title":"", "category":"当前任务",
-		"progress":"探索 %d/%d" % [world.get_visited_count(),world.get_room_count()], "completed":completed}
-	if room in [world.ARCHIVE,world.VAULT]:
-		var survey: Dictionary = puzzle.get_survey_status()
-		if survey.tested and survey.aligned: completed.append("survey")
-		status.category = "支线任务"
-		status.id = "puzzle:%d" % state
-		match state:
-			PUZZLE.State.SUPPLY_OFF:
-				status.title = "去东侧接通取样灯"
-				status.progress = "未供电"
-				status.resource_summary = "取样台与前厅共用东侧电源"
-			PUZZLE.State.READY:
-				if survey.tested and survey.aligned:
-					status.title = "按贝屑所在的孔深选择样本抽屉"
-					status.progress = "已试接"
-				elif survey.attempted:
-					status.title = "对照断口，调整岩芯后再试接"
-					status.progress = "待复核"
-				else:
-					status.title = "在取样台拼合三段岩芯"
-					status.progress = "待勘验"
-			PUZZLE.State.OPENING:
-				status.title = "等待样本库闸门开启"
-				status.progress = "开启中"
-			PUZZLE.State.OPEN:
-				status.title = "进入样本库领取补给"
-				status.progress = "待领取"
-				status.resource_summary = "库内另存有可拓印的矿层切片"
-			PUZZLE.State.CLAIMED:
-				status.category = "当前任务"
-				status.title = "样本库补给已领取"
-				status.progress = "支线完成"
-		return status
-	if room == world.BOSS and not progress.is_complete(room):
-		status.id = "boss"
-		status.title = "击败" + (world.boss.boss_name if is_instance_valid(world.boss) else "大厅首领")
-		status.progress = "0/1"
-		return status
-	if room in [world.HUB,world.RELAY,world.ANTECHAMBER] and not progress.is_complete(room):
-		status.id = "combat:"+String(room)
-		status.title = {world.HUB:"肃清中庭守卫",world.RELAY:"肃清导能守卫",world.ANTECHAMBER:"肃清前厅守卫"}[room]
-		var total: int = progress.get_total_enemies(room)
-		status.progress = "%d/%d" % [total-progress.get_remaining_enemies(room),total]
-		return status
-	if progress.is_complete(world.BOSS):
-		status.id = "exit"
-		status.title = "前往遗迹出口"
-		status.progress = "出口已开启" if world.get_node("Gates/BossNorth").is_open() else "通路开启中"
-	elif world.relay_activated:
-		status.id = "travel:boss"
-		status.title = "前往灾厄大厅" if progress.is_complete(world.ANTECHAMBER) else "进入共鸣前厅"
-	elif progress.is_complete(world.RELAY):
-		status.id = "activate:relay"
-		status.title = "启动导能核心"
-		status.progress = "待激活"
-	elif progress.is_complete(world.HUB):
-		status.id = "travel:relay"
-		status.title = "前往导能回廊"
-	else:
-		status.id = "travel:hub"
-		status.title = "前往分流中庭"
-	return status
+	var focus := {}
+	for task in journal.tasks:
+		if task.done: completed.append(task.id)
+		elif focus.is_empty() or task.get("active",false): focus = task
+	var room: StringName = world.get_current_room_id()
+	var result := {"id":focus.get("id","exit"),"title":focus.get("title",journal.ending),
+		"progress":"探索 %d/%d" % [world.get_visited_count(),world.get_room_count()],
+		"completed":completed,"category":"当前任务","is_optional":false}
+	if room == world.ARCHIVE and not world.dispatch.sample:
+		result.title = world.puzzle.get_objective()
+	elif room == world.ANTECHAMBER and world.progress.is_complete(room) and not world.dispatch.ticket:
+		result.title = "沿西侧回环经中庭去 G 勘验室、H 档案区"
+	elif room == world.VAULT and world.dispatch.ticket:
+		result.title = "经东侧调度廊直达共鸣前厅"
+		result.resource_summary = "补给与小满的留言可另行调查"
+	elif room == world.BOSS and not world.progress.is_complete(room):
+		result.title = "引巨蝎上坡轨，按 E 松开车闸"
+	return result
+
+static func mine(world: Node3D) -> Dictionary:
+	var run: Node3D = world.dispatch
+	var tasks: Array[Dictionary] = [
+		_combat(world,world.HUB,"清理分流中庭","由到达平台向北进入中庭。清场后沿铜线去东侧回廊。",Vector2(0,-26)),
+		_combat(world,world.RELAY,"击退回廊母蛛","两只母蛛身上各有一片铜线。",Vector2(28,-26)),
+		_step("nest","取回三块线路残片","清场后，按 E 搜查回廊西南角的幼蛛巢。",run.pieces == 3,Vector2(24,-22)),
+		_step("relay","拼接导能核心","靠近导能核心，转动铜边的三块导线，接通西口和核心。",world.relay_activated,Vector2(29.25,-28.6)),
+		_step("survey","去 G 勘验岩芯","从中庭向西到勘验室。接好两条纹路，按骨纹所在深度取样。",run.sample,Vector2(-34,-26.8)),
+		_step("dispatch","在 H 核准末班出库量","往北去样本库。用骨纹切片开匣，调准配重和供燃天数。",run.ticket,Vector2(-34,-55)),
+		_combat(world,world.ANTECHAMBER,"清理共鸣前厅","经样本库东侧调度廊或回廊北路到达前厅。",Vector2(14,-45)),
+		_step("switch","按车痕核验道岔","南侧扳动道岔，只有出库的轨道可通。去北门前按 E 核验。",run.checked,Vector2(14,-51.5)),
+		_combat(world,world.BOSS,"击败灾厄巨蝎","将巨蝎引到轨上，按 E 松闸撞裂外壳，趁十秒破绽反击。",Vector2(14,-69)),
+		_step("exit","通过北侧出口","沿坡轨向北，穿过巨蝎大厅的出口。",world._exit_recorded,Vector2(14,-90))
+	]
+	tasks[2].count = run.pieces
+	tasks[2].total = 3
+	return {"chapter":"第二关 · 深矿","ending":"最后一车星煤出库","tasks":tasks}
+
+static func _step(id: String, title: String, detail: String, done: bool, point: Vector2) -> Dictionary:
+	return {"id":id,"title":title,"target":title,"detail":detail,"done":done,
+		"count":int(done),"total":1,"point":point}
+
+static func _combat(world: Node3D,id: StringName,title: String,detail: String,point: Vector2) -> Dictionary:
+	var step := _step(String(id),title,detail,world.progress.is_complete(id),point)
+	step.total = world.progress.get_total_enemies(id)
+	step.count = step.total-world.progress.get_remaining_enemies(id)
+	step.active = world.progress.get_room_state(id) == 1
+	return step

@@ -24,19 +24,20 @@ func setup(controller: Node) -> void:
 		_cave()
 
 func _castle() -> void:
+	world.watch.story = story
 	story.add_record("castle_board", world, Vector3(1.7, 0, 2.45), "paper", ROYAL_SITE)
-	salt = story.add_record("courtyard", world, Vector3(8.0, 0, -21.15), "paper", ROYAL_SITE)
-	salt.set_available(false)
+	salt = story.add_record("courtyard", world, Vector3(-2.4, 0, -18.4), "paper", ROYAL_SITE)
+	salt.set_available(true)
 	cliff = story.add_record("castle_cliff", world.get_node("Regions/HiddenRewardRoom"), Vector3(2.75, 0, 0.8), "stone", ROYAL_SITE)
 	cliff.set_available(false)
 	world.get_node("RunePuzzle").solved.connect(cliff.set_available.bind(true))
-	downstream = story.add_record("castle_exit", world, Vector3(31.65, 0, -38.5), "stone", ROYAL_SITE)
+	downstream = story.add_record("castle_exit", world, Vector3(1.65, 0, -65.5), "stone", ROYAL_SITE)
 	downstream.set_available(false)
 	world.room_completed.connect(_castle_completed)
 	world.exit_unlocked.connect(_castle_exit_open)
 
 func _castle_completed(id: StringName) -> void:
-	if id == &"l1_crossroads":
+	if id == &"l1_badge":
 		salt.set_available(true)
 		story.discover("courtyard")
 
@@ -45,6 +46,7 @@ func _castle_exit_open() -> void:
 	story.discover("castle_exit")
 
 func _cave() -> void:
+	world.dispatch.story = story
 	story.add_record("mine_entry_log", world, Vector3(3.4, 0, -6.9), "metal")
 	var signpost: Node3D = story.add_record("cave_sign", world, Vector3(-7.4, 0, -30.65), "metal")
 	for x: float in [-0.28, 0.28]:

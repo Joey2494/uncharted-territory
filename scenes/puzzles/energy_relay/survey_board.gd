@@ -73,7 +73,7 @@ func _ready() -> void:
 	for child: Button in _op_row.get_children(): child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reading = _label(_stage,"",16,COPPER)
 	_stage.add_child(HSeparator.new())
-	_drawer_question = _label(_stage,"取样：有贝屑的岩芯取自井中哪一段？",17,INK)
+	_drawer_question = _label(_stage,"取样：有骨纹的岩芯取自井中哪一段？",17,INK)
 	_stage.add_child(_drawer_row)
 	for i in 3:
 		var drawer := _button(_drawer_row,"Drawer%d"%i,DRAWERS[i],_take.bind(i))
@@ -189,7 +189,7 @@ func refresh() -> void:
 	_reading.text = survey.get("message","")
 	if _reading.text.is_empty():
 		_reading.text = "点选岩芯或下方的浅、中、深段，再换位或转动。"
-	_drawer_question.text = "取样：有贝屑的岩芯取自井中哪一段？" if survey.aligned else "样本抽屉封存中，需先接通两条纹路。"
+	_drawer_question.text = "取样：有骨纹的岩芯取自井中哪一段？" if survey.aligned else "样本抽屉封存中，需先接通两条纹路。"
 	if archived:
 		_reading.text = "取样已归档，岩芯留在原位供查阅。"
 		_drawer_question.text = "已取留样 · "+DRAWERS[survey.selected]

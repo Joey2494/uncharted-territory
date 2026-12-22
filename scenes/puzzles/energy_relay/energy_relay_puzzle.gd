@@ -62,7 +62,7 @@ func get_objective() -> String:
 		State.OPENING: return "样本库闸门正在升起"
 		State.OPEN: return "进入北侧样本库，领取矿工补给"
 		State.CLAIMED: return "已领取样本库补给"
-	if _survey.aligned: return "对照贝屑所在的孔深，取出同层留样"
+	if _survey.aligned: return "对照骨纹所在的孔深，取出同层留样"
 	return "在岩芯台接回矿脉与渗水沟"
 
 func is_modal_open() -> bool:
@@ -125,7 +125,7 @@ func choose_drawer(index: int) -> bool:
 		_state = State.READY
 		feedback.emit("库门未能开启，可在取样台重试。")
 		return false
-	feedback.emit("贝屑样签与留样相合，北侧样本库闸门开始升起。")
+	feedback.emit("骨纹样签与留样相合，北侧样本库闸门开始升起。")
 	return true
 
 func _on_gate_opened(_id: StringName) -> void:

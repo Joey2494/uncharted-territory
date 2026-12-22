@@ -25,6 +25,13 @@ func _on_died() -> void:
 	if _started:
 		return
 	_started = true
+	if _actor.recalled:
+		_animator.play("locomotion/Idle_A",0.0)
+		var bow := create_tween()
+		bow.tween_property(_actor.get_node("Visuals/Model"),"rotation:x",-0.56,0.55)
+		bow.tween_interval(0.65)
+		bow.tween_callback(death_finished.emit)
+		return
 	_started_frame = Engine.get_physics_frames()
 	_animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_animator.speed_scale = 1.0
