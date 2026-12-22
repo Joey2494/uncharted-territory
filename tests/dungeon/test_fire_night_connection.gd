@@ -123,7 +123,7 @@ func run() -> void:
 	check(env.background_color.is_equal_approx(night_color),"night background remains instead of turning into a yellow sky")
 	check(art.accord.visible and world.boss.is_dead() and not world.boss.is_encounter_active(),"Hui remains a living story presence without restarting combat")
 	check(world.lamps.all(func(l): return l.visible),"all three ancient lamps remain part of the balance")
-	check(world.released.size()==9 and world.released.all(func(n): return Vector2(n.position.x,n.position.z).length()>7.),"the already freed memories continue along their original return routes")
+	check(world.released.size()==4 and world.released.all(func(n): return Vector2(n.position.x,n.position.z).length()>7.),"the four crescent-marked people continue along their original return routes")
 	await shot("balanced-fire-and-night")
 	check(movie.half_ember.power>.99 and movie.half_ember.light.light_energy>5.,"three feeds charge the flame and illuminate the hall")
 	check(movie._establish.distance_to(movie._close.origin)>1.5 and movie._close.origin.distance_to(player_at)>5.,"group shot eases forward without crowding the player")

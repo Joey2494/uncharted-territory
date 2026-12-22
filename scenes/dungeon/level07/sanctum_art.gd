@@ -239,7 +239,7 @@ func _floating_islands() -> void:
 	rng.seed=7026
 	for i in 22:
 		var angle:=i*TAU/22.
-		var radius:=rng.randf_range(23.,40.)
+		var radius:=rng.randf_range(36.,46.)
 		var p:=Vector3(cos(angle)*radius,rng.randf_range(.4,6.),sin(angle)*radius)
 		var root:=Node3D.new()
 		root.name="FloatingStrata"
@@ -255,7 +255,7 @@ func _floating_islands() -> void:
 			Art.ellipsoid(root,Vector3(0,.4,0),Vector3(.08,.24,.08),moon)
 
 func _geological_outcrops() -> void:
-	var points: Array[Vector2]=[Vector2(-10.3,-4.3),Vector2(-8.9,-5.66),Vector2(6.3,-9.6),Vector2(7.85,-8.25),Vector2(-2.8,11.5),Vector2(-.8,11.82)]
+	var points: Array[Vector2]=world.Ice.OUTCROPS
 	for i in points.size():
 		var at: Vector3=world.pos(points[i])
 		_rock(self,at+Vector3.UP*.42,Vector3(.84,.70,.78),slate,i+120)
