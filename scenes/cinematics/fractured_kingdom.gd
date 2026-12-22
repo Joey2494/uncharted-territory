@@ -53,17 +53,23 @@ func _process(_delta: float) -> void:
 
 func present_ruins(time: float, camera_stop_time := INF) -> void:
 	var progress := clampf(time / DURATION, 0.0, 1.0)
-	var camera_progress := clampf(minf(time, camera_stop_time) / DURATION, 0.0, 1.0)
+	var stop:=minf(camera_stop_time,DURATION)
+	var position_time:=minf(time,stop)
+	# Decelerate into the last city gate without stopping abruptly on the penultimate key.
+	var camera_progress:=position_time/DURATION
+	if position_time>stop-2.5:
+		var u:=1.-(stop-position_time)/2.5
+		camera_progress=(stop-2.5+2.5*(u+u*u-u*u*u))/DURATION
 	_camera.position = _sample_route(EYES, camera_progress)
 	_camera.look_at(_sample_route(TARGETS, camera_progress))
 	_camera.fov = lerpf(41.0, 47.0, smoothstep(0.35, 1.0, camera_progress))
 	_sky.set_shader_parameter("shot_time", time * 0.52)
 	_land.animate(time * 0.55)
-	_environment.fog_density = lerpf(0.0035, 0.0115, smoothstep(0.245, 0.835, progress))
+	_environment.fog_density = lerpf(0.0034, 0.0090, smoothstep(0.245, 0.835, progress))
 	for material in _mist:
 		material.set_shader_parameter("shot_time", time)
 	for i in _embers.size():
-		_embers[i].light_energy = 0.72 + sin(time * 3.1 + i * 2.5) * 0.15 + sin(time * 9.2) * 0.065
+		_embers[i].light_energy = 1.09 + sin(time * 3.1 + i * 2.5) * 0.15 + sin(time * 9.2) * 0.065
 
 
 func _sample_route(points: Array[Vector3], progress: float) -> Vector3:
@@ -227,7 +233,7 @@ func _build_atmosphere() -> void:
 	_environment.ambient_light_sky_contribution = 0.0
 	_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_environment.fog_enabled = true
-	_environment.fog_light_color = Color("323b44")
+	_environment.fog_light_color = Color("3d4c60")
 	_environment.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = _environment
@@ -235,7 +241,7 @@ func _build_atmosphere() -> void:
 	var light := DirectionalLight3D.new()
 	light.name = "ColdOvercast"
 	light.rotation_degrees = Vector3(-38, -36, 0)
-	light.light_color = Color("c1c8d2")
+	light.light_color = Color("b6c9e2")
 	light.light_energy = 0.63
 	light.shadow_enabled = true
 	light.shadow_normal_bias = 0.95

@@ -28,6 +28,9 @@ func begin_run() -> bool:
 func is_run_active() -> bool:
 	return _run_active and not _terminal
 
+func is_modal_open() -> bool:
+	return is_instance_valid(devices.sandbox) and devices.sandbox.opened
+
 func _physics_process(delta: float) -> void:
 	if not is_run_active(): return
 	_record_location()
@@ -49,12 +52,8 @@ func _record_location() -> void:
 func get_room_count() -> int: return Layout.ROOMS.size()
 func get_visited_count() -> int: return _visited.size()
 func is_exit_open() -> bool: return _exit_gate.is_open()
-func is_exit_opening() -> bool: return not is_exit_open() and _progress.is_complete(&"G")
+func is_exit_opening() -> bool: return not is_exit_open() and is_completion_ready()
 func is_player_in_exit_area() -> bool: return _exit_recorded or _exit_area.overlaps_body(_player)
-
-## Boss 死亡不能替代机关与清场权限；I 泄压、G 清场和实体出口均不可省略。
-func is_completion_ready() -> bool:
-	return _storage == Storage.RELEASED and _progress.is_complete(&"G")
 
 ## 宿主在 Boss 死亡时调用；仅按本关完整条件开放，不绕过执刑官或泄压。
 func unlock_exit() -> bool:
@@ -72,8 +71,8 @@ func _finish(won: bool) -> void:
 	exit_reached.emit()
 
 func get_completion_snapshot() -> Dictionary:
-	var acquired: bool = get_parent().get_node("MenuNavigation").progress.has_acquired("lamp_machine")
-	return {"completion_summary": "沙缚王和守卫倒下，潮汐机关泄压完成，北闸开了。" + ("灯机已经取回。" if acquired else "灯机仍留在工坊。") + "\n白鸦：「这枚针就在山顶。日晷观测站里，或许还留着她的信。去找黎。」",
+	var acquired: bool = devices.machine_taken
+	return {"completion_summary": "潮汐机关卸了压，守卫退场。灯机重见天日，沙缚王终于歇下。\n白鸦：「黎带着火种上了山顶。去日晷观测站找她。」",
 		"lamp_machine_acquired": acquired,
 		"puzzle_name": "潮汐机关", "reward_name": "溢流花园奖励",
 		"puzzle_solved": _storage == Storage.RELEASED, "reward_claimed": _inventory.has_claimed(REWARD_ID)}
@@ -83,10 +82,10 @@ func get_route_reference() -> Dictionary:
 	return {"title": "潮汐工坊 · 路线与回流", "body":
 		"A 入口：东侧拾取生命药剂；向北到 B，只有中央潮井可以切换潮位。\n"
 		+ "低潮西路：B—C—D。C 沉沙库清敌后取得导体；D 折流廊调整方向。\n"
-		+ "高潮主线：B 向东到 E，清场后北上 F 蓄能。F 西侧有星蓝药剂和高架手柄；东侧 H 花园为可选奖励。\n"
+		+ "高潮主线：B 向东到 E，清场后北上 F 蓄能。F 西侧有星蓝药剂和高架手柄；三涨一停。东侧 H 花园有日影锁。\n"
 		+ "F 手柄：开启两种潮位均可通行的 F—B 高架，以及低潮可走的 C—I 维修路。\n"
 		+ "回流顺序：D 东向 → 升潮 → F 蓄能 → 开 F 手柄 → 降潮 → D 西向 → I 清场并泄压。\n"
-		+ "I 泄压后经 C 回到 B，向北穿过中心闸。闸后左侧有守护符文；清除 G 守卫后进入 J 出口。\n"
+		+ "I 泄压后经 C 回到 B，向北穿过中心闸。G 西壁从水线向上数第三块砖。取灯机、读完警报与战后留言才能去 J。\n"
 		+ "I 手柄还可打开低潮的 I—D 小回环；B 重置台连续确认两次重置机关，清场和奖励保留。"}
 
 ## 向共享目标展示器提供只读信息；展示层不能修改潮位或资源。
@@ -103,9 +102,14 @@ func get_hud_objective() -> Dictionary:
 		category = "战斗"
 	elif _last_room == &"H":
 		category = "支线任务"
-		title = "奖励已领取，向西返 F" if _inventory.has_claimed(REWARD_ID) else "可选：领取花园符文，再向西返 F"
+		title = "奖励已领取，向西返 F" if _inventory.has_claimed(REWARD_ID) else "移灯入夜，等影子消失后复明"
 	elif is_completion_ready():
 		title = "经 J 远航出口携灯机上山" if is_exit_open() else "等待远航出口开启"
+	elif _storage == Storage.RELEASED and _high:
+		title = "回中央潮井退潮，露出井壁"
+	elif _storage == Storage.RELEASED and _last_room == &"G":
+		title = "沿西侧井壁找暗格" if not devices.brick_open else "按 E 取灯机并读完警报"
+		category = "解谜"
 	elif _storage == Storage.RELEASED:
 		title = "经 C 回 B，穿过北闸到 G" if _last_room in [&"C", &"I", &"D"] else "穿过 B 北闸，进入 G 闸庭"
 	elif _storage == Storage.STORED:
@@ -125,7 +129,7 @@ func get_hud_objective() -> Dictionary:
 		elif not _high: title = "返回 B，升高水位"
 		elif not _progress.is_complete(&"E"): title = "前往 E，清除浮栈守卫"
 		elif not _progress.is_complete(&"F"): title = "前往 F，清除蓄能工房守卫"
-		else: title = "操作 F 蓄能器，保存能量"
+		else: title = "F 压力表 · 三涨一停"
 		category = "解谜"
 	elif _last_room == &"C" and _progress.is_complete(&"C") and not _high:
 		title = "在 C 西侧托架按 E 取导体"

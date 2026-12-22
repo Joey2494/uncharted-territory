@@ -13,3 +13,8 @@ func stop() -> void:
 		if is_instance_valid(enemy) and not enemy.is_dead():
 			enemy.set_encounter_active(false)
 	super.stop()
+
+func _release_gates() -> void:
+	super._release_gates()
+	if _room_id == &"G" and not _stopped:
+		get_parent().devices.battle_read = true

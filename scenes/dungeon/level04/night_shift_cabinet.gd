@@ -66,13 +66,13 @@ func operate(action: StringName, index: int) -> bool:
 				found = POSITIONS[selected] == "丙4"
 				if found:
 					return true
-				feedback = "%s 的封套里没有搜救原片。可以重读通话，再选一次。" % POSITIONS[selected]
+				feedback = "%s 的封套里没有冲洗笔记。可以重读通话，再选一次。" % POSITIONS[selected]
 	return false
 
 ## 同一列对应同一槽号，空位保留间距，方便逐列核对两位值班员掌握的信息。
 func build_view(bench) -> void:
-	bench.title.text = "遗失底片的柜位"
-	bench.note.text = "搜救原片只在下表的一格。保管员只知道柜号，冲洗员只知道槽号。两人都看过整张表，听得到之前的通话，且都说真话。"
+	bench.title.text = "冲洗笔记的柜位  /  可选线索"
+	bench.note.text = "笔记只在下表的一格。保管员只知道柜号，冲洗员只知道槽号。两人都看过整张表，听得到之前的通话，且都说真话。"
 	var subtitle: String = TRANSCRIPTS[heard] if heard >= 0 else "按顺序读取三段交班记录，可随时重读。"
 	bench.line.text = subtitle + ("\n" + feedback if not feedback.is_empty() else "")
 	var tapes: HBoxContainer = bench._row()
@@ -82,7 +82,7 @@ func build_view(bench) -> void:
 	var mark_button: Button = bench._button(tools, "划除 / 恢复", &"mark_mode")
 	mark_button.toggle_mode = true
 	mark_button.set_pressed_no_signal(not selecting)
-	var select_button: Button = bench._button(tools, "选择原片", &"select_mode")
+	var select_button: Button = bench._button(tools, "选择柜位", &"select_mode")
 	select_button.toggle_mode = true
 	select_button.set_pressed_no_signal(selecting)
 	bench._button(tools, "撤销", &"cabinet_undo").disabled = _history.is_empty()
@@ -102,7 +102,7 @@ func build_view(bench) -> void:
 				bench._button(row, mark + address, &"cabinet_slot", index)
 	var bottom: HBoxContainer = bench._row()
 	var can_submit := selected >= 0 and not is_crossed(selected)
-	var submit_label := "取出 %s 原片" % POSITIONS[selected] if can_submit else "先选择原片"
+	var submit_label := "取出 %s 笔记" % POSITIONS[selected] if can_submit else "先选择柜位"
 	bench._button(bottom, submit_label, &"cabinet_submit").disabled = not can_submit
 	bench._button(bottom, "提示 %d/%d" % [hint_count, HINTS.size()], &"cabinet_hint")
 	bench._button(bottom, "离台", &"close")

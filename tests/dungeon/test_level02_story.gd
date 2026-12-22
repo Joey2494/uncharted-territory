@@ -3,6 +3,7 @@ extends SceneTree
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
 const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const COPY := preload("res://scripts/integration/expedition_text.gd")
+const Dispatch = preload("res://tests/dungeon/dispatch_steps.gd")
 const LEVEL := "res://scenes/dungeon/Level02Run.tscn"
 var checks := 0
 var failures := 0
@@ -67,9 +68,10 @@ func run() -> void:
 	var expected := {
 		"mine_entry_log": ["最后一页之后，无人再签"],
 		"cave_sign": ["换班留言", "星煤停产前", "听见了光的声音"],
-		"relay": ["103 号矿车", "够灯烧七天"],
-		"cave_sample": ["地底挖出来的太阳"],
-		"cave_nest": ["检修井", "小满"],
+		"relay": ["103 号矿车", "末班总账"],
+		"cave_sample": ["地底的太阳","骨头"],
+		"cave_nest": ["救援队"],
+		"cave_rescue_letter":["矿难后第九天","检修井","小满"],
 		"cave_gauge": ["守着星煤"],
 		"coal_cart_mark": ["够灯烧七天"],
 	}
@@ -92,11 +94,11 @@ func run() -> void:
 		check(not COPY.REACTIONS.has(id), "已删除与读物重复的自语：" + id)
 	check("是谁接回来的" in COPY.REACTIONS.relay and "七天" not in COPY.REACTIONS.relay, "通电自语追问电源，不复述运输记录")
 	check("不会再有人接应" in COPY.REACTIONS.cave_gauge and "守着星煤" not in COPY.REACTIONS.cave_gauge, "刻痕自语只作判断，不复述刻痕")
-	check("剩下的路" in COPY.REACTIONS.cave_nest and "矿难后第九天" not in COPY.REACTIONS.cave_nest, "留言自语只给决心，不复述日期")
+	check("用来救人" in COPY.REACTIONS.cave_nest and "矿难后第九天" not in COPY.REACTIONS.cave_nest, "留言自语只给决心，不复述日期")
 	check("我替你先走一段" in COPY.LAN_NOTE and "矿难后第九天" not in COPY.LAN_NOTE and "救援站" not in COPY.LAN_NOTE, "小满自语保留情绪，不复述留言")
 	for id: String in ["relay", "cave_nest", "cave_gauge"]:
 		check(not shares_run(String(COPY.REACTIONS[id]), story.records[id].body, 4), "%s 自语与读物无整句重复" % id)
-	check(not shares_run(COPY.LAN_NOTE, story.records.cave_nest.body, 4), "小满自语与留言无整句重复")
+	check(not shares_run(COPY.LAN_NOTE, story.records.cave_rescue_letter.body, 4), "小满自语与留言无整句重复")
 
 	# 真实 E 交互：入口记录可以展开并留下已读。
 	check(world.get_node("mine_entry_log").visible and not world.get_node("coal_cart_mark").visible, "入口记录可见，矿车标记等击败巨蝎")
@@ -117,12 +119,15 @@ func run() -> void:
 
 	# 打通主线房间，保持现有机关与战斗流程不变。
 	await clear_room(world, player, "Relay", ["Relay1", "Relay2"])
+	await go(player,world.dispatch.nest.global_position+Vector3(0,0.05,1.2))
+	check(items.try_interact_nearest(),"E 搜幼蛛巢")
 	await go(player, world.get_node("Devices/Relay").global_position + Vector3(0, 0.05, 1.25))
-	check(items.try_interact_nearest() and world.relay_activated, "E 启动导能核心")
+	check(items.try_interact_nearest() and Dispatch.wire(world), "E 启动导能核心")
 	await physics(30)
 	check(story.speech.spoken.has("relay") and "灯亮了" in story.speech.text, "通电时对电源起疑，自语不复述运输记录")
 	await clear_room(world, player, "Antechamber", ["Antechamber1", "Antechamber2", "Antechamber3"])
 
+	check(await Dispatch.authorize(self,world),"勘验与配重核准末班调度单")
 	# Boss 与矿层重新亮起。
 	await go(player, world.get_node("Regions/Boss").global_position + Vector3(0, 0.05, 4))
 	await physics(10)
@@ -131,7 +136,7 @@ func run() -> void:
 	await create_timer(1.3).timeout
 	await physics(10)
 	check(story.has_evidence("coal_cart_mark") and world.get_node("coal_cart_mark").visible, "击败巨蝎后取得最后一车星煤，七日用量标记出现")
-	check(story.records.cave_nest.body.contains("小满"), "档案匣留言保留小满线索")
+	check(story.records.cave_rescue_letter.body.contains("小满"), "档案匣留言保留小满线索")
 	check(world.is_exit_open(), "Boss 死亡后出口开启")
 
 	# 物理出口结算，白鸦给出下一关指引。

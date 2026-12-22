@@ -42,3 +42,4 @@ func _finish() -> void:
 		door.add_child(art)
 		_stone.fit(art,_stone.WALL,"SealedStoneDoor",Vector3.ZERO,door.mesh.size-Vector3(0.012,0,0.012))
 		door.layers = 0
+	preload("res://scenes/dungeon/royal_court.gd").new().apply(world)

@@ -25,6 +25,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @export var health_override := 0
 @export var damage_override := 0
 var damage_multiplier: Callable
+var ritual: Node
 var definition: Dictionary
 var boss_name: String:
 	get: return str(definition.get("name", ""))
@@ -342,6 +343,7 @@ func drain_target_energy(amount: float) -> float:
 	return drained if drained > 0 and _target.spend_energy(drained) else 0.0
 
 func _siphon_lamps() -> void:
+	if is_instance_valid(ritual) and ritual.grace > 0: return
 	light_siphon_requested.emit(self, 0.65 if boss_phase == 2 else 0.4)
 	for lamp in get_tree().get_nodes_in_group("l5_lights"):
 		if not lamp.has_method("is_lit") or not lamp.is_lit() or not lamp.has_method("drain_light"): continue
@@ -370,6 +372,9 @@ func take_direct_damage(amount: int, _at: Vector3) -> bool: return take_damage(a
 func take_damage(amount: int) -> bool:
 	if not is_encounter_active() or amount <= 0: return false
 	if damage_multiplier.is_valid(): amount *= int(damage_multiplier.call())
+	if is_instance_valid(ritual):
+		if boss_phase == 1: amount = mini(amount, hp - floori(max_hp * 0.5))
+		elif not ritual.faults.is_empty(): return false
 	var applied := mini(hp, amount)
 	hp -= applied
 	hp_changed.emit(hp, max_hp)

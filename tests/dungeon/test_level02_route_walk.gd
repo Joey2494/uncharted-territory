@@ -1,5 +1,6 @@
 extends SceneTree
 ## 从出生点连续用方向键走完三条路线，不穿门传送；只用伤害接口隔离战斗难度。
+const Dispatch = preload("res://tests/dungeon/dispatch_steps.gd")
 const SurveySteps = preload("res://tests/dungeon/archive_survey_steps.gd")
 const RUN := "res://scenes/dungeon/Level02Run.tscn"
 const Profile := preload("res://scripts/integration/player_profile.gd")
@@ -53,20 +54,24 @@ func run() -> void:
 			await walk(-29, -25.4)
 		await walk(23, -26)
 		await defeat(["Enemies/Relay1", "Enemies/Relay2"])
+		await walk(24, -23.1)
+		await interact(str(map.get_path_to(map.dispatch.nest)))
 		await walk(28, -27.65)
 		await visible_from_here("Signs/CoreReturnLine")
 		await interact("Devices/Relay")
+		check(Dispatch.wire(map),"转动三块残片试通电")
 		await frames(4)
 		var lit: Material = map.get_node("Paths/Vault").material_override
 		check(map.get_node("WestFeeder/CoreElbow").material_override == lit and map.get_node("Paths/Archive").material_override != lit, "回线由近及远供电")
 		await frames(65)
 		await interact("Devices/Relay")
 		check(power_events == 1 and feedback.contains("供电稳定") and map.get_node("RouteBeacons/ArchiveApproach/Lamp").material_override == lit, "再次检查导能核心，西口灯保持点亮且供电事件只发一次")
-		await walk(28, -33)
-		await walk(28, -45)
-		await walk(21, -45)
-		await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 		if route == "回环勘验领奖":
+			await walk(28, -33)
+			await walk(28, -45)
+			await walk(21, -45)
+			await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+			check(not map.get_node("Gates/AntechamberNorth").is_open(),"无调度单前厅北门仍锁")
 			await walk(8, -45)
 			await walk(8, -44.25)
 			await visible_from_here("Signs/AntechamberFork")
@@ -77,24 +82,39 @@ func run() -> void:
 			await walk(0, -41.9)
 			await interact("Supplies/ReturnLoopPotion")
 			await walk(0, -26)
-			await walk(-7, -26)
-			await interact("Devices/WestPanel")
-			check(feedback.contains("取样灯已亮"), "西口回访能辨认供电")
-			await walk(-28, -26)
-			await survey_and_claim()
-			await walk(-34, -34)
-			await walk(-31, -30)
-			await walk(-31, -26)
-			await walk(0, -26)
-			await walk(0, -45)
-		await walk(14, -45)
+		else:
+			await walk(27,-26)
+			await walk(0,-26)
+		await walk(-7, -26)
+		await interact("Devices/WestPanel")
+		check(feedback.contains("取样灯已亮"), "西口回访能辨认供电")
+		await walk(-28, -26)
+		await survey_and_claim(route == "回环勘验领奖")
+		await walk(-32.3, -50.65)
+		await walk(-32.3, -53.6)
+		await walk(-34, -53.6)
+		await interact(str(map.get_path_to(map.dispatch.cabinet)))
+		check(Dispatch.issue(map),"调配末班出库量")
+		await walk(-32.3, -53.6)
+		await walk(-32.3, -52)
+		await walk(-22.5, -52)
+		await walk(-22.5, -45)
+		await walk(7, -45)
+		if route != "回环勘验领奖":
+			await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+		await walk(14,-45)
+		await walk(14,-41.2)
+		await interact(str(map.get_path_to(map.dispatch.switch_points[1])))
+		await walk(14,-50.36)
+		await interact(str(map.get_path_to(map.dispatch.terminal)))
+		check(map.dispatch.checked,"持票核验道岔后开门")
 		await walk(14, -60)
 		await defeat(["Boss"])
 		# 门体升起后走入 Area3D，首次触及出口便会冻结角色。
 		await walk(14, -90, true)
 		check(exit_events == 1 and host.get_run_state() == host.RunState.VICTORY, route + " 真实出口结算一次并进入胜利界面")
 		if route != "回环勘验领奖":
-			check(puzzle.get_state() == puzzle.State.READY, "可跳过整条奖励支线")
+			check(puzzle.get_state() == puzzle.State.OPEN, "可跳过样本库补给")
 		print("LEVEL02_WALK ", route, " exit=", exit_events, " puzzle=", puzzle.get_state(), " walking_ticks=", walk_ticks)
 		host.queue_free()
 		paused = false
@@ -104,7 +124,7 @@ func run() -> void:
 	quit(1 if failures else 0)
 
 ## 真实 E 读取铸牌、展开勘验台；试错后选取样层，再穿过库门检验满包重领。
-func survey_and_claim() -> void:
+func survey_and_claim(claim: bool) -> void:
 	await walk(-29, -23)
 	await walk(-35.5, -21.8)
 	await visible_from_here("EnergyRelayPuzzle/SurveyPlate/Caption")
@@ -124,6 +144,7 @@ func survey_and_claim() -> void:
 	await walk(-31, -30)
 	await walk(-34, -30)
 	await walk(-34, -50.65)
+	if not claim: return
 	var inventory = player.get_node("ItemInventory")
 	inventory.guard_count = inventory.Catalog.MAX_STACK
 	await interact("EnergyRelayPuzzle/Reward")
@@ -141,7 +162,8 @@ func defeat(paths: Array) -> void:
 
 func interact(path: String) -> void:
 	var control: Node3D = map.get_node(path)
-	check(player.get_node("ItemInventory")._get_nearest_interaction_target() == control, "最近可达的交互目标 " + path)
+	var nearby: Node = player.get_node("ItemInventory")._get_nearest_interaction_target()
+	check(nearby == control, "最近可达的交互目标 %s，实际为 %s" % [path, nearby])
 	# 满包也会经过正式的 E 键选择；此处不把拒绝入包当作测试失败。
 	var event := InputEventAction.new()
 	event.action = &"interact"

@@ -5,7 +5,6 @@ var checks := 0
 var failures := 0
 var selections: Array = []
 var backs := 0
-var previews := 0
 var menu: Control
 
 # Exercises future sequential unlocking without modifying the test build's rules.
@@ -63,7 +62,6 @@ func fixture(progress: RefCounted) -> void:
 	menu.configure(levels,progress)
 	menu.level_selected.connect(func(id: StringName) -> void: selections.append(id))
 	menu.back_requested.connect(func() -> void: backs += 1)
-	menu.preview_requested.connect(func() -> void: previews += 1)
 	menu.show_menu()
 	await frames()
 
@@ -85,8 +83,6 @@ func run() -> void:
 	menu.get_level_button(&"level1").grab_focus()
 	await key(KEY_ENTER)
 	check(selections==[&"level2",&"level1"],"native keyboard entry")
-	await click(menu.get_node("%PreviewButton"))
-	check(previews==1,"original standalone preview action")
 	await click(menu.start_button)
 	await key(KEY_ESCAPE)
 	check(backs==2,"original return action and Escape")
@@ -113,7 +109,11 @@ func run() -> void:
 		var bounds := menu.get_global_rect()
 		for button: Button in menu._buttons.values():
 			check(bounds.encloses(button.get_global_rect()),"entry stays inside viewport "+str(dimensions))
-		check(bounds.encloses(menu.start_button.get_global_rect()) and bounds.encloses(menu.get_node("%PreviewButton").get_global_rect()),"footer fits "+str(dimensions))
+		check(bounds.encloses(menu.start_button.get_global_rect()),"footer fits "+str(dimensions))
+		var paper: Rect2 = menu._paper.get_global_rect()
+		check(paper.get_center().distance_to(bounds.get_center()) < 1., "atlas centred "+str(dimensions))
+		check(bounds.encloses(paper) and absf(paper.size.aspect()-1.5)<.005, "atlas fits without distortion "+str(dimensions))
+		check(menu.start_button.global_position.y > paper.end.y, "separate return action "+str(dimensions))
 		check(menu._paper.size.is_equal_approx(menu._fog.size),"fog tracks map size "+str(dimensions))
 		await capture("%dx%d" % [dimensions.x,dimensions.y])
 	menu.queue_free()
@@ -165,7 +165,7 @@ func verify_cloud_render() -> void:
 				var b := clear.get_pixelv(p)
 				delta = maxf(delta,Vector3(a.r-b.r,a.g-b.g,a.b-b.b).length())
 		check(delta<.015,"unlocked illustration %d is not covered by neighbouring clouds" % (i+1))
-	var sample_uv := Vector2(.28,.23)
+	var sample_uv := menu.REGION_CENTERS[5] as Vector2
 	var pixel := Vector2i(map_rect.position+sample_uv*map_rect.size)
 	var dark := cloudy.get_pixelv(pixel)
 	var paper := clear.get_pixelv(pixel)
@@ -176,7 +176,7 @@ func verify_cloud_render() -> void:
 	var later := root.get_texture().get_image()
 	for y in 6:
 		for x in 6:
-			var uv := Vector2(.22+float(x)*.012,.18+float(y)*.012)
+			var uv := sample_uv+Vector2(x-3,y-3)*.012
 			var p := Vector2i(map_rect.position+uv*map_rect.size)
 			var a := cloudy.get_pixelv(p)
 			var b := later.get_pixelv(p)

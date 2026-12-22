@@ -42,6 +42,9 @@ func run() -> void:
 			if not await arrive(RUN): return
 			bind_run()
 			await foundry(first_pass)
+			if OS.get_cmdline_user_args().has("--six"):
+				await cleanup()
+				return
 			if not failures: check(host.advance_to_next_level(),"从六进七")
 		if not failures:
 			if not await arrive(final_path): return
@@ -77,32 +80,204 @@ func map_check(total: int) -> void:
 	map.close_map()
 	await frames(3)
 
+func answer(choices:Array) -> void:
+	for i in choices:
+		check(is_instance_valid(host._story.panel),"等待机关输入 %s" % i)
+		if failures: return
+		host._story.panel.decide(i)
+	await frames(4)
+
+func knock(groups: String) -> void:
+	for digit in groups:
+		for beat in maxi(1,int(digit)):
+			var e:=InputEventKey.new()
+			e.keycode=KEY_E
+			e.physical_keycode=KEY_E
+			e.pressed=true
+			root.push_input(e)
+			await frames(38 if digit=="0" else 5)
+			e.pressed=false
+			root.push_input(e)
+			await frames(8)
+		await frames(36)
+
+func _slag_blocked() -> bool:
+	var query := PhysicsRayQueryParameters3D.create(Vector3(21,0.85,9),Vector3(21,0.85,12),1)
+	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
 func foundry(first_pass: bool) -> void:
 	check(host._story.has_evidence("field_note_6"),"交接表进手记")
 	await capture("6-接应井")
 	await walk(-16,-3)
-	await walk(3,-3)
+	await walk(0,-3)
 	await capture("6-检修桥")
-	await map_check(5)
+	await map_check(10)
+	var cycle:Node=world.cycle
+	check(host._story.has_token("crown_piece") and not host._story.has_token("broken_pipe"), "独立进入只补冠片")
+	await walk(0,-7.5)
+	if failures: return
+	var beast:Node = cycle.encounters.G.actors[0]
+	check(not beast.take_damage(99),"撞柱前硬壳免伤")
+	for i in 180:
+		if beast.phase==beast.Phase.WINDUP and beast._remaining<.29: break
+		await frames(1)
+	await walk(2.45,-7.5)
+	await frames(53)
+	check(not beast.armored_roll,"横移诱导翻滚撞上闸门")
+	if failures: return
+	check(beast.take_damage(999),"破甲后可以击杀")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
+	await walk(0,-7.5)
+	await walk(0,-15.35)
+	await use()
+	for n in 3:
+		await frames(355)
+		check(cycle.heard and not paused and cycle.rhythm.visible, "炉壁敲完，现场回敲")
+		if failures: return
+		if n==0:
+			await knock("311")
+			check(cycle.segment==0 and cycle.art.play_segment==0,"敲错重听本段")
+			await frames(355)
+			await knock("3")
+			preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_Q)
+			check(cycle.rhythm.digits.is_empty() and not cycle.heard,"重听清空草稿")
+			await frames(355)
+		await capture("6-炉壁"+str(n))
+		await knock(["314","205","412"][n])
+		check(cycle.segment==n+1,"键盘短敲、停顿、长按译出工号")
+		if failures:return
+	check(host._story.has_token("crew_list"),"三次应答取得班组名单")
+	await close_page("shift_roll")
+	await walk(0,-3)
+	await walk(-17,-3)
+	await walk(-17,-14.3)
+	await use()
+	await close_page("shift")
+	check(not cycle.roster,"只看排班仍缺家书")
+	await walk(-16.6,-10.25)
+	await use()
+	await close_page("miner_letter")
+	check(cycle.roster,"核过两份线索")
+	await walk(-17,-3)
+	await walk(0,-3)
+	await walk(0,12)
+	await use()
+	check(cycle.opened==0,"锈闸保持原压")
+	for x in [6,3]:
+		await walk(x,12)
+		await use()
+	check(cycle.opened==0 and cycle.art.needle_warning=="205" and cycle.art.alarmed_wheel.visible,"错序水压回顶，仪表指出未排空的闸")
+	for x in [6,-6,3,-3]:
+		await walk(x,12)
+		await use()
+	check(cycle.core and world.lock_c.position.y<0,"四道闸自松阀芯")
+	if failures: return
+	await walk(0,9)
+	await walk(0,-3)
 	await walk(15,-3)
 	check(world.in_combat() and not world.can_use("valve"),"清场前锁闭")
 	await capture("6-投料台")
+	# 穿门前先检查实际物理阻挡，不能让可选战斗抢走 C 的战后阅读。
+	await frames(3)
+	check(_slag_blocked() and cycle.battle.is_empty(),"投料台未清场时，渣池入口有实墙")
+	if not first_pass:
+		await walk(21,-3)
+		await walk(21,8)
+		Input.action_press("move_backward")
+		await frames(53)
+		_release()
+		check(world.here().y<10.5 and cycle.battle.is_empty(),"避开投料台的怪直冲渣池仍无法触发第二场封门")
 	if failures: return
 	for unit in world.actors.slice(0,2): check(unit.take_damage(999),"清理"+unit.enemy_id)
+	await frames(3)
+	check(host._story.reader.is_open() and _slag_blocked() and not world.cleared,"战后阅读期间渣池保持封锁")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
-	await walk(27,-3)
+	await frames(3)
+	check(not _slag_blocked(),"读完投料台剧情后南门实际可通行")
+	await walk(21,-3)
+	if not first_pass:
+		await walk(21,14)
+		check(cycle.battle=="J", "选择渣池支线")
+		cycle.encounters.J.actors[0].take_damage(999)
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
+		await walk(21,0)
 	await walk(27,0)
 	await use()
-	check(world.vented,"E 泄压")
-	await walk(38,0)
+	await close_page("furnace_manual")
+	check(cycle.authorized and not world.vented,"冠片点亮王族纹，不能替代停炉操作")
+	await walk(27.88,4.23)
+	await use()
+	check(not world.vented and cycle.feed_step==0, "照手册点炉无效")
+	for i in 3:
+		var part:Vector2=cycle.machine.POINTS[i]
+		await walk(part.x,part.y)
+		await use()
+		check(cycle.feed_step==i+1,"现场操作第 %d 件设备" % (i+1))
+	await walk(27.8,0)
+	check(world.vented and world.lock_d.position.y>0,"压模升起仍要读图纸")
+	if failures:return
+	await walk(21,0)
+	await walk(21,-16)
+	await use()
+	await close_page("stop_manual")
+	await capture("6-三管辨认")
+	check(cycle.art.speakers.heart is AudioStreamPlayer3D and cycle.art.speakers.backflow is AudioStreamPlayer3D,"声源位于墙面实体管")
+	await walk(21,-18.8)
+	await use()
+	await answer([1])
+	check(cycle.labeled==0 and world.lock_d.position.y>0,"贴错一管不放行")
+	for i in [1,0,2]:
+		await walk(16+i*5,-18.8)
+		await use()
+		if failures: return
+		await answer([[1,2,0][i]])
+		check(cycle.tagged.has(i) and not world.can_use("tag"+str(i)),"实地贴签不能重复计数")
+	await walk(21,-18.8)
+	check(cycle.labeled==3 and world.lock_d.position.y<0,"贴签完毕")
+	if failures:return
+	await walk(21,0)
+	await walk(39,0)
 	check(host._boss_bar.visible and world.boss.is_encounter_active(),"原首领血条")
 	await capture("6-夜炉")
-	world.boss.take_damage(999)
-	check(world.boss.phase==2 and not world.boss.is_dead(),"不跳过半血")
+	await use()
+	check(cycle.cuts==0 and cycle.art.pressure.text.contains("严禁"),"防误切检修口")
+	await walk(39,6.8)
+	await use()
+	check(cycle.cuts==0 and cycle.art.pressure.text.contains("回流未断"),"先碰主井冲红")
+	check(not world.boss.take_damage(999),"不能强行跳过断管")
+	await walk(39,-6.8)
+	await use()
+	check(cycle.cuts==1,"切回流管")
+	await frames(195)
+	await walk(39,6.8)
+	await use()
+	check(world.boss.phase==2 and not world.boss.is_dead(),"第二根断开自动进入二阶段")
+	if failures:return
 	await revival()
+	await walk(42,4.5)
+	await use()
+	await answer([2,1,0,3])
+	if failures:return
+	check(host._story.panel.introducing and cycle.saved==4 and cycle.window<=0,"第四人先发声，名单未重开")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_E)
+	await frames(281)
+	check(not host._story.panel.introducing and cycle.window<=0,"对白期间输入不触发509")
+	await answer([1])
+	check(cycle.saved==4 and cycle.window<=0, "暂不念 509 保留矿工")
+	await use()
+	await answer([0])
+	await frames(612)
+	check(not world.boss.take_damage(999) and cycle.window<=0,"错过十秒窗口")
+	await use()
+	await answer([0])
+	check(cycle.saved==4 and cycle.window>9,"直接复呼 509")
+	check(world.boss.volleys>0,"夜炉真实发出折返紫焰")
+	if failures:return
 	world.boss.take_damage(999)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	check(host._story.has_token("broken_pipe"), "停炉取得断管")
 	check(not world.is_completion_ready() and world.returning,"炉停不结算")
+	await walk(39,0)
 	await walk(27,0)
 	await walk(26,-3)
 	await walk(14,-3)
@@ -113,6 +288,7 @@ func foundry(first_pass: bool) -> void:
 	if first_pass:
 		check(player.character_id=="lan","Lan 路线")
 		await walk(13,3)
+		await recall(5,3,2)
 		await walk(0,3)
 		await frames(8)
 		check(world.crossed and world.rail_x==0.0,"步长未对齐时仍停在桥心")
@@ -125,11 +301,12 @@ func foundry(first_pass: bool) -> void:
 		check(world.reason.contains("远") and not world.door_open,"跑远不吸附，不提前通关")
 		await walk(13,-3)
 		await walk(13,3)
+		await recall(5,3,2)
 		await walk(-5.35,3)
 		check(is_equal_approx(world.rail_x,-4.0) and world.reason.contains("挡光"),"南侧料斗截光")
 		await walk(0,3)
 	await walk(0,-3)
-	await walk(-6,-3)
+	await recall(-6,-3,1)
 	await capture("6-引光")
 	await walk(-10.13,-3)
 	await frames(8)
@@ -143,6 +320,15 @@ func foundry(first_pass: bool) -> void:
 	check(host.get_run_state()==host.RunState.VICTORY and host.get_node("MenuNavigation").progress.is_completed(&"level6"),"真实第六关结算")
 	await capture("6-结算")
 
+func recall(x:float,z:float,who:int) -> void:
+	await walk(x,z)
+	await frames(16)
+	check(world.cycle.waiting and world.caption.text.contains(["","20_","31_"][who]),"唯一工号片段")
+	if failures:return
+	await use()
+	await answer([who])
+	check(not world.cycle.waiting,"隔栅呼唤成功")
+
 func close_page(id: String) -> void:
 	check(host._story.reader.is_open() and host._story.has_evidence(id),"共用手记 "+id)
 	if host._story.reader.required_read:
@@ -152,91 +338,7 @@ func close_page(id: String) -> void:
 	await frames(4)
 
 func night() -> void:
-	check(host._story.has_evidence("field_note_7"),"第七关手记")
-	await capture("7-起点")
-	await walk(-8,4)
-	await frames(8)
-	await use()
-	await close_page("first_keeper")
-	await map_check(4)
-	if failures: return
-	await walk(-3,0)
-	await walk(0,-5)
-	check(world.eater.lure,"噬光者奔向第二灯")
-	await capture("7-护灯")
-	if player.character_id != "lan":
-		await frames(285)
-		check(not world.lamps[1].visible and not world.eater.lure,"未拦住，灯熄灭")
-	else:
-		check(world.lamps[1].visible and world.eater.lure,"提前拦截")
-	check(world.eater.take_damage(100),"击退干扰")
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
-	await walk(0,-8)
-	await use()
-	await close_page("second_keeper")
-	check(world.lamps[1].visible,"二灯修复")
-	await walk(8,4)
-	await use()
-	await close_page("lan_reunion" if player.character_id=="lan" else "unsent_letter")
-	await close_page("quiet_fire")
-	if failures: return
-	await capture("7-月帘")
-	await walk(6.3,4)
-	await use()
-	await frames(150)
-	check(world.shut and not world.seen and world.resting==0,"只移帘不休眠")
-	await walk(9,0)
-	await use()
-	await frames(31)
-	check(not world.shut,"可移回原位")
-	await walk(6.2,4)
-	await use()
-	await walk(4.9,4)
-	check(world.seen and world.resting==0,"碎火认主")
-	await capture("7-靠近")
-	await walk(4,7)
-	await frames(42)
-	var partial: float = world.resting
-	check(partial>0 and partial<2 and not world.can_use("fire"),"提前无法取火")
-	await walk(4,4)
-	await frames(12)
-	var held: float = world.resting
-	await walk(4,6)
-	await frames(30)
-	check(world.resting==held,"边缘不会反复吸引")
-	await walk(4,7)
-	await frames(128)
-	check(world.can_use("fire"),"退开合环")
-	await capture("7-安眠")
-	await walk(4,4)
-	await use()
-	await close_page("sky_signal")
-	if failures: return
-	check(world.boss.is_encounter_active() and host._boss_bar.visible,"晦现身")
-	await capture("7-晦")
-	world.boss.take_damage(999)
-	check(world.boss.shield and not world.boss.take_damage(999),"强攻无法跳过抢光")
-	await revival()
-	await walk(8,4)
-	await use()
-	check(not world.boss.shield and world.lamps[2].visible,"复活后可以重燃")
-	if failures: return
-	world.boss.take_damage(999)
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
-	check(not world.boss.take_damage(999) and not world.is_completion_ready(),"破壳后无敌且不结算")
-	await walk(0,0)
-	await use()
-	await close_page("broken_pipe")
-	check(not world.is_exit_open(),"出示断管后仍需归还半颗火种")
-	await capture("7-归还名字")
-	await use()
-	await close_page("new_pact")
-	await close_page("sunrise")
-	await frames(15)
-	check(host.get_run_state()==host.RunState.VICTORY,"日夜新约后才结算")
-	check(not host.advance_to_next_level(),"最终关无虚构下关")
-	check(host.get_node("MenuNavigation").progress.is_completed(&"level7"),"写入第七关通关")
-	await capture("7-结算")
+	await preload("res://tests/dungeon/night_route.gd").new().exercise(self)
 
 func revival() -> void:
 	player._invulnerability_remaining = 0.0

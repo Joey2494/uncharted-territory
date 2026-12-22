@@ -27,10 +27,10 @@
 
 [sub_resource type="Environment" id="Environment_dungeon"]
 background_mode = 1
-background_color = Color(0.035, 0.04, 0.032, 1)
+background_color = Color(0.061, 0.069, 0.09, 1)
 ambient_light_source = 3
-ambient_light_color = Color(0.60, 0.65, 0.72, 1)
-ambient_light_energy = 0.65
+ambient_light_color = Color(0.67, 0.72, 0.81, 1)
+ambient_light_energy = 0.76
 
 [sub_resource type="StandardMaterial3D" id="Material_main_route"]
 albedo_color = Color(0.64, 0.47, 0.22, 1)
@@ -94,7 +94,7 @@ show_lock_label = false
 position = Vector3(11, 0, -23)
 rotation = Vector3(0, 1.5707963, 0)
 gate_id = &"G02"
-locked_message = "清除中庭守卫后开启"
+locked_message = "确认第十二岗后开启"
 show_lock_label = false
 
 [node name="CourtyardSouthSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
@@ -110,15 +110,26 @@ gate_id = &"L1_COURTYARD_WEST"
 show_lock_label = false
 initially_open = true
 
-[node name="BossWestSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
+[node name="OrderGate" parent="Gates" instance=ExtResource("20_progress_gate")]
+position = Vector3(0, 0, -32)
+gate_id = &"L1_ORDER"
+locked_message = "无撤令者不得入内\n东侧近卫值房查验"
+
+[node name="DeskSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
 position = Vector3(17, 0, -23)
 rotation = Vector3(0, 1.5707963, 0)
-gate_id = &"L1_BOSS_WEST"
+gate_id = &"L1_DESK"
+show_lock_label = false
+initially_open = true
+
+[node name="BossWestSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
+position = Vector3(0, 0, -38)
+gate_id = &"L1_BOSS_SOUTH"
 show_lock_label = false
 initially_open = true
 
 [node name="BossNorthSeal" parent="Gates" instance=ExtResource("20_progress_gate")]
-position = Vector3(30, 0, -35)
+position = Vector3(0, 0, -62)
 gate_id = &"L1_BOSS_NORTH"
 show_lock_label = false
 initially_open = true
@@ -158,6 +169,7 @@ open_south = true
 position = Vector3(0, 0, -23)
 dimensions = Vector2(22, 18)
 display_name = "回廊中庭"
+open_north = true
 exploration_room = true
 optional_branch = false
 floor_color = Color(0.35, 0.32, 0.25, 1)
@@ -175,18 +187,32 @@ floor_color = Color(0.27, 0.28, 0.25, 1)
 open_west = true
 open_east = true
 
+[node name="DutyRoom" parent="Regions" instance=ExtResource("7_region")]
+position = Vector3(25, 0, -23)
+dimensions = Vector2(16, 14)
+display_name = "近卫值房"
+open_west = true
+
+[node name="CourtPassage" parent="Regions" instance=ExtResource("7_region")]
+position = Vector3(0, 0, -35)
+dimensions = Vector2(5, 6)
+display_name = "撤令长廊"
+exploration_room = false
+open_north = true
+open_south = true
+
 [node name="BossArena" parent="Regions" instance=ExtResource("15_boss_hall")]
-position = Vector3(30, 0, -23)
+position = Vector3(0, 0, -50)
 dimensions = Vector2(26, 24)
 display_name = "守门者大厅"
 exploration_room = true
 optional_branch = false
 floor_color = Color(0.35, 0.29, 0.23, 1)
-open_west = true
+open_south = true
 open_north = true
 
 [node name="ExitPassage" parent="Regions" instance=ExtResource("7_region")]
-position = Vector3(30, 0, -38)
+position = Vector3(0, 0, -65)
 dimensions = Vector2(5, 6)
 display_name = "出口走廊"
 exploration_room = false
@@ -196,7 +222,7 @@ open_north = true
 open_south = true
 
 [node name="ExitChamber" parent="Regions" instance=ExtResource("16_exit_chamber")]
-position = Vector3(30, 0, -45)
+position = Vector3(0, 0, -72)
 dimensions = Vector2(12, 8)
 display_name = "北门矿道"
 exploration_room = true
@@ -239,7 +265,7 @@ open_south = true
 visible = false
 position = Vector3(-26, 0, -41)
 dimensions = Vector2(12, 10)
-display_name = "符文奖励密室"
+display_name = "灯龛 · 暗格"
 exploration_room = true
 optional_branch = true
 floor_color = Color(0.27, 0.30, 0.37, 1)
@@ -266,7 +292,7 @@ position = Vector3(11, 0, -23)
 rotation = Vector3(0, 1.570796, 0)
 
 [node name="Banner" parent="Doorways/MainRoute" index="3"]
-text = "清除中庭守卫 → 开启主路"
+text = "核验口令 → 近卫值房"
 
 [node name="OptionalBranch" parent="Doorways" instance=ExtResource("9_doorway")]
 position = Vector3(-11, 0, -23)
@@ -277,21 +303,20 @@ text = "← 支线 · 补给密室"
 modulate = Color(0.4, 0.94, 0.79, 1)
 
 [node name="BossEntrance" parent="Doorways" instance=ExtResource("9_doorway")]
-position = Vector3(17, 0, -23)
-rotation = Vector3(0, 1.570796, 0)
+position = Vector3(0, 0, -38)
 
 [node name="Banner" parent="Doorways/BossEntrance" index="3"]
 text = "遗迹守门者"
 
 [node name="BossExit" parent="Doorways" instance=ExtResource("9_doorway")]
-position = Vector3(30, 0, -35)
+position = Vector3(0, 0, -62)
 rotation = Vector3(0, 0, 0)
 
 [node name="Banner" parent="Doorways/BossExit" index="3"]
 text = "出口封印 · 击败守门者后开启"
 
 [node name="MapExit" parent="Doorways" instance=ExtResource("18_exit_doorway")]
-position = Vector3(30, 0, -47)
+position = Vector3(0, 0, -74)
 rotation = Vector3(0, 0, 0)
 
 [node name="Banner" parent="Doorways/MapExit" index="3"]
@@ -299,10 +324,10 @@ text = "地牢出口 · 封印中"
 modulate = Color(0.4, 0.94, 0.79, 1)
 
 [node name="ExitGateFrame" parent="Doorways" instance=ExtResource("17_exit_frame")]
-position = Vector3(30, 0, -40.7)
+position = Vector3(0, 0, -67.7)
 
 [node name="ExitGate" type="StaticBody3D" parent="." groups=["camera_occluders"]]
-position = Vector3(30, 1.5, -40.7)
+position = Vector3(0, 1.5, -67.7)
 disable_mode = 2
 collision_layer = 1
 collision_mask = 0
@@ -333,7 +358,7 @@ outline_size = 6
 text = "出口封印\n击败遗迹守门者后开启"
 
 [node name="ExitTrigger" type="Area3D" parent="."]
-position = Vector3(30, 1.3, -45)
+position = Vector3(0, 1.3, -72)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
@@ -411,28 +436,56 @@ position = Vector3(28, 0.016, -23)
 mesh = SubResource("Mesh_main_mark")
 rotation = Vector3(0, 1.570796, 0)
 
+[node name="NorthMark0" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -24)
+mesh = SubResource("Mesh_main_mark")
+
+[node name="NorthMark1" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -28)
+mesh = SubResource("Mesh_main_mark")
+
+[node name="NorthMark2" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -32)
+mesh = SubResource("Mesh_main_mark")
+
+[node name="NorthMark3" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -36)
+mesh = SubResource("Mesh_main_mark")
+
+[node name="NorthMark4" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -40)
+mesh = SubResource("Mesh_main_mark")
+
+[node name="NorthMark5" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -44)
+mesh = SubResource("Mesh_main_mark")
+
+[node name="NorthMark6" type="MeshInstance3D" parent="RouteMarks"]
+position = Vector3(0, 0.016, -48)
+mesh = SubResource("Mesh_main_mark")
+
 [node name="Mark15" type="MeshInstance3D" parent="RouteMarks"]
-position = Vector3(30, 0.016, -27)
+position = Vector3(0, 0.016, -54)
 mesh = SubResource("Mesh_main_mark")
 
 [node name="Mark16" type="MeshInstance3D" parent="RouteMarks"]
-position = Vector3(30, 0.016, -31)
+position = Vector3(0, 0.016, -58)
 mesh = SubResource("Mesh_main_mark")
 
 [node name="Mark17" type="MeshInstance3D" parent="RouteMarks"]
-position = Vector3(30, 0.016, -35)
+position = Vector3(0, 0.016, -62)
 mesh = SubResource("Mesh_main_mark")
 
 [node name="Mark18" type="MeshInstance3D" parent="RouteMarks"]
-position = Vector3(30, 0.016, -39)
+position = Vector3(0, 0.016, -66)
 mesh = SubResource("Mesh_main_mark")
 
 [node name="Mark19" type="MeshInstance3D" parent="RouteMarks"]
-position = Vector3(30, 0.016, -43)
+position = Vector3(0, 0.016, -70)
 mesh = SubResource("Mesh_main_mark")
 
 [node name="Mark20" type="MeshInstance3D" parent="RouteMarks"]
-position = Vector3(30, 0.016, -47)
+position = Vector3(0, 0.016, -74)
 mesh = SubResource("Mesh_main_mark")
 
 [node name="Mark21" type="MeshInstance3D" parent="RouteMarks"]
@@ -465,45 +518,54 @@ environment = SubResource("Environment_dungeon")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-1.047198, -0.610865, 0)
 light_color = Color(1, 0.94, 0.82, 1)
-light_energy = 1.0
+light_energy = 0.69
 shadow_enabled = true
 directional_shadow_max_distance = 50.0
 
 [node name="OmniLight3D" type="OmniLight3D" parent="."]
 position = Vector3(0, 5, 0)
 light_color = Color(1, 0.78, 0.52, 1)
-light_energy = 2
+light_energy = 0.93
 omni_range = 16
 
 [node name="CourtyardLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 5, -23)
 light_color = Color(1, 0.81, 0.57, 1)
-light_energy = 1.4
+light_energy = 0.78
 omni_range = 13
 
+[node name="DutyLamp" type="OmniLight3D" parent="."]
+position = Vector3(25, 5.8, -23)
+light_color = Color(1, 0.84, 0.62, 1)
+light_energy = 0.98
+omni_range = 14
+
 [node name="BossLight" type="OmniLight3D" parent="."]
-position = Vector3(30, 6, -23)
+position = Vector3(0, 6, -50)
 light_color = Color(1, 0.72, 0.48, 1)
-light_energy = 1.8
+light_energy = 0.94
 omni_range = 18
 
 [node name="SupplyLight" type="OmniLight3D" parent="."]
 position = Vector3(-26, 5, -23)
-light_color = Color(0.53, 0.89, 0.79, 1)
-light_energy = 1.5
+light_color = Color(1, 0.85, 0.65, 1)
+light_energy = 0.81
 omni_range = 13
 
 [node name="ExitLight" type="OmniLight3D" parent="."]
-position = Vector3(30, 5, -45)
-light_color = Color(0.56, 0.95, 0.81, 1)
-light_energy = 1.7
+position = Vector3(0, 5, -72)
+light_color = Color(1, 0.89, 0.71, 1)
+light_energy = 0.86
 omni_range = 12
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector3(0, 0.05, 4)
 
 [node name="MeleeEnemy" parent="." instance=ExtResource("3_enemy")]
-position = Vector3(3, 0.05, -23)
+position = Vector3(-1, 0.05, -26)
+detection_range = 20.0
+lose_range = 30.0
+visible = false
 
 [node name="AttackRune" parent="." instance=ExtResource("5_rune")]
 position = Vector3(-27, 0.05, -23)
@@ -517,8 +579,16 @@ show_prompt_quantity = true
 position = Vector3(-24, 0.05, -26)
 show_prompt_quantity = true
 
+[node name="BronzeGuard" parent="." instance=ExtResource("3_enemy")]
+position = Vector3(31, 0.05, -25)
+visible = false
+max_hp = 15
+move_speed = 3.5
+detection_range = 20.0
+lose_range = 25.0
+
 [node name="RuinGatekeeper" parent="." instance=ExtResource("6_boss")]
-position = Vector3(31, 0.05, -23)
+position = Vector3(1, 0.05, -50)
 
 [node name="RunePuzzle" parent="." instance=ExtResource("10_puzzle")]
 position = Vector3(-26, 0, -26)

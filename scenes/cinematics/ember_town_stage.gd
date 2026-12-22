@@ -14,11 +14,11 @@ const SQUARE_TARGET := Vector3(0.08, 4.38, 0.11)
 const SQUARE_FOV := 41.0
 const MARKS: Array[float] = [0.0, 4.8, 8.9, 12.1, 15.2, 17.65]
 const EYES: Array[Vector3] = [
-	Vector3(-21.2, 17.2, 112.0), Vector3(-12.5, 14.0, 76.0), Vector3(-1.2, 9.65, 39.1),
+	Vector3(-13.2, 24.8, 108.0), Vector3(-2.3, 19.6, 72.0), Vector3(-1.2, 11.4, 39.1),
 	Vector3(0.75, 7.13, 20.3), Vector3(-0.55, 5.95, 10.10), SQUARE_EYE
 ]
 const TARGETS: Array[Vector3] = [
-	Vector3(-9.4, 10.7, 38.0), Vector3(-1.3, 8.8, 12.0), Vector3(0.55, 5.80, 8.0),
+	Vector3(-2.1, 9.7, 23.0), Vector3(.65, 7.7, 10.0), Vector3(0.55, 5.80, 8.0),
 	Vector3(0.46, 5.30, -1.5), Vector3(0.18, 4.56, 0.12), SQUARE_TARGET
 ]
 
@@ -46,6 +46,16 @@ func _ready() -> void:
 	TOWN.new().build(_land, $HillsideHouses, $WalledApproach, $TownSquare)
 	_build_lamp()
 	_build_air()
+	if not firebearer_route:
+		var lighting:=preload("res://scenes/dungeon/level07/balance_lighting.gd")
+		for source in $HillsideHouses.get_children():
+			if source is OmniLight3D:
+				var aureole:=lighting.glow(source,3.35,Color("ffa65e"),.4)
+				aureole.material_override.set_shader_parameter("strength",.49)
+				source.light_energy=1.1
+		var glow:=lighting.glow(_lamp,1.72,Color("ffb35a"),.32)
+		glow.position=_light.position
+		glow.material_override.set_shader_parameter("strength",.47)
 	present_embers(0.0)
 	_started = Time.get_ticks_msec()
 	set_process(get_parent() == get_tree().root)
@@ -62,14 +72,14 @@ func present_embers(time: float, speaking := 0.0) -> void:
 	_camera.position = _route(EYES, time)
 	_camera.look_at(_route(TARGETS, time))
 	_camera.fov = lerpf(46.0, SQUARE_FOV, smoothstep(7.5, MARKS[-1], time))
-	_environment.fog_density = lerpf(0.011, 0.0078, smoothstep(5.0, 16.0, time))
+	_environment.fog_density = lerpf(0.0079, 0.0063, smoothstep(5.0, 16.0, time))
 	_sky.set_shader_parameter("shot_time", time * 0.67)
 	for material in _mist:
 		material.set_shader_parameter("shot_time", time)
 	var flicker := sin(time * 6.2) * 0.08 + sin(time * 13.7) * 0.037
 	_fire.set_shader_parameter("power", 0.55 + flicker * 0.62)
 	_fire.set_shader_parameter("shot_time", time)
-	_light.light_energy = 1.22 + flicker
+	_light.light_energy = (1.22 if firebearer_route else 1.57) + flicker
 	_flame.scale = Vector3(1.0 - flicker * 0.64, 1.0 + flicker * 1.7, 1.0 - flicker * 0.64)
 	for index in _sparks.size():
 		var drift := fposmod(time * (0.33 + index * 0.021) + index * 0.31, 1.0)
@@ -78,6 +88,10 @@ func present_embers(time: float, speaking := 0.0) -> void:
 		mote.position = Vector3(cos(angle) * drift * 0.24, 0.37 + drift * 0.55, sin(angle) * drift * 0.18)
 		mote.scale = Vector3.ONE * (sin(drift * PI) * 0.74 + 0.06)
 	_keeper.present(time, speaking)
+	if not firebearer_route:
+		_environment.ambient_light_energy=lerpf(.57,.39,smoothstep(4.,15.,time))
+		get_node("ColdNight").light_energy=lerpf(.66,.48,smoothstep(4.,14.,time))
+		for bank in _mist: bank.set_shader_parameter("sheet_weight",.21-.09*smoothstep(4.,13.,time))
 
 
 func _route(points: Array[Vector3], time: float) -> Vector3:

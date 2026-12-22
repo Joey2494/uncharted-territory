@@ -39,10 +39,36 @@ void fragment() {
 		vec2 slope = vec2(sample_relief(p+vec2(0.012,0),slab_size,room_theme)-h,sample_relief(p+vec2(0,0.012),slab_size,room_theme)-h)/0.012;
 		NORMAL = normalize(NORMAL-(VIEW_MATRIX*vec4(slope.x,0,slope.y,0)).xyz*0.48);
 	}
+	// Cut shallow brass graduation marks into the station's horizontal dials.
+	// This stays below the independent combat sweep overlay.
+	stone *= mix(vec3(0.73,0.75,0.80),vec3(1.06,1.04,1.00),bg_noise(p*0.42));
+	stone *= 0.91+0.12*bg_noise(p*5.2);
+	float enamel = 0.0;
+	if(room_theme==0 || room_theme==2 || room_theme==8 || room_theme==9 || room_theme==10){
+		vec2 local = p;
+		if(room_theme==0) local.y-=0.35;
+		if(room_theme==2) local.y+=0.75;
+		float r = length(local);
+		float a = atan(local.y,local.x+0.00001);
+		float radius = room_theme==8 ? 5.32 : (room_theme==2 ? 4.14 : (room_theme==0 ? 1.53 : 3.74));
+		float d = abs(r-radius);
+		float aa = max(fwidth(r),0.016);
+		float belt = 1.0-smoothstep(0.24,0.24+aa,d);
+		float gold = 1.0-smoothstep(0.015,0.015+aa,abs(d-0.217));
+		float phase = abs(fract(a*1.909859+0.5)-0.5);
+		float major = 1.0-smoothstep(0.015,0.029,phase);
+		float minute = 1.0-smoothstep(0.041,0.085,abs(fract(a*11.45916+0.5)-0.5));
+		enamel = belt*max(major,minute*(1.0-smoothstep(0.04,0.075,d))*0.48);
+		stone = mix(stone,vec3(0.081,0.115,0.166),belt*0.79);
+		stone = mix(stone,accent_tint,gold*0.85);
+		float curve = radius*0.84+sin(a*2.0)*0.16;
+		float orbit = 1.0-smoothstep(0.009,0.009+aa,abs(r-curve));
+		stone = mix(stone,accent_tint,orbit*0.50);
+	}
 	ALBEDO = stone;
 	ROUGHNESS = clamp(0.91+oil*0.08-engraving*0.22,0.66,0.99);
 	if (sample_finish > 0.5) ROUGHNESS = clamp(0.94-sample_use(p,room_theme)*0.17+bg_noise(p*3.7)*0.04-engraving*0.12,0.68,0.99);
 	METALLIC = engraving*0.24;
 	SPECULAR = 0.18;
-	EMISSION = vec3(0.025,0.062,0.078)*cool_pool*0.12;
+	EMISSION = vec3(0.025,0.062,0.078)*cool_pool*0.12+vec3(0.18,0.39,0.58)*enamel;
 }

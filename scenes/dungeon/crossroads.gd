@@ -227,7 +227,7 @@ func _build_combat_dressing(walls: Node3D) -> void:
 	var layout: Array[Dictionary] = [
 		{"model": "cell_bars", "position": Vector3(4.25, 0, -8.88)},
 		{"model": "cell_bars", "position": Vector3(10.86, 0, 6.9), "yaw": -PI * 0.5},
-		{"model": "weapon_rack", "position": Vector3(3.9, 0, -7.65)},
+		{"model": "weapon_rack", "position": Vector3(6.02, 0, -8.42)},
 		{"model": "cage", "position": Vector3(10.25, 0, 6), "yaw": -PI * 0.5},
 		{"model": "bones", "position": Vector3(3.05, 0, -8.4), "yaw": 0.25},
 		{"model": "bones", "position": Vector3(9.5, 0, 3.5), "yaw": -0.4},

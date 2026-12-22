@@ -28,6 +28,10 @@ var dust: CPUParticles3D
 var elapsed := 0.
 var _reconciled := false
 var _wounded := false
+var victory_calm := -1.0
+var victory_lighting := false
+var victory_lamps := Vector3.ZERO
+var victory_core := .65
 
 static func surface(hex: String,metal:=0.,paving:=0.) -> ShaderMaterial:
 	var result:=ShaderMaterial.new()
@@ -235,7 +239,7 @@ func _floating_islands() -> void:
 	rng.seed=7026
 	for i in 22:
 		var angle:=i*TAU/22.
-		var radius:=rng.randf_range(23.,40.)
+		var radius:=rng.randf_range(36.,46.)
 		var p:=Vector3(cos(angle)*radius,rng.randf_range(.4,6.),sin(angle)*radius)
 		var root:=Node3D.new()
 		root.name="FloatingStrata"
@@ -251,7 +255,7 @@ func _floating_islands() -> void:
 			Art.ellipsoid(root,Vector3(0,.4,0),Vector3(.08,.24,.08),moon)
 
 func _geological_outcrops() -> void:
-	var points: Array[Vector2]=[Vector2(-10.3,-4.3),Vector2(-8.9,-5.66),Vector2(6.3,-9.6),Vector2(7.85,-8.25),Vector2(-2.8,11.5),Vector2(-.8,11.82)]
+	var points: Array[Vector2]=world.Ice.OUTCROPS
 	for i in points.size():
 		var at: Vector3=world.pos(points[i])
 		_rock(self,at+Vector3.UP*.42,Vector3(.84,.70,.78),slate,i+120)
@@ -293,7 +297,7 @@ func _heart() -> void:
 	pact_light=_light(Vector3(0,4.,0),Color("ddcda9"),0.,10.)
 
 func _residents() -> void:
-	var positions: Array[Vector2]=[Vector2(-9.7,3.2),Vector2(-1.6,-9.3),Vector2(9.65,4.6)]
+	var positions: Array[Vector2]=[Vector2(-9.7,3.2),Vector2(-1.6,-9.3),world.XIAOMAN_START]
 	var colors: Array[String]=["59677b","526f75","77756b"]
 	for i in 3:
 		var resident: Node3D
@@ -313,17 +317,30 @@ func _residents() -> void:
 		var hair:=surface("4b4c4b")
 		Art.cloth(figure,Vector3.UP*1.18,.26,.51,1.05,robe)
 		Art.ellipsoid(figure,Vector3.UP*1.3,Vector3(.62,.48,.42),robe)
-		Art.ellipsoid(figure,Vector3.UP*1.67,Vector3(.38,.47,.37),skin)
-		Art.ellipsoid(figure,Vector3(0,1.82,-.04),Vector3(.43,.26,.40),hair)
+		var head:=Node3D.new()
+		head.name="Head"
+		head.position=Vector3.UP*1.50
+		figure.add_child(head)
+		Art.ellipsoid(head,Vector3.UP*.17,Vector3(.38,.47,.37),skin)
+		Art.ellipsoid(head,Vector3(0,.32,-.04),Vector3(.43,.26,.40),hair)
+		# Shoulder-height pivot keeps both arms, hands and their lantern connected.
+		var offering:=Node3D.new()
+		offering.name="Offering"
+		offering.position=Vector3.UP*1.34
+		figure.add_child(offering)
 		for side: float in [-1,1]:
-			Art.rod(figure,Vector3(side*.12,.02,0),Vector3(side*.12,.34,0),.09,slate)
-			Art.rod(figure,Vector3(side*.29,1.34,0),Vector3(side*.34,1.05,.18),.105,robe)
-			Art.rod(figure,Vector3(side*.34,1.05,.18),Vector3(side*.16,1.04,.35),.085,robe)
-			Art.ellipsoid(figure,Vector3(side*.16,1.04,.35),Vector3(.13,.15,.14),skin)
-			if i==2: Art.ellipsoid(figure,Vector3(side*.19,1.79,-.09),Vector3(.16,.18,.18),hair)
+			var leg:=Node3D.new()
+			leg.name="LegL" if side<0 else "LegR"
+			leg.position=Vector3(side*.12,.42,0)
+			figure.add_child(leg)
+			Art.rod(leg,Vector3(0,-.40,0),Vector3(0,-.08,0),.09,slate)
+			Art.rod(offering,Vector3(side*.29,0,0),Vector3(side*.34,-.29,.18),.105,robe)
+			Art.rod(offering,Vector3(side*.34,-.29,.18),Vector3(side*.16,-.30,.35),.085,robe)
+			Art.ellipsoid(offering,Vector3(side*.16,-.30,.35),Vector3(.13,.15,.14),skin)
+			if i==2: Art.ellipsoid(head,Vector3(side*.19,.29,-.09),Vector3(.16,.18,.18),hair)
 		Art.ring(figure,Vector3.UP*.96,.27,.025,bronze)
-		Art.rod(figure,Vector3(0,.92,.36),Vector3(0,1.19,.36),.11,bronze)
-		Art.ellipsoid(figure,Vector3(0,1.12,.38),Vector3(.12,.20,.12),ember)
+		Art.rod(offering,Vector3(0,-.42,.36),Vector3(0,-.15,.36),.11,bronze)
+		Art.ellipsoid(offering,Vector3(0,-.22,.38),Vector3(.12,.20,.12),ember)
 		if i<2:
 			Art.cloth(figure,Vector3(0,1.73,-.16),.22,.33,.45,robe)
 			Art.box(figure,Vector3(0,1.17,.24),Vector3(.08,.18,.035),pale_gold)
@@ -388,6 +405,17 @@ func _actors() -> void:
 	add_child(accord)
 	accord.hide()
 
+func begin_standoff() -> void:
+	# Continue the real defeated body's position and silhouette, without a second spawn.
+	_reconciled=true
+	accord.global_transform=actor_views[world.boss].global_transform
+	accord.show()
+	accord.wound()
+	var source: Node3D=actor_views[world.boss].get_node("Body")
+	accord.get_node("Body").transform=source.transform
+	for joint_name in ["Crown","MantleL","MantleR","ShellL","ShellR"]:
+		accord.get_node("Body/"+joint_name).transform=source.get_node(joint_name).transform
+
 func _light(at: Vector3,color: Color,power: float,radius: float) -> OmniLight3D:
 	var source:=OmniLight3D.new()
 	source.position=at
@@ -442,14 +470,17 @@ func _process(delta: float) -> void:
 	if world==null: return
 	elapsed+=delta
 	for i in floaters.size():
-		floaters[i].position.y=floaters[i].get_meta("rest_height")+sin(elapsed*.18+i*1.7)*.13
+		floaters[i].position.y=floaters[i].get_meta("rest_height")+sin(elapsed*.18+i*1.7)*.13*(1.-maxf(0.,victory_calm))
 	for i in 3:
 		lamp_lights[i].light_energy=lerpf(lamp_lights[i].light_energy,.5 if world.lamps[i].visible else .0,minf(1,delta*2.))
-	for i in core_rings.size(): core_rings[i].rotation.y+=delta*(.035+i*.009)
-	var linked: bool=world.step>=world.Step.SIGNAL
-	core.get_node("SummitSignal").visible=linked
+	for i in core_rings.size(): core_rings[i].rotation.y+=delta*(.035+i*.009)*(1.-maxf(0.,victory_calm))
+	var linked: bool=world.route.shortcuts
+	core.get_node("SummitSignal").visible=linked and not victory_lighting
 	core_light.light_energy=lerpf(core_light.light_energy,1.05 if linked else .6,minf(1,delta))
 	pact_light.light_energy=lerpf(pact_light.light_energy,.85 if world.soothed else .0,minf(1,delta))
+	if victory_lighting:
+		core_light.light_energy=lerpf(.25,victory_core,victory_calm)
+		for i in lamp_lights.size(): lamp_lights[i].light_energy=victory_lamps[i]
 	for actor: Node3D in actor_views:
 		var view: Node3D=actor_views[actor]
 		if not actor.is_dead():

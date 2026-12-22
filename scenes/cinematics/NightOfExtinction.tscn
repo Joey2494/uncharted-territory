@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/cinematics/ObservatoryOpeningReel.tscn" id="1_reel"]
+
+[node name="NightOfExtinction" instance=ExtResource("1_reel")]
+start_with_kingdom = false
+include_aftermath = false

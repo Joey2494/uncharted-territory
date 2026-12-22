@@ -90,7 +90,7 @@ func run() -> void:
 	await frames(20)
 	var energy: float = host._player.energy
 	tap(KEY_J)
-	check(host._player.energy == energy - 10, "符文短杖按 J 发射，每发消耗十点法力")
+	check(host._player.energy == energy - 5, "符文短杖按 J 发射，基础消耗五点法力")
 	await frames(15)
 	check(axe.hp == before - 2, "符文弹通过第三关敌人的实体命中并造成两点伤害")
 	tap(KEY_L)
@@ -110,6 +110,7 @@ func run() -> void:
 	var wallet: int = Profile.coins
 	check(pickup.try_collect(host._player) and host._items.gold == 14 and Profile.coins == wallet, "拾取按新数值进入本局金币，永久钱包保持到出口再结算")
 	check(second.take_damage(999) and map.get_node("Progress").is_complete(&"C"), "全部静态守卫死亡后 C 才完成")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await go(map.get_node("Rooms/E").global_position + Vector3(0, 0.05, 3))
 	var spike: Node3D = map.get_node("Enemies/E_Guard2")
 	spike.apply_control(1)
@@ -119,6 +120,12 @@ func run() -> void:
 	await create_timer(0.15).timeout
 	check(spike.global_position == frozen and spike._control == control and not spike.take_damage(1), "共享暂停冻结敌人、状态计时并拒绝伤害")
 	host.set_paused(false)
+	for actor in map.get_node("Enemies").get_children():
+		if actor.get_meta("room",&"") == &"E" and not actor.is_dead(): actor.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	map._storage = map.Storage.RELEASED
+	map.devices.misses = 3
+	map._refresh_world()
 	await go(map.get_node("Rooms/G").global_position + Vector3(0, 0.05, 3))
 	var boss: Node3D = host._boss
 	check(boss.is_encounter_active() and host._boss_bar.visible and host._boss_bar.title_label.text == "沙缚王", "G 入场显示真实沙缚王血条")
@@ -146,11 +153,12 @@ func run() -> void:
 	await frames(3)
 	check(map._summons.is_empty(), "Boss 全程不产生异种援军")
 	check(map.get_node("EnemyRewards").get_child_count() == reward_count + 1, "回收援军不额外掉钱，Boss 仅生成一次奖励")
-	check(host._boss_defeated and map.get_node("Progress").is_complete(&"G") and not map.is_completion_ready(), "Boss 死亡不能绕过 I 的清场和泄压")
+	check(host._boss_defeated and map.get_node("Progress").is_complete(&"G") and not map.is_completion_ready(), "提前惊醒后死亡不能绕过撬砖取机和警报")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(24)
 	await go(map.get_node("Rooms/J").global_position)
 	host._on_exit_reached()
-	check(host.get_run_state() == host.RunState.PLAYING and not map.is_completion_ready(), "Boss 和守卫均死亡仍不能绕过 I 泄压")
+	check(host.get_run_state() == host.RunState.PLAYING and not map.is_completion_ready(), "Boss 和守卫均死亡仍不能绕过撬砖取机和警报")
 	map.stop_run()
 	await frames(3)
 	check(get_nodes_in_group("l3_hazards").is_empty() and get_nodes_in_group("l3_transient").is_empty(), "停止本局清理该关投射物与临时特效")

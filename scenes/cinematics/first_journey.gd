@@ -34,10 +34,11 @@ func present(hero: Node3D, camera: Camera3D, time: float, start_z: float, distan
 
 	# The camera keeps a constant follow distance, with a slight lateral drift at the threshold.
 	var arrival := smoothstep(8.0, DURATION, time)
-	var eye := _along(z + 6.6, 2.85) + Vector3.RIGHT * lerpf(-0.94, 0.38, arrival)
+	var eye := _along(z + 6.35, 2.94) + Vector3.RIGHT * lerpf(.38, -.17, arrival)
+	eye.y+=.39*sin(PI*time/DURATION)
 	camera.position = eye
-	camera.look_at(_along(z - 2.25, 1.23))
-	camera.fov = 45.0
+	camera.look_at(_along(z - 1.63, 1.31+.43*arrival))
+	camera.fov = lerpf(44.5,48.5,arrival)
 
 
 func _build_road() -> void:
@@ -45,12 +46,13 @@ func _build_road() -> void:
 	rng.seed = 7431
 	for row in 54:
 		var z := -43.48 - row * 0.59
+		_stone.box(_along(z,-.112),Vector3(3.16,.19,.76),&"basalt",Vector3(.1,0,0))
 		for column in 5:
 			if (row * 11 + column * 7) % 17 < (2 if z < -62.0 else 4):
 				continue
 			var x := _land.north_path_x(z) + (column - 2) * 0.58 + (row % 2) * 0.17
-			var at := _ground(x, z, rng.randf_range(-0.044, 0.018))
-			var size := Vector3(rng.randf_range(0.46, 0.56), 0.16, rng.randf_range(0.45, 0.57))
+			var at := _ground(x, z, rng.randf_range(-0.021, 0.018))
+			var size := Vector3(rng.randf_range(.53,.57),.16,rng.randf_range(.53,.58))
 			_stone.box(at, size, &"road" if (row + column) % 5 != 1 else &"basalt",
 				Vector3(0.10, rng.randf_range(-0.10, 0.10), rng.randf_range(-0.07, 0.07)))
 	for index in 58:
@@ -82,11 +84,22 @@ func _build_entrance() -> void:
 			var at := _ground(x, gate.z - section * 0.20)
 			_stone.box(at + Vector3.UP * 1.39, Vector3(1.70, 3.19 - section * 0.23, 1.22), &"basalt")
 		_way_light(gate + Vector3(side * 2.72, 2.10, 0.96), 1.08)
+	# Deep jambs and two receding arches keep the gate from opening onto empty sky.
+	for tier in 2:
+		var base:=gate+Vector3(0,.17*tier,-3.1-3.6*tier)
+		_stone.arch(base,2.03,2.52,1.57,.48,1.13,&"basalt",true)
+		_stone.box(base+Vector3(0,-.16,0),Vector3(5.1,.46,4.2),&"road")
+		for side: float in [-1.,1.]:
+			_stone.box(base+Vector3(side*2.45,1.7,1.2),Vector3(.65,3.7,3.8),&"stone")
+			if tier==0: _way_light(base+Vector3(side*1.91,1.78,.62),.56)
 	var marker_z := -59.5
 	var marker_x := _land.north_path_x(marker_z) - 2.26
 	var marker := _ground(marker_x, marker_z)
 	_stone.box(marker + Vector3.UP * 0.52, Vector3(0.49, 1.27, 0.60), &"stone", Vector3(0.03, 0.11, -0.08))
-	_way_light(marker + Vector3(0.0, 1.20, 0.03), 0.42)
+	_way_light(marker + Vector3(0.0, 1.20, 0.03), 1.15)
+	var post:=_ground(_land.north_path_x(-47.)+1.84,-47.)
+	_stone.box(post+Vector3.UP*.61,Vector3(.49,1.32,.61),&"stone")
+	_way_light(post+Vector3.UP*1.3,1.05)
 
 
 func _way_light(at: Vector3, strength: float) -> void:

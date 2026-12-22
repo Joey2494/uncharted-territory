@@ -32,6 +32,8 @@ const Balance = preload("res://data/enemy_balance.gd")
 @onready var _arrow: MeshInstance3D = $ChargeWarning/Arrow
 @onready var _trail: MeshInstance3D = $Visuals/ChargeTrail
 
+var allow_salute := false
+var recalled := false
 var hp: int
 var state: State = State.DORMANT
 var _target: Node3D
@@ -190,7 +192,7 @@ func _begin_recovery() -> void:
 	velocity.z = 0.0
 	_warning.hide()
 	_trail.hide()
-	_state_remaining = recovery_duration
+	_state_remaining = maxf(recovery_duration, 2.4) if allow_salute else recovery_duration
 	_set_state(State.RECOVER)
 
 
@@ -204,8 +206,8 @@ func _set_state(next_state: State) -> void:
 		State.SWING: "近战挥击 · 注意扇形预警",
 		State.CHARGE_WINDUP: "冲锋蓄力 · 离开红色直线",
 		State.CHARGE: "冲锋",
-		State.RECOVER: "破绽 · 可以反击",
-		State.DEAD: "已击败"
+		State.RECOVER: "敬礼 · 靠近按 E 交令，或反击" if allow_salute else "破绽 · 可以反击",
+		State.DEAD: "奉令撤岗" if recalled else "已击败"
 	}
 	state_changed.emit(messages[state])
 
@@ -231,19 +233,33 @@ func take_damage(amount: int) -> bool:
 	damage_received.emit(applied)
 	# A living Boss keeps its telegraphed action; ordinary hits do not stun-lock it.
 	if _dead:
-		_set_state(State.DEAD)
-		_melee.cancel_attack()
-		_melee.process_mode = Node.PROCESS_MODE_DISABLED
-		_warning.hide()
-		_trail.hide()
-		velocity = Vector3.ZERO
-		set_physics_process(false)
-		set_deferred("collision_layer", 0)
-		set_deferred("collision_mask", 0)
-		$CollisionShape3D.set_deferred("disabled", true)
-		preload("res://scenes/items/coin_pickup.gd").spawn(get_parent(), global_position, gold_reward, "boss:" + str(get_path()))
-		died.emit()
+		_finish()
 	return true
+
+
+func accept_order() -> bool:
+	if not allow_salute or _dead or state != State.RECOVER or not can_process(): return false
+	recalled = true
+	_dead = true
+	hp = 0
+	hp_changed.emit(hp, max_hp)
+	_finish()
+	return true
+
+
+func _finish() -> void:
+	_set_state(State.DEAD)
+	_melee.cancel_attack()
+	_melee.process_mode = Node.PROCESS_MODE_DISABLED
+	_warning.hide()
+	_trail.hide()
+	velocity = Vector3.ZERO
+	set_physics_process(false)
+	set_deferred("collision_layer", 0)
+	set_deferred("collision_mask", 0)
+	$CollisionShape3D.set_deferred("disabled", true)
+	preload("res://scenes/items/coin_pickup.gd").spawn(get_parent(), global_position, gold_reward, "boss:" + str(get_path()))
+	died.emit()
 
 
 func _build_arrow() -> void:

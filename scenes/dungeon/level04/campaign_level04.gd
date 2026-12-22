@@ -12,6 +12,7 @@ var _exit_announced := false
 func _ready() -> void:
 	super._ready()
 	combat.prepare_dome_boss()
+	combat.prepared_dome_boss.boss_name = "黎 · 最后的守灯人"
 	feedback.connect(func(message: String) -> void: progression_feedback.emit(message))
 	completed.connect(func() -> void: exit_reached.emit())
 
@@ -28,6 +29,7 @@ func is_run_active() -> bool:
 func stop_run() -> void:
 	_running = false
 	combat.stop()
+	trial._reset()
 
 func _physics_process(delta: float) -> void:
 	if not is_run_active(): return
@@ -90,4 +92,4 @@ func get_hud_objective() -> Dictionary:
 	return {"id":title, "title":title, "category":category, "progress":detail, "completed":steps}
 
 func get_route_reference() -> Dictionary:
-	return {"title":"日晷观测站 · 路线", "body":"A 到达台 → B 装卸场 → C 分度大厅。东去 E 校准曝光柜，西去 F 清除栈道守卫，两翼可任选先后。\n完成一翼可过横桥，完成两翼可从任一侧进 H 试车场。H 清场后直达 I 主穹顶，或在 L 显影后经侧门前往。穹顶清场后登上 J 升降台。\n可选探索：D 配重井通往栈道，G 邮轨检修台连通双翼，K 旧镜室藏有星图。M 打开或关闭地图。"}
+	return {"title":"日晷观测站 · 路线", "body":"A 到达台 → B 装卸场 → C 分度大厅。东去 E 校准曝光柜，西去 F 清除栈道守卫，两翼可任选先后。\n完成一翼可过横桥，完成两翼可从任一侧进 H 试车场。H 清场后直达 I 主穹顶，或在 L 显影后经侧门前往。暗场跟随交接星片，在地上寻找安全格。过关后在 J 右杆开启供光。\n可选探索：D 配重井通往栈道，G 邮轨检修台连通双翼，E 东侧白鸦账本可开启 K 旧镜室。M 打开或关闭地图。"}

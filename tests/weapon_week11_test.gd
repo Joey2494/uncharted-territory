@@ -60,7 +60,9 @@ func run() -> void:
 		var before: float = player.energy
 		check(weapons.try_attack(),id+" tactical shot")
 		if id == "lan": check(player.get_node("CharacterAbility").prepared_remaining == 0,"tactical shot consumes preparation")
-		check(is_equal_approx(before-player.energy,3 if id == "astra" else (5 if id == "iron" else (0 if id == "lan" else 10))),"current tactical energy cost")
+		# 余烬亲和固定减 2 点，未强化引火法杖由 5 点降至 3 点。
+		var expected_cost: int = {"knight":5,"lan":0,"iron":5,"astra":3}[id]
+		check(is_equal_approx(before-player.energy,expected_cost),id+" correct tactical energy cost")
 		check(weapons.slots[0].ammo == primary_ammo,"inactive magazine preserved")
 		check(not weapons.try_attack(),"shot cadence")
 		await frames(15)

@@ -69,16 +69,16 @@ void fragment() {
 			vec3 p = vec3(pos*14.5+dispersion,z*1.8)+wind;
 			// Multiple scales produce rounded puffs and smaller rolling wisps.
 			float shape = cloud_noise(p);
-			float density = smoothstep(0.20,0.76,shape)*envelope;
+			float density = smoothstep(0.23,0.79,shape)*envelope;
 			float light_sample = noise3(p+vec3(-0.38,-0.48,0.45));
 			float lighting = clamp(0.48+z*0.24+(shape-light_sample)*0.75,0.12,0.92);
-			vec3 shade = mix(vec3(0.055,0.065,0.080),vec3(0.42,0.445,0.47),lighting);
-			float opacity = 1.0-exp(-density*1.48);
+			vec3 shade = mix(vec3(0.105,0.155,0.235),vec3(0.36,0.435,0.53),lighting);
+			float opacity = 1.0-exp(-density*0.54);
 			scattered += transmittance*opacity*shade;
 			transmittance *= 1.0-opacity;
 		}
 	}
-	float alpha = (1.0-transmittance)*protection*paper_edge*0.96;
+	float alpha = (1.0-transmittance)*protection*paper_edge*0.69;
 	vec3 cloud_color = scattered/max(1.0-transmittance,0.0001);
 	COLOR = vec4(cloud_color,alpha);
 }

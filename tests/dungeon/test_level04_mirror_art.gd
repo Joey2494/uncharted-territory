@@ -50,10 +50,16 @@ func run() -> void:
 		check(mirror.viewport.size.x <= 256 and mirror.viewport.size.y <= 320,"Reflection uses a bounded low-resolution target")
 	world.combat._cleared.B = true
 	await use(&"p_safe")
-	for pair in [[0,4],[1,2],[2,5]]: world.puzzles.operate(&"digit",pair[0],pair[1])
+	for pair in [[0,2],[1,9],[2,8]]: world.puzzles.operate(&"digit",pair[0],pair[1])
 	world.puzzles.operate(&"submit")
 	await frames(70)
-	check(world.layout.passage_open("E","K"),"Actual exposure puzzle still unlocks mirror room")
+	check(not world.layout.passage_open("E","K"),"The ledger locks the mirror room after calibration")
+	await use(&"p_ledger")
+	for i in 4: world.puzzles.operate(&"digit",i,[8,7,5,9][i])
+	world.puzzles.operate(&"submit")
+	world.puzzles.operate(&"close")
+	await frames(70)
+	check(world.layout.passage_open("E","K"),"The ledger opens the mirror room")
 	var camera: Camera3D = world.get_node("Camera3D")
 	for spec in [["entrance",Vector3(-5,0.05,1)],["laboratory",Vector3(0.5,0.05,2)],["antique",Vector3(3.4,0.05,-3.3)]]:
 		world.player.global_position = world.layout.room_center("K")+spec[1]
@@ -61,7 +67,7 @@ func run() -> void:
 		await frames(35)
 		camera.reset_follow()
 		await frames(16)
-		check(is_equal_approx(camera._distance,18.5),"Mirror room preserves unified camera scale")
+		check(is_equal_approx(camera._distance,15.0),"Mirror room preserves unified camera scale")
 		await capture(spec[0])
 	for action: StringName in [&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_beta"]: await use(action)
 	check(world.puzzles.inscription_lit and world.puzzles.mirror_solved and world.puzzles.chart.visible,"Original turns still reveal inscription and unlock the star chart")

@@ -23,6 +23,8 @@ func run() -> void:
 	var camera: Camera3D = map.get_node("Camera3D")
 	# 起点位于已泄压的 B—G 通道，小段路线只设置初始位置，随后全程物理行走。
 	map._storage = map.Storage.RELEASED
+	map.devices.misses = 3
+	host.get_node("EnemyCodexController")._auto_popup = false
 	map._refresh_world()
 	player.global_position = Vector3(0, 0.05, -11)
 	player._invulnerability_remaining = 1000
@@ -97,6 +99,7 @@ func run() -> void:
 	ok = ok and is_equal_approx(peak, 15.0) and drift < 0.001 and maximum_step < 0.001
 	ok = ok and height_drift < 0.001 and peak_screen_gap < 0.09 and forward_lead > 0.2
 	ok = ok and initial_stop_lead > 0.2 and stopped_lead < 0.05
+	paused = false
 	host.queue_free()
 	for i in 3: await process_frame
 	root.get_node("MusicManager").stop_music()

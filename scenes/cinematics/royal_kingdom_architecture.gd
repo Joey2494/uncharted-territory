@@ -43,6 +43,16 @@ func age_stonework() -> void:
 func summit(parent: Node3D, foot: Vector3, lit := true) -> ShaderMaterial:
 	var radius := 12.0
 	var floor_y := 2.8
+	# The crown overhangs the mountain. Continue its masonry to the rock below.
+	_parts.cone(foot-Vector3.UP*22.,13.5,11.7,19.,&"foundation",16)
+	for tier in 3:
+		var course:=foot-Vector3.UP*(4.1+tier*3.3)
+		_parts.cone(course,13.1+tier*.24,13.1+tier*.24,.44,&"cut_stone",16)
+	for i in 16:
+		var angle:=(i+.5)*TAU/16.
+		var axis:=Vector3(cos(angle),0,sin(angle))
+		_parts.box(foot+axis*12.55-Vector3.UP*10.,Vector3(1.73,14.,1.86),&"ashlar",Vector3(0,-angle,0))
+		_parts.box(foot+axis*14.6-Vector3.UP*4.94,Vector3(2.44,.55,2.56),&"cut_stone",Vector3(0,-angle,0))
 	_parts.cone(foot - Vector3.UP * 3.5, 15.5, 15.0, 5.0, &"foundation", 16)
 	_parts.cone(foot + Vector3.UP * 1.45, 14.9, 14.6, 0.62, &"cut_stone", 16)
 	_parts.cone(foot + Vector3.UP * 2.05, 14.5, 14.3, 0.74, &"ashlar", 16)

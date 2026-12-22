@@ -56,6 +56,8 @@ func _steal(target: Node3D, art: RefCounted) -> void:
 				var bone := source_rig.find_bone(echo_rig.get_bone_name(i))
 				if bone >= 0: echo_rig.set_bone_pose(i,source_rig.get_bone_pose(bone))
 		for part in model.find_children("*","MeshInstance3D",true,false):
+			# 回音洞会在整场战斗中收走影子。最后一发借影销毁时只恢复自己改过的网格。
+			if part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: continue
 			_casting[part] = part.cast_shadow
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Art.spark(self,Vector3(0,0.87,-0.34),0.13,art.lilac)
@@ -74,6 +76,10 @@ func _physics_process(delta: float) -> void:
 	var pulling := _echo != null and _age < 0.5
 	var travel := _speed * _age
 	if _echo != null:
+		# 正式回音洞用技能还击时，保留摄取影子的前半段，不额外发射回程弹。
+		if not pulling and source.skill_echo:
+			queue_free()
+			return
 		_echo.scale.y = lerpf(0.09,1.0,smoothstep(0.0,0.46,_age))
 		travel = _distance * (1.0 - smoothstep(0,0.5,_age)) if pulling else _speed * (_age - 0.5)
 	if travel > 23.0 or _age > 3.3:

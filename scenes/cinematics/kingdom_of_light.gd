@@ -11,8 +11,8 @@ const SECOND_LINE_START := 5.60
 const CAMERA_TIMELINE_DURATION := 14.0
 const OBSERVATORY_SCALE := Vector3(1.54, 1.45, 1.43)
 const LANTERN := LANDSCAPE.SUMMIT + Vector3.UP * (11.0 * OBSERVATORY_SCALE.y)
-const CAMERA_START := Vector3(4, 55, 151)
-const CAMERA_END := Vector3(7, 53.5, 146)
+const CAMERA_START := Vector3(-8, 56, 164)
+const CAMERA_END := Vector3(10, 54, 134)
 
 @onready var _land: Node3D = $Landscape
 @onready var _camera: Camera3D = $Camera3D
@@ -52,8 +52,8 @@ func present_kingdom(time: float) -> void:
 	var camera_time := time + (CAMERA_TIMELINE_DURATION - SHOT_DURATION) * compression
 	var dolly := smoothstep(0.0, CAMERA_TIMELINE_DURATION, camera_time)
 	_camera.position = CAMERA_START.lerp(CAMERA_END, dolly)
-	_camera.look_at(Vector3(0, 20.2, -0.5).lerp(Vector3(2.6, 21.3, -4.5), dolly))
-	_camera.fov = lerpf(40.0, 39.5, dolly)
+	_camera.look_at(Vector3(1.5, 21.5, -1.5).lerp(Vector3(-5.8, 32., -13.5), dolly))
+	_camera.fov = lerpf(41.5, 38., dolly)
 	_sky.set_shader_parameter("shot_time", time)
 	_fire.set_shader_parameter("shot_time", time)
 	_land.animate(time)
@@ -128,11 +128,11 @@ func _build_atmosphere() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("96a6b8")
-	environment.ambient_light_energy = 0.35
+	environment.ambient_light_energy = 0.40
 	environment.ambient_light_sky_contribution = 0.0
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("333b46")
+	environment.fog_light_color = Color("626373")
 	environment.fog_density = 0.0024
 	environment.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()

@@ -90,7 +90,7 @@ func apply(level: Node3D) -> void:
 	_environment.ambient_light_energy = _energy
 	var sun: DirectionalLight3D = level.get_node("Sun")
 	sun.light_color = Color("e0d4bc")
-	sun.light_energy = 0.88
+	sun.light_energy = 0.78
 
 func update(position: Vector3, delta: float) -> void:
 	if _environment == null: return
@@ -137,6 +137,7 @@ func _existing_depth_surfaces(parent: Node3D, minimum_radius: float) -> void:
 			if view.mesh.top_radius < minimum_radius: continue
 			var material := ShaderMaterial.new()
 			material.shader = ABYSS
+			material.set_shader_parameter("great_dial",minimum_radius >= 8.0)
 			view.material_override = material
 
 func _brass_material() -> StandardMaterial3D:

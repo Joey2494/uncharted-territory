@@ -23,6 +23,7 @@ var _layout_pending := false
 var _title_tween: Tween
 
 func _ready() -> void:
+	%TitleLogo.texture = preload("res://scenes/cinematics/ending_logo.gd").texture()
 	Profile.ensure_loaded()
 	selected_character_id = CHARACTERS.selected_id
 	%ShopButton.pressed.connect(func() -> void: shop_requested.emit())
@@ -94,11 +95,11 @@ func _layout_menu() -> void:
 	if not is_node_ready():
 		return
 	var width := size.x
-	var compact := width < 1000.0
 	var card: PanelContainer = %Card
 	card.custom_minimum_size.x = 0
-	%TitleLabel.add_theme_font_size_override("font_size", 56 if compact else 72)
 	card.size = Vector2(clampf(width * 0.30, 290.0, 400.0), 0)
+	var mark: TextureRect = %TitleLogo
+	mark.custom_minimum_size.y = ceilf((card.size.x - 8.0) * mark.texture.get_height() / mark.texture.get_width())
 	var secondary: PanelContainer = %SecondaryPanel
 	secondary.size = Vector2(card.size.x, 0)
 	secondary.position = Vector2(maxf(32.0, width * 0.065), size.y - 24.0 - secondary.size.y)
@@ -129,7 +130,10 @@ func _fade_in_title() -> void:
 	if _title_tween != null and _title_tween.is_valid():
 		_title_tween.kill()
 	_title_tween = create_tween().set_parallel(true)
-	var labels: Array[Label] = [%TitleLabel, %Eyebrow, %Tagline]
+	var metal: ShaderMaterial = %TitleLogo.material
+	metal.set_shader_parameter("sunlight", -0.2)
+	_title_tween.tween_property(metal, "shader_parameter/sunlight", 1.3, 3.2).set_trans(Tween.TRANS_SINE)
+	var labels: Array[Control] = [%TitleLogo, %Eyebrow, %Tagline]
 	for i in range(labels.size()):
 		labels[i].modulate.a = 0.0
 		_title_tween.tween_property(labels[i], "modulate:a", 1.0, 0.7).set_delay(i * 0.10).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/dungeon/level02/haul_tracks.gd" id="tracks"]
 [ext_resource type="Script" path="res://scripts/rendering/static_art_provider.gd" id="static_art"]
 [ext_resource type="Script" path="res://scenes/dungeon/level02/level02.gd" id="map"]
 [ext_resource type="Script" path="res://scenes/dungeon/level02/stone_region.gd" id="stone_region"]
@@ -20,10 +21,10 @@
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 1
-background_color = Color(0.024, 0.029, 0.03, 1)
+background_color = Color(0.038, 0.046, 0.084, 1)
 ambient_light_source = 3
-ambient_light_color = Color(0.57, 0.65, 0.69, 1)
-ambient_light_energy = 0.48
+ambient_light_color = Color(0.65, 0.72, 0.88, 1)
+ambient_light_energy = 0.64
 reflected_light_source = 2
 tonemap_mode = 2
 
@@ -82,9 +83,9 @@ family = "cave"
 environment = SubResource("Environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-48, -38, 0)
-light_color = Color(0.95, 0.96, 0.95, 1)
-light_energy = 0.78
+rotation_degrees = Vector3(-63, -32, 0)
+light_color = Color(0.91, 0.94, 1.0, 1)
+light_energy = 0.53
 shadow_enabled = true
 light_angular_distance = 8.0
 directional_shadow_max_distance = 85.0
@@ -154,7 +155,7 @@ position = Vector3(-34, 0, -26)
 dimensions = Vector2(16, 14)
 display_name = "G · 岩芯勘验室"
 floor_color = Color(0.2, 0.3, 0.31, 1)
-optional_branch = true
+optional_branch = false
 open_east = true
 open_north = true
 
@@ -164,8 +165,9 @@ position = Vector3(-34, 0, -52)
 dimensions = Vector2(12, 10)
 display_name = "H · 岩芯样本库"
 floor_color = Color(0.21, 0.35, 0.32, 1)
-optional_branch = true
+optional_branch = false
 open_south = true
+open_east = true
 
 [node name="ArrivalPass" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
@@ -241,10 +243,10 @@ open_south = true
 script = ExtResource("stone_region")
 position = Vector3(-19.5, 0, -26)
 dimensions = Vector2(13, 5)
-display_name = "支线通道"
+display_name = "取样通道"
 floor_color = Color(0.18, 0.26, 0.27, 1)
 exploration_room = false
-optional_branch = true
+optional_branch = false
 open_east = true
 open_west = true
 
@@ -255,7 +257,7 @@ dimensions = Vector2(5, 14)
 display_name = "样本库通道"
 floor_color = Color(0.18, 0.26, 0.27, 1)
 exploration_room = false
-optional_branch = true
+optional_branch = false
 open_north = true
 open_south = true
 
@@ -278,6 +280,7 @@ floor_color = Color(0.22, 0.24, 0.22, 1)
 exploration_room = false
 open_south = true
 open_east = true
+open_west = true
 
 [node name="ShortcutHorizontal" parent="Regions" instance=ExtResource("region")]
 script = ExtResource("stone_region")
@@ -289,7 +292,58 @@ exploration_room = false
 open_east = true
 open_west = true
 
+[node name="TransferDock" parent="Regions" instance=ExtResource("region")]
+script = ExtResource("stone_region")
+position = Vector3(-26.5, 0, -52)
+dimensions = Vector2(3, 5)
+display_name = "调度廊"
+exploration_room = false
+open_west = true
+open_east = true
+
+[node name="TransferNorth" parent="Regions" instance=ExtResource("region")]
+script = ExtResource("stone_region")
+position = Vector3(-22.5, 0, -52)
+dimensions = Vector2(5, 5)
+display_name = "调度廊"
+exploration_room = false
+open_west = true
+open_south = true
+
+[node name="TransferShaft" parent="Regions" instance=ExtResource("region")]
+script = ExtResource("stone_region")
+position = Vector3(-22.5, 0, -48.5)
+dimensions = Vector2(5, 2)
+display_name = "调度廊"
+exploration_room = false
+open_north = true
+open_south = true
+
+[node name="TransferSouth" parent="Regions" instance=ExtResource("region")]
+script = ExtResource("stone_region")
+position = Vector3(-22.5, 0, -45)
+dimensions = Vector2(5, 5)
+display_name = "调度廊"
+exploration_room = false
+open_north = true
+open_east = true
+
+[node name="TransferEast" parent="Regions" instance=ExtResource("region")]
+script = ExtResource("stone_region")
+position = Vector3(-11.25, 0, -45)
+dimensions = Vector2(17.5, 5)
+display_name = "调度廊"
+exploration_room = false
+open_west = true
+open_east = true
+
 [node name="Gates" type="Node3D" parent="."]
+
+[node name="Transfer" parent="Gates" instance=ExtResource("gate")]
+position = Vector3(-28, 0, -52)
+rotation = Vector3(0, 1.5707963, 0)
+gate_id = &"L2_TRANSFER"
+locked_message = "持 103 号调度单放行"
 
 [node name="Arrival" parent="Gates" instance=ExtResource("gate")]
 position = Vector3(0, 0, -11)
@@ -330,7 +384,7 @@ initially_open = true
 [node name="RelayNorth" parent="Gates" instance=ExtResource("gate")]
 position = Vector3(28, 0, -35)
 gate_id = &"RelayNorth"
-locked_message = "清敌后启动导能核心"
+locked_message = "拼合线路后启动导能核心"
 
 [node name="AntechamberSouth" parent="Gates" instance=ExtResource("gate")]
 position = Vector3(24.5, 0, -45)
@@ -342,7 +396,7 @@ initially_open = true
 [node name="AntechamberNorth" parent="Gates" instance=ExtResource("gate")]
 position = Vector3(14, 0, -54)
 gate_id = &"AntechamberNorth"
-locked_message = "清除前厅守卫"
+locked_message = "核验调度单与道岔"
 
 [node name="AntechamberWest" parent="Gates" instance=ExtResource("gate")]
 position = Vector3(3.5, 0, -45)
@@ -546,7 +600,7 @@ pixel_size = 0.009
 outline_size = 10
 
 [node name="Antechamber" type="Label3D" parent="Signs"]
-position = Vector3(17, 2, -50)
+position = Vector3(21, 2, -50)
 billboard = 1
 modulate = Color(0.95, 0.83, 0.59, 1)
 text = "D · 共鸣前厅"
@@ -586,7 +640,7 @@ pixel_size = 0.009
 outline_size = 10
 
 [node name="Vault" type="Label3D" parent="Signs"]
-position = Vector3(-34, 2, -55)
+position = Vector3(-38, 2, -55)
 billboard = 1
 modulate = Color(0.65, 0.91, 0.88, 1)
 text = "H · 岩芯样本库"
@@ -646,9 +700,9 @@ pixel_size = 0.009
 outline_size = 8
 
 [node name="AntechamberFork" type="Label3D" parent="Signs"]
-position = Vector3(11.1, 1.65, -48.3)
+position = Vector3(6.9, 1.85, -47.6)
 billboard = 1
-text = "↑ 北往巨蝎大厅\n← 西回中庭去勘验室"
+text = "← 西回中庭"
 font = ExtResource("font")
 font_size = 40
 pixel_size = 0.009
@@ -722,6 +776,7 @@ material_override = SubResource("ShortcutPath")
 mesh = SubResource("SignalCap")
 
 [node name="Paths" type="Node3D" parent="."]
+script = ExtResource("tracks")
 
 [node name="Arrival" type="MeshInstance3D" parent="Paths"]
 position = Vector3(0, 0.02, -12.5)

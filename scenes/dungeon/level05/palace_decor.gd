@@ -49,14 +49,14 @@ static func build(parent: Node3D) -> void:
 	_candle(parent, Vector3(5.65, 0, -49.4))
 
 	# 王座厅前窄后阔，屏风遮住一侧来弹，断柱之间留下可绕行的侧翼。
-	_carpet(parent, Vector3(0, 0.022, -73.0), Vector2(4.4, 11.4), Color("#30212b"))
-	_screen(parent, Vector3(-11.75, 0, -69.8), 3.38, -0.24)
-	_screen(parent, Vector3(12.35, 0, -71.8), 3.18, 0.42)
-	_pillar(parent, Vector3(-8.5, 0, -73.05), 2.18)
-	_pillar(parent, Vector3(9.1, 0, -74.3), 2.76)
-	_pillar(parent, Vector3(-10.75, 0, -78.25), 1.37)
-	_slab(parent, "BrokenSeatDais", Vector3(-6.0, 0, -79.3), Vector3(2.65, 0.88, 1.3), -0.22)
-	Layout.block(parent, Vector3(-2.3, 0.03, -85.8), Vector3(0.23, 0.051, 10.9), Layout.BRASS, true)
+	_carpet(parent, Vector3(0, 0.022, -93.0), Vector2(4.4, 11.4), Color("#30212b"))
+	_screen(parent, Vector3(-11.75, 0, -89.8), 3.38, -0.24)
+	_screen(parent, Vector3(12.35, 0, -91.8), 3.18, 0.42)
+	_pillar(parent, Vector3(-8.5, 0, -93.05), 2.18)
+	_pillar(parent, Vector3(9.1, 0, -94.3), 2.76)
+	_pillar(parent, Vector3(-10.75, 0, -98.25), 1.37)
+	_slab(parent, "BrokenSeatDais", Vector3(-6.0, 0, -99.3), Vector3(2.65, 0.88, 1.3), -0.22)
+	Layout.block(parent, Vector3(-2.3, 0.03, -105.8), Vector3(0.23, 0.051, 10.9), Layout.BRASS, true)
 
 static func banquet_table(parent: Node3D, at: Vector3, width: float, yaw := 0.0) -> StaticBody3D:
 	var hitbox := Vector3(width, 1.16, 0.99)
@@ -104,13 +104,49 @@ static func _slab(parent: Node3D, title: String, at: Vector3, size: Vector3, yaw
 
 static func _pillar(parent: Node3D, at: Vector3, height: float) -> void:
 	var root := _pedestal(parent, "BrokenThroneColumn", at, 0.71, height, STONE)
+	# Shape the top of the shaft inside the existing cylinder's envelope.
+	# Keep the collider, pivot and maximum height exactly as authored.
+	var shaft: MeshInstance3D
+	for part in root.get_children():
+		if part is MeshInstance3D and part.mesh is CylinderMesh:
+			shaft = part
+		if part is MeshInstance3D and part.mesh is TorusMesh:
+			part.position.y = height*0.62
+	var cut := SurfaceTool.new()
+	cut.begin(Mesh.PRIMITIVE_TRIANGLES)
+	cut.set_smooth_group(-1)
+	var rim := PackedVector3Array()
+	for i in 16:
+		var a := i*TAU/16
+		var loss := 0.16*(1.0+cos(a+at.x))+0.10*absf(sin(i*2.79))
+		rim.append(Vector3(0.70*cos(a),height-loss,0.70*sin(a)))
+	for i in 16:
+		var p := rim[i]
+		var q := rim[(i+1)%16]
+		var u := Vector3(p.x,0,p.z)
+		var v := Vector3(q.x,0,q.z)
+		cut.set_color(STONE)
+		for vertex in [u,q,p,u,v,q]:
+			cut.add_vertex(vertex)
+		cut.set_color(Color("625f5a").darkened(0.14*absf(sin(i*4.6))))
+		for vertex in [Vector3(0,height-0.18,0),p,q]:
+			cut.add_vertex(vertex)
+	cut.generate_normals()
+	shaft.mesh = cut.commit()
+	shaft.transform = Transform3D.IDENTITY
+	var mineral := StandardMaterial3D.new()
+	mineral.vertex_color_use_as_albedo = true
+	mineral.vertex_color_is_srgb = true
+	mineral.roughness = 0.96
+	mineral.metallic_specular = 0.11
+	shaft.material_override = mineral
 	Layout.block(root, Vector3(0, 0.12, 0), Vector3(1.58, 0.22, 1.58), BONE)
 	var metal := Art.material(GOLD, true)
 	Art.ring(root, Vector3.UP * 0.26, 0.71, 0.043, metal)
 	for i in 8:
 		var angle := i * TAU / 8
 		var outset := Vector3(cos(angle), 0, sin(angle)) * 0.66
-		Art.rod(root, outset + Vector3.UP * 0.27, outset + Vector3.UP * (height - 0.04), 0.065, Art.material(BONE.darkened(0.2)))
+		Art.rod(root, outset + Vector3.UP * 0.27, outset + Vector3.UP * (rim[i*2].y - 0.055), 0.065, Art.material(BONE.darkened(0.2)))
 	root.add_to_group("camera_occluders")
 	root.set_meta("camera_fade_limit", 0.38)
 
@@ -139,7 +175,13 @@ static func _pedestal(parent: Node3D, name: String, at: Vector3, radius: float, 
 	return body
 
 static func _carpet(parent: Node3D, at: Vector3, size: Vector2, dye: Color) -> void:
-	Layout.block(parent, at, Vector3(size.x, 0.02, size.y), dye)
+	var rug := Layout.block(parent, at, Vector3(size.x, 0.02, size.y), dye)
+	var cloth := ShaderMaterial.new()
+	cloth.shader = preload("res://scenes/dungeon/level05/palace_brocade.gdshader")
+	cloth.set_shader_parameter("dye",Color("522f38") if size.x > 4 else dye)
+	cloth.set_shader_parameter("extent",size*0.5)
+	cloth.set_shader_parameter("throne",size.x > 4)
+	rug.material_override = cloth
 	for side in [-1, 1]:
 		Layout.block(parent, at + Vector3(side * (size.x * 0.5 - 0.075), 0.015, 0),
 			Vector3(0.065, 0.017, size.y), GOLD.darkened(0.22))

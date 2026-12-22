@@ -42,6 +42,9 @@ func apply(level: Node3D) -> void:
 	if not level.has_node("UnifiedRuinsArt"): UNIFIED_RUINS.new().apply(level)
 	if not level.has_node("CastleArtFinish"): CASTLE_FINISH.new().apply(level)
 
+	if not level.has_node("MeridianDetails"):
+		preload("res://scenes/dungeon/level04/observatory_meridian.gd").new().build(level)
+
 func _cover_at(room: Node3D, at: Vector3) -> StaticBody3D:
 	# Original architecture uses generated names: match the existing body by
 	# its local transform and named render surface, never by child index.
