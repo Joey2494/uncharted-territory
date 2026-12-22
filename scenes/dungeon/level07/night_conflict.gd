@@ -4,6 +4,8 @@ const Art = preload("res://addons/ziyuan_level05/art.gd")
 const Catalog = preload("res://addons/ziyuan_level07/catalog.gd")
 const Path = preload("res://scenes/dungeon/level07/night_walkways.gd")
 const Field = preload("res://scenes/skills/gravity_field.gd")
+const Echo = preload("res://scenes/dungeon/level07/shadow_echo.gd")
+const ECHO_DELAY := .88
 var w: Node3D
 var rivals: Array[CharacterBody3D] = []
 var chases := 0
@@ -11,10 +13,9 @@ var armed := false
 var shell: StaticBody3D
 var saved_light := Vector2.ZERO
 var last_strike := ""
+var windup_strike := ""
 var echo := 0.
-var echo_target := Vector2.ZERO
-var echo_source := Vector2.ZERO
-var mirror: Node3D
+var mirror: Echo
 var slash: Node3D
 var aim := Vector2.ZERO
 var windup := -1.
@@ -43,13 +44,12 @@ class Shell extends StaticBody3D:
 
 func setup(world: Node3D) -> void:
 	w=world
-	w.player.get_node("MeleeAttack").attack_started.connect(_record.bind("斩"))
+	w.player.get_node("MeleeAttack").attack_started.connect(_record.bind(Echo.SLASH))
 	w.player.get_node("WeaponLoadout").fired.connect(_shot)
 	w.player.get_node("EnergyShock").released.connect(_shot)
-	mirror=Node3D.new()
+	w.player.get_node("CharacterAbility").attack_released.connect(_record)
+	mirror=Echo.new()
 	w.add_child(mirror)
-	mirror.hide()
-	Art.ring(mirror,Vector3.UP*.15,1.38,.045,w.route.wound)
 	slash=Node3D.new()
 	w.add_child(slash)
 	slash.hide()
@@ -61,7 +61,7 @@ func setup(world: Node3D) -> void:
 		Art.rod(slash,prev*.92,next*.92,.047,w.route.amber)
 
 func _shot(_projectile: Node3D) -> void:
-	_record("弹")
+	_record(Echo.BOLT)
 
 func _record(id: String) -> void:
 	last_strike=id
@@ -99,6 +99,7 @@ func _spawn(id: String,p: Vector2,hp: int,harm: int) -> void:
 	unit.enemy_died.connect(_down)
 	if id=="shadow_elder":
 		unit.reward_requested.connect(_reward)
+		unit.attack_telegraphed.connect(_prepare_copy)
 		unit.attack_started.connect(_copy)
 	w.get_node("Combat").add_child(unit)
 	rivals.append(unit)
@@ -110,7 +111,8 @@ func _reward(source: String,coins: int) -> void:
 func _down(unit: Node3D) -> void:
 	rivals.erase(unit)
 	if unit.enemy_id=="shadow_elder":
-		mirror.hide()
+		mirror.clear()
+		windup_strike=""
 		echo=0.
 		w.get_node("WorldEnvironment").environment.ambient_light_energy=saved_light.x
 		w.get_node("Sun").light_energy=saved_light.y
@@ -129,35 +131,30 @@ func _free_echo() -> void:
 	w.route.toggle("FB",true)
 	w.hint("影子回到脚下。穿过另一端的门，向东去第二灯。")
 
-func _copy(_id: String,move: String) -> void:
-	if move!="steal" or last_strike=="" or rivals.is_empty(): return
-	echo=.88
-	echo_source=Vector2(rivals[0].position.x,rivals[0].position.z)
-	echo_target=w.here()
-	mirror.position=w.pos(echo_target)
-	mirror.show()
-	mirror.scale=Vector3.ONE
-	# 回放锁定攻击当时的落点。远程攻击沿直线返还，近战只在影子原处劈落。
-	if last_strike=="弹":
-		var center:=echo_source.lerp(echo_target,.5)
-		mirror.position=w.pos(center)
-		mirror.rotation.y=-(echo_target-echo_source).angle()
-		mirror.scale=Vector3(maxf(.65,echo_target.distance_to(echo_source)/2.76),1.,.38)
-		w.hint("借影还弹　·　横向离开弹道")
-	else: w.hint("借影还斩　·　离开脚下的影子")
+func _prepare_copy(_id: String, move: String, _duration: float) -> void:
+	# 预备借影时选招。此前未出手时，取蓄势结束前的最新一招。
+	windup_strike = last_strike if move == "steal" else ""
 
-func _echo_tick(p: Vector2,dt: float) -> void:
-	if echo<=0.: return
-	echo-=dt
-	if echo>0.: return
-	mirror.hide()
-	var bolt:=mirror.scale.z<.5
-	var near:=Geometry2D.get_closest_point_to_segment(p,echo_source,echo_target) if bolt else echo_target
-	if near.distance_to(p)>(.63 if bolt else 1.38): return
-	if bolt:
-		var hit:=PhysicsRayQueryParameters3D.create(w.pos(echo_source,.9),w.pos(p,.9),1)
-		if not w.get_world_3d().direct_space_state.intersect_ray(hit).is_empty(): return
-	w.player.take_direct_damage(1,w.pos(echo_source))
+func _copy(_id: String, move: String) -> void:
+	if move != "steal" or rivals.is_empty(): return
+	var elder := rivals[0]
+	var strike := windup_strike if not windup_strike.is_empty() else last_strike
+	windup_strike = ""
+	elder.skill_echo = strike in [Echo.GRAVITY, Echo.COUNTER]
+	if strike.is_empty(): return
+	echo = ECHO_DELAY
+	var origin := Vector2(elder.position.x,elder.position.z)
+	w.hint(mirror.begin(strike,origin,w.here()))
+
+func _echo_tick(p: Vector2, dt: float) -> void:
+	if echo <= 0.: return
+	echo = maxf(0.,echo-dt)
+	mirror.animate(1.-echo/ECHO_DELAY)
+	if echo > 0.: return
+	var hit := mirror.hits(p)
+	var origin: Vector3 = w.pos(mirror.source)
+	mirror.clear()
+	if hit: w.player.take_direct_damage(1,origin)
 
 func advance(p: Vector2,dt: float) -> void:
 	match w.step:

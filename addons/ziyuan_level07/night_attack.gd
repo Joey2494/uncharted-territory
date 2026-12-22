@@ -76,6 +76,10 @@ func _physics_process(delta: float) -> void:
 	var pulling := _echo != null and _age < 0.5
 	var travel := _speed * _age
 	if _echo != null:
+		# 正式回音洞用技能还击时，保留摄取影子的前半段，不额外发射回程弹。
+		if not pulling and source.skill_echo:
+			queue_free()
+			return
 		_echo.scale.y = lerpf(0.09,1.0,smoothstep(0.0,0.46,_age))
 		travel = _distance * (1.0 - smoothstep(0,0.5,_age)) if pulling else _speed * (_age - 0.5)
 	if travel > 23.0 or _age > 3.3:

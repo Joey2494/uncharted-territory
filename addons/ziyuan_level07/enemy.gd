@@ -10,6 +10,7 @@ const COUNTER_CHASE_TIME := 1.25
 @export var field_path: NodePath
 var field: Field
 var lamp_index := -1
+var skill_echo := false
 var _blocked := false
 var _side := 1.0
 var _counter_left := 0.0
