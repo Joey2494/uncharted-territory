@@ -19,11 +19,11 @@ func fixture_hit(room: String, local: Vector3, direction: Vector3) -> bool:
 	var hit := level.get_world_3d().direct_space_state.intersect_ray(query)
 	return not hit.is_empty() and hit.collider.is_in_group("observatory_fixed_structures")
 
-func check_body_and_bolt(room: String, local: Vector3) -> void:
+func check_body_and_bolt(room: String, local: Vector3, direction: Vector3 = Vector3.RIGHT) -> void:
 	var point: Vector3 = level.layout.room_center(room) + local
 	var player: CharacterBody3D = level.player
-	player.global_position = point + Vector3(-1.6, 0.055, 0)
-	var bump := player.move_and_collide(Vector3.RIGHT * 2.5, true)
+	player.global_position = point - direction * 1.6 + Vector3.UP * 0.055
+	var bump := player.move_and_collide(direction * 2.5, true)
 	check(bump != null and bump.get_collider().is_in_group("observatory_fixed_structures"), room + " player capsule stops on the fixture")
 	var bolt := BOLT.instantiate()
 	level.add_child(bolt)
@@ -31,7 +31,7 @@ func check_body_and_bolt(room: String, local: Vector3) -> void:
 	bolt.scale = Vector3.ONE * 0.52
 	var hits: Array[Node] = []
 	bolt.impacted.connect(func(body: Node) -> void: hits.append(body))
-	bolt.launch(Vector3.RIGHT, 2, 45.0, 14.0, player)
+	bolt.launch(direction, 2, 45.0, 14.0, player)
 	bolt._physics_process(0.10)
 	check(hits.size() == 1 and hits[0].is_in_group("observatory_fixed_structures"), room + " fast shot stops on the first fixture")
 	bolt.queue_free()
@@ -70,9 +70,9 @@ func run() -> void:
 		["B", Vector3(8.5, 1.27, 3.8), "instrument on shelf"],
 		["C", Vector3(-5.3, 1.25, 4.8), "stone column"],
 		["C", Vector3(4.6, 0.38, -0.75), "console plinth"],
-		["E", Vector3(-2.4, 1.25, -5.9), "archive cabinet"],
+		["E", Vector3(-7.96, 1.25, -6.0), "archive cabinet"],
 		["E", Vector3(5.6, 0.48, 4.0), "recording desk"],
-		["G", Vector3(-6.3, 1.25, -3.25), "tool locker"],
+		["G", Vector3(-6.3, 1.25, -2.3), "tool locker"],
 		["G", Vector3(2.8, 1.25, 5), "gantry post"],
 		["G", Vector3(4.65, 0.4, 4.6), "repair bench"],
 		["G", Vector3(-4.4, 1.2, -4.6), "transmission backplate"],
@@ -95,7 +95,8 @@ func run() -> void:
 		var at: Vector3 = level.layout.room_center(row[0]) + row[1]
 		var ray := PhysicsRayQueryParameters3D.create(at - Vector3.RIGHT, at + Vector3.RIGHT, 1)
 		check(level.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), row[0] + " " + row[2])
-	check_body_and_bolt("B", Vector3(8.5, 0, 3.8))
+	# Approach the rack along its side to avoid the separate combat crate.
+	check_body_and_bolt("B", Vector3(8.5, 0, 3.8), Vector3.BACK)
 	check_body_and_bolt("C", Vector3(-5.3, 0, 4.8))
 	level.player.global_position = level.layout.room_center("G") + Vector3(-7.6, 0.055, 0)
 	check(level.player.move_and_collide(Vector3.RIGHT * 3.6, true) == null, "G west doorway admits the full player capsule")

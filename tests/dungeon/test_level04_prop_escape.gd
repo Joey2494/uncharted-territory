@@ -113,9 +113,19 @@ func run() -> void:
 	heading(Vector3.ZERO)
 	var out := OS.get_environment("PROP_AUDIT_OUTPUT")
 	if out.is_empty(): out = "res://.review/prop-audit.json"
-	var file := FileAccess.open(out,FileAccess.WRITE)
-	file.store_string(JSON.stringify({"rooms":results,"targets":targets.size(),"cases":cases,"failures":failures},"\t"))
-	file.close()
+	var output_path := ProjectSettings.globalize_path(out)
+	if output_path.is_relative_path():
+		output_path = ProjectSettings.globalize_path("res://").path_join(output_path)
+	var directory_error := DirAccess.make_dir_recursive_absolute(output_path.get_base_dir())
+	var file: FileAccess
+	if directory_error == OK:
+		file = FileAccess.open(output_path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"rooms":results,"targets":targets.size(),"cases":cases,"failures":failures},"\t"))
+		file.close()
+	else:
+		failures.append({"output":out})
+		printerr("FAIL Cannot write the prop audit to ", out)
 	print("LEVEL04_PROP_ESCAPE: ",cases," cases, ",failures.size()," failures")
 	level.queue_free()
 	await frames(3)

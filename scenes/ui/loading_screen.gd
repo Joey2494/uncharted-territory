@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Resource percentage is supplied exclusively by ResourceLoader, never time.
+## Progress reflects completed resource work.
 const IMAGES := [
 	[preload("res://assets/loading/scene_0_wide.res"),preload("res://assets/loading/scene_0_portrait.res")],
 	[preload("res://assets/loading/scene_1_wide.res"),preload("res://assets/loading/scene_1_portrait.res")],

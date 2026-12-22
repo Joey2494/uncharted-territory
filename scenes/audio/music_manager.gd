@@ -20,6 +20,7 @@ var _fade_gain_db: float = 0.0:
 		_apply_mix()
 var _duck_gain_db := 0.0
 var _duck_owners: Dictionary[int, WeakRef] = {}
+var _quit_pending := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -30,6 +31,9 @@ func _ready() -> void:
 	_player.max_polyphony = 1
 	add_child(_player)
 	_player.finished.connect(_on_finished)
+	_player.tree_exiting.connect(_on_player_exiting)
+	get_tree().auto_accept_quit = false
+	get_tree().root.close_requested.connect(request_quit)
 	_apply_mix()
 
 func _process(delta: float) -> void:
@@ -57,13 +61,12 @@ func _apply_mix() -> void:
 		var gain := gameplay_volume_db if gameplay else base_volume_db
 		_player.volume_db = gain+_fade_gain_db+_duck_gain_db
 
-func _exit_tree() -> void:
-	stop_music()
-
 func play_level(level_id: int) -> bool:
 	return play_context(StringName("level_%d" % level_id))
 
 func play_context(context: StringName) -> bool:
+	if _quit_pending:
+		return false
 	var next: AudioStream = playlist.stream_for(context)
 	if next == null:
 		push_warning("No background music assigned for context: %s" % context)
@@ -97,6 +100,38 @@ func stop_music() -> void:
 	_player.stop()
 	_player.stream = null
 	_fade_gain_db = 0.0
+
+func stop_music_and_drain() -> void:
+	var playback: WeakRef
+	if _player.has_stream_playback():
+		playback = weakref(_player.get_stream_playback())
+	stop_music()
+	var tree := get_tree()
+	# The mixer runs on wall-clock time, including when tests use a fixed frame rate.
+	var deadline := Time.get_ticks_msec() + _audio_drain_ms()
+	while Time.get_ticks_msec() < deadline:
+		await tree.process_frame
+	# Let a late mixer update release the active playback, with a bound on shutdown.
+	while playback != null and playback.get_ref() != null and Time.get_ticks_msec() < deadline + 500:
+		await tree.process_frame
+	await tree.process_frame
+
+func request_quit() -> void:
+	if _quit_pending:
+		return
+	_quit_pending = true
+	await stop_music_and_drain()
+	get_tree().quit()
+
+func _on_player_exiting() -> void:
+	var was_playing := _player.has_stream_playback()
+	stop_music()
+	# An engine-forced exit skips the frame loop used by request_quit().
+	if was_playing:
+		OS.delay_msec(_audio_drain_ms())
+
+func _audio_drain_ms() -> int:
+	return clampi(ceili(AudioServer.get_output_latency() * 2000.0), 150, 500)
 
 func _start_track(source: AudioStream) -> void:
 	# A rapid scene transition can supersede an earlier fade-out request.

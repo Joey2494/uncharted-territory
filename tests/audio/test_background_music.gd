@@ -1,19 +1,13 @@
-extends SceneTree
+extends "res://tests/dungeon/test_campaign_flow.gd"
 const SETTINGS = preload("res://scripts/settings/game_settings.gd")
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const CAMPAIGN = preload("res://scripts/integration/campaign_progress.gd")
-var checks := 0
-var failures := 0
 var starts: Array[AudioStream] = []
 var music: Node
 var voice: AudioStreamPlayer
 var host: Node
 
-func _initialize() -> void: run.call_deferred()
-
 func run() -> void:
 	PROFILE.override_path = "user://music-profile-%d.cfg" % Time.get_ticks_usec()
-	CAMPAIGN.override_path = "user://music-campaign-%d.cfg" % Time.get_ticks_usec()
+	PROGRESS.override_path = "user://music-campaign-%d.cfg" % Time.get_ticks_usec()
 	music = root.get_node("MusicManager")
 	music.fade_seconds = 0.02
 	voice = music.get_node("BackgroundMusic")
@@ -21,10 +15,7 @@ func run() -> void:
 	await test_player()
 	test_settings()
 	await test_game_flow()
-	paused = false
-	music.stop_music()
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	await frames(3)
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	print("BACKGROUND_MUSIC_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
 
@@ -113,7 +104,7 @@ func test_settings() -> void:
 func test_game_flow() -> void:
 	var voice_id := voice.get_instance_id()
 	var start_count := starts.size()
-	change_scene_to_file("res://Main.tscn")
+	change_scene_to_file(FIRST)
 	await frames(10)
 	host = current_scene
 	check(music.current_context==&"menu" and starts.size()==start_count,"actual main menu reuses the persistent song")
@@ -142,8 +133,11 @@ func test_game_flow() -> void:
 	for player: AudioStreamPlayer in sfx.get_children():
 		unchanged = unchanged and player.bus==&"Master" and player.max_polyphony==2
 	check(unchanged,"all six existing effects retain their bus and polyphony")
-	check(host._player.get_node("EnergyShock").try_cast() and cues.count(&"spell")==1,"real spell still triggers its original sound once")
-	check(not host._player.get_node("EnergyShock").try_cast() and cues.count(&"spell")==1,"rejected spell still cannot duplicate its sound")
+	var loadout: Node = host._player.get_node("WeaponLoadout")
+	check(loadout.try_switch() and loadout.slots[loadout.active].id == "rune", "Knight can switch to the rune staff")
+	await frames(14)
+	check(loadout.try_attack() and cues.count(&"spell") == 1, "a rune staff shot plays the spell cue once")
+	check(not loadout.try_attack() and cues.count(&"spell") == 1, "a shot rejected during cooldown adds no cue")
 	check(host._player.take_damage(host._player.shield + 1) and host._player.hp == host._player.max_hp - 1 and cues.count(&"hurt")==1,"accepted damage still plays the original hurt cue")
 	host._items.potion_count = 1
 	check(host._items.try_use_potion() and host._player.hp == host._player.max_hp and cues.count(&"item_use")==1,"successful healing retains its gameplay and sound")
@@ -152,45 +146,53 @@ func test_game_flow() -> void:
 	check(not sfx.can_process() and voice.can_process() and not voice.stream_paused,"paused effects and continuous music keep independent lifecycles")
 	host.set_paused(false)
 	host._player._invulnerability_remaining = 1000.0
-	await go(Vector3(0,0.05,-23))
-	host._dungeon.get_node("MeleeEnemy").take_damage(999)
-	await delay(1.2)
-	await go(Vector3(22,0.05,-23))
-	host._boss.take_damage(999)
-	await delay(1.2)
+	await delay(1.1)
+	await watch_order(host, true)
+	var dungeon: Node3D = host._dungeon
+	await go(host._player, Vector3(0, 0.05, -45))
+	await defeat(dungeon, ["RuinGatekeeper"])
 	check(host._run_state==host.RunState.PLAYING and music.current_context==&"level_1","Boss death alone preserves the level theme until the real exit")
-	await go(Vector3(30,0.05,-45))
+	await delay(1.1)
+	await go(host._player, Vector3(0, 0.05, -72))
 	await delay(0.12)
 	check(host._run_state==host.RunState.VICTORY and music.current_context==&"victory","physical level-one exit selects victory music")
 	host._on_exit_reached()
 	check(starts.size()==start_count+2,"repeated terminal events cannot replay the victory song")
-	host.advance_to_level02()
-	if not await wait_scene("res://scenes/dungeon/Level02Run.tscn"): return
+	var accepted: bool = host.advance_to_next_level()
+	check(accepted, "level-one settlement accepts the next-level request")
+	if not accepted or not await wait_scene(SECOND): return
 	host = current_scene
 	check(host.level_id==2 and host._run_state==host.RunState.PLAYING and music.current_context==&"level_2","next-level settlement action starts gameplay and its level music directly")
 	check(starts.size()==start_count+3 and starts.back()==music.playlist.level_2,"next-level handoff switches once without an intermediate menu track")
 	check(voice.get_instance_id()==voice_id and is_equal_approx(host.get_node("MenuNavigation").settings.music_volume,0.35),"scene reload keeps one voice and restores the independent music preference")
 	host._player._invulnerability_remaining = 1000.0
 	check(music.current_context==&"level_2","actual level two selects its own music context")
-	await go(Vector3(0,0.05,-26))
-	for id in ["Hub1","Hub2"]: host._dungeon.get_node("Enemies/"+id).take_damage(999)
-	await delay(1.2)
-	await go(host._dungeon.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	for id in ["Relay1","Relay2"]: host._dungeon.get_node("Enemies/"+id).take_damage(999)
-	await go(host._dungeon.get_node("Devices/Relay").global_position + Vector3(0,0.05,1.35))
-	host._items.try_interact_nearest()
-	await delay(1.2)
-	await go(host._dungeon.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
-	for id in ["Antechamber1","Antechamber2","Antechamber3"]: host._dungeon.get_node("Enemies/"+id).take_damage(999)
-	await delay(1.2)
-	await go(host._dungeon.get_node("Regions/Boss").global_position + Vector3(0,0.05,4))
-	host._boss.take_damage(999)
-	await delay(1.2)
-	await go(host._dungeon.get_node("ExitArea").global_position * Vector3(1,0,1) + Vector3.UP * 0.05)
+	var mine: Node3D = host._dungeon
+	var player: CharacterBody3D = host._player
+	await go(player, mine.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
+	await defeat(mine, ["Enemies/Hub1", "Enemies/Hub2"])
+	await delay(1.1)
+	await go(player, mine.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
+	await defeat(mine, ["Enemies/Relay1", "Enemies/Relay2"])
+	await reconnect(host)
+	await delay(1.1)
+	await go(player, mine.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
+	await defeat(mine, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+	await delay(1.1)
+	await console_at(host, mine.get_node("Devices/Shortcut"))
+	await assay(host)
+	await ticket_and_switch(host)
+	await go(player, mine.get_node("Regions/Boss").global_position + Vector3(0, 0.05, 4))
+	await defeat(mine, ["Boss"])
+	check(host._run_state == host.RunState.PLAYING and music.current_context == &"level_2", "the mine keeps its music after the boss until the physical exit")
+	await delay(1.1)
+	var exit_point: Vector3 = mine.get_node("ExitArea").global_position
+	exit_point.y = 0.05
+	await go(player, exit_point)
 	await delay(0.12)
 	check(host._run_state==host.RunState.VICTORY and music.current_context==&"victory","physical level-two exit selects victory music")
 	host.get_node("RunBindings").return_to_menu()
-	if not await wait_scene("res://Main.tscn"): return
+	if not await wait_scene(FIRST): return
 	host = current_scene
 	check(host.level_id==1 and music.current_context==&"menu" and voice.get_instance_id()==voice_id and starts.size()==start_count+4,"return to main menu reuses settlement music on the same persistent voice")
 
@@ -201,7 +203,7 @@ func wait_scene(path: String) -> bool:
 		if current_scene != null and current_scene.scene_file_path == path and root.get_node_or_null("LoadingScreen") == null:
 			await frames(4)
 			return true
-	check(false,"real threaded scene handoff completes: "+path)
+	check(false,"real scene handoff completes: "+path)
 	return false
 
 func silent_track(seconds: float) -> AudioStreamWAV:
@@ -213,10 +215,6 @@ func silent_track(seconds: float) -> AudioStreamWAV:
 	samples.fill(0)
 	wave.data = samples
 	return wave
-func go(point: Vector3) -> void:
-	host._player.global_position = point
-	host._player.velocity = Vector3.ZERO
-	await frames(6)
 func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
