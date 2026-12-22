@@ -113,6 +113,10 @@ func turn_sign() -> void:
 	world.feedback.emit(state+"\n背面刻着「"+line+"」")
 
 func _setup_vault() -> void:
+	# 与三只档案匣一起摆放房名，避免挡住左匣弧纹和破坏洞穴的静态美术缓存。
+	var vault_sign: Label3D = world.get_node("Signs/Vault")
+	vault_sign.position = Vector3(-34,3.1,-56.6)
+	vault_sign.no_depth_test = true
 	world.get_node("Gates/Vault").opened.connect(_take_sample)
 	# 匣盖留着上半截弧线。靠近时，取回的切片补在下方，只有一匣能严丝合缝。
 	for i in 3:

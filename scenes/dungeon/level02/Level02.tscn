@@ -640,8 +640,7 @@ pixel_size = 0.009
 outline_size = 10
 
 [node name="Vault" type="Label3D" parent="Signs"]
-position = Vector3(-34, 3.1, -56.6)
-no_depth_test = true
+position = Vector3(-38, 2, -55)
 billboard = 1
 modulate = Color(0.65, 0.91, 0.88, 1)
 text = "H · 岩芯样本库"
