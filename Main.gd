@@ -237,10 +237,10 @@ func _on_boss_died() -> void:
 	if not _dungeon.is_exit_opening() and not _dungeon.is_exit_open():
 		var objective := "进入大厅解除出口封印"
 		if level_id == 7:
-			_hud.show_item_message("吞光的外壳碎了 · 在夜心出示断管")
+			_hud.show_item_message("外壳碎了 · 收住武器，听晦说完")
 			return
 		if level_id == 6: objective = "回投料台，接回记忆"
-		if level_id == 3: objective = "完成泄压并清除其余守卫"
+		if level_id == 3: objective = "检查井壁暗格，取走灯机并读完警报"
 		if level_id == 4: objective = "清除主穹顶近卫后前往北侧升降台"
 		_hud.show_item_message("已击败%s · %s" % [_boss_name, objective])
 
@@ -256,7 +256,7 @@ func _on_exit_unlocked() -> void:
 	if _run_state != RunState.PLAYING or level_id == 7: return
 	var routes := [
 		"北门已开 · 沿旧矿轨前进", "矿道已通 · 向北前往出口",
-		"北闸已开 · 可在坊主倒下处取回灯机", "通往北侧升降台的路已开",
+		"灯机已经收好 · 沿北闸前往山顶", "通往北侧升降台的路已开",
 		"地缝已通 · 从王座后下行", "接应井南侧的下行井已开"
 	]
 	_hud.show_item_message(routes[level_id - 1], 65)
@@ -437,7 +437,7 @@ func _resume_playing() -> void:
 ## 路线图与机关面板自行处理关闭按键，防止同一帧叠开共享暂停界面。
 func _is_dungeon_modal_open() -> bool:
 	var codex := get_node_or_null("EnemyCodexController")
-	return (codex != null and codex.is_open()) or (_story != null and (_story._cinematic or (_story.reader != null and _story.reader.is_open()))) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
+	return (codex != null and codex.is_open()) or (_story != null and (is_instance_valid(_story.panel) or _story._cinematic or (_story.reader != null and _story.reader.is_open()))) or (_dungeon.has_method("is_modal_open") and _dungeon.is_modal_open())
 
 
 func _input(event: InputEvent) -> void:

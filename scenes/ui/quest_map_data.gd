@@ -55,6 +55,8 @@ static func goal(world: Node3D, status: Dictionary, level: int) -> Dictionary:
 	if status.is_empty() or status.get("complete",false): return {}
 	var task: Dictionary = status.get("focus",status.tasks[status.current])
 	var id: String = task.id
+	if task.has("point"):
+		return {"id":id,"name":task.get("place",task.title),"point":task.point,"action":task.title,"quantity":"%d/%d" % [task.get("count",0),task.get("total",1)]}
 	var destinations: Dictionary
 	if level == 4:
 		if id == "wings":

@@ -52,11 +52,15 @@ func _init(save_path: String = "user://campaign_progress.cfg") -> void:
 		if pages is Dictionary and (from_map or revision in [STORY_TEXT.REVISION, STORY_TEXT.PREVIEW_REVISION]):
 			for key: Variant in pages:
 				var page: Variant = pages[key]
-				if not key is String or not STORY_TEXT.PAGES.has(key) or not page is Dictionary:
+				if not key is String or not page is Dictionary:
 					continue
 				if page.get("id") != key or page.get("level") not in range(1, LEVEL_IDS.size()+1):
 					continue
-				_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
+				if STORY_TEXT.PAGES.has(key):
+					_state.story_pages[key] = STORY_TEXT.refresh_saved(page)
+				elif page.get("field_note") == true and page.get("title") is String and page.get("body") is String:
+					_state.story_pages[key] = {"id":key,"field_note":true,"kind":"paper","level":page.level,
+						"mark":"实测","title":page.title,"body":page.body,"visual":{},"read":page.get("read")==true}
 		var stored: Variant = config.get_value("campaign", "completed", [])
 		if stored is Array: completed = stored.filter(func(v: Variant) -> bool: return str(v) in LEVEL_IDS)
 		stored = config.get_value("campaign", "played", [])
