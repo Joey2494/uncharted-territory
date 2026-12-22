@@ -34,7 +34,12 @@ func run() -> void:
 			menu.level_select.get_level_button(&"level1").pressed.emit()
 		else: scene._on_run_started()
 		await physics_frame
-		check(scene.get_run_state() == scene.RunState.PLAYING and scene._story.has_evidence("field_note_%d" % scene.level_id), "进入第%d关并取得本章手记" % scene.level_id)
+		if level==5:
+			var reader:Node = scene._story.reader
+			check(reader.is_open() and paused and scene._story.has_evidence("field_note_5"),"下潜时先展示第五关开场手记")
+			reader.close()
+			await process_frame
+		check(not paused and scene.get_run_state() == scene.RunState.PLAYING and scene._story.has_evidence("field_note_%d" % scene.level_id), "进入第%d关并取得本章手记" % scene.level_id)
 		if scene.level_id == 1:
 			check(scene.get_node("DungeonTest/RoomProgress").is_complete(&"l1_entrance"),
 				"第一关入口目标随开局完成")

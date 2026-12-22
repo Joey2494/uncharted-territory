@@ -1,6 +1,6 @@
 extends Node
 ## 导出模板不接受 --script；测试包只允许白名单自检，不接受外部脚本路径。
-const SUITES := ["test_depths_campaign","test_depths_access","test_v4_night","test_depths_attacks","test_early_routes","test_secret_door", "test_room_progress", "test_gate_lifecycle",
+const SUITES := ["test_level03_story","test_level02_story","test_depths_campaign","test_depths_access","test_v4_night","test_depths_attacks","test_early_routes","test_secret_door", "test_room_progress", "test_gate_lifecycle",
 	"test_gate_integration", "test_level02_layout",
 	"test_energy_relay", "test_level02_integration", "test_level02_navigation", "test_level02_spawn",
 	"test_campaign_flow", "test_export_presentation", "capture_campaign",
@@ -22,8 +22,9 @@ func _launch() -> void:
 		if ProjectSettings.get_setting("application/playtest/direct_levels",false):
 			var profile := preload("res://scripts/integration/player_profile.gd")
 			profile.ensure_loaded()
-			for id in profile.PRICES:
-				if id not in profile.unlocked: profile.unlocked.append(id)
+			if not profile.has_saved_profile():
+				profile.unlocked.assign(["knight","lan","iron","astra"])
+				profile.save()
 			preload("res://scripts/integration/menu_navigation.gd").pending_level_select = true
 		var scene := "res://scenes/dungeon/Level04Practice.tscn" if args.has("--observatory") else "res://scenes/ui/LoadingEntry.tscn"
 		var error := tree.change_scene_to_file(scene)

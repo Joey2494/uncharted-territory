@@ -73,7 +73,9 @@ def main() -> None:
     if not exe.is_file() or not exe.with_suffix(".pck").is_file():
         raise RuntimeError("导出缺少 EXE 或 PCK")
     # 运行导出程序自身，用空工作目录排除错误读取源码目录的可能。
-    smoke = run([str(exe), "--headless", "--fixed-fps", "60", "--", "--seven-v4-test", "smoke"], package, logs / "package-smoke.log", timeout=600)
+    smoke_log = logs / "package-smoke.log"
+    run([str(exe), "--headless", "--fixed-fps", "60", "--log-file", str(smoke_log), "--", "--seven-v4-test", "smoke"], package, logs / "package-console.log", timeout=600)
+    smoke = smoke_log.read_text(encoding="utf-8")
     if "PACKAGE_SMOKE: 0 failures" not in smoke:
         raise RuntimeError("导出程序未完成冒烟测试，拒绝生成交付压缩包")
     metadata = {"version": version, "source_commit": commit, "engine": engine_version,
