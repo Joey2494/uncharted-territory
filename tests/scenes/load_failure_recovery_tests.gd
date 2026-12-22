@@ -28,10 +28,7 @@ func run() -> void:
 		await cancel_and_navigate()
 		await paused_failure()
 		await result_failure()
-	paused = false
-	root.get_node("MusicManager").stop_music()
-	if is_instance_valid(current_scene): current_scene.queue_free()
-	await frames(3)
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	print("LOAD_FAILURE_RECOVERY_RESULT %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -209,11 +206,16 @@ func paused_failure() -> void:
 func result_failure() -> void:
 	await fresh()
 	# Present the real settlement UI without repeating unrelated combat in this suite.
+	host._on_run_started()
+	var expected_balance := PROFILE.coins + 13
+	check(host._items.add_gold(13, "settlement-recovery"), "run earns gold before settlement")
 	host._run_state = host.RunState.VICTORY
 	host._dungeon.process_mode = Node.PROCESS_MODE_DISABLED
 	host._hud.show()
 	host._start_screen.hide()
 	host._hud.show_win_screen({}, true)
+	host.retry_settlement()
+	check(host._settled and PROFILE.coins == expected_balance, "fixture banks the victory reward before leaving")
 	var nav: Node = host.get_node("MenuNavigation")
 	var original: PackedScene = load(SECOND)
 	var broken := PackedScene.new()
@@ -229,6 +231,7 @@ func result_failure() -> void:
 	await frames(10)
 	host = current_scene
 	check(scene_changes == before+1 and host.level_id == 2 and not host._start_screen.visible and host.get_run_state() == host.RunState.PLAYING, "settlement retry directly starts the next level without a menu detour")
+	check(PROFILE.coins == expected_balance, "failed loading and retry do not bank the victory reward twice")
 	check(not host._transition_queued and not CHARACTERS.start_pending and not NAVIGATION.pending_level_select, "settlement retry leaves no stale startup or navigation state")
 	one_host()
 
@@ -247,7 +250,7 @@ func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
 		await process_frame
-	# Transitions now await real threaded resources, not a fixed frame budget.
+	# Resource transitions can remain active after the initial frame budget.
 	var deadline := Time.get_ticks_msec()+15000
 	while root.get_node_or_null("LoadingScreen") != null and Time.get_ticks_msec() < deadline:
 		await process_frame

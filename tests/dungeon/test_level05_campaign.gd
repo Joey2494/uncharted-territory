@@ -11,6 +11,7 @@ var player: CharacterBody3D
 var checks := 0
 var failures := 0
 var saw_unlock_card := false
+var maid_already_known := false
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -58,8 +59,8 @@ func open_preview() -> void:
 	if not menu.level_select.visible:
 		current_scene._start_screen.start_button.pressed.emit()
 		menu.character_select.get_node("%ConfirmButton").pressed.emit()
-	var button: Button = menu.level_select.get_level_button(&"level5")
-	check(button != null and button.is_visible_in_tree(), "从原选关页看得到第五关体验按钮")
+	var button := menu.level_select.get_level_button(&"level5") as Button
+	check(button != null and button.is_visible_in_tree(), "从原选关页看得到第五关正式入口")
 	if failures: return
 	await capture("01-关卡选择")
 	button.pressed.emit()
@@ -68,6 +69,7 @@ func open_preview() -> void:
 	world = host._dungeon
 	player = host._player
 	saw_unlock_card = false
+	maid_already_known = "palace_maid" in host.get_node("EnemyCodexController").get_known()
 	await frames(3)
 	print("LEVEL05_CAMPAIGN 体验已载入")
 	check(not host.practice_run and world.get_room_count() == 15 and host._hud.visible, "同一战役 HUD 显示十五个区域")
@@ -82,8 +84,8 @@ func route(east: bool,right: bool) -> void:
 	await walk(0, 16.3)
 	await clear_room(&"B")
 	check("palace_maid" in host.get_node("EnemyCodexController").get_known(), "第一次击败侍女后解锁王城图鉴")
-	if east and right and not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
-		check(saw_unlock_card and not paused, "首次击败显示侧边小卡片，战斗保持进行")
+	if not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
+		check((maid_already_known or saw_unlock_card) and not paused, "首次击败显示侧边卡片，已知种类不重复提示且不暂停战斗")
 	await walk(2.2, 16.9)
 	await use()
 	check(world.lamp_lit, "在前庭使用 E 点火")
@@ -286,7 +288,7 @@ func route(east: bool,right: bool) -> void:
 	await frames(55)
 	await walk(0, -98)
 	await walk(0, -107)
-	check(host._run_result.get("completion_summary", "").contains("夜炉") and host.get_node("MenuNavigation").progress.is_completed(&"level5"), "剧情指向夜炉，正式战役记录完成")
+	check(host._run_result.get("completion_summary", "").contains("夜炉") and host.get_node("MenuNavigation").progress.is_completed(&"level5"), "剧情指向夜炉，并记录第五关正式通关")
 
 func take_score() -> void:
 	await walk(26.65,0.0)

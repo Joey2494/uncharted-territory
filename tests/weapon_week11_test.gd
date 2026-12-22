@@ -47,19 +47,15 @@ func run() -> void:
 		check(weapons.try_switch(),id+" tactical switch")
 		check(not weapons.try_attack(),"switch takes 0.2s")
 		await frames(14)
-		player.energy = 0
-		if id == "lan":
-			check(weapons.try_attack(),"coil fires with empty mana")
-			check(player.energy == 0,"coil does not consume mana")
-			await frames(51)
-		else:
+		if id != "lan":
+			player.energy = 0
 			check(not weapons.try_attack(),"energy failure rejects shot")
 			check(weapons.slots[1].cooldown == 0,"failure has no cooldown")
 			player.energy = weapons.cost()-1
 			check(not weapons.try_attack() and player.energy == weapons.cost()-1,"below new cost cannot fire or consume mana")
-			player.energy = weapons.cost()
-			check(weapons.try_attack() and player.energy == 0,"exact new cost permits the final shot")
-			await frames(51)
+		player.energy = weapons.cost()
+		check(weapons.try_attack() and player.energy == 0,"exact cost permits shot, including zero-energy carbine")
+		await frames(51)
 		player.energy = player.max_energy
 		var before: float = player.energy
 		check(weapons.try_attack(),id+" tactical shot")

@@ -70,7 +70,7 @@ func _ready() -> void:
 	host._start_screen.continue_requested.connect(_continue_campaign)
 	host._start_screen.settings_requested.connect(open_settings)
 	host._start_screen.bestiary_requested.connect(open_bestiary)
-	host._start_screen.quit_requested.connect(func() -> void: get_tree().quit())
+	host._start_screen.quit_requested.connect(Callable(get_node("/root/MusicManager"), "request_quit"))
 	if pending_level_select:
 		pending_level_select = false
 		_open_levels.call_deferred()

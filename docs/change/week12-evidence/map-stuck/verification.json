@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-02",
+  "rooms": 12,
+  "targets": 131,
+  "map_cases": 1416,
+  "map_failures": 0,
+  "console_checks": 1452,
+  "art_checks": 656,
+  "structure_checks": 60,
+  "route_checks": 215,
+  "movement_checks": 191,
+  "index_checks": 21,
+  "shutter_checks": 26,
+  "all_passed": true,
+  "published": false
+}

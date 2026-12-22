@@ -62,6 +62,12 @@ func run() -> void:
 	await create_timer(0.9).timeout
 	check(puzzle.is_solved() and world.get_node("Regions/HiddenRewardRoom").visible,"Original puzzle unlocks the dressed secret area")
 	check(is_equal_approx(art.global_position.y,before.y-3.6) and not art.is_visible_in_tree() and puzzle.get_node("HiddenDoor/CollisionShape3D").disabled,"Stone door follows the original sinking animation and clears with its original collider")
+	# Measure the dressed passage after its normal progression gate opens.
+	var courtyard_gate: Node = world.get_node("Gates/CourtyardGate")
+	courtyard_gate.open_gate()
+	await create_timer(courtyard_gate.opening_duration).timeout
+	await frames()
+	check(courtyard_gate.is_open(), "Courtyard passage is open for the clearance check")
 	var routes := [
 		[Vector3(0,0.06,11),Vector3(0,0,-2)],
 		[Vector3(0,0.06,-9),Vector3(0,0,-6)],

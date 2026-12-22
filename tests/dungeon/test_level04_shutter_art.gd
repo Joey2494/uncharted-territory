@@ -44,7 +44,7 @@ func run() -> void:
 	var room: Node3D = world.layout.get_node("H")
 	var art: Node3D = room.get_node("ShutterTestArt")
 	var light: Node3D = world.combat._sweeps.H
-	check(art.find_children("*","CollisionObject3D",true,false).all(func(body): return body is StaticBody3D and body.is_in_group("observatory_art_colliders") and body.collision_layer == 1 and body.collision_mask == 0),"Solid decor uses world collision without adding interaction or enemy bodies")
+	check(art.find_children("*","CollisionObject3D",true,false).all(func(body): return body is StaticBody3D and (body.is_in_group("observatory_art_colliders") or body.is_in_group("observatory_fixed_structures")) and body.collision_layer == 1 and body.collision_mask == 0),"Solid decor uses world collision without adding interaction or enemy bodies")
 	check(art.blades.size() == 7 and art.gears.size() == 2,"Large louver rig and precision drive gears are present")
 	check(room.get_node("Deck").get_child(0).polygon == PLAN.outline("H"),"Original room floor footprint stays unchanged")
 	for view: MeshInstance3D in art.turntable.get_children():
@@ -83,7 +83,7 @@ func run() -> void:
 	check(world.combat.is_clear("H") and world.layout.passage_open("H","I") and world.layout.passage_open("H","L"),"Original clearance opens dome and darkroom routes")
 	check(art.projections.visible,"Harmless calibration lighting returns after combat")
 	await go(Vector3(3.4,0.05,2.2))
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Test field preserves unified camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,world.get_node("Camera3D").minimum_distance),"Test field preserves configured unified camera scale")
 	await capture("calibration-field")
 	var map: CanvasLayer = host._hud.get_node("LevelObjective").quest_map
 	check(map.open_map(),"Existing M map still opens")

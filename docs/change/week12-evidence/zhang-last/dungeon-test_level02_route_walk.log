@@ -1,0 +1,11 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LEVEL02_WALK 主线直通 exit=1 puzzle=1
+LEVEL02_WALK 先探断电档案室 exit=1 puzzle=1
+FAIL: 满包保留整份奖励
+FAIL: 最近可达的交互目标 EnergyRelayPuzzle/Reward
+FAIL: 回收容量后可在原地领奖
+LEVEL02_WALK 回环勘验领奖 exit=1 puzzle=4
+LEVEL02_ROUTE_WALK: 72 checks, 3 failures
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

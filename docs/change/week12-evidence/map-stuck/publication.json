@@ -1,0 +1,30 @@
+{
+  "parent": "af8f29ce383e614b8b2835d141d94c9fdf824e97",
+  "tree": "ca12729c027c15b41464de1259a830743913f25d",
+  "commit": "dd4994b72dfad687f5cbb23ecd12b3008251d30a",
+  "paths": [
+    "docs/change/week12-collision-fix.md",
+    "scenes/dungeon/level04/mirror_observatory.gd",
+    "scenes/dungeon/level04/observatory_art_base.gd",
+    "scenes/dungeon/level04/observatory_index_art.gd",
+    "scenes/dungeon/level04/observatory_shutter_art.gd",
+    "scenes/player/Player.gd"
+  ],
+  "test_changes": false,
+  "branch": "codex/level04-prop-stuck-fix",
+  "pr": 28,
+  "url": "https://github.com/Joey2494/uncharted-territory/pull/28",
+  "reviewer_requested": "Nauyiz-zi",
+  "audit_passed": true,
+  "file_count": 6,
+  "required_approvals": 1,
+  "reviewers": [
+    "Nauyiz-zi"
+  ],
+  "reviews": [],
+  "merged": false,
+  "merge_commit": null,
+  "mergeable_state": "blocked",
+  "waiting_for": "Nauyiz-zi approval",
+  "repository_auto_merge_enabled": false
+}

@@ -1,0 +1,251 @@
+{
+  "date": "2026-11-30",
+  "upstream": "916eaa52cf07621992cb9e538f771e24fdcae3b7",
+  "all_passed": true,
+  "headless_suites": 21,
+  "total_checks": 3502,
+  "independent_readback_pass": true,
+  "suites": [
+    {
+      "suite": "upgrade_week12_test",
+      "exit_code": 0,
+      "seconds": 4.3,
+      "result": [
+        "UPGRADE_WEEK12: 229 checks, 0 failures"
+      ],
+      "log": "upgrade_week12_test.log",
+      "checks": 229,
+      "command": "godot --headless --path . --script res://tests/upgrade_week12_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "weapon_week11_test",
+      "exit_code": 0,
+      "seconds": 16.6,
+      "result": [
+        "WEAPON_WEEK11_RESULT checks=121 failed=0"
+      ],
+      "log": "weapon_week11_test.log",
+      "checks": 121,
+      "command": "godot --headless --path . --script res://tests/weapon_week11_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "character_week12_test",
+      "exit_code": 0,
+      "seconds": 6.2,
+      "result": [
+        "WEEK12_RESULT checks=191 failures=0"
+      ],
+      "log": "character_week12_test.log",
+      "checks": 191,
+      "command": "godot --headless --path . --script res://tests/character_week12_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "weapon_campaign_test",
+      "exit_code": 0,
+      "seconds": 67.8,
+      "result": [
+        "WEAPON_CAMPAIGN_RESULT checks=100 failed=0"
+      ],
+      "log": "weapon_campaign_test.log",
+      "checks": 100,
+      "command": "godot --headless --path . --script res://tests/weapon_campaign_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "permanent_backpack_test",
+      "exit_code": 0,
+      "seconds": 83.2,
+      "result": [
+        "PERMANENT_BACKPACK_RESULT checks=110 failed=0"
+      ],
+      "log": "permanent_backpack_test.log",
+      "checks": 110,
+      "command": "godot --headless --path . --script res://tests/permanent_backpack_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "enemy_codex_test",
+      "exit_code": 0,
+      "seconds": 56.1,
+      "result": [
+        "ENEMY_CODEX_RESULT checks=78 failures=0"
+      ],
+      "log": "enemy_codex_test.log",
+      "checks": 78,
+      "command": "godot --headless --path . --script res://tests/enemy_codex_test.gd"
+    },
+    {
+      "suite": "failure_asset_preservation_test",
+      "exit_code": 0,
+      "seconds": 87.8,
+      "result": [
+        "FAILURE_ASSET_PRESERVATION_RESULT: 76 checks, 0 failures"
+      ],
+      "log": "failure_asset_preservation_test.log",
+      "checks": 76,
+      "command": "godot --headless --path . --script res://tests/failure_asset_preservation_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "revival_rewards_test",
+      "exit_code": 0,
+      "seconds": 117.7,
+      "result": [
+        "REVIVAL_REWARDS_RESULT checks=214 failures=0"
+      ],
+      "log": "revival_rewards_test.log",
+      "checks": 214,
+      "command": "godot --headless --path . --script res://tests/revival_rewards_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "enemy_impact_tests",
+      "exit_code": 0,
+      "seconds": 35.5,
+      "result": [
+        "ENEMY_IMPACT_RESULT checks=45 failed=0"
+      ],
+      "log": "enemy_impact_tests.log",
+      "checks": 45,
+      "command": "godot --headless --path . --script res://tests/enemy_impact_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/revive_world_tests",
+      "exit_code": 0,
+      "seconds": 105.9,
+      "result": [
+        "REVIVE_WORLD_RESULT: 64 checks, 0 failures"
+      ],
+      "log": "scenes-revive_world_tests.log",
+      "checks": 64,
+      "command": "godot --headless --path . --script res://tests/scenes/revive_world_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/bestiary_tests",
+      "exit_code": 0,
+      "seconds": 30.7,
+      "result": [
+        "BESTIARY_CARDS_RESULT: 117 checks, 0 failures"
+      ],
+      "log": "scenes-bestiary_tests.log",
+      "checks": 117,
+      "command": "godot --headless --path . --script res://tests/scenes/bestiary_tests.gd"
+    },
+    {
+      "suite": "scenes/ui_space_focus_tests",
+      "exit_code": 0,
+      "seconds": 74.9,
+      "result": [
+        "UI_SPACE_FOCUS_RESULT 76 checks, 0 failures"
+      ],
+      "log": "scenes-ui_space_focus_tests.log",
+      "checks": 76,
+      "command": "godot --headless --path . --script res://tests/scenes/ui_space_focus_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/death_purchase_tests",
+      "exit_code": 0,
+      "seconds": 48.4,
+      "result": [
+        "DEATH_PURCHASE_RESULT: 25 checks, 0 failures"
+      ],
+      "log": "scenes-death_purchase_tests.log",
+      "checks": 25,
+      "command": "godot --headless --path . --script res://tests/scenes/death_purchase_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/character_growth_tests",
+      "exit_code": 0,
+      "seconds": 41.6,
+      "result": [
+        "CHARACTER_UPGRADE_RESULT: 34 checks, 0 failures"
+      ],
+      "log": "scenes-character_growth_tests.log",
+      "checks": 34,
+      "command": "godot --headless --path . --script res://tests/scenes/character_growth_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_campaign_routes",
+      "exit_code": 0,
+      "seconds": 54.2,
+      "result": [
+        "LEVEL04_CAMPAIGN_ROUTES: 138 checks, 0 failures; input_walk=false"
+      ],
+      "log": "dungeon-test_level04_campaign_routes.log",
+      "checks": 138,
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_campaign_routes.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_art_collision",
+      "exit_code": 0,
+      "seconds": 13.7,
+      "result": [
+        "LEVEL04_ART_COLLISION: 662 checks, 0 failures; 202 scenery bodies"
+      ],
+      "log": "dungeon-test_level04_art_collision.log",
+      "checks": 662,
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_art_collision.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level03_enemy_integration",
+      "exit_code": 0,
+      "seconds": 35.6,
+      "result": [
+        "LEVEL03_ENEMY_INTEGRATION: 47 checks, 0 failures"
+      ],
+      "log": "dungeon-test_level03_enemy_integration.log",
+      "checks": 47,
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level03_enemy_integration.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "dungeon/test_level04_enemy_integration",
+      "exit_code": 0,
+      "seconds": 38.8,
+      "result": [
+        "LEVEL04_ENEMY_INTEGRATION_RESULT checks=101 failed=0"
+      ],
+      "log": "dungeon-test_level04_enemy_integration.log",
+      "checks": 101,
+      "command": "godot --headless --path . --script res://tests/dungeon/test_level04_enemy_integration.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "scenes/level01_passage_art_tests",
+      "exit_code": 0,
+      "seconds": 4.2,
+      "result": [
+        "LEVEL01_PASSAGE_ART_RESULT: 1002 checks, 0 failures"
+      ],
+      "log": "scenes-level01_passage_art_tests.log",
+      "checks": 1002,
+      "command": "godot --headless --path . --script res://tests/scenes/level01_passage_art_tests.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "upgrade_readback_test",
+      "exit_code": 0,
+      "seconds": 0.6,
+      "result": [
+        "UPGRADE_READBACK: PASS coins=93150"
+      ],
+      "log": "upgrade_readback_test.log",
+      "checks": 0,
+      "command": "godot --headless --path . --script res://tests/upgrade_readback_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "upgrade_campaign_test",
+      "exit_code": 0,
+      "seconds": 64.2,
+      "result": [
+        "UPGRADE_CAMPAIGN: 33 checks, 0 failures"
+      ],
+      "log": "upgrade_campaign_test.log",
+      "checks": 33,
+      "command": "godot --headless --path . --script res://tests/upgrade_campaign_test.gd -- --no-bestiary-popup"
+    },
+    {
+      "suite": "upgrade_campaign_render",
+      "exit_code": 0,
+      "log": "upgrade-render.log",
+      "result": [
+        "UPGRADE_CAMPAIGN: 39 checks, 0 failures"
+      ],
+      "checks": 39,
+      "command": "godot --path . --script res://tests/upgrade_campaign_test.gd -- --capture"
+    }
+  ]
+}

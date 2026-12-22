@@ -89,10 +89,9 @@ func run() -> void:
 	check(gun_weapons.try_switch(), "switch to coil carbine")
 	await frames(20)
 	gun_weapons.slots[1].ammo = 2
-	gun_player.energy = 9.0
-	check(not gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 2 and gun_player.energy == 9.0, "failed coil shot leaves both resources unchanged")
-	gun_player.energy = 20.0
-	check(gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 10.0, "coil costs one round and ten mana")
+	gun_player.energy = 0.0
+	check(gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 0.0, "coil fires at zero mana and costs only one round")
+	check(not gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 0.0, "cooldown failure preserves ammo and mana")
 	PROFILE.set_selected_character("knight")
 	current_scene.queue_free()
 	await frames()

@@ -1,0 +1,164 @@
+{
+	"cases": 727,
+	"failures": [
+		{
+			"angle": 4,
+			"contact": "(-8.566118, 0.000944, -2.372414)",
+			"distance": 0.0,
+			"end": "(-8.566118, 0.000944, -2.372414)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 8,
+			"start": "(-8.941586, 0.05, -2.400002)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@MeshInstance3D@6729/ArtBody"
+		},
+		{
+			"angle": 0,
+			"contact": "(-6.126983, 0.000941, -2.400002)",
+			"distance": 0.0,
+			"end": "(-6.126983, 0.000941, -2.400002)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 8,
+			"start": "(-5.618323, 0.05, -2.400002)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@Node3D@6730/@MeshInstance3D@6731/ArtBody"
+		},
+		{
+			"angle": 0,
+			"contact": "(7.432466, 0.000941, 4.767502)",
+			"distance": 0.0,
+			"end": "(7.432466, 0.000941, 4.767502)",
+			"hit": [
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				},
+				{
+					"normal": "(0.0, 1.0, 0.0)",
+					"path": "/root/Level04World/Layout/H/Deck"
+				}
+			],
+			"room": "H",
+			"samples": 8,
+			"start": "(7.944049, 0.05, 4.699997)",
+			"target": "/root/Level04World/Layout/H/ShutterTestArt/@Node3D@6739/@MeshInstance3D@6740/ArtBody"
+		}
+	],
+	"rooms": {
+		"A": {
+			"cases": 26,
+			"props": 8
+		},
+		"B": {
+			"cases": 45,
+			"props": 8
+		},
+		"C": {
+			"cases": 62,
+			"props": 11
+		},
+		"D": {
+			"cases": 142,
+			"props": 33
+		},
+		"E": {
+			"cases": 59,
+			"props": 11
+		},
+		"F": {
+			"cases": 30,
+			"props": 4
+		},
+		"G": {
+			"cases": 63,
+			"props": 10
+		},
+		"H": {
+			"cases": 62,
+			"props": 8
+		},
+		"I": {
+			"cases": 70,
+			"props": 11
+		},
+		"J": {
+			"cases": 16,
+			"props": 2
+		},
+		"K": {
+			"cases": 79,
+			"props": 11
+		},
+		"L": {
+			"cases": 73,
+			"props": 15
+		}
+	},
+	"targets": 132
+}
