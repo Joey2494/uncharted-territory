@@ -278,8 +278,10 @@ func _build_scales() -> void:
 	w.station("table",TABLE,"确认配平",1.45)
 	Art.rod(altar,w.pos(TABLE),w.pos(TABLE,.7),.71,w.route.obsidian,.82)
 	Art.ring(altar,w.pos(TABLE,.71),.56,.06,w.route.gold)
-	preview=w.sign_at("",TABLE,1.52,w.GOLD)
-	preview.font_size=32
+	# 读数刻在台西侧。站上金台时，正中由角色、血条和交互提示占用。
+	preview=w.sign_at("",TABLE+Vector2(-3.85,-.8),1.52,w.GOLD)
+	preview.no_depth_test=true
+	preview.font_size=36
 	preview.reparent(altar,true)
 	for i in 3:
 		# 同一刻度可以从灯座和联调台两端控制。

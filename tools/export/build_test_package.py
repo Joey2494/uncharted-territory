@@ -69,7 +69,24 @@ def main() -> None:
     engine_version = run([str(engine), "--version"], stage)
     run([str(engine), "--headless", "--path", str(stage), "--editor", "--import"], stage, logs / "import.log")
     exe = package / "Firekeeper.exe"
-    run([str(engine), "--headless", "--path", str(stage), "--export-release", "Windows Test", str(exe)], stage, logs / "export.log")
+    export = [str(engine), "--headless", "--verbose", "--path", str(stage), "--export-release", "Windows Test", str(exe)]
+    try:
+        run(export, stage, logs / "export.log")
+    except RuntimeError:
+        # Godot 4.7.2 首次构建有时在打包完成后的编辑器清理阶段报 RID 残留。
+        # 仅重试此情形，保留首份日志，复跑仍须满足原来的零错误要求。
+        log = logs / "export.log"
+        if not log.exists():
+            raise
+        raw = re.sub(r"\x1b\[[0-9;]*m", "", log.read_text(encoding="utf-8"))
+        before, done, cleanup = raw.partition("[ DONE ] savepack")
+        if not done or "were leaked at exit" not in cleanup or re.search(r"(?m)^(?:SCRIPT ERROR|ERROR):", before):
+            raise
+        if re.search(r"(?m)^(?:SCRIPT ERROR:|ERROR: (?!\d+ RID allocations|\d+ resources still in use at exit|Pages in use exist at exit))", cleanup):
+            raise
+        log.rename(logs / "export-first.log")
+        print("Godot 在退出时报告资源残留。保留首次日志并重新导出，复查全部错误。", flush=True)
+        run(export, stage, log)
     if not exe.is_file() or not exe.with_suffix(".pck").is_file():
         raise RuntimeError("导出缺少 EXE 或 PCK")
     # 运行导出程序自身，用空工作目录排除错误读取源码目录的可能。
