@@ -24,10 +24,10 @@ const STATIONS := {
 	&"collection": [Vector2(-30.3, -10.2), "打开藏品箱", &"chest"],
 	&"west_latch": [Vector2(-21.5, -6.65), "从背面打开宴厅北门", &"lever"],
 	&"watch_lamp": [Vector2(-3.6, -47.2), "补亮祭灯所宫灯", &"lamp"],
-	&"store": [Vector2(15.5, -51.4), "开启储烬箱", &"chest"],
-	&"king_left": [Vector2(-4.05, -68.4), "补亮西侧宫灯", &"lamp"],
-	&"king_right": [Vector2(4.1, -68.4), "补亮东侧宫灯", &"lamp"],
-	&"verdict": [Vector2(4.75, -75.7), "调查碎裂的日蚀冠", &"crown"],
+	&"store": [Vector2(-20, -51.4), "开启储烬箱", &"chest"],
+	&"king_left": [Vector2(-4.05, -88.4), "补亮西侧宫灯", &"lamp"],
+	&"king_right": [Vector2(4.1, -88.4), "补亮东侧宫灯", &"lamp"],
+	&"verdict": [Vector2(4.75, -95.7), "调查碎裂的日蚀冠", &"crown"],
 }
 const CACHES := {
 	&"cache": {Items.HEALTH_POTION: 1},
@@ -61,6 +61,8 @@ var _rehearsal_views := {}
 var _store_light: MeshInstance3D
 var side_lamps := {}
 var lit_side := -1
+var ritual := preload("res://scenes/dungeon/level05/royal_ritual.gd").new()
+var story: Node
 
 func _ready() -> void:
 	player_inventory = player.get_node("ItemInventory")
@@ -87,12 +89,15 @@ func _ready() -> void:
 	for p in [Vector3(-19.75,0,-9.2),Vector3(26.6,0,5.6),Vector3(-5.55,0,-16.3)]:
 		RehearsalView.build_hint(architecture,p)
 	gallery.build(architecture, Rect2(12.17, -13.5, 10.66, 24.6))
-	_store_light = Layout.block(architecture, Vector3(8.95, 0.045, -50.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
+	_store_light = Layout.block(architecture, Vector3(-10.5, 0.045, -50.0), Vector3(12.2, 0.045, 0.18), Color("#8fc6a6"), true)
 	_store_light.hide()
-	_sign("← 翻覆宴厅 · 宫卫", Vector3(-4.25, 0.5, 13.5))
-	_sign("东侍从廊 · 借帷影 →", Vector3(4.4, 0.5, 13.5))
-	_sign("救援龛 →", Vector3(22, 0.65, 3.7))
+	_sign("← 宴厅 · 可选", Vector3(-4.25, 0.5, 13.5))
+	_sign("主线 · 取灯谱 →", Vector3(4.4, 0.5, 13.5))
+	_sign("侍从日记 →", Vector3(22, 0.65, 3.7))
+	add_child(ritual)
+	ritual.build(self)
 	combat.setup(self)
+	combat.boss.phase_changed.connect(ritual.split_crown)
 	var atmosphere := preload("res://scenes/dungeon/level05/palace_atmosphere.gd").new()
 	atmosphere.name = "PalaceAtmosphere"
 	add_child(atmosphere)
@@ -132,7 +137,7 @@ func _add_station(id: StringName, setup: Array) -> void:
 	stations[id] = station
 	if station.kind == &"lamp":
 		var lamp := PalaceLamp.new()
-		lamp.charge = 0.0 if id == &"lamp" else 1.0
+		lamp.charge = 0.0 if id in [&"lamp",&"watch_lamp"] else 1.0
 		station.add_child(lamp)
 		lamps[id] = lamp
 
@@ -166,27 +171,32 @@ func _refresh_gates() -> void:
 		gates[&"BC"].open_gate()
 		gates[&"BE"].open_gate()
 	if combat.is_clear(&"C") or west_link_opened: gates[&"CI"].open_gate()
-	if lesson.opened: gates[&"DM"].open_gate()
+	if lesson.opened and ritual.score: gates[&"DM"].open_gate()
 	if trial.opened:
 		gates[&"MK"].open_gate()
 		if lit_side == -1:
 			lit_side = trial.first_side
 			side_lamps[lit_side].rekindle()
+			if story: story.note("rite_fire","礼火","到祭灯所入口西侧补灯，可以直接驱散冠影。")
 			var source: Node3D = side_lamps[lit_side]
 			var art := preload("res://addons/ziyuan_level05/art.gd")
 			art.ring(source,Vector3.UP*0.068,1.12,0.045,art.material(Color("#88e3df"),false,true))
 			_sign(trial.lit_side()+"侧 · 传来的火",source.position+Vector3.UP*2.46)
 	if trial.cache_opened: _store_light.show()
 	if combat.is_clear(&"K"):
-		gates[&"KG"].open_gate()
+		gates[&"KN"].open_gate()
+		gates[&"KO"].open_gate()
+		if ritual.done(): gates[&"NG"].open_gate()
 		if trial.cache_opened: gates[&"KL"].open_gate()
 	if revelation_confirmed: gates[&"GH"].open_gate()
 
 func _on_clear(room: StringName) -> void:
+	if room == &"C" and story: story.note("edict_numbers","凿井令牌","倒悬的书，从天顶往下。三、七、九、十二。")
+	if room == &"O": player_inventory.grant_reward("l5:crown_nest",{Items.ATTACK_RUNE:1, Items.HEALTH_POTION:1},15)
 	match room:
-		&"B": progression_feedback.emit("前庭已清场。点亮宫灯后，东西两路都通向传灯前室。")
+		&"B": progression_feedback.emit("点亮宫灯。东路取灯谱，西路有王族旧物。")
 		&"C": progression_feedback.emit("宴厅已清场。北面是王令廊，西侧可探藏品室。")
-		&"K": progression_feedback.emit("祭灯所已清场。王座厅两侧的灯同时亮着时，王冠更容易打裂。")
+		&"K": progression_feedback.emit("寝殿已开。照侍从的灯谱，和两拍前的自己一同点灯。")
 		&"G": _add_station(&"verdict", STATIONS[&"verdict"])
 
 func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
@@ -194,6 +204,7 @@ func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 
 ## 地图在暂停时也能显示已经走到的机关和剩余操作。
 func has_station_action(id: StringName) -> bool:
+	if ritual.handles(id): return ritual.available(id)
 	if id == &"verdict": return is_completion_ready() and not revelation_confirmed and inspect_verdict.is_valid()
 	if id == &"lamp": return not lamp_lit
 	if _board_by_station.has(id):
@@ -202,16 +213,18 @@ func has_station_action(id: StringName) -> bool:
 		if id == board.reset_id(): return not board.history.is_empty() and not board.cache_opened
 		return not board.attempt_complete() and board.remaining() != 0
 	if id == &"west_latch": return not west_link_opened and not combat.is_clear(&"C")
+	if id == &"watch_lamp": return trial.opened and combat.active_room == &"K" and not lamps[id].is_lit()
 	if lamps.has(id): return lamps[id].charge < 0.99
 	if CACHES.has(id): return not claimed.has(id)
 	return false
 
 func perform_control(id: StringName) -> bool:
+	if ritual.handles(id): return ritual.activate(id)
 	if _board_by_station.has(id): return _play_rehearsal(id)
 	match id:
 		&"lamp":
 			lamp_lit = lamps[id].rekindle()
-			if lamp_lit: progression_feedback.emit("宫灯已亮。西路经宴厅，东路可借帷影穿过抽光。")
+			if lamp_lit: progression_feedback.emit("宫灯已亮。东侧救援龛取寝殿灯谱。西路可选。")
 			return lamp_lit
 		&"verdict": return inspect_verdict.call()
 		&"west_latch":
@@ -220,6 +233,12 @@ func perform_control(id: StringName) -> bool:
 			return true
 	if lamps.has(id):
 		var lit: bool = lamps[id].rekindle()
+		if lit and id == &"watch_lamp":
+			for unit in combat.get_encounter_enemies():
+				if unit.enemy_id=="crown_shadow":
+					unit.take_damage(unit.max_hp)
+					progression_feedback.emit("礼火烧穿了冠影，只剩宫卫。")
+					break
 		if lit and combat.active_room == &"G" and throne_lamps_lit():
 			progression_feedback.emit("双灯同亮。现在攻击王冠可造成双倍伤害。")
 		return lit
@@ -255,7 +274,7 @@ func _play_rehearsal(id: StringName) -> bool:
 
 func _rehearsal_feedback(board: RefCounted, before: int) -> String:
 	if board.attempt_complete():
-		if board == lesson: return "影子留在火种处，门灯已亮。前往回声礼厅。"
+		if board == lesson: return "三拍传烛完成。已取得灯谱可进礼厅，缺谱请沿东廊去救援龛。"
 		if board.cache_opened: return "%s侧副灯已亮。清除祭灯所守卫后可进入储烬间。" % board.lit_side()
 		return "%s侧副灯已亮，北门开启。可回入口鸣铃，重试首次送火奖励。" % board.lit_side()
 	if board.stage > before:
@@ -286,6 +305,7 @@ func is_player_in_exit_area() -> bool:
 func confirm_revelation() -> void:
 	if is_completion_ready():
 		revelation_confirmed = true
+		if story: story.grant_token("crown_piece")
 
 func throne_lamps_lit() -> bool:
 	return lamps[&"king_left"].charge >= 0.55 and lamps[&"king_right"].charge >= 0.55
@@ -309,7 +329,7 @@ func get_hud_objective() -> Dictionary: return ProgressView.context(self)
 func get_map_snapshot(status: Dictionary) -> Dictionary: return ProgressView.map_snapshot(self, status)
 
 func get_route_reference() -> Dictionary:
-	return {"title": "沉没王城 · 路线", "body": "前庭清场并点灯后，西边可借翻倒的长桌迎战宫卫，东边可利用帷影前进。两路都通向传灯前室。\n\n站上地印按 E 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。让残影留在宴案，自己登上王阶。把一岸的火送到对岸，送达时王阶上不能空。鸣铃可以重试首次送火奖励。\n\n祭灯所的宫灯可逼退冠影。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
+	return {"title": "沉没王城 · 路线", "body": "前庭点灯后走东路，沿帷影去救援龛读侍从日记。西路寻找凿井令牌与御印拓片。\n\n站上地印按 E 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。让残影留在宴案，自己登上王阶。把一岸的火送到对岸，送达时王阶上不能空。鸣铃可以重试首次送火奖励。\n\n寝殿按谱接力点灯，再压下四个暗栓。王冠开裂后修复被篡改的灯位。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
 
 func _player_point() -> Vector2:
 	return Vector2(player.global_position.x, player.global_position.z)
