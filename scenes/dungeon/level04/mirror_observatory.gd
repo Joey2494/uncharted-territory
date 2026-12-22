@@ -30,6 +30,10 @@ var _gate_state := {}
 var _labels := {}
 var _wing_lights := -1
 var _relight_briefed := false
+var _trial_greeted := false
+var _mirror_handle: Node3D
+var _light_handle: Node3D
+@onready var trial := preload("res://scenes/dungeon/level04/star_trial.gd").new()
 @onready var needle := preload("res://scenes/dungeon/level04/observatory_needle.gd").new()
 
 func _ready() -> void:
@@ -45,7 +49,13 @@ func _ready() -> void:
 		var station := add_station(data[0], at, data[4])
 		var handle = layout.block(station, Vector3(0,0.85,0),Vector3(0.22,0.56,0.22),Color("#e1aa63"))
 		handle.rotation.z = -0.42
-	var console := add_station(&"needle",layout.room_center("J")+Vector3(1.22,0,-1.95),"与黎确认重燃圣灯")
+	var console := add_station(&"needle",layout.room_center("J")+Vector3(1.22,0,-1.95),"供光通道 · 与黎交谈")
+	var mirror := add_station(&"unseal",layout.room_center("J")+Vector3(-1.54,0,-2.35),"解除镜阵")
+	_mirror_handle = _lever(mirror,Color("86d4dc"))
+	_light_handle = _lever(console,Color("ffcc78"))
+	trial.name = "HandoverStars"
+	add_child(trial)
+	trial.setup(self)
 	needle.name = "BeaconLift"
 	add_child(needle)
 	needle.build(layout,console)
@@ -58,6 +68,17 @@ func _ready() -> void:
 	puzzles.progress_changed.connect(_puzzle_changed)
 	player.run_failed.connect(_die)
 	_refresh_gates()
+
+func _lever(station: Node3D, tint: Color) -> Node3D:
+	var hinge := Node3D.new()
+	station.add_child(hinge)
+	hinge.position = Vector3.UP * 0.65
+	hinge.rotation.x = -0.55
+	for side in [-1,1]:
+		layout.block(station,Vector3(side*0.20,0.66,0),Vector3(0.12,0.31,0.32),Color("977a58"))
+	layout.block(hinge,Vector3(0,0.35,0),Vector3(0.09,0.70,0.09),Color("bea579"))
+	layout.block(hinge,Vector3(0,0.74,0),Vector3(0.50,0.13,0.13),tint,true)
+	return hinge
 
 func _battle_started(id: String) -> void:
 	layout.seal_room(id,true)
@@ -128,6 +149,7 @@ func _progress_lock_reason(edge: String) -> String:
 			if not puzzles.calibrated and not combat.is_clear("F"): return "校准 E 或清除 F 后开放横桥"
 		"EK":
 			if not puzzles.calibrated: return "待校准 E 曝光柜"
+			if not puzzles.ledger_open: return "待解开 E 东侧白鸦账本"
 		"DF":
 			if not combat.is_clear("D"): return "先清除 D 守卫，再落下吊笼"
 			if not combat.cage_placed: return "待 D 吊笼落位"
@@ -141,7 +163,7 @@ func _progress_lock_reason(edge: String) -> String:
 			if not combat.is_clear("H"): return "待清除 H 试车场守卫"
 			if edge == "LI" and not puzzles.film_developed: return "待 L 灯台显影"
 		"IJ":
-			if not combat.is_clear("I"): return "待击败 I 女巫与近卫"
+			if not combat.is_clear("I"): return "待通过黎的试炼，击败尖蓟近卫"
 	return ""
 
 func _refresh_gates() -> void:
@@ -177,6 +199,7 @@ func station_available(id: StringName) -> bool:
 	if finished or not is_node_ready() or not can_process() or player.is_dead(): return false
 	if id == &"needle": return combat.is_clear("I") and layout.passage_open("I","J") and is_player_in_exit_area()
 	if needle.is_folding: return false
+	if id == &"unseal": return combat.is_clear("I") and layout.passage_open("I","J")
 	if String(id).begins_with("p_"): return puzzles.available(id)
 	if String(id).begins_with("mail_"): return mail.available(id)
 	match id:
@@ -193,18 +216,27 @@ func use_station(id: StringName) -> bool:
 		return used
 	if String(id).begins_with("mail_"): return mail.interact(id)
 	match id:
+		&"unseal":
+			var rejection := "黎拦住拉杆。「现在还不行。镜阵守着灯芯，先开另一侧的供光通道。」"
+			var recoil := _mirror_handle.create_tween().set_trans(Tween.TRANS_SINE)
+			recoil.tween_property(_mirror_handle,"rotation:x",0.13,0.21)
+			recoil.tween_property(_mirror_handle,"rotation:x",-0.55,0.38)
+			note(rejection)
+			if puzzles.story != null: puzzles.story.note("mirror_refusal","解除镜阵",rejection)
+			return true
 		&"needle":
 			if not _relight_briefed:
+				var body := preload("res://scripts/integration/expedition_text.gd").LIGHT_DISCLOSURE
+				if puzzles.story != null:
+					if puzzles.story.has_token("bone_sample"):
+						body = "黎拿起骨纹切片。「你在矿里就摸到了。」\n\n" + body
+					puzzles.story.note("star_coal","最后一车库存",body)
+					return puzzles.story.choose("黎 · 供光通道",body,["只烧库存，拉下供光杆","先看看另一根拉杆"],_confirm_light)
 				_relight_briefed = true
 				$Stations/needle.caption = "确认使用库存点亮圣灯"
-				note(preload("res://scripts/integration/expedition_text.gd").LIGHT_DISCLOSURE)
+				note(body)
 				return true
-			if not needle.is_folding:
-				player.velocity = Vector3.ZERO
-				player.set_physics_process(false)
-				$Stations/needle.caption = "跳过点灯演出"
-				note("星煤入炉，灯机调压。黎开启镜阵供光，圣灯缓缓亮起。再按 E 可跳过。")
-			needle.fold()
+			_start_lighting()
 			return true
 		&"left",&"right":
 			var side := -1 if id == &"left" else 1
@@ -221,6 +253,20 @@ func use_station(id: StringName) -> bool:
 		&"supply": return claim("observatory_aid",{CATALOG.HEALTH_POTION:1},"已收起生命药剂 · R 使用")
 		&"shutter": return combat.operate_shutter()
 	return false
+
+func _confirm_light(answer: int) -> void:
+	if answer != 0 or finished or not station_available(&"needle"): return
+	_relight_briefed = true
+	_start_lighting()
+
+func _start_lighting() -> void:
+	if not needle.is_folding:
+		player.velocity = Vector3.ZERO
+		player.set_physics_process(false)
+		$Stations/needle.caption = "跳过点灯演出"
+		_light_handle.create_tween().tween_property(_light_handle,"rotation:x",0.86,0.42)
+		note("星煤入炉，灯机调压。黎开启镜阵供光，圣灯缓缓亮起。再按 E 可跳过。")
+	needle.fold()
 
 func claim(key: String, items: Dictionary, success: String, coins := 0) -> bool:
 	if inventory.grant_reward(key,items,coins):
@@ -266,8 +312,8 @@ func objective() -> String:
 		if current_room == "F": return "在观察窗查看增援侧，跨入栈道内场清除守卫"
 		return ("过横桥去西翼 F" if current_room == "E" else "前往西翼 F") + " · 清除栈道守卫"
 	if not combat.is_clear("H"): return "两侧试车门已开 · 前往 H 观察扫光，跨内线迎战"
-	if not combat.is_clear("I"): return "去 I 主穹顶，击败袍冠女巫与尖蓟近卫"
-	return "穿过北门，在 J 重燃台点亮圣灯"
+	if not combat.is_clear("I"): return "去 I 主穹顶，接受黎的试炼"
+	return "穿过北门，在 J 右侧供光通道点灯"
 
 func _record_location() -> void:
 	current_room = layout.room_at(player.position)
@@ -287,7 +333,13 @@ func _physics_process(delta: float) -> void:
 		"F": if not combat.is_clear("B"): encounter_room = ""
 		"H": if not combat.is_clear("F") or not puzzles.calibrated: encounter_room = ""
 		"I": if not combat.is_clear("H"): encounter_room = ""
+	if current_room == "I" and puzzles.ledger_open and not _trial_greeted:
+		_trial_greeted = true
+		var line := "黎：「你翻过白鸦的账本了。下潜队等了八十七年，别再让他们多等一夜。」"
+		note(line)
+		if puzzles.story != null: puzzles.story.note("ledger_before_trial","试炼之前",line)
 	combat.update_room(encounter_room,delta)
+	trial.advance(delta)
 	if finished: return
 	mail.advance(delta)
 	_refresh_gates()

@@ -56,6 +56,7 @@ func run() -> void:
 	# 所有门槛中心保留玩家通路，门架不能被一个大盒子封住。
 	for room: String in level.combat.ROSTERS: level.combat._cleared[room] = true
 	level.puzzles.calibrated = true
+	level.puzzles.ledger_open = true
 	level.puzzles.film_developed = true
 	level.combat.cage_placed = true
 	level._refresh_gates()
@@ -78,8 +79,9 @@ func run() -> void:
 	var clearance := CapsuleShape3D.new()
 	clearance.radius = 0.4
 	clearance.height = 1.8
-	for id: StringName in [&"p_dial",&"p_safe",&"p_alpha",&"p_beta",&"p_chart",&"p_lightbox",&"p_print",&"p_photo",&"p_negative",&"p_window"]:
+	for id: StringName in [&"p_dial",&"p_safe",&"p_ledger",&"p_alpha",&"p_beta",&"p_chart",&"p_lightbox",&"p_print",&"p_photo",&"p_negative",&"p_window"]:
 		level.puzzles.calibrated = id != &"p_safe"
+		level.puzzles.ledger_open = id in [&"p_alpha",&"p_beta",&"p_chart"]
 		level.puzzles.mirror_solved = id == &"p_chart"
 		var station: Node3D = level.get_node("Stations/"+String(id))
 		var accessible := false

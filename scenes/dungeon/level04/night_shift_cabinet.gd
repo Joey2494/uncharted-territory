@@ -66,13 +66,13 @@ func operate(action: StringName, index: int) -> bool:
 				found = POSITIONS[selected] == "丙4"
 				if found:
 					return true
-				feedback = "%s 的封套里没有搜救原片。可以重读通话，再选一次。" % POSITIONS[selected]
+				feedback = "%s 的封套里没有值班原片。可以重读通话，再选一次。" % POSITIONS[selected]
 	return false
 
 ## 同一列对应同一槽号，空位保留间距，方便逐列核对两位值班员掌握的信息。
 func build_view(bench) -> void:
 	bench.title.text = "遗失底片的柜位"
-	bench.note.text = "搜救原片只在下表的一格。保管员只知道柜号，冲洗员只知道槽号。两人都看过整张表，听得到之前的通话，且都说真话。"
+	bench.note.text = "值班原片只在下表的一格。保管员只知道柜号，冲洗员只知道槽号。两人都看过整张表，听得到之前的通话，且都说真话。"
 	var subtitle: String = TRANSCRIPTS[heard] if heard >= 0 else "按顺序读取三段交班记录，可随时重读。"
 	bench.line.text = subtitle + ("\n" + feedback if not feedback.is_empty() else "")
 	var tapes: HBoxContainer = bench._row()

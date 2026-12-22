@@ -52,10 +52,20 @@ static func _fourth(world: Node3D) -> Dictionary:
 			count = total - combat.enemy_count() - int(combat.REINFORCEMENTS.has(room) and not combat._reinforced)
 		var hints := {"B":"从到达台向北进入装卸场，清场后前往分度大厅。","F":"从分度大厅西门或东翼横桥进入折光栈道。跨入内场后，清除守卫及增援。","H":"双翼已就绪。东西试车门均可进入，先在入口观察扫光，再跨线作战。","I":"直走穹顶或经底片室绕行。进门后可先领邮包，越过门廊再迎战女巫与近卫。"}
 		var task := _task("combat_" + room, "清除" + world.NAMES[room] + "守卫", hints[room], "击败守卫 ×%d" % total, maxi(0, count), total, done)
+		if room == "I":
+			task.title = "通过黎的试炼"
+			task.detail = "走穹顶正门或经底片室侧门。暗场时交接星片会指出安全格，赶在落光前移入格内。"
 		task.active = combat.active_room == room
 		tasks.append(task)
 	tasks.append(_task("gate", "等待北侧升降台通路开启", "清除主穹顶完整守卫名单后，等待实体闸门完全开启", "等待北侧闸门开启 ×1", int(world.is_exit_open()), 1, world.is_exit_open()))
-	tasks.append(_task("exit", "登上北侧升降台", "穿过主穹顶北门，到升降台中央离站", "抵达升降台中央 ×1", int(world.won), 1, world.won))
+	var arrival: bool = "J" in world.visited
+	tasks.append(_task("lift", "登上北侧升降台", "读完黎的留言，穿过主穹顶北门。", "抵达北侧升降台 ×1", int(arrival), 1, arrival))
+	tasks.back().point = Vector2(-8,-168)
+	tasks.back().place = "北侧升降台"
+	var light := _task("exit","开启供光通道","在重燃台右侧听黎说明，确认只烧库存，启动供光通道。","[E] 交谈并确认点灯",int(world.won),1,world.won)
+	light.point = Vector2(-6.78,-169.95)
+	light.place = "重燃台右杆"
+	tasks.append(light)
 	return {"tasks": tasks, "chapter": "穿越日晷观测站", "ending": "已登上北侧升降台，完成观测站主线"}
 
 static func _task(id: String, title: String, detail: String, target: String, count: int, total: int, done: bool) -> Dictionary:
@@ -109,7 +119,7 @@ static func _third(world: Node3D) -> Dictionary:
 		_task("high","调节中央潮井的潮位总控","返回中央潮井，观察潮位总控与浮栈变化，寻找通往浮栈战区的路线","[E] 调节潮位总控 ×1",int(high),1,high),
 		_battle(p,&"E","e_guards","击败浮栈战区守卫","击败浮栈守卫 ×%d" % p.get_total_enemies(&"E")),
 		_battle(p,&"F","f_guards","击败蓄能工房守卫","击败工房守卫 ×%d" % p.get_total_enemies(&"F")),
-		_task("charge","检查蓄能工房的蓄能器","清除工房守卫后，观察蓄能器及周边线路，按 E 尝试操作","[E] 操作蓄能器 ×1",int(charged),1,charged),
+		_task("charge","调稳蓄能工房压力表","清除守卫后，按锻造记录的节拍给蓄能器加压。指针稳在第四格时蓄能完成。","[E] 三涨一停",world.devices.pressure,4,charged),
 		_task("highwalk","拉动蓄能工房维修手柄","在蓄能工房找到高架与维修门手柄，按 E 操作并观察通路变化","[E] 拉动维修手柄 ×1",int(world._highwalk),1,world._highwalk),
 		_task("low","检查中央潮井的潮位总控","从蓄能工房返回中央潮井，观察水路与总控石刻，寻找维修井通路","[E] 检查潮位总控 ×1",int(lowered),1,lowered),
 		_task("west","返回折流廊检查回流连接","返回折流廊，观察回流刻纹与导向台接口，按 E 尝试调整连接","[E] 检查回流连接 ×1",int(west),1,west),
@@ -119,6 +129,15 @@ static func _third(world: Node3D) -> Dictionary:
 		_task("gate","等待远航出口闸门升起","最终守卫清除后，等待实体出口闸门完全开启","等待远航闸门开启 ×1",int(world.is_exit_open()),1,world.is_exit_open()),
 		_task("exit","穿过远航出口","完成维修井泄压与中心闸庭清场后，穿过远航出口","穿过远航出口 ×1",int(world._exit_recorded),1,world._exit_recorded),
 	]
+	var brick := _task("well","寻找坊主的暗格","从中央潮井北闸进入中心闸庭。沿西侧井壁移动，对照遗书和水线挑一块砖。","[E] 撬开井壁暗格",int(world.devices.brick_open),1,world.devices.brick_open)
+	brick.point = Vector2(-6.75,-25)
+	brick.place = "中心闸庭西壁"
+	var lamp := _task("lamp","接过灯机","在西壁暗格旁接过灯机，读完警报残影。","[E] 取灯机并读警报",int(world.devices.alarm_read),1,world.devices.alarm_read)
+	lamp.point = Vector2(-5.35,-24.25)
+	lamp.place = "灯机"
+	tasks.insert(13,brick)
+	tasks.insert(14,lamp)
+	tasks[15].detail = "把坊主引入涨潮的水槽，冲掉沙甲。听他发问后，可按 E 出示工牌。"
 	# Water/orientation can be reversed and all puzzle state can be reset.
 	# Correct the current action instead of leaving a stale gold checkmark.
 	if not released:
@@ -129,4 +148,4 @@ static func _third(world: Node3D) -> Dictionary:
 		elif charged and world._highwalk and world._high:
 			tasks[9].done = false
 			tasks[9].count = 0
-	return {"tasks":tasks,"chapter":"解开古墓潮汐机关","ending":"已完成泄压与最终清场，成功穿过远航出口"}
+	return {"tasks":tasks,"chapter":"找回潮汐工坊的灯机","ending":"带着灯机，穿过远航出口"}

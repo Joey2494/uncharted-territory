@@ -44,7 +44,7 @@ func play_campaign() -> void:
 	check(progress.get_last_played_level() == &"level4" and not progress.is_completed(&"level4"),"进房写最近游玩，尚未通关")
 	check(hud.total_rooms == 12 and hud.room_segments.get_child_count() == 12,"按 12 个房间显示探索段")
 	var tracker: Control = hud.get_node("LevelObjective")
-	check(tracker._snapshot.tasks.size() == 7 and tracker._snapshot.tasks[0].id == "combat_B", "统一任务栏读取第四关主线，不访问第二关接口")
+	check(tracker._snapshot.tasks.size() == 8 and tracker._snapshot.tasks[0].id == "combat_B", "统一任务栏读取第四关主线，不访问第二关接口")
 	check(tracker.quest_map.open_map() and paused, "统一地图按钮可打开第四关地图")
 	check(tracker.quest_map.view.snapshot.rooms.size() == 12 and tracker.quest_map.view.snapshot.paths.size() == 16 and tracker.quest_map.view.snapshot.target.id == "combat_B", "第四关地图来自十二房和实际通路，标记首个主线目标")
 	tracker.quest_map.close_map()
@@ -83,7 +83,8 @@ func play_campaign() -> void:
 	for pair in [[0,2],[1,9],[2,8]]: level.puzzles.operate(&"digit",pair[0],pair[1])
 	level.puzzles.operate(&"submit")
 	await frames(75)
-	check(level.puzzles.calibrated and not paused,"数字柜解开后恢复战役")
+	check(level.puzzles.calibrated and not paused and host._story.has_evidence("coast_projection"),"数字柜解开后恢复战役并取得星片")
+	check(not level.layout.passage_open("E","K"),"主线无需白鸦账本")
 	await key_press(KEY_TAB)
 	check(not paused and not host._hud.get_node("LevelObjective").quest_map.root.visible,"Tab 不再打开第四关地图")
 	await key_press(KEY_M)
@@ -100,6 +101,7 @@ func play_campaign() -> void:
 	var boss = level.combat.boss_guard()
 	check(is_instance_valid(boss) and host._boss_bar.is_visible_in_tree(),"跨入主穹顶显示共享 Boss 条")
 	if not is_instance_valid(boss): return
+	check_trial_stars()
 	boss.take_damage(1)
 	check(host._boss_bar.hp_bar.value == boss.hp and host._boss_bar.hp_bar.max_value == boss.max_hp,"Boss 条跟随实际生命")
 	boss.take_damage(999)
@@ -174,3 +176,26 @@ func key_press(code: Key) -> void:
 	event.pressed = false
 	root.push_input(event)
 	await frames(2)
+
+func check_trial_stars() -> void:
+	var trial: Node3D = level.trial
+	var player: CharacterBody3D = level.player
+	var original := player.global_position
+	var life: int = player.hp + player.shield
+	for digit in [2,9,8]:
+		trial.advance(3.5)
+		check(trial.dark and trial.safe == digit and trial._chart.visible, "交接星片指出安全格 " + str(digit))
+		player.global_position = trial.global_position + trial.cell_center(digit)
+		trial.advance(3.4)
+		check(player.hp + player.shield == life and trial.cell_at(player.global_position) == digit, "入安全格免疫落光 " + str(digit))
+		trial.advance(1.1)
+		check(not trial.dark and not trial._wash.visible, "暗场后恢复明场")
+	player.global_position = trial.global_position + trial.cell_center(1)
+	player._invulnerability_remaining = 0
+	trial.advance(6.85)
+	check(player.hp + player.shield < life and trial.impacts == 4, "落光伤害与轮换判定同步")
+	var after: int = player.hp + player.shield
+	player._invulnerability_remaining = 0
+	trial.advance(0.1)
+	check(player.hp + player.shield == after, "每轮落光只结算一次")
+	player.global_position = original

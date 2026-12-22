@@ -225,12 +225,21 @@ func calibrate() -> void:
 	await frames(75)
 
 func mirrors() -> void:
+	check(not level.layout.passage_open("E","K"),"298 仅供电，不能单独打开旧镜室")
+	await use(&"p_ledger",Vector2(-1,0))
+	if failures: return
+	for i in 4: level.puzzles.operate(&"digit",i,[8,7,5,9][i])
+	level.puzzles.operate(&"submit")
+	check(level.puzzles.ledger_open and paused and level.puzzles.bench.line.text == level.puzzles.LI_NOTES,"账本开启百年封火手记")
+	level.puzzles.operate(&"close")
+	await frames(70)
+	check(level.layout.passage_open("E","K"),"8759 开放可选旧镜室")
 	await cross("E","K")
 	var runes: int = level.inventory.rune_count
 	var guards: int = level.inventory.guard_count
-	for action: StringName in [&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_beta",&"p_chart"]:
+	for action: StringName in [&"p_beta",&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_chart"]:
 		await use(action,Vector2(1,0))
-	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text == level.puzzles.CHART_HINT, "E 领取后显示星图提示")
+	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text.begins_with(level.puzzles.CHART_HINT), "E 领取后显示星图提示")
 	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 领取强化和守护各一枚")
 	level.puzzles.operate(&"close")
 	await use(&"p_chart",Vector2(1,0))
@@ -362,6 +371,10 @@ func route(mask: int) -> void:
 	await clear("I",3,4)
 	check(not level.finished,"清场后等待实际登台")
 	await cross("I","J")
+	if level.puzzles.film_claimed:
+		await use(&"p_window",Vector2(0,1))
+		check(level.puzzles.archive_delivered and level.puzzles.bench.line.text.contains("黎"),"J 档案窗接收值班成片")
+		level.puzzles.operate(&"close")
 	await go("J",0,-2)
 	await fold_needle(mask == 0)
 	if failures: return
@@ -380,7 +393,13 @@ func fold_needle(skip: bool) -> void:
 	if failures: return
 	check(not level.won,"登台后等玩家决定点灯")
 	check(level.inventory.try_interact_nearest() and not level.needle.is_folding,"黎先交代夜骨和七天时限")
-	check(level.inventory.try_interact_nearest() and level.needle.is_folding,"E 确认使用库存点灯")
+	if level.puzzles.story != null:
+		check(is_instance_valid(level.puzzles.story.panel) and paused,"J 拉杆第一次交互暂停说明")
+		await frames(5)
+		preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_E)
+		check(level.needle.is_folding and not paused, "E 确认使用库存点灯")
+	else:
+		check(level.inventory.try_interact_nearest() and level.needle.is_folding,"E 确认使用库存点灯")
 	await frames(2)
 	paused = true
 	var hold: Vector3 = level.needle._shutter.position

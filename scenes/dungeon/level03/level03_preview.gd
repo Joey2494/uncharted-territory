@@ -57,13 +57,14 @@ const STATIONS := {
 	&"reset": [Vector3(4, 0, 3.5), "重置机关"],
 	&"conductor": [Vector3(-29, 0, -2), "取用导体"],
 	&"director": [Vector3(-49, 0, 0), "折流导向台"],
-	&"charge": [Vector3(25, 0, -23), "蓄能器"],
+	&"charge": [Vector3(25, 0, -23), "蓄能器 · 三涨一停"],
 	&"highwalk": [Vector3(20, 0, -27), "高架与维修门手柄"],
 	&"release": [Vector3(-25, 0, -24), "泄压装置"],
 	&"service": [Vector3(-29, 0, -28), "维修小回环手柄"],
-	&"reward": [Vector3(46, 0, -24), "溢流记录与符文"],
+	&"reward": [Vector3(46, 0, -24), "日影锁 · 移灯入夜"],
 }
 
+@onready var devices := preload("res://scenes/dungeon/level03/workshop_devices.gd").new()
 var _high := false
 var _conductor := Conductor.RACK
 var _storage := Storage.EMPTY
@@ -105,6 +106,8 @@ func _ready() -> void:
 	_create_encounters()
 	_create_exit()
 	if _layout.has_method("finish_tomb"): _layout.finish_tomb(self)
+	add_child(devices)
+	devices.setup(self)
 	_refresh_world()
 	_player.run_failed.connect(_finish.bind(false))
 	_previous_reward_position = _player.global_position
@@ -114,6 +117,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _terminal or not _run_active:
 		return
+	devices.advance(delta)
 	_update_revival_drop()
 	_scatter_room_supply()
 	if _reset_armed > 0.0:
@@ -121,9 +125,15 @@ func _physics_process(delta: float) -> void:
 		var offset: Vector3 = _player.global_position - station.global_position
 		_reset_armed = maxf(_reset_armed - delta, 0.0) if offset.length() <= Station.REACH else 0.0
 	for encounter in _encounters:
-		encounter.try_activate()
-	if _exit_gate.is_open() and _storage == Storage.RELEASED and _progress.is_complete(&"G") and _exit_area.overlaps_body(_player):
+		if encounter._room_id != &"G" or devices.wake_king():
+			encounter.try_activate()
+	if is_completion_ready() and not _exit_gate.is_open(): _exit_gate.open_gate()
+	if _exit_gate.is_open() and is_completion_ready() and _exit_area.overlaps_body(_player):
 		_finish(true)
+
+
+func is_completion_ready() -> bool:
+	return devices.ready_to_leave()
 
 
 func get_storage_state() -> int:
@@ -185,7 +195,11 @@ func is_camera_target_relevant(actor: Node3D, _target: Node3D) -> bool:
 
 
 func station_available(action: StringName) -> bool:
-	return _run_active and not _terminal and STATIONS.has(action)
+	if not _run_active or _terminal: return false
+	if action == &"well":
+		return _storage == Storage.RELEASED and not devices.brick_open and _active_room == &""
+	if action == &"badge": return devices._badge.visible
+	return STATIONS.has(action)
 
 
 func get_reset_prompt() -> String:
@@ -199,7 +213,11 @@ func use_station(action: StringName) -> bool:
 	var message := ""
 	match action:
 		&"model":
-			message = "低水位走西侧地沟，高水位走东侧浮栈。只有 B 可切潮。北方中心闸门由维修井泄压开启。"
+			message = devices.preview()
+		&"well":
+			message = devices.pry()
+		&"badge":
+			message = devices.hand_badge()
 		&"tide", &"reset":
 			message = _use_tide_control(action)
 		&"conductor":
@@ -249,6 +267,8 @@ func use_station(action: StringName) -> bool:
 func _use_tide_control(action: StringName) -> String:
 	if _active_room != &"":
 		return "当前有战斗进行中，潮位总控暂时锁定。"
+	if devices.brick_open or devices.misses >= 3:
+		return "井壁已松动，潮井锁定在检修水位。"
 	if _tidal_routes_occupied():
 		return "潮位通道内有人，请等通道腾空。"
 	if action == &"tide":
@@ -265,6 +285,8 @@ func _use_tide_control(action: StringName) -> String:
 	_storage = Storage.EMPTY
 	_highwalk = false
 	_service = false
+	devices.reset_puzzle()
+	tide_changed.emit(false)
 	return "机关已重置 · 导体返回 C，保留清场记录和已领取奖励。"
 
 
@@ -293,8 +315,7 @@ func _charge() -> String:
 		return "蓄能输入只在高水位接通 · 通过高架返回 B 升潮。"
 	if _conductor != Conductor.EAST:
 		return "输入断开 · 检查 D 导向台的 △ 东向端口。可先开高架返回 B。"
-	_storage = Storage.STORED
-	return "已存能 · 停止输入后仍会保留。可到 I 检查回流条件。"
+	return devices.pump()
 
 
 func _release() -> String:
@@ -324,7 +345,10 @@ func _release() -> String:
 func _garden_reward() -> String:
 	if not _high:
 		return "高水位浮栈升起后才可访问花园。"
-	var record := "溢流记录 · 停机后，F 的储能可沿 □ 西向线路回流至 I。"
+	var record := "回信匣已开。旧图残页上有一截镜文。"
+	if not devices.sundial_open:
+		record = devices.turn_dial()
+		if not devices.sundial_open: return record
 	if _inventory.has_claimed(REWARD_ID):
 		return record
 	if Rewards.grant(_inventory, REWARD_ID, "l3_garden"):
@@ -350,7 +374,7 @@ func _create_barriers() -> void:
 		for x in [-2.4, -1.2, 0.0, 1.2, 2.4]:
 			_layout.box(view, Vector3(x, 0.75, 0), Vector3(0.14, 1.5, 0.28), color)
 		_layout.label(view, entry[2], Vector3(0, 1.85, 0), Color("fff1c7"))
-	_exit_gate = _make_combat_gate($Barriers, &"GJ", Vector3(0, 0, -36), false, false, "最终守卫未清除")
+	_exit_gate = _make_combat_gate($Barriers, &"GJ", Vector3(0, 0, -36), false, false, "须取回灯机，击败沙缚王并读完记录")
 
 
 func _create_stations() -> void:
@@ -381,7 +405,7 @@ func _create_stations() -> void:
 	_layout.label($Rooms/F, "← 高架回 B", Vector3(-4.6, 0.1, 1.6), Color("f9dc9d"), true)
 	_layout.label($Rooms/F, "支线 H 花园 →", Vector3(4.0, 0.1, 1.6), Color("b4f2ff"), true)
 	_layout.label($Rooms/I, "双链执刑官 · 清场后泄压", Vector3(-5.8, 0.09, -5.7), Color("ffc9a1"), true)
-	_layout.label($Rooms/G, "沙缚王 · 三式连攻", Vector3(-5.8, 0.09, -5.7), Color("ffc9a1"), true)
+	_layout.label($Rooms/G, "刻度井壁", Vector3(-5.8, 0.09, -5.7), Color("ffc9a1"), true)
 
 
 func _create_encounters() -> void:
@@ -424,6 +448,10 @@ func get_campaign_boss() -> CharacterBody3D:
 func _spawn_enemy(enemy_id: String, room_id: StringName, point: Vector3, node_name: String) -> CharacterBody3D:
 	var enemy := EnemyFactory.create(enemy_id, _player)
 	assert(enemy != null, "第三关敌人 ID 无效")
+	if enemy_id == "sand_king":
+		enemy.set_script(preload("res://scenes/dungeon/level03/workshop_king.gd"))
+		enemy.enemy_id = enemy_id
+		enemy.bind_target(_player)
 	enemy.name = node_name
 	enemy.set_meta("room", room_id)
 	enemy.position = point
@@ -497,8 +525,7 @@ func _battle_completed(id: StringName) -> void:
 	if _active_room == id:
 		_active_room = &""
 	if id == &"G":
-		_exit_gate.open_gate()
-		feedback.emit("最终守卫已清除 · 等待门升起，步入 J 远航出口。")
+		feedback.emit("读完坊主的留言，穿过 J 远航出口。" if devices.machine_taken else "战斗结束，去西侧井壁找出灯机。")
 	elif id == &"F":
 		feedback.emit("F 已清场 · 检查蓄能器，或先开高架与维修门。")
 	elif id == &"C":
@@ -511,6 +538,7 @@ func _battle_completed(id: StringName) -> void:
 
 
 func _refresh_world() -> void:
+	devices.set_line()
 	_layout.refresh(_high, _high and _conductor == Conductor.EAST, not _high and _conductor == Conductor.WEST and _storage == Storage.STORED)
 	_set_blocked(&"BC", _high)
 	_set_blocked(&"CD", _high)

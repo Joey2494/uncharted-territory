@@ -12,6 +12,9 @@ func run() -> void:
 	await route(15)
 	if not failures:
 		var result: Dictionary = current_scene._run_result
+		check(level.puzzles.restored_plan and current_scene._story.has_evidence("restored_plan"), "第三关旧图补全镜文")
+		check(current_scene._story.has_evidence("sealed_century") and current_scene._story.has_evidence("ledger_before_trial"),"百年封火手记触发专属对白")
+		check(current_scene._story.has_evidence("shift_archive"), "值班成片交给档案窗")
 		check(result.get("rooms_visited") == 12 and result.get("rooms_total") == 12, "战役正式结算记录十二个房间")
 		check(current_scene._hud.room_label.text.ends_with("12/12"), "战役 HUD 显示实际全探索十二房")
 		check(result.get("reward_claimed") and result.get("puzzle_solved"), "旧镜室符文与密码柜成果交给战役结算")
@@ -38,4 +41,5 @@ func start() -> void:
 	var boss: CharacterBody3D = level.get_campaign_boss()
 	check(is_instance_valid(boss) and not boss.visible and boss.collision_layer == 0 and not boss.take_damage(1), "尚未出场的执刑官不影响地图")
 	current_scene._on_run_started()
+	current_scene._story.grant_token("old_plan")
 	await frames(5)

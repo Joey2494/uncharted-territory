@@ -140,10 +140,25 @@ func refresh() -> void:
 				_button(bottom, "看小样", &"sample_view")
 				_button(bottom, "提示 %d/3" % state.hint_depth, &"hint").disabled = state.hint_depth == 3
 				_button(bottom, "离台", &"close")
+		&"p_ledger":
+			title.text = "白鸦的账本  /  旧镜室支线" if not state.ledger_open else "百年封火手记"
+			note.text = state.LEDGER
+			if state.ledger_open:
+				line.text = state.LI_NOTES
+				_button(_row(),"收起手记，前往旧镜室",&"close")
+			else:
+				line.text = state.LEDGER_CLUE if state.status == "" else state.status
+				for step in [1,-1]:
+					var row := _row()
+					for i in 4:
+						_button(row, ("＋ " if step == 1 else "－ ") + ["失联十位","失联个位","铺轨十位","铺轨个位"][i], &"digit", i, step)
+				var bottom := _row()
+				_button(bottom,"试开暗格",&"submit")
+				_button(bottom,"离台",&"close")
 		&"p_cabinet": state.cabinet.build_view(self)
 		&"p_chart":
 			title.text = "观测星图"
-			note.text = state.CHART_HINT
+			note.text = state.CHART_HINT + ("\n旧图补全南壁「暮入于夜，息而复明」。" if state.restored_plan else "")
 			line.text = "强化符文与守护符文已领取，可随时回到星图架重看提示。"
 			_button(_row(), "收起星图", &"close")
 		&"p_lightbox":
@@ -154,7 +169,7 @@ func refresh() -> void:
 			if state.plate_zoom >= 0:
 				line.text = ["Ⅰ  欠曝片  ·  三张脸在暗处留下清晰轮廓。", "Ⅱ  长曝片  ·  人脸过曝，铜镜里浮出相机。", "Ⅲ  侧光片  ·  握着快门线的手露了出来。"][state.plate_zoom]
 			elif state.film_developed:
-				line.text = "铜镜里，第四名值班员正替同伴按下快门。通往穹顶的侧门已开。"
+				line.text = "握着快门线的手上露出守灯人的袍纹。丁就是黎。穹顶侧门已开。"
 			else:
 				line.text = state.status if not state.status.is_empty() else "拖动滑轨或按左右键，接好快门线后确认显影。"
 			var zoom_row := _row()
@@ -172,9 +187,9 @@ func refresh() -> void:
 			_button(bottom, "离台取片" if state.film_developed and not state.film_claimed else "离台", &"close")
 		_:
 			var final_print: bool = state.display == &"p_window" and state.film_claimed
-			title.text = "档案窗" if state.display == &"p_window" else "下潜搜救档案"
-			note.text = "相纸背面印着一把小剪刀。有人用铅笔写：「交班前，再拍一张。」"
-			line.text = "显影后的路线到检修井中断。白鸦：下潜队在这里失联。待圣灯压退黑潮，沉城正路才能露出来。" if final_print else "原图缺了最后一段。白鸦的补记：搜救队改走工坊检修井，井下原有通路需用底片补齐。"
+			title.text = "档案窗" if state.display == &"p_window" else "熄灯之夜 · 值班合影"
+			note.text = "值班表写了四个人。晨班甲，午班乙，暮班丙，夜班丁。"
+			line.text = "黎：「原来你们连我也洗出来了。这张值班照，终于能把我们四个人一起留下了。」" if final_print else "镜外三个人，镜内一片暗。谁替他们按下快门？去夜班底片室看看。"
 			_button(_row(), "放回档案", &"close")
 	art.queue_redraw()
 	if key != "":
@@ -189,7 +204,7 @@ func _reader_controls() -> void:
 	var state = instrument
 	var phase: String = state.PHASES[state.exposure]
 	title.text = "三班追星  /  曝光轮"
-	note.text = "交班簿：两班会同时拍到交接星。三班都亮的那个点，是玻璃上的伤。"
+	note.text = "甲、乙、丙各拍一班星空。两班会同时拍到交接星。三班都亮的那个点，是玻璃上的伤。"
 	if state.reader_page == &"sample":
 		_sample_controls()
 		return
@@ -289,6 +304,15 @@ func _draw_art() -> void:
 					var saved: bool = phase in instrument.pinned
 					_draw_grid(Vector2(size.x / 2, 19), instrument.STAR_CELLS[phase] if saved else [], instrument.PHASES[phase] + ("片纸样" if saved else "片 · 尚未钉样"), false)
 				_: _draw_plate(Vector2(size.x / 2, 19), instrument.exposure)
+		&"p_ledger":
+			for i in 4:
+				var at := Vector2(size.x * (0.20 + 0.18 * i + (0.06 if i > 1 else 0.0)), size.y * 0.5)
+				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), Color("#25343a"))
+				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), TEAL if instrument.ledger_open else FRAME,false,2)
+				_text(str(instrument.years[i]), at + Vector2(-15,19), 49, PAPER)
+				if i%2 == 0:
+					_text("失联至今" if i == 0 else "铺轨至今", at + Vector2(8,-60),19,GOLD)
+			_text("已打开暗格" if instrument.ledger_open else "共等了多少年？",Vector2(size.x*0.5-48,178),16,TEAL)
 		&"p_safe":
 			if instrument.reader_page == &"sample":
 				_draw_sample()
@@ -364,7 +388,7 @@ func _draw_photo_view() -> void:
 			frame = state.plate_zoom if state.plate_zoom >= 0 else 3
 		elif state.display == &"p_window" and state.film_claimed: frame = 3
 		if state.display == &"p_lightbox" and state.plate_zoom >= 0:
-			# 放大该片最有辨识力的部位，核对局部的矿轨、断路和检修井标记。
+			# 放大该片最有辨识力的部位，核对局部的人像、铜镜与快门线。
 			var crops := [Rect2(15,42,231,108), Rect2(259,38,180,84), Rect2(311,78,125,59)]
 			var src: Rect2 = crops[frame]
 			src.position.x += frame*440

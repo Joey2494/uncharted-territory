@@ -321,7 +321,7 @@ func _handle_half_health(light: Node3D) -> bool:
 		var target := _at("I",Vector2(5.4,2.0),0)
 		_jailer.announce_advance(target)
 		_jailer.state_changed.emit("移步开道")
-		feedback.emit("女巫移步开道 · 百叶暂歇，绕至东侧扳杆")
+		feedback.emit("黎移步开道 · 百叶暂歇，绕至东侧扳杆")
 		return true
 	return false
 
