@@ -88,6 +88,7 @@ func wake() -> void:
 
 func take_damage(amount: int) -> bool:
 	if not is_encounter_active() or shield or amount <= 0 or not world.is_run_active() or world.player.is_dead(): return false
+	if enemy_id == "furnace" and world.has_method("furnace_locked") and world.furnace_locked(): return false
 	hp = maxi(0,hp-amount)
 	if chief and phase == 1 and hp <= max_hp/2:
 		hp = max_hp/2
@@ -139,6 +140,7 @@ func _physics_process(delta: float) -> void:
 			if p.distance_to(aim) <= radius and not world.protected_at(p) and _clear_line(p):
 				world.player.take_direct_damage(2 if chief else 1,position)
 			cooldown = (1.55 if phase == 1 else 0.98) if chief else 1.8
+			if enemy_id == "furnace" and world.has_method("relief_delay"): cooldown += world.relief_delay()
 			state_changed.emit("余波")
 		return
 	cooldown -= delta

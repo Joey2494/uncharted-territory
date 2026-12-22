@@ -50,12 +50,12 @@ func _build() -> void:
 	# Colonnades and heavy manifolds are entirely outside the authored floor bounds.
 	for x in [-18,-8,2,12,22,32,42,52]:
 		for side: int in [-1,1]:
-			var z: float=side*(8.0 if x<12 else 15.0)
+			var z: float=side*(26.0 if x<30 else 15.0)
 			_pier(Vector3(x,-1,z))
 			_pipe(Vector3(x-4,2,z),Vector3(x+4,2,z),.34)
 			_pipe(Vector3(x,2,z),Vector3(x,4.3,z),.25)
 	for side: int in [-1,1]:
-		for x in [18,26,38,46,54]:
+		for x in [15,26,38,46,54]:
 			var at:=Vector3(x,.7,side*(10.85 if x<30 else 12.35))
 			Art.box(self,at,Vector3(1.9,.88,.05),iron)
 			for i in 5: Art.box(self,at+Vector3(-.72+i*.36,0,-.035),Vector3(.035,.72,.025),bronze)
@@ -86,25 +86,25 @@ func _build() -> void:
 	set_meta("visual_only",true)
 
 func _exhaust_hall() -> void:
-	Art.box(self,Vector3(18,-5,0),Vector3(96,2,48),soot)
+	Art.box(self,Vector3(18,-5,0),Vector3(96,2,70),soot)
 	for x in [32,40,48,56]:
-		Art.box(self,Vector3(x,3,-17),Vector3(1.7,8,1.8),soot)
-		for side: int in [-1,1]: Art.box(self,Vector3(x+side*.65,3,-16),Vector3(.18,6,.15),bone)
-		Art.box(self,Vector3(x,6.7,-17),Vector3(2.2,.35,2.2),bone)
+		Art.box(self,Vector3(x,3,-28),Vector3(1.7,8,1.8),soot)
+		for side: int in [-1,1]: Art.box(self,Vector3(x+side*.65,3,-27),Vector3(.18,6,.15),bone)
+		Art.box(self,Vector3(x,6.7,-28),Vector3(2.2,.35,2.2),bone)
 		if x<56:
 			for i in 6:
 				var a:=float(i)/6
 				var b:=float(i+1)/6
-				Art.rod(self,Vector3(x+a*8,6.4+sin(a*PI)*2.3,-17),Vector3(x+b*8,6.4+sin(b*PI)*2.3,-17),.22,bone)
-		var center:=Vector3(x+3.4,-1,-20)
+				Art.rod(self,Vector3(x+a*8,6.4+sin(a*PI)*2.3,-28),Vector3(x+b*8,6.4+sin(b*PI)*2.3,-28),.22,bone)
+		var center:=Vector3(x+3.4,-1,-31)
 		Art.rod(self,center,center+Vector3.UP*7,2.0,iron,.82)
 		for y in [1,3,5.8]: Art.ring(self,center+Vector3.UP*y,2.02-y*.05,.075,bronze)
-		_pipe(center+Vector3.UP*5,Vector3(x+3.4,5,-16.6),.55)
+		_pipe(center+Vector3.UP*5,Vector3(x+3.4,5,-27.6),.55)
 
 func _civilization_lighting() -> void:
 	var warm := Art.material(Color("eed8b3"),false,true)
 	warm.emission_energy_multiplier=.45
-	for x in [-18,-8,2,12,22,34,46,54]:
+	for x in [-20,-8,4,12,25,34,46,54]:
 		for side: int in [-1,1]:
 			var z: float=side*(4.65 if x<12 else (10.35 if x<30 else 11.85))
 			var origin:=Vector3(x,0,z)
