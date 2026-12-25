@@ -1,11 +1,11 @@
 extends Node3D
 ## Adapter for the combat API. Meshes and materials are stored in independent model scenes.
 const MODELS := {
-	"bone_axe":preload("models/BoneAxeModel.tscn"),
-	"bone_spike":preload("models/BoneSpikeModel.tscn"),
-	"tomb_sword":preload("models/TombSwordModel.tscn"),
-	"chain_jailer":preload("models/ChainJailerModel.tscn"),
-	"sand_king":preload("models/SandKingModel.tscn")}
+	"bone_axe":preload("models/BoneAxeCombat.scn"),
+	"bone_spike":preload("models/BoneSpikeCombat.scn"),
+	"tomb_sword":preload("models/TombSwordCombat.scn"),
+	"chain_jailer":preload("models/ChainJailerCombat.scn"),
+	"sand_king":preload("models/SandKingCombat.scn")}
 var _model: Node3D
 func build(id: String, _tint: Color) -> void:
 	_model=get_node_or_null("Model")

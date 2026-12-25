@@ -26,6 +26,8 @@ func verify_cover(cover_name: String, guard_name: String, other_name: String, si
 	map.begin_run()
 	var player: CharacterBody3D = map.get_node("Player")
 	var guard = map.get_node("Enemies/" + guard_name)
+	map.get_node("l2_hub").battle_started.connect(func(_id: StringName) -> void:
+		for name in ["Hub3", "Hub4"]: map.get_node("Enemies/" + name).process_mode = Node.PROCESS_MODE_DISABLED)
 	var shots: Array[int] = []
 	guard.attack_resolved.connect(func(kind: int, _strike: int) -> void: shots.append(kind))
 	# 两块岩石已经错开。沿各自空旷的一侧建立相同的正面视线。

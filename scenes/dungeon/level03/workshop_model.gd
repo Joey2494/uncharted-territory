@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## 沙盘只演示当前潮位下的地形。闸门、守卫和手柄的附加条件另列，不改动正式机关。
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const FONT = preload("res://scenes/ui/dungeon_font.tres")
 const PLACES := {"A":Vector2(400,355),"B":Vector2(400,264),"C":Vector2(237,264),
 	"D":Vector2(74,264),"E":Vector2(563,264),"F":Vector2(563,160),"H":Vector2(726,160),
@@ -31,7 +32,7 @@ func _ready() -> void:
 	controls.size = Vector2(744,44)
 	controls.add_theme_constant_override("separation",12)
 	switch = _button("切换预览",toggle)
-	_button("查阅手记  Tab",_journal)
+	_button("查阅手记  " + Keys.key("open_journal"),_journal)
 	_button("收起沙盘  Esc",dismiss)
 	shade.resized.connect(_place)
 	_place()
@@ -83,11 +84,10 @@ func _journal() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not opened or not event is InputEventKey or not event.pressed or event.echo: return
-	match event.keycode:
-		KEY_TAB: _journal()
-		KEY_ESCAPE: dismiss()
-		KEY_E: toggle()
-		_: return
+	if Keys.pressed(event, "open_journal"): _journal()
+	elif event.keycode == KEY_ESCAPE: dismiss()
+	elif Keys.pressed(event, "interact"): toggle()
+	else: return
 	get_viewport().set_input_as_handled()
 
 func _line(a: String, b: String, tint: Color, bend := Vector2.ZERO) -> void:

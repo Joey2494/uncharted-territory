@@ -19,9 +19,9 @@ func run() -> void:
 		if not body is StaticBody3D: continue
 		var visual: Node3D = body.get_node("StoneCover")
 		check(visual.get_meta("cavern_geometry") == "cover" and not body.get_node("Mesh").visible,"existing combat cover is visibly a natural boulder")
-		var box: BoxShape3D = body.get_node("CollisionShape3D").shape
+		var box: ConvexPolygonShape3D = body.get_node("CollisionShape3D").shape
 		var mesh: MeshInstance3D = visual.get_node("FracturedBoulder")
-		check(mesh.mesh.get_aabb().size.is_equal_approx(box.size),"boulder bounds still advertise the original collider dimensions")
+		check(mesh.mesh.get_aabb().size.is_equal_approx(box.get_debug_mesh().get_aabb().size),"boulder bounds still advertise the original collider dimensions")
 		var points: PackedVector3Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var outward := true
 		for i in range(0,points.size(),3):
@@ -55,7 +55,7 @@ func inspect_region(region: Node3D) -> void:
 		original.set(key,region.get(key))
 	root.add_child(original)
 	await frames(1)
-	check(physics_signature(original) == physics_signature(region),String(region.name)+": complete collider set matches the untouched region builder")
+	check(physics_signature(original) == physics_signature(region, true),String(region.name)+": complete collider set matches the untouched region builder")
 	original.free()
 	var roots := geology(region)
 	check(not roots.is_empty() and not region.get_node("Geometry/Floor/MeshInstance3D").visible,String(region.name)+": masonry replaced by natural sediment and rock")
@@ -155,12 +155,13 @@ func verify_camera_fade(map: Node3D) -> void:
 	for mesh in faded: restored = restored and mesh.material_override == null
 	check(restored,"cave wall materials restore after the camera clears them")
 
-func physics_signature(region: Node3D) -> Array:
+func physics_signature(region: Node3D, base_only := false) -> Array:
 	var result: Array = []
 	for node in descendants(region):
 		if node is CollisionShape3D and node.get_parent() is StaticBody3D:
 			var body: StaticBody3D = node.get_parent()
-			result.append([String(region.get_path_to(node)),body.transform,node.transform,node.shape.size,body.collision_layer,body.collision_mask])
+			if base_only and body.is_in_group("mine_rocks"): continue
+			result.append([String(region.get_path_to(node)),body.transform,node.transform,node.shape.get_debug_mesh().get_aabb(),body.collision_layer,body.collision_mask])
 	return result
 func geometry_signature(region: Node3D) -> Array:
 	var result: Array = []

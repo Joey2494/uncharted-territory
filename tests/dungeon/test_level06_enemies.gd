@@ -207,6 +207,8 @@ func furnace() -> void:
 	boss.set_encounter_active(true)
 	boss._cooldown = 0
 	release(boss, "breath")
+	check(get_nodes_in_group("l6_projectiles").size() == 3, "second fan starts with three")
+	boss._physics_process(.016)
 	check(get_nodes_in_group("l6_projectiles").size() == 5, "second fan")
 	player.hp = 0
 	boss._physics_process(0.05)

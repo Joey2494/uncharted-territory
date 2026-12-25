@@ -1,4 +1,5 @@
 extends SceneTree
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
 const Early = preload("res://data/enemy_balance.gd")
 const Third = preload("res://addons/ziyuan_level03/catalog.gd")
 const Rooms = preload("res://addons/ziyuan_level04/room_catalog.gd")
@@ -10,8 +11,8 @@ const Codex = preload("res://data/enemy_codex.gd")
 # 王城首次遭遇显示战役房间属性。独立实验室仍用 Fifth 的默认属性。
 const PALACE_CODEX_STATS := {
 	"palace_maid": Vector2i(13, 2),
-	"headless_guard": Vector2i(17, 3),
-	"crown_shadow": Vector2i(22, 3),
+	"headless_guard": Vector2i(8, 1),
+	"crown_shadow": Vector2i(34, 4),
 	"lightless_king": Vector2i(76, 3),
 }
 const Rewards = preload("res://data/reward_balance.gd")
@@ -66,7 +67,7 @@ func early_actor(path: String) -> Node3D:
 	return actor
 
 func check_upgrades() -> void:
-	Profile.override_path = "res://.godot/enemy-balance-profile.cfg"
+	Profile.override_path = "user://enemy-balance-%d.cfg" % OS.get_process_id()
 	Profile.ensure_loaded()
 	Profile.character_upgrades = {}
 	Profile.weapon_upgrades = {}
@@ -75,6 +76,8 @@ func check_upgrades() -> void:
 		var entry := config(id)
 		check(not entry.is_empty(), id + " has authored balance")
 		var expected: Vector2i = PALACE_CODEX_STATS.get(id, Vector2i(entry.hp, entry.damage))
+		if id in ["bone_axe", "bone_spike", "tomb_sword", "chain_jailer"]: expected.x += 2
+		if id in ["dawn_shade", "sun_puppet", "iron_thistle", "spore_guard"]: expected.x += 3
 		var displayed := Codex.stats(id)
 		check(Vector2i(displayed.hp, displayed.damage) == expected and displayed.speed == entry.speed, id + " codex matches campaign balance")
 		if id not in ["broodling", "spore_guard"]:
@@ -86,10 +89,8 @@ func check_upgrades() -> void:
 		var base := Weapons.definition(id)
 		Profile.weapon_upgrades[id] = {"level":3}
 		var upgraded := Weapons.definition(id)
-		check(upgraded.damage == base.damage + 1 and upgraded.interval <= base.interval, id + " upgrades retain damage and cadence gains")
-		for enemy in ["ruin_guard", "bone_axe", "sun_puppet", "palace_maid", "lightless_king"]:
-			var hp: int = config(enemy).hp
-			check(ceili(float(hp) / upgraded.damage) < ceili(float(hp) / base.damage), id + " upgrade reduces hits against " + enemy)
+		check(upgraded.damage == base.damage and upgraded.damage_percent == 10 and upgraded.interval <= base.interval,
+			id + " 武器满级提供 10% 伤害并保留原有或更快的出手速度")
 	for id in Characters.IDS:
 		var base := Characters.definition(id)
 		Profile.character_upgrades[id] = {"hp":5, "energy":5, "shield":3}
@@ -101,9 +102,11 @@ func check_upgrades() -> void:
 	check(Early.ENEMIES.broodling.gold == 0 and Fourth.ENEMIES.spore_guard.gold == 0 and Rooms.ENEMIES.dawn_echo.gold == 0, "summons and decoys cannot farm gold")
 	var map := preload("res://scenes/dungeon/dungeon_map.gd").new()
 	var exploration_gold: int = map.room_gold_rewards.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+	var direct: int = map.room_gold_rewards.EntranceHall + Early.ENEMIES.gatekeeper.gold + Rewards.task("l1_boss").gold
+	check(direct >= Profile.PRICES.lan and Profile.PRICES == {"lan":50,"iron":60,"astra":70}, "不计支线和随机补给，主路金币足以解锁首名角色")
 	map.free()
 	var first_run: int = Early.ENEMIES.ruin_guard.gold + Early.ENEMIES.gatekeeper.gold + Rewards.task("l1_boss").gold + Rewards.task("l1_puzzle").gold + exploration_gold
-	check(first_run == 100, "first level full authored gold equals 100")
+	check(first_run == 100, "首关巡守战、解谜、探索及首领的固定金币合计 100，未含额外铜甲挑战")
 	check(first_run >= Rules.COSTS.hp[0] + Rules.weapon_cost("traveler", 0), "first run funds health and first weapon tier")
 	check(Rules.COSTS.hp.reduce(func(a: int, b: int) -> int: return a + b, 0) == 400, "health upgrade costs unchanged")
 	Profile.character_upgrades = {}
@@ -113,13 +116,13 @@ func check_early_combat() -> void:
 	var guard := early_actor("res://scenes/enemies/MeleeEnemy.tscn")
 	var swing: Node = guard.get_node("MeleeAttack")
 	check(guard.max_hp == 6 and guard.gold_reward == 14 and swing.attack_damage == 2, "first guard uses actual upgraded stats")
-	check(is_equal_approx(swing.windup_duration, 0.4) and is_equal_approx(swing.recovery_duration, 0.28), "guard windup and recovery unchanged")
+	check(swing.windup_duration >= 0.5 and swing.recovery_duration >= 0.6, "guard advertises a half-second windup and full recovery")
 	guard.get_node("Visuals").rotation.y = 0
 	await frames()
 	check(swing.try_attack(), "guard starts a real attack")
 	guard.take_damage(1)
 	check(swing.is_attacking() and guard.get_hurt_time_remaining() == 0, "ordinary hit does not cancel guard windup")
-	swing._physics_process(0.39)
+	swing._physics_process(swing.windup_duration - 0.01)
 	check(target.hp == 100, "guard deals no windup damage")
 	swing._physics_process(0.02)
 	check(target.hp == 98, "guard real swing deals two damage")
@@ -167,7 +170,7 @@ func check_early_combat() -> void:
 		if spider.attack_kind == 0:
 			var shots := get_nodes_in_group("creature_hazards")
 			check(shots.size() == 1 and shots[0].hit_damage == 2, "real silk projectile inherits new damage")
-		check(spider.brood_wave_size == 8 and spider.brood_alive_limit == 16, id + " summon caps unchanged")
+		check(spider.brood_wave_size == 2 and spider.brood_alive_limit == 4, id + " encounter-wide cap and two-spider window")
 		spider.cancel_combat()
 		spider.queue_free()
 		for shot in get_nodes_in_group("creature_hazards"): shot.queue_free()
@@ -214,17 +217,52 @@ func check_real_lock_on() -> void:
 	await frames(24)
 	check(guard.hp == 5, "locked base sword hit deals one damage to new health")
 	await frames(10)
+	# 保持同一个真实目标，逐次重置其被击退后的位置，让 10 次挥剑都命中且不提前击杀。
+	guard.max_hp = 50
+	guard.hp = 50
 	Profile.weapon_upgrades.traveler = {"level":3}
 	loadout.refresh_upgrades()
-	check(loadout.try_attack(), "same lock-on attack works with upgraded weapon")
-	await frames(24)
-	check(guard.hp == 3, "upgraded locked sword hit deals two damage to same enemy")
+	for level in [0, 3]:
+		Profile.character_upgrades.knight = {"attack":level}
+		var start: int = guard.hp
+		for n in 10:
+			guard.position = Vector3(11.25, 0, 0)
+			await frames(2)
+			check(loadout.try_attack(), "升级旅人短剑实际发起第 %d 次攻击" % (n+1))
+			await frames(32)
+			var expected := n + 1 + floori((n+1) * (0.1 if level == 0 else 0.3))
+			check(start - guard.hp == expected, "第 %d 次命中累计伤害符合百分比与 30%% 上限" % (n+1))
+		print("旅人短剑满级，角色攻击等级 %d，十次物理命中合计 %d 点" % [level, start - guard.hp])
+	Profile.character_upgrades = {}
+	for id in Rules.WEAPONS:
+		Profile.weapon_upgrades[id] = {"level":3}
+		var stats := Weapons.definition(id)
+		loadout.slots[0].definition = stats
+		for level in [0, 1, 2, 3]:
+			Profile.character_upgrades.knight = {"attack":level}
+			var damage := 0
+			for n in 10: damage += player.get_attack_damage(stats.damage)
+			check(damage == stats.damage * (10 + mini(3, 1+level)), id + " 使用实际角色伤害函数验证各级累计伤害与上限")
+		# 满级伤害按累积小数逐击取整。连续清十只，比较相同生命和基础武器下的总次数。
+		for enemy in ["ruin_guard", "bone_axe", "sun_puppet", "palace_maid", "lightless_king"]:
+			var hp: int = Codex.stats(enemy).hp
+			var before := ceili(float(hp) / stats.damage) * 10
+			var hits := 0
+			for count in 10:
+				var remaining := hp
+				while remaining > 0 and hits <= before:
+					remaining -= player.get_attack_damage(stats.damage)
+					hits += 1
+			check(hits < before, id + " 角色和武器满级后对十只 " + enemy + " 的总命中次数减少")
+	Profile.character_upgrades = {}
 	Profile.weapon_upgrades = {}
 	player.queue_free()
 	guard.queue_free()
 	await frames()
 
 func run() -> void:
+	for chapter in range(1,8):
+		check(Motion.level_hp(6, chapter) == 5+chapter and Motion.level_hp(0, chapter) == 0, "第 %d 章生命线性增加，召唤物保留固定判定" % chapter)
 	check_upgrades()
 	world = Node3D.new()
 	root.add_child(world)

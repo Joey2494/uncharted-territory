@@ -1,5 +1,6 @@
 extends CanvasLayer
-## 观测台共用的近景读片面板。方向键与 Enter 操作按钮，Tab 临时对照本关手记。
+## 观测台共用的近景读片面板。方向键与 Enter 操作按钮，手记键可临时对照本关记录。
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const FONT := preload("res://scenes/ui/dungeon_font.tres")
 const GOLD := Color("#e3bc80")
 const PAPER := Color("#eee7d6")
@@ -47,7 +48,7 @@ func _ready() -> void:
 	journal_button.add_theme_font_override("font", FONT)
 	journal_button.add_theme_font_size_override("font_size", 16)
 	journal_button.add_theme_stylebox_override("normal",_box(Color("#233742"),FRAME,10,1))
-	journal_button.text = "手记  Tab"
+	journal_button.text = "手记  " + Keys.key("open_journal")
 	journal_button.pressed.connect(_journal)
 	_label(column, note, 16, PAPER)
 	art.custom_minimum_size.y = 195
@@ -93,7 +94,7 @@ func _journal() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not shade.visible: return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB and instrument.story != null:
+	if Keys.pressed(event, "open_journal") and instrument.story != null:
 		get_viewport().set_input_as_handled()
 		_journal()
 		return
@@ -190,9 +191,9 @@ func refresh() -> void:
 			if not state.cabinet.found: _button(row, "查找冲洗笔记（可选）", &"cabinet")
 			_button(row, "收起档案", &"close")
 		&"p_chart":
-			title.text = "观测星图"
-			note.text = state.CHART_HINT + ("\n旧图补全南壁「暮入于夜，息而复明」。" if state.restored_plan else "")
-			line.text = "强化符文与守护符文已领取，可随时回到星图架重看提示。"
+			title.text = "旧镜室  /  南壁镜文"
+			note.text = state.mirror_text()
+			line.text = "强化符文与守护符文已领取，可随时回星图架重读。" if state.mirror_claimed else "背包已满，符文留在星图架上，可稍后再来。"
 			_button(_row(), "收起星图", &"close")
 		&"p_lightbox":
 			title.text = "夜班冲洗灯台"

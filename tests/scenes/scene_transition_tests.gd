@@ -1,14 +1,9 @@
-extends SceneTree
+extends "res://tests/dungeon/test_campaign_flow.gd"
 ## Run with -- --failure to separately exercise an intentionally invalid PackedScene.
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const CAMPAIGN = preload("res://scripts/integration/campaign_progress.gd")
 const CHARACTERS = preload("res://scenes/player/character_catalog.gd")
 const NAVIGATION = preload("res://scripts/integration/menu_navigation.gd")
-const FIRST := "res://Main.tscn"
-const SECOND := "res://scenes/dungeon/Level02Run.tscn"
 var host: Node
-var checks := 0
-var failures := 0
 var scene_changes := 0
 
 func _initialize() -> void: run.call_deferred()
@@ -29,7 +24,7 @@ func run() -> void:
 			await repeated_result_actions(action)
 		await detached_and_deleted_host()
 	paused = false
-	root.get_node("MusicManager").stop_music()
+	await root.get_node("MusicManager").stop_music_and_drain()
 	if is_instance_valid(current_scene): current_scene.queue_free()
 	await frames(3)
 	print("SCENE_TRANSITION_RESULT %d checks, %d failures" % [checks,failures])
@@ -126,13 +121,12 @@ func repeated_pause_actions() -> void:
 func win_first_level() -> void:
 	await start_lan()
 	host._player._invulnerability_remaining = 1000.0
-	await go(Vector3(0,0.05,-23))
-	host._dungeon.get_node("MeleeEnemy").take_damage(999)
+	await go(host._player, Vector3(0,0.05,-18))
+	await watch_order(host,false)
+	await go(host._player,Vector3(1,0.05,-47.7))
+	await defeat(host._dungeon,["RuinGatekeeper"])
 	await create_timer(1.2).timeout
-	await go(Vector3(22,0.05,-23))
-	host._boss.take_damage(999)
-	await create_timer(1.2).timeout
-	await go(Vector3(30,0.05,-45))
+	await go(host._player,Vector3(0,0.05,-72))
 	check(host.get_run_state()==host.RunState.VICTORY,"real level-one exit produces settlement")
 
 func repeated_result_actions(action: String) -> void:
@@ -197,7 +191,7 @@ func failure_and_retry() -> void:
 
 func one_host() -> void:
 	check(root.get_children().filter(func(n: Node) -> bool: return n.has_method("get_run_state")).size()==1,"only one live game host remains")
-func go(point: Vector3) -> void:
+func move_to(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	await frames(6)

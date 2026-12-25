@@ -78,7 +78,7 @@ anchor_bottom = 1.0
 offset_left = 14.0
 offset_top = -39.0
 theme = SubResource("FontTheme")
-text = "WASD 移动   E 操作   J 攻击   K 法术   空格闪避"
+text = ""
 
 [node name="Boss" type="PanelContainer" parent="HUD"]
 visible = false

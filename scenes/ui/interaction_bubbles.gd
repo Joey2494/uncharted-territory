@@ -1,4 +1,5 @@
 extends Node
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## UI-only projections of the inventory's existing interaction selection.
 var dock: Node
 var hud: Control
@@ -109,13 +110,8 @@ func _hide() -> void:
 
 func _process(_delta: float) -> void:
 	_hide()
-	if not dock.is_running(): return
-	# Task rows retain actions/quantities; key instructions belong to bubbles.
+	if not dock.is_running() or not is_instance_valid(host) or host.get("_items") == null: return
 	var quest: Control = hud.get_node_or_null("LevelObjective")
-	if quest != null:
-		for name in ["QuestDetail","QuestTarget"]:
-			var label: Label = quest.get_node("%"+name)
-			label.text = label.text.replace("[E] ","").replace("按 E ","").replace("[E]","")
 	var items: Node = host._items
 	target = items._get_nearest_interaction_target()
 	if is_instance_valid(target):
@@ -127,19 +123,26 @@ func _process(_delta: float) -> void:
 			var prompt: String = target.get_interaction_prompt()
 			# The key cap replaces only the marker; names, actions and restrictions
 			# remain together, with the existing responsive label handling wrapping.
-			text = prompt.replace("[E] ","").replace("[E]","").strip_edges()
-		_copy(interaction,["E"],text)
-		interaction.visible = place_world(interaction,target.global_position+Vector3.UP*1.5)
+			var cap := "[" + Keys.key("interact") + "]"
+			var lines := prompt.split("\n")
+			for i in lines.size():
+				lines[i] = lines[i].strip_edges().trim_prefix("[E]").trim_prefix(cap).strip_edges()
+			text = "\n".join(lines).strip_edges()
+		var special := target.is_in_group("combat_story_interaction")
+		interaction.get_theme_stylebox("panel").border_color = Color("ffda55") if special else Color("98a699")
+		_copy(interaction,[Keys.key("interact")],Keys.text(text))
+		interaction.visible = place_world(interaction,host._player.global_position+Vector3.UP*2.65 if items.in_combat() or host.level_id == 2 else target.global_position+Vector3.UP*1.5)
 	# 只有明确的闪避预警使用行动气泡。其余反馈保留原文，
 	# 例如说明取样后可按 E 拾取补给，或路线里包含 Tab。
 	var feedback: String = hud._feedback_active.get("text","")
-	if int(hud._feedback_active.get("priority",0)) >= 80 and (feedback.contains("按 Space") or feedback.contains("按空格")):
-		_copy(action,["Space"],feedback.replace("按 Space ","").replace("按空格",""))
+	var dodge := Keys.key("dodge")
+	if int(hud._feedback_active.get("priority",0)) >= 80 and (feedback.contains("按 "+dodge) or feedback.contains("按空格")):
+		_copy(action,[Keys.key("dodge")],feedback.replace("按 "+dodge,"").replace("按空格",""))
 		feedback_visible = place_world(action,host._player.global_position+Vector3.UP*2.2)
 		action.visible = feedback_visible
 	var button: Button = hud.get_node("LevelObjective/%MapButton")
 	if not button.disabled and (button.is_hovered() or button.has_focus()):
-		_copy(map_tip,["M"],"打开地图")
+		_copy(map_tip,[Keys.key("open_map")],"打开地图")
 		map_tip.visible = place_screen(map_tip,Vector2(quest.get_global_rect().end.x,button.get_global_rect().get_center().y),dock.obstacles())
 
 func place_world(panel: Control, point: Vector3) -> bool:

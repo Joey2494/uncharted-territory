@@ -17,16 +17,16 @@ func _run() -> void:
 	original.get_node("Layout").set_script(BASE)
 	original.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(original)
+	for frame in 8: await process_frame
 	await physics_frame
-	await process_frame
 	var original_physics := _physics(original)
 	original.queue_free()
 	await process_frame
 	var level := SCENE.instantiate()
 	level.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(level)
+	for frame in 8: await process_frame
 	await physics_frame
-	await process_frame
 	var art_physics := _physics(level)
 	_check(original_physics == art_physics,"Stations, gates, pickups and actors preserve their original collision shapes and settings")
 	stats["unchanged_gameplay_shapes"] = art_physics.size()
@@ -67,6 +67,14 @@ func _run() -> void:
 	_check(counts.get("arch",0) == 8 and counts.get("sarcophagus",0) == 4,"Eight solid portals and four distinct burial recesses are present")
 	_check(counts.get("sand_basin",0) == 2 and counts.get("altar",0) == 10,"Settling sand stays local and all ten interaction altars are skinned")
 	_check(level.get_node("Layout")._burials.size() == 4,"Burial cavities occupy four different rooms")
+	var terrain := level.find_child("WindSculptedSand",true,false) as MeshInstance3D
+	_check(terrain != null and terrain.material_override is ShaderMaterial and terrain.material_override.shader == preload("res://scenes/dungeon/level03/desert_stone.gdshader") and terrain.material_override.get_shader_parameter("dunes"),"Warm sand includes wind-sculpted dune geometry")
+	var pavement := level.find_child("WornCutStonePavement",true,false) as MeshInstance3D
+	_check(pavement != null and pavement.material_override is ShaderMaterial and pavement.material_override.shader == preload("res://scenes/dungeon/level03/temple_paving.gdshader"),"Paving keeps the weathered masonry shader")
+	var sandstone := level.find_child("ThickSandstoneCourses",true,false) as MeshInstance3D
+	_check(sandstone != null and sandstone.material_override is StandardMaterial3D and sandstone.material_override.albedo_texture is NoiseTexture2D,"Weathering varies across individual stone courses")
+	var sun: DirectionalLight3D = level.get_node("Sun")
+	_check(sun.light_color.r > sun.light_color.b and absf(sun.rotation.y)>0.5,"Raking sunlight comes from the warm side of the sky")
 	var torch_lights := 0
 	var shadow_lights := 0
 	for light in level.find_children("*","OmniLight3D",true,false):
@@ -101,7 +109,20 @@ func _run() -> void:
 	var enemy: CharacterBody3D = level.get_node("Enemies").get_child(0)
 	var native_enemy_script = load("res://addons/ziyuan_level03/enemy.gd")
 	for guardian in level.get_node("Enemies").get_children():
-		_check(guardian.has_node("TombMummyPresentation") and guardian.get_node("Visuals/Model").visible and guardian.get_script() == native_enemy_script,"Linen decorates the native enemy without replacing its model, weapon or AI: "+guardian.enemy_id)
+		_check(guardian.has_node("TombMummyPresentation") and guardian.get_node("Visuals/Model").visible and (guardian.get_script() == native_enemy_script or (guardian.is_boss() and guardian.get_script().get_base_script() == native_enemy_script)),"Linen decorates the native enemy without replacing its model, weapon or AI: "+guardian.enemy_id)
+	var samples := {}
+	for guardian in level.get_node("Enemies").get_children():
+		if samples.has(guardian.enemy_id): continue
+		var points := 0
+		var calls := 0
+		for part in guardian.get_node("Visuals/Model").find_children("*","MeshInstance3D",true,false):
+			for i in part.mesh.get_surface_count():
+				var data: Array = part.mesh.surface_get_arrays(i)
+				calls += 1
+				points += data[Mesh.ARRAY_INDEX].size() if data[Mesh.ARRAY_INDEX] != null else data[Mesh.ARRAY_VERTEX].size()
+		samples[guardian.enemy_id] = [calls,points/3]
+		_check(calls <= 48 and points < 90000 and points > 6000,"Combat meshes keep articulated joints with fewer than 30k triangles: "+guardian.enemy_id)
+	stats["combat_surfaces_triangles"] = samples
 	var wrapped := enemy.get_node("Visuals/Model/Body/FrayedLinenBands")
 	var original_model: Node3D = enemy.get_node("Visuals/Model")
 	original_model.pose(2,0.75,0.0,0.1)

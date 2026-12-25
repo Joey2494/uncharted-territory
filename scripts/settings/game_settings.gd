@@ -6,6 +6,7 @@ const DEFAULT_RESOLUTION := Vector2i(1280,720)
 const QUALITIES := ["low","medium","high"]
 var fullscreen := false
 var vsync := true
+var reduce_shake := true
 var resolution := DEFAULT_RESOLUTION
 var quality := "medium"
 var volume := 0.8
@@ -21,7 +22,7 @@ func _init(save_path: String = "user://settings.cfg") -> void:
 	path = save_path
 
 func snapshot() -> Dictionary:
-	return {"fullscreen":fullscreen,"vsync":vsync,"resolution":resolution,"quality":quality,"volume":volume,"music_volume":music_volume}
+	return {"fullscreen":fullscreen,"vsync":vsync,"reduce_shake":reduce_shake,"resolution":resolution,"quality":quality,"volume":volume,"music_volume":music_volume}
 
 func _gain(value: Variant, fallback: float) -> float:
 	return clampf(float(value),0.0,1.0) if (value is int or value is float) and is_finite(float(value)) else fallback
@@ -39,6 +40,7 @@ func _normalized(values: Dictionary) -> Dictionary:
 	return {
 		"fullscreen":mode if mode is bool else false,
 		"vsync":sync if sync is bool else true,
+		"reduce_shake":values.get("reduce_shake",true) != false,
 		"resolution":_resolution(values.get("resolution",DEFAULT_RESOLUTION)),
 		"quality":detail if detail is String and detail in QUALITIES else "medium",
 		"volume":_gain(values.get("volume",0.8),0.8),
@@ -47,6 +49,7 @@ func _normalized(values: Dictionary) -> Dictionary:
 func _assign(values: Dictionary) -> void:
 	fullscreen = values.fullscreen
 	vsync = values.vsync
+	reduce_shake = values.reduce_shake
 	resolution = values.resolution
 	quality = values.quality
 	volume = values.volume
@@ -63,6 +66,7 @@ func load_settings() -> void:
 	_assign(_normalized({
 		"fullscreen":config.get_value("display","fullscreen",false),
 		"vsync":config.get_value("display","vsync",true),
+		"reduce_shake":config.get_value("display","reduce_shake",true),
 		"resolution":config.get_value("display","resolution",DEFAULT_RESOLUTION),
 		"quality":config.get_value("graphics","quality","medium"),
 		"volume":config.get_value("audio","volume",0.8),
@@ -120,7 +124,7 @@ func apply(window: Window, keys: PackedStringArray = PackedStringArray()) -> voi
 		for viewport in window.find_children("*","Viewport",true,false): apply_quality(viewport)
 		if RenderingServer.has_method("directional_shadow_atlas_set_size"):
 			var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size",4096))
-			RenderingServer.call("directional_shadow_atlas_set_size",mini(base,2048) if quality == "low" else (maxi(base,4096) if quality == "high" else base),true)
+			RenderingServer.call("directional_shadow_atlas_set_size",mini(base,1024) if quality == "low" else (maxi(base,4096) if quality == "high" else mini(base,2048)),true)
 
 func fit_window_resolution(requested: Vector2i, window: Window) -> Vector2i:
 	if DisplayServer.get_name() == "headless": return requested
@@ -149,6 +153,7 @@ func save_settings() -> bool:
 		config.load(path+".bak")
 	config.set_value("display","fullscreen",fullscreen)
 	config.set_value("display","vsync",vsync)
+	config.set_value("display","reduce_shake",reduce_shake)
 	config.set_value("display","resolution",resolution)
 	config.set_value("graphics","quality",quality)
 	config.set_value("audio","volume",volume)

@@ -50,7 +50,6 @@ func run() -> void:
 		paused = false
 		scene.queue_free()
 		await process_frame
-	root.get_node("MusicManager").stop_music()
-	await process_frame
+	await root.get_node("MusicManager").stop_music_and_drain()
 	print("PACKAGE_SMOKE: ", failures, " failures")
 	quit(0 if failures == 0 else 1)

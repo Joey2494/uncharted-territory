@@ -107,7 +107,12 @@ func _draw() -> void:
 	draw_circle(player,7*text_scale,Color("122028"))
 	draw_circle(player,4*text_scale,Color("73d5ec"))
 	draw_line(player,player+Vector2(0,-12*text_scale),Color("73d5ec"),2*text_scale,true)
-	for room in snapshot.rooms: _room_label(room)
+	for room in snapshot.rooms:
+		_room_label(room)
+		var corner := project(room.bounds.position)+Vector2(3,12)
+		if room.has("letter"):
+			draw_string_outline(_font,corner,room.letter,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color.BLACK)
+			draw_string(_font,corner,room.letter,HORIZONTAL_ALIGNMENT_LEFT,-1,12,GOLD)
 	var font_size := roundi(12*text_scale)
 	draw_string(_font,Vector2(size.x-50*text_scale,24*text_scale),"↑ 北",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("bcb9a0"))
 
@@ -120,7 +125,7 @@ func _room_label(room: Dictionary) -> void:
 	var width := maxf(font_size*2.2,rect.size.x-6)
 	var lines: Array[String] = []
 	var line := ""
-	var caption := String(room.name)
+	var caption := String(room.name).trim_prefix(str(room.get("letter",""))+" ")
 	for character in caption:
 		if not line.is_empty() and _font.get_string_size(line+character,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > width:
 			lines.append(line)

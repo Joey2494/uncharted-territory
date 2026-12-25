@@ -64,9 +64,7 @@ func _ready() -> void:
 	level_select.level_selected.connect(_launch)
 	settings_screen.back_requested.connect(_close_settings)
 	host._start_screen.configure(levels, progress)
-	host._start_screen.start_requested.connect(_start_game)
-	host._start_screen.new_user_test_requested.connect(_start_game.bind(true))
-	host._start_screen.get_node("%NewUserTestButton").visible = host.level_id == 1 and not host.practice_run
+	host._start_screen.start_requested.connect(_start_game.bind("--new-user" in OS.get_cmdline_user_args() or "--new-user" in OS.get_cmdline_args()))
 	host._start_screen.continue_requested.connect(_continue_campaign)
 	host._start_screen.settings_requested.connect(open_settings)
 	host._start_screen.bestiary_requested.connect(open_bestiary)

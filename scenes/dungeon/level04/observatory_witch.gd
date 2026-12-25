@@ -4,8 +4,6 @@ var encounter: Node3D
 var advancing := false
 var advance_goal := Vector3.ZERO
 var _advance_left := 0.0
-var _repath_in := 0.0
-var _next_corner := Vector3.ZERO
 var star_target := 0
 var _cast_progress := 0.0
 var _star_destination := Vector3.ZERO
@@ -23,6 +21,17 @@ func aim_starlight(cell: int, destination: Vector3, progress: float) -> void:
 func end_starlight() -> void:
 	star_target = 0
 
+## 竖屏和方形窗口横向可视距离比射程短。先走近到玩家能看到法杖和轮廓，再起手。
+func _can_cast_here() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null: return true
+	var safe := Rect2(0.05,0.05,0.90,0.90)
+	var viewport_size := get_viewport().get_visible_rect().size
+	for point: Vector3 in [global_position+Vector3.LEFT,global_position+Vector3.RIGHT,global_position+Vector3.UP*2.7]:
+		if not camera.is_position_in_frustum(point) or not safe.has_point(camera.unproject_position(point)/viewport_size):
+			return false
+	return true
+
 func begin_attack(mode: int = -1) -> bool:
 	return star_target == 0 and super.begin_attack(mode)
 
@@ -35,26 +44,18 @@ func announce_advance(goal: Vector3) -> void:
 	advancing = true
 	advance_goal = goal
 	_advance_left = 6.5
-	_repath_in = 0.0
-
-func _pursue(delta: float) -> void:
-	super._pursue(delta)
-	if state == State.CHASE and _aggro and not _can_see(_target.global_position):
-		_walk_toward(_target.global_position,delta,definition.speed * (0.65 if _slow > 0 else 1.0))
 
 func _walk_toward(goal: Vector3, delta: float, speed: float) -> void:
-	_repath_in -= delta
-	if _repath_in <= 0.0 or global_position.distance_to(_next_corner) < 0.45:
-		_next_corner = encounter.next_corner(global_position,goal)
-		_repath_in = 0.24
-	var heading := _next_corner-global_position
+	var heading := goal-global_position
 	heading.y = 0.0
 	heading = heading.normalized()
 	velocity.x = heading.x*speed
 	velocity.z = heading.z*speed
+	Motion.steer(self,goal,delta)
 	if not heading.is_zero_approx(): _visual.rotation.y = atan2(-heading.x,-heading.z)
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_target) and _target.has_meta("arrival_protection"): return
 	if star_target != 0 and not advancing and state not in [State.TRANSITION, State.RECOVER]:
 		if not is_encounter_active() or not _live_target(): return
 		velocity = Vector3.ZERO

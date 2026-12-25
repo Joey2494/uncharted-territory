@@ -1,7 +1,8 @@
 extends Node3D
 ## Existing teammate model, presentation only. Shared AI/attack/death timing is retained.
-const MODEL = preload("res://addons/ziyuan_level03/models/BoneAxeModel.tscn")
+const MODEL = preload("res://addons/ziyuan_level03/models/BoneAxeCombat.scn")
 const Art = preload("res://scenes/dungeon/level03/tomb_geometry.gd")
+static var _wraps := {}
 var _actor: CharacterBody3D
 var _model: Node3D
 var _clock := 0.0
@@ -11,6 +12,7 @@ var _native_pose := false
 func _ready() -> void:
 	_actor = get_parent()
 	_native_pose = _actor.has_method("is_boss")
+	set_process(not _native_pose)
 	if _native_pose:
 		# Keep the native model, weapons, articulated pose and death tween.
 		_model = _actor.get_node("Visuals/Model")
@@ -34,8 +36,15 @@ func _ready() -> void:
 	for limb in ["LegL","LegR"]: _wrap(art,limb,-0.91,-0.09,Vector2(0.16,0.15) if boss else Vector2(0.12,0.11),12)
 
 func _wrap(art: RefCounted, path: String, low: float, high: float, radius: Vector2, bands: int) -> void:
-	var surface := Art.Surface.new()
 	var part: Node3D = _model.get_node(path)
+	var key := Vector4(radius.x,radius.y,low,high)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "FrayedLinenBands"
+	part.add_child(mesh)
+	if _wraps.has(key):
+		mesh.mesh = _wraps[key]
+		return
+	var surface := Art.Surface.new()
 	for band in bands:
 		var bottom := lerpf(low,high,float(band)/bands)
 		var top := lerpf(low,high,(float(band)+0.89)/bands)
@@ -48,7 +57,9 @@ func _wrap(art: RefCounted, path: String, low: float, high: float, radius: Vecto
 				var taper := 0.91+0.09*sin(PI*(y-low)/(high-low))
 				points.append(Vector3(cos(angle)*radius.x*taper,y,sin(angle)*radius.y*taper))
 			surface.quad(points[2],points[3],points[0],points[1],Color(0.91,0.88,0.77)*(0.91+0.08*sin(band*2.1)))
-	art.commit(part,surface,art.linen,"FrayedLinenBands")
+	mesh.mesh = surface.mesh()
+	mesh.mesh.surface_set_material(0,art.linen)
+	_wraps[key] = mesh.mesh
 
 func _process(delta: float) -> void:
 	if _native_pose: return

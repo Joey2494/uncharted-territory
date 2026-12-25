@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## The third act follows the existing proof and half-ember interaction.
 signal finished
 const Art = preload("res://addons/ziyuan_level07/art.gd")
@@ -187,7 +188,7 @@ func play(continuation: Callable) -> bool:
 			fits=fits and half>.01 and absf(p.x)<half*aspect*.80 and absf(p.y)<half*.78
 		if fits: break
 		distance+=.5
-	# Frame upper bodies rather than the entire floor and crown clearance.
+	# 三人的肩部和脚下都纳入构图，晶体升起时再向外退镜。
 	var xiao: Vector3=art.residents[2].global_position
 	var trio: Array[Vector3]=[player.global_position,xiao,_hui_mark]
 	_close=Transform3D(_camera_take.basis,_group_eye(trio,_camera_take.basis,aspect))
@@ -339,10 +340,11 @@ func _build_summit() -> void:
 	Art.spark(_grip,Vector3(.26,0,0),.064,turquoise)
 	var fill:=OmniLight3D.new()
 	_summit.add_child(fill)
-	fill.position=Vector3(-1.1,1.35,2.15)
+	# 与观测站同一套守灯人模型和材质，镜内柔和暖白主光保留袍纹的暗面。
+	fill.position=Vector3(-1.55,2.05,2.15)
 	fill.omni_range=4.2
-	fill.light_color=Color("ceeef8")
-	fill.light_energy=1.24
+	fill.light_color=Color("e0d4bc")
+	fill.light_energy=.36
 	for mesh: GeometryInstance3D in _summit.find_children("*","GeometryInstance3D",true,false):
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -353,13 +355,13 @@ func _reflect_summit() -> void:
 	var reveal:=smoothstep(12.25,13.75,elapsed)*(1.-smoothstep(19.65,21.15,elapsed))
 	var extent:=9.8*tan(deg_to_rad(27.5))
 	var radius:=.84*maxf(.001,reveal)*minf(1.,aspect/1.12)
-	var center:=Vector3(extent*.55*aspect,extent*.2,-9.8)
+	var center:=Vector3(extent*.66*aspect,extent*.43,-9.8)
 	_summit.global_transform=camera.global_transform*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*radius),center)
 	var grasp:=smoothstep(13.6,15.,elapsed)*(1.-smoothstep(17.3,18.6,elapsed))
 	var pull:=smoothstep(15.,17.1,elapsed)
 	_hinge.rotation.x=lerpf(-.55,1.72,pull)
-	_li.head.rotation.x=-.16*grasp+.10*smoothstep(17.,18.8,elapsed)
-	_li.head.rotation.y=-.27*grasp
+	_li.head.rotation.x=-.11*grasp+.065*smoothstep(17.,18.8,elapsed)
+	_li.head.rotation.y=-.17*grasp
 	# 手腕紧贴活动杆末端，按真实接触点解算肩部角度和袖长。
 	var arm:=_li.right_arm
 	var target:=_li.to_local(_grip.global_position)-arm.position
@@ -505,7 +507,7 @@ func _act(delta: float) -> void:
 		if elapsed>=line[0] and elapsed<=line[1]:
 			_subtitle.text=line[2]+"：「"+line[3]+"」"
 			if _answer_at<0. and elapsed>=4 and elapsed<6.5:
-				_subtitle.text+="  [E] 托起火种"
+				_subtitle.text+="  [" + Keys.key("interact") + "] 托起火种"
 			_subtitle.modulate.a=smoothstep(line[0],line[0]+.35,elapsed)*(1.-smoothstep(line[1]-.35,line[1],elapsed))
 			break
 
@@ -549,8 +551,8 @@ func _promise(t: float) -> void:
 	var height:=1.65*dawn
 	sun.position.y=5.8+height
 	night_cradle.position.y=height
-	# A dip toward the pledge, then a lift with the returning sun.
-	var shift:=-.72*smoothstep(.5,6.,t)+.38*smoothstep(7.,10.,t)+1.55*dawn
+	# 近镜开始前将晶体和三圈光环一起托起，最低一圈也留在角色头顶以上。
+	var shift:=1.22*smoothstep(0.,4.6,t)+.10*smoothstep(7.,10.,t)+1.55*dawn
 	half_ember.position.y=2.7+shift
 	_lower.scale.y=1.+shift/(2.7-.43)
 	_lower.position.y=.43*(1.-_lower.scale.y)
@@ -589,7 +591,7 @@ func _group_eye(actors: Array[Vector3], basis: Basis, aspect: float) -> Vector3:
 	var top:=-INF
 	var bottom:=-INF
 	for i in actors.size():
-		for h: float in [.76,3.35 if i==2 else 2.05]:
+		for h: float in [-.14,3.35 if i==2 else 2.05]:
 			var q:=basis.inverse()*(actors[i]+Vector3.UP*h)
 			var pad:=.86 if i==2 else .42
 			left=maxf(left,q.z+(pad-q.x)/(slope*aspect))
@@ -619,8 +621,9 @@ func _camera() -> void:
 			var lift:=smoothstep(12.,20.,t)
 			var track:=approach*(1.-lift)
 			camera.global_basis=Basis(Vector3.UP,PACT_ARC*.46*track)*_camera_take.basis
-			var near_focus:=_pivot+Vector3.UP*(half_ember.global_position.y-world.global_position.y-2.6)*.45
-			var depth:=6.18-.25*sin(PI*smoothstep(4.,12.,t))
+			# 后退的同时只托起半米构图中心，晶体尖端与人物脚下都留在画面内。
+			var near_focus:=_pivot+Vector3.UP*.50
+			var depth:=6.63-.14*sin(PI*smoothstep(4.,12.,t))
 			var start_focus:=_close.origin-_camera_take.basis.z*5.6
 			var end_focus:=world.to_global(Vector3(0,3.92,0))
 			var far_depth:=_camera_take.origin.distance_to(world.to_global(Vector3(0,3.2,0)))

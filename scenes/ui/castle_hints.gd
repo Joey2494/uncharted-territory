@@ -227,7 +227,7 @@ func _valid_active() -> bool:
 func _display(delta: float) -> void:
 	%HintCategory.text = _active.title
 	%HintCategory.add_theme_color_override("font_color",Color("f3ce78"))
-	%HintBody.text = _active.body
+	%HintBody.text = preload("res://scripts/integration/game_controls.gd").text(_active.body)
 	%HintProgress.visible = _active.kind == "puzzle"
 	if _active.kind == "puzzle":
 		%HintProgress.text = "符文机关 %d/%d" % [puzzle.progress,puzzle.CORRECT_SEQUENCE.size()]

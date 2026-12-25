@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 三个音组以停顿分开，组内每一下都来自一次按放。只按节奏分组，不考绝对速度。
 const HOLD := 0.48
 const BREAK := 0.62
@@ -111,7 +112,7 @@ func advance(dt:float) -> void:
 	if cycle.art.play_segment>=0:
 		show()
 		head.text="炉壁来音     %d / 3     ·     留意停顿和铆钉微光" % (cycle.segment+1)
-		hint.text="一声一点，长鸣为零。等三组响完，再按 E 敲回。"
+		hint.text="一声一点，长鸣为零。等三组响完，再按 " + Keys.key("interact") + " 敲回。"
 		return
 	if not cycle.heard:
 		hide()
@@ -135,4 +136,4 @@ func advance(dt:float) -> void:
 				cycle.submit_echo(reply)
 				return
 	head.text="回敲  %d / 3    ·    第 %d 位     %s" % [cycle.segment+1,digits.length()+1,"长鸣" if long_tone else "● ".repeat(strikes)]
-	hint.text="轻点 E 连敲    长按为零    停到满格换位    Q 重听"
+	hint.text="轻点 " + Keys.key("interact") + " 连敲    长按为零    停到满格换位    Q 重听"

@@ -25,7 +25,7 @@ var _arena_distance := 18.0
 var _room_focus := Vector3.ZERO
 # 档案室两侧门槛使用滞回，防止一小步反复切换；出入过渡与战斗镜头分开。
 const ARCHIVE_EXIT_MARGIN := 0.7
-const TRANSITION_SECONDS := 0.45
+const TRANSITION_SECONDS := 0.3
 var _transition_remaining := 0.0
 var _transition_focus := Vector3.ZERO
 var _transition_distance := 18.0
@@ -72,18 +72,21 @@ func _process(delta: float) -> void:
 		return
 	if room != _framed_room or _framed_size != get_viewport().get_visible_rect().size:
 		_frame_battle(room)
-	_focus = _room_focus
 	var actors := _get_actors()
-	# 房间中心保持稳定；仅当真实角色轮廓越过固定构图时扩展视距。
-	# 不再为“可能站在每个角落的巨蝎”同时预留四份体积。
-	var required := maxf(_arena_distance, _required_distance(actors, _focus))
-	_distance = maxf(required, lerpf(_distance, required, 1.0-exp(-zoom_speed*delta)))
+	if room == ARCHIVE:
+		_focus = _room_focus
+		_distance = _arena_distance
+	else:
+		var anchor := _target.global_position + Vector3.UP
+		var goal := anchor + (_room_focus - anchor).limit_length(1.6)
+		_focus = _focus.lerp(goal, 1.0 - exp(-10.0 * delta))
+		_distance = minimum_distance
 	_apply_archive_transition(delta)
 	_apply_view()
 	_update_labels(actors)
 	# 同时检视战斗地面，挡住预警的墙体也可淡出，即使后方没有角色。
 	var samples := _actor_visibility_points(actors)
-	samples.append_array(_ground_samples)
+	if room == ARCHIVE: samples.append_array(_ground_samples)
 	_fade_occluders(samples, delta)
 
 
@@ -130,10 +133,11 @@ func _frame_battle(room: StringName) -> void:
 			points.append(Vector3(x, region.global_position.y, z))
 			points.append(Vector3(x, region.global_position.y + height, z))
 	var center := bounds.get_center()
-	_focus = Vector3(center.x, region.global_position.y + height * 0.33, center.y)
-	_room_focus = _focus
-	_arena_distance = _fit_points(points, _focus) + 0.35
-	_distance = maxf(_arena_distance, _required_distance(_get_actors(), _focus))
+	_room_focus = Vector3(center.x, region.global_position.y + height * 0.33, center.y)
+	_arena_distance = _fit_points(points, _room_focus) + 0.35 if room == ARCHIVE else minimum_distance
+	if room == ARCHIVE:
+		_focus = _room_focus
+		_distance = _arena_distance
 	var changed := _framed_room != room
 	_framed_room = room
 	_framed_size = get_viewport().get_visible_rect().size

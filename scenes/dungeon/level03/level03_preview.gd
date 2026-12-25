@@ -11,6 +11,7 @@ signal finished(won: bool)
 enum Conductor { RACK, CARRIED, EAST, WEST }
 enum Storage { EMPTY, STORED, RELEASED }
 
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Layout = preload("res://scenes/dungeon/level03/tide_layout.gd")
 const Station = preload("res://scenes/dungeon/level03/tide_station.gd")
 const Encounter = preload("res://scenes/dungeon/level03/tide_enemy_encounter.gd")
@@ -21,13 +22,18 @@ const Rewards = preload("res://data/reward_balance.gd")
 const REWARD_ID := "level03_overflow_garden"
 const RESET_CONFIRM_PROMPT := "4秒内再次按 E 确认\n重置水位、导体、储能和机关门\n清场记录与已领取奖励保留"
 
-# 五个单一兵种房递进；维修井承担精英战，中心闸庭只保留首领。
+# 每场四人。先学习斧兵的收招和远程飞刺，再加入直线突刺、双段扫链与潮水破甲。
 const ENEMY_ROSTER := {
-	&"C": [["bone_axe", Vector3(-2, 0.05, -3)], ["bone_axe", Vector3(3, 0.05, -2)]],
-	&"E": [["bone_spike", Vector3(-3, 0.05, -3.5)], ["bone_spike", Vector3(3.5, 0.05, -4.5)]],
-	&"F": [["tomb_sword", Vector3(3.5, 0.05, -4)], ["tomb_sword", Vector3(-3, 0.05, 2)]],
-	&"I": [["chain_jailer", Vector3(2, 0.05, -3)]],
-	&"G": [["sand_king", Vector3(2, 0.05, -3.5)]],
+	&"C": [["bone_axe", Vector3(-2, 0.05, -3)], ["bone_axe", Vector3(3, 0.05, -2)],
+		["bone_spike", Vector3(-5, 0.05, 1.8)], ["bone_axe", Vector3(-2, 0.05, 5)]],
+	&"E": [["bone_spike", Vector3(-3, 0.05, -3.5)], ["bone_spike", Vector3(3.5, 0.05, -4.5)],
+		["bone_axe", Vector3(3, 0.05, 2)], ["bone_axe", Vector3(-3, 0.05, 3)]],
+	&"F": [["tomb_sword", Vector3(3.5, 0.05, -4)], ["tomb_sword", Vector3(-3, 0.05, 2)],
+		["bone_spike", Vector3(-2, 0.05, -5)], ["bone_axe", Vector3(4, 0.05, 2)]],
+	&"I": [["chain_jailer", Vector3(2, 0.05, -3)], ["bone_spike", Vector3(-2, 0.05, -5)],
+		["bone_axe", Vector3(-4, 0.05, 2)], ["bone_axe", Vector3(4, 0.05, 2)]],
+	&"G": [["sand_king", Vector3(2, 0.05, -3.5)], ["tomb_sword", Vector3(-3, 0.05, -4)],
+		["bone_axe", Vector3(4, 0.05, 3)], ["bone_axe", Vector3(-3, 0.05, 3)]],
 }
 
 # 每条路在房间接缝单独封场；可重置挡板处在走廊中段。
@@ -75,6 +81,7 @@ var _previous_reward_position := Vector3.ZERO
 var _random_reward_rooms: Dictionary = {}
 var _active_room: StringName = &""
 var _encounters: Array[Node] = []
+var _last_visibility_origin := Vector3.INF
 var _reset_armed := 0.0
 var _terminal := false
 var death_is_recoverable := false
@@ -111,12 +118,17 @@ func _ready() -> void:
 	_refresh_world()
 	_player.run_failed.connect(_finish.bind(false))
 	_previous_reward_position = _player.global_position
-	feedback.emit("靠近检修沙盘按 E，了解潮位如何改变通路。")
+	feedback.emit(Keys.text("靠近检修沙盘按 E，了解潮位如何改变通路。"))
 
 
 func _physics_process(delta: float) -> void:
 	if _terminal or not _run_active:
 		return
+	if _player.position.distance_squared_to(_last_visibility_origin) >= 1.0:
+		_last_visibility_origin = _player.position
+		for guard in $Enemies.get_children():
+			if guard.has_method("is_encounter_active") and not guard.is_dead():
+				guard.visible = guard.is_encounter_active() or guard.position.distance_squared_to(_player.position) <= 324
 	devices.advance(delta)
 	_update_revival_drop()
 	_scatter_room_supply()
@@ -194,8 +206,23 @@ func is_camera_target_relevant(actor: Node3D, _target: Node3D) -> bool:
 	return _active_room != &"" and actor.get_meta("room", &"") == _active_room and actor.can_process()
 
 
+## 死亡重试保留机关与击败记录。仅暂停尚存的守卫，重进内场才重新封门。
+func retry_checkpoint(point: Vector3) -> Vector3:
+	for encounter in _encounters:
+		if _active_room != &"" and encounter._room_id == _active_room:
+			encounter.suspend_battle()
+	_clear_summons()
+	_active_room = &""
+	return point
+
+
+func is_combat_active() -> bool:
+	return _active_room != &""
+
+
 func station_available(action: StringName) -> bool:
 	if not _run_active or _terminal: return false
+	if is_combat_active() and action != &"badge": return false
 	if action == &"well":
 		return _storage == Storage.RELEASED and not devices.brick_open and _active_room == &""
 	if action == &"badge": return devices._badge.visible
@@ -203,7 +230,7 @@ func station_available(action: StringName) -> bool:
 
 
 func get_reset_prompt() -> String:
-	return "重置机关\n" + (RESET_CONFIRM_PROMPT if _reset_armed > 0.0 else "[E] 请求重置")
+	return "重置机关\n" + (Keys.text(RESET_CONFIRM_PROMPT) if _reset_armed > 0.0 else "[" + Keys.key("interact") + "] 请求重置")
 
 
 ## 交互距离及视线由 Station 检查；这里检查该装置的水位、战斗与供能约束。
@@ -267,7 +294,7 @@ func use_station(action: StringName) -> bool:
 func _use_tide_control(action: StringName) -> String:
 	if _active_room != &"":
 		return "当前有战斗进行中，潮位总控暂时锁定。"
-	if devices.brick_open or devices.misses >= 3:
+	if devices.brick_open:
 		return "井壁已松动，潮井锁定在检修水位。"
 	if _tidal_routes_occupied():
 		return "潮位通道内有人，请等通道腾空。"
@@ -280,7 +307,7 @@ func _use_tide_control(action: StringName) -> String:
 		return "高水位 · 东侧浮栈升起，西侧地沟关闭。" if _high else "低水位 · 西侧地沟露出，东侧浮栈收回。"
 	if _reset_armed <= 0.0:
 		_reset_armed = 4.0
-		return RESET_CONFIRM_PROMPT
+		return Keys.text(RESET_CONFIRM_PROMPT)
 	_reset_armed = 0.0
 	_high = false
 	_conductor = Conductor.RACK
@@ -418,33 +445,48 @@ func _create_encounters() -> void:
 	var rewards := Node3D.new()
 	rewards.name = "EnemyRewards"
 	add_child(rewards)
+	var preparation: Array[Dictionary] = []
 	for id in COMBAT_DOORS:
-		_progress.define_room(id, [], &"enemies")
+		_progress.define_room(id, [], &"enemies", ENEMY_ROSTER[id].size())
 		var gates: Array = []
 		for index in COMBAT_DOORS[id].size():
 			var entry: Array = COMBAT_DOORS[id][index]
 			var gate_id := StringName("%s%d" % [id, index + 1])
 			gates.append(_make_combat_gate($CombatGates, gate_id, entry[0], entry[1], true, "清除本室守卫后开放"))
-		if id == &"G":
-			gates.append(_exit_gate)
-		var room: Node3D = $Rooms.get_node(String(id))
-		var enemies: Array = []
+		if id == &"G": gates.append(_exit_gate)
+		var encounter := Encounter.new()
+		add_child(encounter)
+		encounter.battle_started.connect(_battle_started)
+		encounter.completed.connect(_battle_completed)
+		_encounters.append(encounter)
+		var roster: Array = []
 		for index in ENEMY_ROSTER[id].size():
-			var entry: Array = ENEMY_ROSTER[id][index]
-			var enemy := _spawn_enemy(entry[0], id, room.position + entry[1], "%s_Guard%d" % [id, index + 1])
-			enemies.append(enemy)
+			preparation.append({"id":id,"index":index,"room":$Rooms.get_node(String(id)),
+				"encounter":encounter,"gates":gates,"roster":roster})
+	# 首领由宿主在 _ready 订阅。先建它和邻近的两名守卫，余下每渲染帧至多三名。
+	preparation.insert(2,preparation.pop_at(preparation.size()-ENEMY_ROSTER[&"G"].size()))
+	_prepare_guards(preparation)
+
+
+func _prepare_guards(queue: Array[Dictionary]) -> void:
+	while not queue.is_empty() and not _terminal:
+		for i in mini(3,queue.size()):
+			var job: Dictionary = queue.pop_front()
+			var id: StringName = job.id
+			var entry: Array = ENEMY_ROSTER[id][job.index]
+			var enemy := _spawn_enemy(entry[0],id,job.room.position + entry[1],"%s_Guard%d" % [id,job.index+1])
+			# 战斗封门只约束玩家。敌人的移动、视线、弹道与网格均排除同一批门。
+			for gate: StaticBody3D in job.gates: enemy.add_collision_exception_with(gate)
+			job.roster.append(enemy)
 			if enemy.is_boss():
 				_campaign_boss = enemy
 				enemy.add_to_group("bosses")
 				enemy.summon_requested.connect(_summon_requested.bind(enemy))
 				enemy.died.connect(_clear_summons)
-		var encounter := Encounter.new()
-		add_child(encounter)
-		if not encounter.configure(_player, room, _progress, id, enemies, gates):
-			push_error("第三关战斗房配置失败：%s" % id)
-		encounter.battle_started.connect(_battle_started)
-		encounter.completed.connect(_battle_completed)
-		_encounters.append(encounter)
+			if job.roster.size() == ENEMY_ROSTER[id].size():
+				if not job.encounter.configure(_player,job.room,_progress,id,job.roster,job.gates):
+					push_error("第三关战斗房配置失败：%s" % id)
+		if not queue.is_empty(): await get_tree().process_frame
 
 
 func get_campaign_boss() -> CharacterBody3D:
@@ -460,7 +502,9 @@ func _spawn_enemy(enemy_id: String, room_id: StringName, point: Vector3, node_na
 		enemy.bind_target(_player)
 	enemy.name = node_name
 	enemy.set_meta("room", room_id)
+	enemy.set_meta("workshop_spawn", point)
 	enemy.position = point
+	enemy.visible = point.distance_squared_to(_player.position) <= 324
 	enemy.reward_source_id = "level03:%d:%s" % [get_instance_id(), node_name]
 	$Enemies.add_child(enemy)
 	enemy.reward_requested.connect(_enemy_reward.bind(enemy))
@@ -482,6 +526,8 @@ func _summon_requested(enemy_id: String, point: Vector3, source: CharacterBody3D
 	point.z = clampf(point.z, bounds.position.y, bounds.end.y)
 	point.y = 0.05
 	var summon := _spawn_enemy(enemy_id, &"G", point, "G_Summon%d" % (_summons.size() + 1))
+	for gate in source.get_collision_exceptions():
+		if gate is StaticBody3D: summon.add_collision_exception_with(gate)
 	summon.set_meta("summoned", true)
 	summon.set_meta("is_summoned", true)
 	_summons.append(summon)

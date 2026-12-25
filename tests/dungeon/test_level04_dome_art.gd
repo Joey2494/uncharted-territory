@@ -53,7 +53,7 @@ func run() -> void:
 		await frames(60)
 		camera.reset_follow()
 		await frames(3)
-		check(is_equal_approx(camera._distance,18.5),"Art preserves the unified camera scale")
+		check(is_equal_approx(camera._distance,15.0),"Art preserves the unified camera scale")
 		await capture(spec[0])
 	check(world.combat.active_room == "I" and world.combat.enemy_count() >= 2,"Actual dome encounter still starts")
 	check(not world.layout.passage_open("I","J"),"Boss gate still blocks the exit before clearance")

@@ -22,6 +22,7 @@ var _fill: StyleBoxFlat
 var _mask: ShaderMaterial
 var _layout_state_text := ""
 var _frame: StyleBoxFlat
+var _last_display: Array = []
 
 
 func _ready() -> void:
@@ -37,7 +38,7 @@ func _ready() -> void:
 		%ActivateButton.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	resized.connect(_layout_badge)
 	%AbilityName.text = ability_name
-	%InputHint.text = input_hint
+	%InputHint.text = preload("res://scripts/integration/game_controls.gd").caps(input_hint)
 	if ability_icon != null:
 		icon.texture = ability_icon
 	_fill = progress.get_theme_stylebox("fill").duplicate() as StyleBoxFlat
@@ -51,15 +52,23 @@ func update_cooldown(remaining: float, duration: float, blocked_reason: String =
 	input_hint = %InputHint.text
 	var cooling := remaining > 0.0
 	var available := not cooling and blocked_reason.is_empty()
+	# Keep the ring smooth, but do not invalidate theme caches or measure
+	# unchanged text every frame across all five combat badges.
+	var value := clampf(1.0 - remaining / maxf(duration, 0.001), 0.0, 1.0)
+	var mask := 1.0 - value if cooling else (0.0 if available else 1.0)
+	if progress.value != value or _last_display.is_empty() or %CooldownMask.visible == available:
+		progress.value = value
+		_mask.set_shader_parameter("remaining",mask)
+	var display := [ceili(remaining * 10.0), duration, blocked_reason, ability_name, input_hint, ability_description]
+	if _last_display == display: return
+	_last_display = display
 	var color := READY_COLOR if available else (COOLING_COLOR if cooling else BLOCKED_COLOR)
 	# Round up so a positive cooldown never displays a misleading "0.0 seconds".
 	state_label.text = "%.1f" % (ceilf(remaining * 10.0) / 10.0) if cooling else ("可用" if available else blocked_reason.trim_prefix("持续 "))
 	state_label.add_theme_color_override("font_color", color)
 	icon.self_modulate = READY_COLOR if available else Color("69675e")
 	_fill.bg_color = READY_COLOR if available else Color("756442")
-	progress.value = clampf(1.0 - remaining / maxf(duration, 0.001), 0.0, 1.0)
 	%CooldownMask.visible = not available
-	_mask.set_shader_parameter("remaining", 1.0 - progress.value if cooling else (0.0 if available else 1.0))
 	%ActivateButton.disabled = not available
 	%ActivateButton.tooltip_text = "%s [%s] · %s" % [ability_name, input_hint, state_label.text]
 	if not ability_description.is_empty():
@@ -70,6 +79,7 @@ func update_cooldown(remaining: float, duration: float, blocked_reason: String =
 	if state_label.text != _layout_state_text: _layout_badge()
 
 func configure_ability(display_name: String, display_icon: Texture2D, description: String) -> void:
+	if ability_name == display_name and ability_icon == display_icon and ability_description == description: return
 	ability_name = display_name
 	ability_icon = display_icon
 	ability_description = description

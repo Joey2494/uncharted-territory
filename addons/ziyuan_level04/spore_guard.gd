@@ -7,6 +7,8 @@ signal hp_changed(current: int, maximum: int)
 signal damage_received(amount: int)
 signal died
 signal enemy_died(enemy: Node3D)
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
+const Warning = preload("res://scenes/enemies/attack_warning.gd")
 const Catalog = preload("catalog.gd")
 const FX = preload("effects.gd")
 const Visual = preload("visual.gd")
@@ -35,10 +37,10 @@ var _health: Node3D
 func _ready() -> void:
 	definition = Catalog.definition(enemy_id)
 	assert(not definition.is_empty(), "Unknown level04 enemy_id")
-	max_hp = definition.hp
+	max_hp = Motion.level_hp(definition.hp,4)
 	hp = max_hp
 	collision_layer = 4
-	collision_mask = 7 # Keep player, witch and other guards physically separated.
+	collision_mask = 3
 	add_to_group("l4_enemies")
 	var shape := CollisionShape3D.new()
 	shape.name = "CollisionShape3D"
@@ -48,6 +50,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
+	Motion.setup(self,4,false)
 	_visual = get_node_or_null("Visuals")
 	if _visual == null:
 		_visual = Visual.new()
@@ -86,13 +89,16 @@ func set_encounter_active(active: bool) -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE if _enabled else Node.PROCESS_MODE_DISABLED
 func _clear_warning() -> void:
 	if not is_instance_valid(_warning): return
-	for child in _warning.get_children(): child.queue_free()
+	for child in _warning.get_children():
+		_warning.remove_child(child)
+		child.queue_free()
 func _live_target() -> bool:
 	return is_instance_valid(_target) and not _target.is_dead()
 func _can_see(point: Vector3) -> bool:
 	var a := global_position + Vector3.UP
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, Vector3(point.x, a.y, point.z), 1, [get_rid()])).is_empty()
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_target) and _target.has_meta("arrival_protection"): return
 	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
 	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	if not _enabled or is_dead(): return
@@ -120,12 +126,13 @@ func _physics_process(delta: float) -> void:
 		_pursue(delta)
 	var progress := clampf(1.0 - _remaining / maxf(_duration, 0.01), 0, 1)
 	_visual.pose(state, progress, Vector2(velocity.x, velocity.z).length(), delta, 0)
+	if state == State.CHASE: Motion.steer(self,_target.global_position,delta)
 	move_and_slide()
 func _pursue(_delta: float) -> void:
 	var offset := _target.global_position - global_position
 	offset.y = 0
 	var distance := offset.length()
-	if not _aggro and distance < 18 and _can_see(_target.global_position):
+	if not _aggro and (has_meta("combat_room_key") or (distance < 18 and _can_see(_target.global_position))):
 		_aggro = true
 		if not _battle:
 			_battle = true
@@ -136,6 +143,7 @@ func _pursue(_delta: float) -> void:
 	_visual.rotation.y = atan2(-_direction.x, -_direction.z)
 	if distance <= definition.reach and _can_see(_target.global_position):
 		_clear_warning()
+		Warning.show_sector(Warning.make(_warning),global_position + _direction*1.2,_direction,1.5)
 		state = State.WINDUP
 		_duration = definition.windup
 		_remaining = _duration

@@ -150,7 +150,7 @@ func verify_physics(map: Node3D) -> void:
 		var cover := map.get_node("Cover/" + cover_name) as StaticBody3D
 		var collider := cover.get_node("CollisionShape3D") as CollisionShape3D
 		var mesh := cover.get_node("Mesh") as MeshInstance3D
-		check(collider.shape.size == mesh.mesh.size and ray(map, cover.position - Vector3(0, 0, 2), cover.position + Vector3(0, 0, 2)).get("collider") == cover,
+		check(collider.shape is ConvexPolygonShape3D and collider.shape.get_debug_mesh().get_aabb().size.is_equal_approx(mesh.mesh.size) and ray(map, cover.position - Vector3(0, 0, 2), cover.position + Vector3(0, 0, 2)).get("collider") == cover,
 			cover_name + " 掩体可见尺寸与实体一致")
 
 func ray(map: Node3D, start: Vector3, finish: Vector3) -> Dictionary:

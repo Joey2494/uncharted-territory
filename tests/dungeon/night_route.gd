@@ -66,9 +66,13 @@ func exercise(tree: SceneTree) -> void:
 		print("NIGHT FAILED step=",world.step," room=",world.current," player=",player.position," reading=",host._story._reading_site)
 
 func clear_wave() -> void:
-	check(world.conflict.rivals.size()==2,"一波无面影")
+	if "--weapons" not in OS.get_cmdline_user_args():
+		check(world.conflict.rivals.size()==3,"首敌倒下后还有三名无面影")
 	for enemy in world.conflict.rivals.duplicate():
-		check(enemy.take_damage(99),"击退无面影")
+		check(not host._story.reader.is_open(),"援军存活时不弹战后记录")
+		if "--weapons" in OS.get_cmdline_user_args():
+			if is_instance_valid(enemy) and not enemy.is_dead(): await fight(enemy,false)
+		else: check(enemy.take_damage(99),"击退无面影")
 	await frames(4)
 
 func first() -> void:
@@ -81,8 +85,8 @@ func first() -> void:
 		await use()
 		check(world.rings.misses==2 and not world.in_combat(),"前两次出错只作警告")
 		await use()
-		check(world.rings.wounded and world.in_combat(),"三次才伤甲")
-		await clear_wave()
+		check(world.rings.misses==3 and world.rings.wounded and not world.in_combat(),"三次错榫保留伤甲剧情，无面影不再刷出")
+		check(world.conflict.rivals.is_empty() and world.can_use("peg0"),"答错后可立即重试")
 	for i in 5:
 		await touch("peg"+str(i))
 		check(world.rings.taken==i+1,"卡榫 "+str(i))
@@ -101,6 +105,7 @@ func first() -> void:
 	var echo: CharacterBody3D=world.conflict.rivals.front()
 	if "--weapons" in OS.get_cmdline_user_args(): await fight(echo,true)
 	else: check(echo.take_damage(100),"取回影子")
+	await clear_wave()
 	check(not world.route.opened("FB"),"读完影主战后记录才开门")
 	await Battle.confirm(t,host)
 	check(world.route.opened("FB"),"回音洞出口解锁")
@@ -145,6 +150,7 @@ func second() -> void:
 		check(world.lamps[1].visible and world.eater.lure,"提前拦截")
 	if "--weapons" in OS.get_cmdline_user_args(): await fight(world.eater,false)
 	else: check(world.eater.take_damage(100),"击退干扰")
+	await clear_wave()
 	await Battle.confirm(t,host)
 	await touch("second")
 	await close_page("night_accord")
@@ -304,8 +310,8 @@ func balance() -> void:
 		await touch("table")
 		await use()
 		await use()
-		await clear_wave()
-		check(rings.streak==0 and not world.route.summit,"第三次才刷影，刷后清零")
+		check(rings.streak==0 and not world.route.summit and not world.in_combat(),"第三次过亮给提示，无战斗且夜心仍锁闭")
+		check(world.conflict.rivals.is_empty() and world.can_use("table"),"配平答错可继续调整")
 	if failures: return
 	await tune([3,3,4])
 	await capture("7-配平")
@@ -344,6 +350,9 @@ func finale() -> void:
 	world.boss.take_damage(999)
 	check(world.boss.shield and not world.boss.take_damage(999),"强攻无法跳过抢光")
 	await t.revival()
+	if "--retry" in OS.get_cmdline_user_args():
+		await preload("res://tests/dungeon/depths_retry_check.gd").repeat(t)
+		if failures: return
 	await touch("relight2")
 	await choose(3)
 	check(world.rings.called==["石生"] and not world.lamps[2].visible,"先点石生，其他三人仍在等候")

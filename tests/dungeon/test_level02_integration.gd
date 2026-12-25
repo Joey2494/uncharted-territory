@@ -26,6 +26,10 @@ func frames(count: int = 3) -> void:
 func go(player: CharacterBody3D, point: Vector3) -> void:
 	player.global_position = point
 	await frames()
+	for i in 90:
+		if not player.has_meta("arrival_protection"): break
+		await physics_frame
+	await physics_frame
 
 func action(name: String) -> void:
 	var event := InputEventAction.new()
@@ -143,7 +147,7 @@ func run() -> void:
 	check(host.get_run_state() == host.RunState.PLAYING and not paused, "关闭指引恢复探索")
 	await defeat(map, ["Enemies/Hub1"])
 	check(not map.is_room_complete(map.HUB), "中庭仍有守卫时保持封场")
-	await defeat(map, ["Enemies/Hub2"])
+	await defeat(map, ["Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
 	check(map.is_room_complete(map.HUB), "中庭全部真实死亡完成房间")
 	await create_timer(1.03).timeout
 	check_seals(map, ["HubSouth", "HubWest", "HubEast"], false)
@@ -153,7 +157,7 @@ func run() -> void:
 	check(not map.shortcut_unlocked and gate_is_solid(map.get_node("Gates/HubNorth")), "中庭一侧没有可提前启用的回环控制")
 	await go(player, floor_point(map, "Regions/Relay"))
 	check_seals(map, relay_gates, true)
-	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
+	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
 	check(map.is_room_complete(map.RELAY) and not map.relay_activated, "回廊清敌与导能是独立状态")
 	await create_timer(1.03).timeout
 	check_seals(map, ["RelayWest"], false)
@@ -170,7 +174,7 @@ func run() -> void:
 	check_seals(map, ["RelayNorth"], false)
 	await go(player, antechamber)
 	check_seals(map, antechamber_gates, true)
-	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
 	await create_timer(1.03).timeout
 	check_seals(map, ["AntechamberSouth"], false)
 	check_seals(map, ["AntechamberNorth"], true)
@@ -196,7 +200,8 @@ func run() -> void:
 	check(boss_bar.visible, "Boss 战开始后显示血条")
 	await defeat(map, ["Boss"])
 	check(map.is_room_complete(map.BOSS) and exit_events == 0, "击败守门者只开放路线")
-	await go(player, exit_point)
+	player.global_position = exit_point
+	await frames(3)
 	check(exit_events == 0, "出口门仍在打开时不结算")
 	await go(player, floor_point(map, "Regions/ExitPass"))
 	await create_timer(1.1).timeout
@@ -229,7 +234,7 @@ func run() -> void:
 	await go(player, Vector3(0, 0.05, -26))
 	map.get_node("Enemies/Hub1").queue_free()
 	await process_frame
-	await defeat(map, ["Enemies/Hub2"])
+	await defeat(map, ["Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
 	check(not map.is_room_complete(map.HUB) and not map.get_node("Gates/HubEast").is_open(), "单纯移除守卫不能代替真实击杀")
 	await go(player, Vector3(0, 0.05, -26))
 	check(player.take_damage(999), "活跃战斗中发生真实死亡")
@@ -243,10 +248,14 @@ func run() -> void:
 	if not press(host._revive.panel, "%RestartButton"):
 		finish()
 		return
-	check(host.get_run_state() == host.RunState.DEAD and not map.is_run_active(), "在复活选择中重开先结束旧局")
-	await reload_finished()
-	host = current_scene
-	check(host.get_run_state() == host.RunState.MENU, "死亡界面按钮实际重开")
+	check(host.get_run_state() == host.RunState.PLAYING and map.is_run_active(), "选择重试后直接继续本关")
+	check(current_scene == host and not host._revive.panel.visible and not player.is_dead(), "原场景复活并隐藏选择面板")
+	check(map.get_current_room_id() == map.ARRIVAL and player.has_meta("arrival_protection"), "回到上个安全房并重新保护")
+	check(not map.is_combat_active() and player.energy == player.max_energy, "重试解除封场并恢复法力")
+	await frames(90)
+	check_seals(map, ["HubSouth"], false)
+	check_seals(map, ["HubEast"], true)
+	check(not map.is_room_complete(map.HUB), "缺失的敌人不会因重试计作击杀")
 	finish()
 
 func finish() -> void:

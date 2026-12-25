@@ -1,4 +1,5 @@
 extends "res://scenes/dungeon/enemy_trial.gd"
+const Keys = preload("res://scripts/integration/game_controls.gd")
 
 const Catalog = preload("catalog.gd")
 const HINTS := [
@@ -25,13 +26,13 @@ func _init() -> void:
 func load_trial(index: int) -> void:
 	_truce_line = 0
 	super.load_trial(index)
-	_line.text = HINTS[selected]
+	_line.text = Keys.text(HINTS[selected])
 	_info.show()
 	_refresh_lamps()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _codex.visible and not get_tree().paused and event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E and _started and not _ended:
+		if Keys.pressed(event,"interact") and _started and not _ended:
 			if encounter.field.relight(): _say("拾火者","灯亮了。")
 			return
 		if event.keycode == KEY_T and selected == 3 and not _ended and actor.boss_phase == 1:
@@ -56,9 +57,9 @@ func _refresh_lamps() -> void:
 		message = "黑潮退去" if coins > 0 else "试炼结束"
 	elif field.flooding or field.lit_count() < 3:
 		if is_instance_valid(field.veil):
-			message = "攻击南灯残影，再按 E 重燃"
+			message = "攻击南灯残影，再按 " + Keys.key("interact") + " 重燃"
 		elif field.lit_count() < 3:
-			message = "靠近熄灭的古灯按 E 重燃"
+			message = "靠近熄灭的古灯按 " + Keys.key("interact") + " 重燃"
 		else:
 			message = "三灯齐明，黑潮退去，晦的外壳受到双倍伤害"
 		if field.dangerous_at(player.global_position):

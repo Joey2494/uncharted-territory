@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 母蛛残片、末班调度柜、道岔和实际行驶的 103 号车。各机关的授权只在本局生效。
 const Fit = preload("res://scenes/dungeon/early/fittings.gd")
 const NEST := Vector3(24,0,-22)
@@ -23,6 +24,9 @@ var ticket := false
 var switch_points: Array[Node3D] = []
 var rods: Array[Node3D] = []
 var signals: Array[Label3D] = []
+var outlines: Array[StandardMaterial3D] = []
+var switch_prompt: Label3D
+var _wall: StaticBody3D
 var switches := [false,false,false]
 var checked := false
 var terminal: Node3D
@@ -91,7 +95,7 @@ func _nest() -> void:
 	nest.enabled = false
 	_collect(nest)
 	nest.hide()
-	world.feedback.emit("三块导线已找齐。回到导能核心，按 E 拼接断路。")
+	world.feedback.emit("三块导线已找齐。回到导能核心，按 %s 拼接断路。" % Keys.key("interact"))
 
 func start_board() -> void:
 	if pieces < 3:
@@ -206,6 +210,10 @@ func _rail(cx: float, z: float, length: float, tint: Color) -> void:
 		Fit.bar(self,Vector3(cx,0.157,z+length/2-0.45-i*0.92),Vector3(1.65,0.052,0.19),Color("63462d"))
 
 func _setup_switches() -> void:
+	_wall = world.get_node("Regions/Antechamber/Geometry/Walls/SouthWall")
+	switch_prompt = Fit.tag(self, Vector3.ZERO, "")
+	switch_prompt.no_depth_test = true
+	switch_prompt.hide()
 	for i in 3:
 		var cx: float = RAIL_X[i]
 		_rail(cx,-45,9.7,Color("a48e71") if i == 0 else Color("859091"))
@@ -230,7 +238,17 @@ func _setup_switches() -> void:
 		switch_points.append(post)
 		var rod := _lever(post)
 		rods.append(rod)
+		var rim := StandardMaterial3D.new()
+		rim.cull_mode = BaseMaterial3D.CULL_FRONT
+		rim.grow = true
+		rim.grow_amount = 0.05
+		rim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rim.albedo_color = Fit.GOLD
+		outlines.append(rim)
+		for part: MeshInstance3D in rod.get_children(): part.material_override.next_pass = rim
 		signals.append(Fit.tag(post,Vector3(0,1.65,0),"%d 号 · 关"%(i+1)))
+		signals[i].no_depth_test = true
+		signals[i].modulate = Fit.GOLD
 		Fit.tag(self,Vector3(cx,1.53,-48.6),["厚灰未动","深刹痕 ↑","拖痕 ↓"][i])
 		Fit.bar(self,Vector3(cx,0.38,-49.86),Vector3(1.85,0.44,0.37),Color("713925"))
 	# 核验台旁的短横轨承接全关时的空车，和三条纵向出库轨道区分开。
@@ -271,7 +289,8 @@ func _toggle(index: int) -> void:
 	rods[index].create_tween().tween_property(rods[index],"rotation:z",-0.54 if on else 0.54,0.24)
 	signals[index].text = "%d 号 · %s"%[index+1,"开" if on else "关"]
 	signals[index].modulate = Fit.GREEN if on else Fit.GOLD
-	world.feedback.emit("在北门前按 E 核验。出库轨道上应该留着向外的深刹痕。")
+	outlines[index].albedo_color = signals[index].modulate
+	world.feedback.emit("在北门前按 %s 核验。出库轨道上应该留着向外的深刹痕。" % Keys.key("interact"))
 
 func _verify() -> void:
 	if not world.progress.is_complete(world.ANTECHAMBER) or pushing or checked: return
@@ -287,7 +306,7 @@ func _verify() -> void:
 	indicator.text = "二号道 · 放行"
 	for post in switch_points: post.enabled = false
 	world.get_node("Gates/AntechamberNorth").open_gate()
-	world.feedback.emit("北门放行 · 巨蝎甲壳滚烫，把它引到坡轨下方，靠近车闸按 E。")
+	world.feedback.emit("北门放行 · 巨蝎甲壳滚烫，把它引到坡轨下方，靠近车闸按 %s。" % Keys.key("interact"))
 
 func _empty_run(index: int) -> void:
 	pushing = true
@@ -345,11 +364,41 @@ func _setup_slope() -> void:
 	Fit.tag(cart,Vector3(0,2.05,0),"103")
 	brake = Fit.post(self,BRAKE,"松开 103 号车闸",_launch,3.35)
 	brake.enabled = false
+	brake.add_to_group("combat_story_interaction")
 	handle = _lever(brake)
 	cart_status = Fit.tag(brake,Vector3(0,1.85,0),"坡轨 · 车闸")
 	world._encounters[world.BOSS].battle_started.connect(func(_id: StringName) -> void:
 		brake.enabled = true
-		cart_status.text = "引蝎到轨上 · E 松闸")
+		cart_status.text = "引蝎到轨上 · %s 松闸" % Keys.key("interact"))
+
+func reset_cart() -> void:
+	brake.enabled = false
+	impact = false
+	rolling = false
+	restoring = false
+	cooldown = 0
+	cart.position = Vector3(14, 1.04, -79.4)
+	cart.rotation.x = 0
+	handle.rotation.z = 0.54
+	cart_status.text = "坡轨 · 车闸"
+
+func _update_switch_view() -> void:
+	var near := false
+	var selected := -1
+	var at: Vector3 = world.player.global_position
+	for i in switch_points.size():
+		var post := switch_points[i]
+		if post.global_position.distance_squared_to(at) > 9.0: continue
+		near = true
+		if post.can_interact(world.player): selected = i
+	if near and not _wall.is_in_group("mine_switch_foreground"):
+		_wall.add_to_group("mine_switch_foreground")
+	elif not near and _wall.is_in_group("mine_switch_foreground"):
+		_wall.remove_from_group("mine_switch_foreground")
+	switch_prompt.visible = selected >= 0
+	if selected >= 0:
+		switch_prompt.global_position = at + Vector3.UP * 3.0
+		switch_prompt.text = switch_points[selected].get_interaction_prompt()
 
 func _launch() -> void:
 	if not checked or not brake.enabled or not is_instance_valid(world.boss) or world.boss.is_dead(): return
@@ -362,6 +411,7 @@ func _launch() -> void:
 func _physics_process(delta: float) -> void:
 	if not world.is_run_active(): return
 	_place_slice()
+	_update_switch_view()
 	if not checked and terminal.enabled:
 		var near: bool = world.player.global_position.distance_to(TICKET) < 3.15
 		if near and not near_gate:
@@ -397,4 +447,4 @@ func _physics_process(delta: float) -> void:
 		cart_status.text = "车闸冷却 %d 秒"%ceili(cooldown)
 		if cooldown == 0:
 			brake.enabled = true
-			cart_status.text = "引蝎到轨上 · E 松闸"
+			cart_status.text = "引蝎到轨上 · %s 松闸" % Keys.key("interact")

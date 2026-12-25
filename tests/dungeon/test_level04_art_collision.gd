@@ -79,10 +79,10 @@ func run() -> void:
 	var clearance := CapsuleShape3D.new()
 	clearance.radius = 0.4
 	clearance.height = 1.8
-	for id: StringName in [&"p_dial",&"p_safe",&"p_ledger",&"p_alpha",&"p_beta",&"p_chart",&"p_lightbox",&"p_print",&"p_photo",&"p_negative",&"p_window"]:
+	for id: StringName in [&"p_dial",&"p_safe",&"p_ledger",&"p_chart",&"p_lightbox",&"p_print",&"p_photo",&"p_negative",&"p_window"]:
 		level.puzzles.calibrated = id != &"p_safe"
-		level.puzzles.ledger_open = id in [&"p_alpha",&"p_beta",&"p_chart"]
-		level.puzzles.mirror_solved = id == &"p_chart"
+		level.puzzles.ledger_open = id in [&"p_chart"]
+		level.puzzles.mirror_read = id == &"p_chart"
 		var station: Node3D = level.get_node("Stations/"+String(id))
 		var accessible := false
 		for n in 16:

@@ -12,6 +12,7 @@ var soot := Surfaces.make(Color("555751"))
 var furnace_lights: Array[OmniLight3D] = []
 var sparks: CPUParticles3D
 var wall_lights: Array[OmniLight3D] = []
+var _lit_room: String="?"
 var clock := 0.0
 var corrosion: ShaderMaterial
 
@@ -221,9 +222,16 @@ func _process(delta: float) -> void:
 	if world == null: return
 	clock+=delta
 	var stopped: bool=world.returning
+	var nearby:bool=world.current=="D"
+	if world.current!=_lit_room:
+		_lit_room=world.current
+		for fixture in wall_lights:
+			fixture.visible=world.zone_at(Vector2(fixture.position.x,fixture.position.z))==_lit_room
 	for i in furnace_lights.size():
+		furnace_lights[i].visible=nearby
+		if not nearby: continue
 		var energy:=.95+sin(clock*2.4+i)*.08
 		furnace_lights[i].light_energy=lerpf(furnace_lights[i].light_energy,.04 if stopped else energy,minf(1,delta*2))
-	if sparks != null: sparks.emitting=not stopped
+	if sparks != null: sparks.emitting=nearby and not stopped
 	var mist:=world.hazard.get_node_or_null("LocalizedWoundMist") as CPUParticles3D
-	if mist != null: mist.emitting=world.vented and not stopped
+	if mist != null: mist.emitting=nearby and world.vented and not stopped

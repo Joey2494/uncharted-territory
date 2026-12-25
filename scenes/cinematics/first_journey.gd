@@ -35,7 +35,7 @@ func present(hero: Node3D, camera: Camera3D, time: float, start_z: float, distan
 	# The camera keeps a constant follow distance, with a slight lateral drift at the threshold.
 	var arrival := smoothstep(8.0, DURATION, time)
 	var eye := _along(z + 6.35, 2.94) + Vector3.RIGHT * lerpf(.38, -.17, arrival)
-	eye.y+=.39*sin(PI*time/DURATION)
+	eye.y += 0.15 * smoothstep(1.75, DURATION, time)
 	camera.position = eye
 	camera.look_at(_along(z - 1.63, 1.31+.43*arrival))
 	camera.fov = lerpf(44.5,48.5,arrival)

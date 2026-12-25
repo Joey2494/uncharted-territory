@@ -49,7 +49,7 @@ func _ready() -> void:
 func present_night(time: float, atmosphere_time: float) -> void:
 	lantern_power = _decay(time)
 	var pullback := smoothstep(0.15, 12.90, time)
-	_camera.position = NIGHT_CAMERA_START.lerp(NIGHT_CAMERA_END, pullback)+Vector3(-2.3,.82,0)*sin(PI*pullback)
+	_camera.position = NIGHT_CAMERA_START.lerp(NIGHT_CAMERA_END, pullback)+Vector3(-2.3,.82,0)*sin(PI*pullback)*preload("res://scenes/cinematics/camera_motion.gd").strength(_camera)
 	_camera.look_at(NIGHT_TARGET_START.lerp(Vector3(10.0, -3.2, -2.7), pullback))
 	_camera.fov = lerpf(41.5,46.,pullback)
 	_present_lighting(atmosphere_time, time)

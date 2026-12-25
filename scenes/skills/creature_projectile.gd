@@ -1,5 +1,16 @@
 extends CharacterBody3D
 signal died
+
+# Area3D 不参与 CharacterBody3D 的扫掠。额外的移动球只让短杖查询，不放大啃咬或剑的判定。
+const BROOD_RADIUS := 0.18
+const SPELL_LAYER := 512
+const SILK_SPEED := 22.0
+const SILK_LIFE := 0.5
+class SpellTarget extends AnimatableBody3D:
+	func get_combat_actor() -> Node3D:
+		return get_parent()
+
+var _spell_target: SpellTarget
 ## Web/venom and broodlings burst and disappear at the first player/world contact.
 const FX = preload("res://scenes/enemies/creature_fx.gd")
 var target_path := NodePath()
@@ -16,6 +27,7 @@ var _visual: Node3D
 var _silk: MeshInstance3D
 var _emerge_remaining := 0.0
 var _emerge_total := 0.55
+var _pounce := -1.0
 var emergence_delay := 0.0
 var _swarm_phase := 0.0
 
@@ -32,7 +44,7 @@ func setup(source: Node3D, target: Node3D, direction: Vector3, type: int, damage
 	collision_mask = 3
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = 0.18 if kind == 1 else 0.23
+	sphere.radius = BROOD_RADIUS if kind == 1 else 0.23
 	shape.shape = sphere
 	add_child(shape)
 	add_collision_exception_with(source)
@@ -42,19 +54,32 @@ func setup(source: Node3D, target: Node3D, direction: Vector3, type: int, damage
 		add_to_group("broodlings")
 		var model := preload("res://scenes/enemies/broodling_visual.gd").new()
 		_visual.add_child(model)
-		_speed = 2.6 + float(get_instance_id() % 9) * 0.16
-		_life = 12.0 + emergence_delay
+		# 按出巢次序错开步速与绕行方向，避免节点分配顺序改变追击节奏。
+		_speed = 2.6 + emergence_delay * 5.0
+		# 最晚 11 秒消散。两批相隔 8 秒以上，四只叠场最多三秒。
+		_life = 11.0
+		_spell_target = SpellTarget.new()
+		_spell_target.name = "SpellTarget"
+		_spell_target.sync_to_physics = false
+		_spell_target.collision_layer = 0
+		_spell_target.collision_mask = 0
+		var spell_shape := CollisionShape3D.new()
+		var spell_sphere := SphereShape3D.new()
+		spell_sphere.radius = BROOD_RADIUS * 1.5
+		spell_shape.shape = spell_sphere
+		_spell_target.add_child(spell_shape)
+		add_child(_spell_target)
 		_emerge_remaining = _emerge_total + emergence_delay
 		_visual.position.y = -0.55
 		collision_mask = 0
 		collision_layer = 0
-		_swarm_phase = float(get_instance_id() % 100) * 0.63
+		_swarm_phase = 0.0 if emergence_delay <= 0.0 else PI
 	elif kind == 0:
 		# One continuous strand grows from the mouth to the moving collision tip.
 		_silk = FX.strand(self, Vector3.ZERO, Vector3.UP * 0.001, Color("e3f0f4"), 0.028)
 		_silk.top_level = true
-		_speed = 22.0
-		_life = 0.5
+		_speed = SILK_SPEED
+		_life = SILK_LIFE
 	else:
 		var mesh := MeshInstance3D.new()
 		var ball := SphereMesh.new()
@@ -106,8 +131,15 @@ func _physics_process(delta: float) -> void:
 		if _emerge_remaining <= 0:
 			collision_mask = 3
 			collision_layer = 4
+			_spell_target.collision_layer = SPELL_LAYER
 		return
 	if kind == 1:
+		# 伏低后才扑击。蓄势期间保留剑和法术的受击体积。
+		if _pounce < 0.0 and global_position.distance_to(target.global_position) < 1.85: _pounce = 0.67
+		if _pounce > 0.0:
+			_pounce = maxf(0.0, _pounce - delta)
+			_visual.scale.y = 0.65 if _pounce > 0 else 1.0
+			return
 		var spread := Vector3(cos(_swarm_phase + _life * 1.3), 0, sin(_swarm_phase + _life * 1.3)) * 0.32
 		_direction = target.global_position + spread - global_position
 		_direction.y = 0

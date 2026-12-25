@@ -42,9 +42,21 @@ func exercise_level() -> void:
 	level.set_physics_process(false)
 	var player: CharacterBody3D = level.get_node("Player")
 	player.set_physics_process(false)
-	await physics_frame
+	# 守卫每帧最多三个，需等所有房间的名单准备完毕再测出生点。
+	for i in 9: await process_frame
 	await physics_frame
 	var space := level.get_world_3d().direct_space_state
+	var enemies := level.get_node("Enemies")
+	check(enemies.get_child_count() == 20, "五间战斗房均完成守卫准备")
+	for enemy in enemies.get_children():
+		var shapes := enemy.find_children("*","CollisionShape3D",true,false)
+		check(not shapes.is_empty(),"守卫具有碰撞形状 "+str(enemy.name))
+		for collider: CollisionShape3D in shapes:
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = collider.shape
+			query.transform = collider.global_transform
+			query.collision_mask = 1
+			check(space.intersect_shape(query).is_empty(),"守卫出生点不与掩体重叠 "+str(enemy.name))
 	# C 北门的门柱比旧围栏向房内凸出 0.535 米。只检查“撞到了”会把旧墙误判为成功。
 	player.global_position = Vector3(-28.02, 0.05, -4.8)
 	var hit := player.move_and_collide(Vector3.FORWARD * 4.0)
@@ -55,9 +67,9 @@ func exercise_level() -> void:
 	check(not ray(space, Vector3(-54, 5.6, 2), Vector3(-59, 5.6, 2)), "高于 D 墙顶可通过")
 	player.global_position = Vector3(-29.75, 0.05, -4.8)
 	hit = player.move_and_collide(Vector3.FORWARD * 4.0)
-	check(hit != null and player.global_position.z > -6.27, "C 陪葬石棺凸出墙面的边缘挡住玩家，实际 z=%.3f" % player.global_position.z)
+	check(hit != null and hit.get_collider().name == &"StoneBody" and hit.get_collider().get_parent().name == &"BurialSarcophagus" and absf(player.global_position.z + 8.15) < 0.10, "C 陪葬石棺凸出墙面的边缘挡住玩家，实际 z=%.3f" % player.global_position.z)
 	# 房间掩体须覆盖平射高度，顶部上方及侧路仍然畅通。
-	for pos: Vector3 in [Vector3(-28, 0, 1.5), Vector3(23.4, 0, -1.5), Vector3(27.5, 0, 1.6)]:
+	for pos: Vector3 in [Vector3(-29.5, 0, 4.2), Vector3(23.4, 0, -4.2), Vector3(29.4, 0, 4.1)]:
 		check(ray(space, pos + Vector3(-1.6, 1.25, 0), pos + Vector3(1.6, 1.25, 0)), "岛状掩体阻挡 1.25 米平射 "+str(pos))
 		check(not ray(space, pos + Vector3(-1.6, 1.55, 0), pos + Vector3(1.6, 1.55, 0)), "掩体上方开放 "+str(pos))
 		player.global_position = pos + Vector3(-2, 0.05, 0)
@@ -66,6 +78,11 @@ func exercise_level() -> void:
 		check(player.move_and_collide(Vector3.RIGHT * 3.2) == null, "真实玩家可绕行掩体 "+str(pos))
 	for station: Node3D in level.get_node("Stations").get_children():
 		player.global_position = station.global_position + Vector3(0, 0.05, 1.5)
+		if station.action in [&"well", &"badge"]:
+			# 井壁与工牌依附于既有场景，剧情未推进前没有独立台体。
+			check(not station.has_node("Body") and not station.can_interact(player),"机关未激活前无额外障碍或提示 "+str(station.name))
+			check(station.is_in_group("combat_story_interaction") == (station.action == &"badge"),"只有交还工牌允许战中使用 "+str(station.name))
+			continue
 		hit = player.move_and_collide(Vector3.FORWARD * 3)
 		check(hit != null and hit.get_collider() == station.get_node("Body"), "台体自身阻止玩家穿越 "+str(station.name))
 		check(station.can_interact(player), "台前接触位置可用 E 交互 "+str(station.name))

@@ -76,7 +76,8 @@ func run() -> void:
 	await frames(4)
 	check(nav.character_select.visible and not is_instance_valid(nav._opening),"existing campaign opens the original character selection")
 	nav._back_to_menu()
-	host._start_screen.get_node("%NewUserTestButton").pressed.emit()
+	check(host._start_screen.get_node_or_null("%NewUserTestButton") == null,"public menu omits test-only action")
+	nav._start_game(true)
 	await frames(3)
 	check(is_instance_valid(nav._opening) and not nav.character_select.visible,"temporary new-user action forces the whole prologue")
 	reel_ref = null

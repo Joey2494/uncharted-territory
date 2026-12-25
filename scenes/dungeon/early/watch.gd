@@ -1,5 +1,7 @@
 extends Node3D
-## 只有错误的口令或拓印会唤醒相应守卫。交岗成功与清敌共用腰牌这一进度。
+const Spawns = preload("res://scripts/rendering/frame_spawns.gd")
+const Keys = preload("res://scripts/integration/game_controls.gd")
+## 玩家可选择交战。答错只提供线索，交岗成功与清敌共用腰牌这一进度。
 const Fit = preload("res://scenes/dungeon/early/fittings.gd")
 const CLIPS = preload("res://assets/characters/kaykit/skeletons/animations/warrior.tres")
 const GUARD = preload("res://assets/characters/kaykit/skeletons/Skeleton_Warrior.glb")
@@ -53,7 +55,8 @@ func _ready() -> void:
 	boss.allow_salute = true
 	salute = Fit.post(boss,Vector3.ZERO,"交付撤令",_release,6.0)
 	salute.hide()
-	Fit.tag(salute,Vector3(0,4.4,0),"敬礼   [E] 交令")
+	salute.add_to_group("combat_story_interaction")
+	Fit.tag(salute,Vector3(0,4.4,0),"敬礼   [%s] 交令" % Keys.key("interact")).modulate = Fit.GOLD
 	hand = boss.get_node("Visuals/Model/Barbarian/Rig_Medium/Skeleton3D/BossAxe")
 	sword = preload("res://assets/characters/kaykit/weapons/sword_1handed.gltf").instantiate()
 	salute.add_child(sword)
@@ -111,18 +114,7 @@ func _build_watch() -> void:
 			holder = Node3D.new()
 			add_child(holder)
 			holder.position = pos
-			var sentry := GUARD.instantiate() as Node3D
-			var inward := pos.direction_to(Vector3(0,0,-23))
-			sentry.position = inward*0.90
-			sentry.rotation.y = atan2(inward.x,inward.z)
-			sentry.scale = Vector3.ONE*0.59
-			holder.add_child(sentry)
-			var anim := AnimationPlayer.new()
-			sentry.add_child(anim)
-			anim.add_animation_library(&"watch",CLIPS)
-			anim.play(&"watch/Idle_A")
-			anim.advance(0)
-			anim.pause()
+			Spawns.enqueue(holder, _mount_sentry.bind(holder, pos))
 		Fit.solid(holder,Vector3(0.49,1.8,0.49))
 		Fit.disc(holder,Vector3(0,0.19,0),0.36,0.38,Fit.IRON)
 		Fit.disc(holder,Vector3(0,0.87,0),0.09,1.45,Fit.BRASS)
@@ -133,6 +125,20 @@ func _build_watch() -> void:
 		if pos == EMPTY:
 			flame = light
 			light.hide()
+
+func _mount_sentry(holder: Node3D, pos: Vector3) -> void:
+	var sentry := GUARD.instantiate() as Node3D
+	var inward := pos.direction_to(Vector3(0,0,-23))
+	sentry.position = inward*0.90
+	sentry.rotation.y = atan2(inward.x,inward.z)
+	sentry.scale = Vector3.ONE*0.59
+	holder.add_child(sentry)
+	var anim := AnimationPlayer.new()
+	sentry.add_child(anim)
+	anim.add_animation_library(&"watch",CLIPS)
+	anim.play(&"watch/Idle_A")
+	anim.advance(0)
+	anim.pause()
 
 func _build_desk() -> void:
 	seal = Fit.post(self, BOX, "阅读教官封条 · 拨动铜锁", _lock)
@@ -239,7 +245,7 @@ func _build_ash() -> void:
 func _speak() -> void:
 	if story:
 		story.choose("第十二岗","交接簿翻在最后一页。十二个名字下有一行小字。\n「口令说灯安。灯没有亮。」\n"+("灯焰已定。骸骨侧耳等着。" if lit else "灯罩里有灰，灯芯还在。"),
-			["报口令「灯安」","报口令「撤岗」"] if lit else ["用火种点亮岗灯","报口令「灯安」","报口令「撤岗」"],_respond)
+			["报口令「灯安」","报口令「撤岗」","挑战巡守，夺取腰牌（战斗）"] if lit else ["用火种点亮岗灯","报口令「灯安」","报口令「撤岗」","挑战巡守，夺取腰牌（战斗）"],_respond)
 	elif not lit:
 		_answer(0)
 	else:
@@ -254,16 +260,19 @@ func _answer(index: int) -> void:
 		lit = true
 		flame.show()
 		wick.text = "十二岗 · 待报口令"
-		world.progression_feedback.emit("第十二座岗灯亮了。再按 E 报今夜口令。")
+		world.progression_feedback.emit("第十二座岗灯亮了。再按 %s 报今夜口令。" % Keys.key("interact"))
 		return
-	station.enabled = false
 	if index == 1 and lit:
+		station.enabled = false
 		world._progress.activate_room(&"l1_badge")
-	else:
+	elif index == 3:
+		station.enabled = false
 		patrol = true
-		world.get_node("MeleeEnemy").show()
-		wick.text = "口令不符"
-		world.progression_feedback.emit("「你在说谎。」骸骨巡守拔出了剑。")
+		world.reveal_guard_detail(&"l1_crossroads")
+		wick.text = "巡守应战"
+		world.progression_feedback.emit("巡守拔剑，远处两名哨兵举起了弩。留意脚下红线。")
+	else:
+		world.progression_feedback.emit("灯还没亮，先点亮第十二座岗灯。" if not lit else "听听交接簿里那声口令。灯亮后，该报平安了。")
 
 func badge() -> void:
 	wick.text = "交岗完成"
@@ -301,7 +310,9 @@ func _read_names() -> void:
 		if not missing.is_empty():
 			world.progression_feedback.emit("补名还要核对"+"、".join(missing)+"。也可先持撤令进北门。")
 			return
-		story.choose("北门教官 · 拓补收令人","撤令上的姓名烧毁了。三个人都挂过教官的牌子，谁在熄灯那晚当值？\n\n翻看手记，对照动员令的日期、交接簿的轮值规定和三块铜牌背面的刀痕。",["甲 · 陆恪","乙 · 严衡","丙 · 沈崇"],_name)
+		var options := ["甲 · 陆恪","乙 · 严衡","丙 · 沈崇"]
+		if not penalty: options.append("挑战铜甲守卫（可选战斗）")
+		story.choose("北门教官 · 拓补收令人","撤令上的姓名烧毁了。三个人都挂过教官的牌子，谁在熄灯那晚当值？\n\n翻看手记，对照动员令的日期、交接簿的轮值规定和三块铜牌背面的刀痕。",options,_name)
 	else:
 		_name(1)
 
@@ -310,21 +321,20 @@ func _name(index: int) -> void:
 	if index == 1:
 		named = true
 		names.enabled = false
-		var line := "收令人，严衡。等他举剑敬礼时按 E 交令。"
+		var line := "收令人，严衡。等他举剑敬礼时按 %s 交令。" % Keys.key("interact")
 		if player.character_id == "iron": line = "严衡……是我的教官。"+line
 		if story: story.note("watch_signed","补全后的撤令",line)
 		world.progression_feedback.emit(line)
-	elif not penalty:
+	elif index == 3 and not penalty:
 		penalty = true
 		names.enabled = false
 		var guard: Node3D = world.get_node("BronzeGuard")
-		guard.position = tablets[index].global_position + Vector3(0,.05,1.05)
-		guard.show()
+		world.reveal_guard_detail(&"copper_guard")
 		var figure: Node3D=guard.get_node("Visuals")
 		var rest:=figure.position
 		figure.position+=Vector3(0,1.27,-.65)
 		figure.create_tween().tween_property(figure,"position",rest,.54).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		world.progression_feedback.emit("错挂的铭牌发出铜响。一具骸骨走下了墙。")
+		world.progression_feedback.emit("铜甲守卫接受挑战，三名近卫随他列阵。")
 	else:
 		world.progression_feedback.emit("刻痕与值班时间对不上。再核一次交接簿。")
 

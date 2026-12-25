@@ -23,11 +23,14 @@ func run() -> void:
 	var camera: Camera3D = map.get_node("Camera3D")
 	# 起点位于已泄压的 B—G 通道，小段路线只设置初始位置，随后全程物理行走。
 	map._storage = map.Storage.RELEASED
-	map.devices.misses = 3
+	map.devices.alarm_read = true
 	host.get_node("EnemyCodexController")._auto_popup = false
 	map._refresh_world()
 	player.global_position = Vector3(0, 0.05, -11)
 	player._invulnerability_remaining = 1000
+	for frame in 90:
+		await physics_frame
+		if not player.has_meta("arrival_protection"): break
 	camera.reset_follow()
 	var first := -1
 	var clear := -1
@@ -58,10 +61,12 @@ func run() -> void:
 				Input.action_press("move_left")
 			140:
 				Input.action_release("move_left")
-				host._boss.take_damage(ceili(host._boss.max_hp / 2.0))
+				# 沙甲被潮水冲掉时伤害翻倍，按当前倍率把血量压至二阶段。
+				var multiplier := 2.0 if host._boss.washed > 0.0 else 1.0
+				host._boss.take_damage(ceili(host._boss.max_hp / (2.0 * multiplier)))
 			170: Input.action_press("move_forward")
 			192: Input.action_release("move_forward")
-			205:
+			215:
 				for enemy in map.get_node("Enemies").get_children():
 					if enemy.get_meta("room", &"") == &"G" and not enemy.is_dead():
 						enemy.take_damage(999)
@@ -77,16 +82,16 @@ func run() -> void:
 				combat_max = maxf(combat_max, camera._distance)
 		elif first >= 0 and clear < 0:
 			clear = tick
-		phase_two = phase_two or host._boss._phase_two
+		if is_instance_valid(host._boss): phase_two = phase_two or host._boss._phase_two
 		var anchor := player.global_position + Vector3.UP
 		var lead: Vector3 = camera._focus - anchor
 		var normalized := camera.unproject_position(anchor) / root.get_visible_rect().size
 		peak_screen_gap = maxf(peak_screen_gap, normalized.distance_to(Vector2(0.5, 0.5)))
 		height_drift = maxf(height_drift, absf(camera.get_camera_transform().origin.y - eye_height))
 		if tick == 40: forward_lead = -lead.z
-		# 停步后应消退的是移动前瞻，此时镜头仍可为存活的首领向侧面留位。
-		if tick == 139: initial_stop_lead = camera._smoothed_lead.length()
-		if tick == 159: stopped_lead = camera._smoothed_lead.length()
+		# 读最后一次前行主动松键的前一帧与松键后的第 20 帧。南墙挡住的横移不属于主动停步。
+		if tick == 191: initial_stop_lead = camera._smoothed_lead.length()
+		if tick == 211: stopped_lead = camera._smoothed_lead.length()
 		var distance: float = camera._distance
 		peak = maxf(peak, distance)
 		maximum_step = maxf(maximum_step, absf(distance - previous))

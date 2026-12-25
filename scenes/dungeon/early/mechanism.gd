@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 同一金属工作台，三种不同的操作。面板只调整草稿，确认通过才提交给房间。
 
 const FONT = preload("res://scenes/ui/dungeon_font.tres")
@@ -125,7 +126,7 @@ func open(mode: String, done: Callable, journal: Node = null) -> void:
 			adjusters.append(_button(Vector2(334,251),Vector2(48,52),"－",_turn.bind(1,-1)))
 			_button(Vector2(505,251),Vector2(48,52),"＋",_turn.bind(1,1))
 	_label(Vector2(10,10),Vector2(454 if story else 582,42),title,22)
-	if story: _button(Vector2(462,11),Vector2(123,39),"手记   Tab",_read_notes)
+	if story: _button(Vector2(462,11),Vector2(123,39),"手记   " + Keys.key("open_journal"),_read_notes)
 	_label(Vector2(10,60),Vector2(582,84 if kind != "circuit" else 34),intro,16)
 	hint = _label(Vector2(10,367),Vector2(582,48),"",16)
 	hint.add_theme_color_override("font_color",FAIL)
@@ -179,9 +180,9 @@ func _read_notes() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible: return
-	if story and event is InputEventKey and event.pressed and (event.keycode==KEY_TAB or event.physical_keycode==KEY_TAB):
+	if story and Keys.pressed(event, "open_journal"):
 		get_viewport().set_input_as_handled()
-		if not event.echo: _read_notes()
+		if not event.is_echo(): _read_notes()
 		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()

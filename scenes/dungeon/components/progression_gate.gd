@@ -105,8 +105,11 @@ func _move_gate(direction: State, target_height: float) -> void:
 	state = direction
 	_visuals.show()
 	_label.text = "封印解除中" if direction == State.OPENING else locked_message
-	# 激活时玩家已在安全内侧；下降开始即提交完整碰撞，不等视觉落地。
-	_collider.set_deferred("disabled", false)
+	# 在地图的物理步内同步闭锁，避免本帧冲刺或近战查询穿过门。重开只在升起后撤销。
+	if direction == State.CLOSING:
+		_collider.disabled = false
+	else:
+		_collider.set_deferred("disabled", false)
 	var generation := _generation
 	_motion = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
 	_motion.tween_property(_visuals, "position:y", target_height, opening_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)

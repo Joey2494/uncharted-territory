@@ -30,6 +30,9 @@ func go(at: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("D")+at
 	world.player.velocity = Vector3.ZERO
 	await frames(18)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func run() -> void:
@@ -62,10 +65,12 @@ func run() -> void:
 	check(world.combat.active_room.is_empty(),"Original entrance observation zone remains safe")
 	await capture("entrance")
 	await go(Vector3(3,0.05,3))
-	check(world.combat.active_room == "D" and world.combat.enemy_count() == 2,"Original counterweight guards still activate")
+	check(world.combat.active_room == "D" and world.combat.enemy_count() == 4,"Original counterweight guards still activate")
 	check(not world.use_station(&"left"),"Chain wheels stay locked during the original encounter")
 	await capture("combat")
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+	await frames(2)
+	if world.after_battle.is_valid(): await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(75)
 	check(world.combat.is_clear("D") and world.layout.passage_open("D","C"),"Original clearance reopens the route to the junction")
 	await go(Vector3(-4,0.05,3.2))
@@ -86,7 +91,7 @@ func run() -> void:
 	check(absf(art.weights[0].node.position.y-(art.weights[0].rest-0.75))<0.03,"Weight and pulley movement follows the opposite setting")
 	check(world.optional_done("D"),"Original optional completion still registers")
 	await go(Vector3(0.6,0.05,4.5))
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Shaft preserves the unified camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Shaft preserves the unified camera scale")
 	await capture("shaft-depth")
 	world.player.global_position = world.layout.room_center("A")
 	await frames(3)

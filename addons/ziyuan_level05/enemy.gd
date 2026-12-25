@@ -17,6 +17,8 @@ const Catalog = preload("catalog.gd")
 const Visual = preload("visual.gd")
 const Projectile = preload("projectile.gd")
 const Sweep = preload("res://scenes/skills/enemy_attack_collision.gd")
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
+var telegraph := preload("res://scenes/dungeon/depths/strike_warning.gd").new()
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @export_enum("palace_maid", "headless_guard", "crown_shadow", "lightless_king") var enemy_id := "palace_maid"
 @export var target_path := NodePath("../Player")
@@ -24,7 +26,8 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @export var reward_source_id := ""
 @export var health_override := 0
 @export var damage_override := 0
-var damage_multiplier: Callable
+var crown_target: CharacterBody3D
+var dark_damage := 0
 var ritual: Node
 var definition: Dictionary
 var boss_name: String:
@@ -79,6 +82,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
+	Motion.setup(self,5,is_boss())
 	_visual = Visual.new()
 	_visual.name = "Visuals"
 	_visual.enemy_id = enemy_id
@@ -92,6 +96,7 @@ func _ready() -> void:
 	_health.elite = is_boss() or enemy_id == "crown_shadow"
 	add_child(_health)
 	_health.bind_health_source(self, hp, max_hp)
+	telegraph.setup(self)
 	if _target == null: _target = get_node_or_null(target_path)
 	if _live_target(): _aim()
 	if reward_source_id.is_empty(): reward_source_id = "l5:" + str(get_instance_id())
@@ -118,6 +123,7 @@ func set_encounter_active(active: bool) -> void:
 	if _dead: return
 	var waking := active and not _enabled
 	_enabled = active
+	collision_layer = 4 if active else 0
 	_aggro = active
 	phase = Phase.IDLE
 	_remaining = 0
@@ -150,6 +156,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		_visual.pose(0, 0, 0, delta)
 		return
+	if _target.has_meta("arrival_protection"): return
 	_slow = maxf(0, _slow - delta)
 	_weapon_slow = maxf(0, _weapon_slow - delta)
 	if _weapon_slow <= 0: _weapon_factor = 1
@@ -162,9 +169,12 @@ func _physics_process(delta: float) -> void:
 		if _cooldown <= 0 and can_see(_target.global_position): perform_attack()
 	elif phase == Phase.WINDUP:
 		_remaining = maxf(0, _remaining - delta)
-		# Early windup can correct aim; the last 30 percent is committed.
-		if _remaining > float(_move.windup) * 0.3: _aim()
-		if _remaining <= 0: _release()
+		if not telegraph.update():
+			phase=Phase.RECOVERY
+			_remaining=_move.recovery
+			attack_resolved.emit(enemy_id,_move.id)
+			state_changed.emit("丢失目标")
+		elif _remaining <= 0: _release()
 	elif phase == Phase.ACTIVE:
 		var previous := _active_age
 		_active_age = minf(float(_move.active), _active_age + delta)
@@ -178,7 +188,8 @@ func _physics_process(delta: float) -> void:
 		_remaining = maxf(0, _remaining - delta)
 		if _remaining <= 0:
 			phase = Phase.IDLE
-			_cooldown = float(definition.cooldown) * (0.62 if boss_phase == 2 else 1.0)
+			_cooldown = _move.get("pause",float(definition.cooldown) * (0.62 if boss_phase == 2 else 1.0))
+	if phase==Phase.IDLE and not is_boss(): Motion.steer(self,_target.global_position,delta)
 	if not is_on_floor(): velocity.y = -4.0
 	move_and_slide()
 	_pose(delta)
@@ -259,6 +270,16 @@ func perform_attack(move_id := "") -> bool:
 		if move.id == move_id: selected = move.duplicate()
 	if selected.is_empty(): return false
 	_move = selected
+	if is_instance_valid(ritual):
+		# 黑暗把整个出招周期压至 2/3，保留完整判定时长与 0.6 秒收招。
+		var dark:bool=ritual.world.throne.is_dark()
+		var pause:=.72 if boss_phase==2 else .92
+		var period:float=_move.windup+_move.active+_move.recovery+pause
+		if dark:
+			_move.windup=maxf(.5,_move.windup/1.5)
+			_move.recovery=maxf(.6,_move.recovery/1.5)
+			period/=1.5
+		_move.pause=maxf(0.,period-_move.windup-_move.active-_move.recovery)
 	_cycle += 1
 	_aim()
 	phase = Phase.WINDUP
@@ -266,11 +287,13 @@ func perform_attack(move_id := "") -> bool:
 	_hits.clear()
 	velocity = Vector3.ZERO
 	_pose(0)
+	telegraph.begin(_target,_move.id,_direction,boss_phase==2)
 	if is_boss(): state_changed.emit(_move.name)
 	attack_telegraphed.emit(enemy_id, _move.id, _remaining)
 	return true
 
 func _release() -> void:
+	telegraph.clear()
 	phase = Phase.ACTIVE
 	_remaining = _move.active
 	_active_age = 0
@@ -279,9 +302,7 @@ func _release() -> void:
 		"shards":
 			for i in 3: _fire("shard", _direction.rotated(Vector3.UP, (i - 1) * 0.24))
 		"decree":
-			for i in (5 if boss_phase == 2 else 3):
-				var spread := (i - (2 if boss_phase == 2 else 1)) * 0.21
-				_fire("decree", _direction.rotated(Vector3.UP, spread), 3.0)
+			for i in [-1,0,1]: _fire("decree", _direction.rotated(Vector3.UP, i*.21), 3.0)
 		"eclipse": _fire("crown", _direction, 8.0)
 		"tribute": _siphon_lamps()
 	attack_started.emit(enemy_id, _move.id)
@@ -296,11 +317,15 @@ func _fire(kind: String, direction: Vector3, drain := 0.0) -> void:
 
 func _active_tick(before: float, after: float) -> void:
 	match _move.id:
+		"decree":
+			# 外侧两道延至下一物理帧，仍共用起手时的方向。
+			if before==0. and after>0. and boss_phase==2:
+				for i in [-2,2]: _fire("decree", _direction.rotated(Vector3.UP, i*.21), 3.0)
 		"snuff":
 			_weapon_contact(_direction, 1.55, 0.3, "lamp", 8.0)
 		"sabre":
 			for strike in 2:
-				var begin := strike * 0.36
+				var begin := strike * 0.74
 				var end := begin + 0.24
 				if after < begin or before > end: continue
 				var a := clampf((before - begin) / 0.24, 0, 1)
@@ -343,24 +368,23 @@ func drain_target_energy(amount: float) -> float:
 	return drained if drained > 0 and _target.spend_energy(drained) else 0.0
 
 func _siphon_lamps() -> void:
-	if is_instance_valid(ritual) and ritual.grace > 0: return
+	if is_instance_valid(ritual) and (ritual.grace > 0 or ritual.world.throne.protection>0): return
 	light_siphon_requested.emit(self, 0.65 if boss_phase == 2 else 0.4)
 	for lamp in get_tree().get_nodes_in_group("l5_lights"):
+		if is_instance_valid(ritual) and lamp.lifetime <= 0.: continue
 		if not lamp.has_method("is_lit") or not lamp.is_lit() or not lamp.has_method("drain_light"): continue
 		if can_see(lamp.global_position):
 			lamp.drain_light(0.65 if boss_phase == 2 else 0.4)
 			# Actual travelling light after the cast, never a ground warning or aiming line.
-			for i in 5:
-				var mote := Node3D.new()
-				get_parent().add_child(mote)
-				mote.global_position = lamp.global_position + Vector3.UP * 1.8
-				var material := preload("art.gd").material(Color("ffe3a3"), false, true)
-				preload("art.gd").ellipsoid(mote, Vector3.ZERO, Vector3.ONE * 0.07, material)
-				var tween := mote.create_tween()
-				tween.tween_interval(i * 0.055)
-				tween.tween_property(mote, "global_position", global_position + Vector3.UP * 2.5, 0.5)
-				tween.tween_callback(mote.queue_free)
-				_track(mote)
+			var mote := Node3D.new()
+			get_parent().add_child(mote)
+			mote.global_position = lamp.global_position + Vector3.UP * 1.8
+			var material := preload("art.gd").material(Color("ffe3a3"), false, true)
+			preload("art.gd").ellipsoid(mote, Vector3.ZERO, Vector3.ONE * 0.07, material)
+			var tween := mote.create_tween()
+			tween.tween_property(mote, "global_position", global_position + Vector3.UP * 2.5, 0.5)
+			tween.tween_callback(mote.queue_free)
+			_track(mote)
 
 func _track(node: Node) -> void:
 	_owned = _owned.filter(func(reference: WeakRef) -> bool:
@@ -371,7 +395,24 @@ func _track(node: Node) -> void:
 func take_direct_damage(amount: int, _at: Vector3) -> bool: return take_damage(amount)
 func take_damage(amount: int) -> bool:
 	if not is_encounter_active() or amount <= 0: return false
-	if damage_multiplier.is_valid(): amount *= int(damage_multiplier.call())
+	if is_instance_valid(crown_target):
+		crown_target.reject_body_hit()
+		return false
+	return _accept_damage(amount)
+
+func hit_crown(amount: int) -> bool:
+	if not is_encounter_active() or amount<=0 or not is_instance_valid(ritual): return false
+	if not ritual.faults.is_empty(): return false
+	if ritual.world.throne_lamps_lit(): amount *= 2
+	elif ritual.world.throne.is_dark():
+		# 累积十分之一伤害，避免小伤害取整后完全免疫或变成全伤。
+		dark_damage += amount
+		amount = floori(dark_damage/10.)
+		dark_damage %= 10
+		if amount==0: return false
+	return _accept_damage(amount)
+
+func _accept_damage(amount: int) -> bool:
 	if is_instance_valid(ritual):
 		if boss_phase == 1: amount = mini(amount, hp - floori(max_hp * 0.5))
 		elif not ritual.faults.is_empty(): return false
@@ -412,6 +453,7 @@ func weapon_speed_factor(base: float) -> float:
 	return minf(base, _weapon_factor) if _weapon_slow > 0 else base
 
 func _clear_owned() -> void:
+	telegraph.clear()
 	for reference in _owned:
 		var projectile: Node = reference.get_ref()
 		if is_instance_valid(projectile):
@@ -431,7 +473,7 @@ func _die() -> void:
 	set_deferred("collision_mask", 0)
 	if is_boss():
 		_visual.crown.hide()
-		crown_shattered.emit(global_position + Vector3.UP * 2.6)
+		crown_shattered.emit(crown_target.global_position + Vector3.UP if is_instance_valid(crown_target) else global_position + Vector3.UP * 2.6)
 		dialogue_requested.emit("无光之王", Catalog.DIALOGUE.defeat)
 	reward_requested.emit(reward_source_id, definition.gold)
 	enemy_died.emit(self)

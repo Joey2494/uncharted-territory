@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## G 岩芯台使用 C 的供电，H 仍通过实体闸门与正式背包发放一次性补给。
 signal feedback(message: String)
 signal reward_claimed
@@ -70,10 +71,10 @@ func is_modal_open() -> bool:
 
 func get_control_prompt(id: StringName) -> String:
 	match id:
-		&"inspect": return "矿工铸牌\n[E] 辨认取样方向"
+		&"inspect": return "矿工铸牌\n[" + Keys.key("interact") + "] 辨认取样方向"
 		&"survey":
-			return "断层取样台 · 等待供电\n[E] 检查台灯" if _state == State.SUPPLY_OFF else "断层取样台\n[E] 勘验岩芯"
-		&"reward": return "生命药剂、守护符文各一份，金币 ×20\n[E] 领取样本库补给"
+			return "断层取样台 · 等待供电\n[" + Keys.key("interact") + "] 检查台灯" if _state == State.SUPPLY_OFF else "断层取样台\n[" + Keys.key("interact") + "] 勘验岩芯"
+		&"reward": return "生命药剂、守护符文各一份，金币 ×20\n[" + Keys.key("interact") + "] 领取样本库补给"
 	return ""
 
 func is_control_available(id: StringName, player: CharacterBody3D) -> bool:

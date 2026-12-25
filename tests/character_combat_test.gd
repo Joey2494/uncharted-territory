@@ -60,7 +60,7 @@ func run() -> void:
 	attack_event.physical_keycode = KEY_J
 	check(attack_event.is_action("attack"), "J maps to attack")
 	attack_event.physical_keycode = KEY_K
-	check(attack_event.is_action("skill_1"), "K maps to spell")
+	check(attack_event.is_action("reload_weapon"), "K replenishes weapons")
 	attack_event.physical_keycode = KEY_L
 	check(attack_event.is_action("character_skill"), "L maps to unique ability")
 	for id in ["lan", "iron", "astra"]:
@@ -90,15 +90,20 @@ func run() -> void:
 		check(not skill.try_cast(), id + " K cannot erase J damage window")
 		await frames(35)
 		player.energy = player.max_energy
+		var gear := player.get_node("WeaponLoadout")
+		check(gear.try_switch(),id+" I equips secondary weapon")
+		await frames(24)
+		var cost: int = gear.cost()
 		var before: float = player.energy
-		check(skill.try_cast(), id + " K casts")
-		check(player.get_spell_cost() == 5.0 and is_equal_approx(before - player.energy, 5.0), id + " K consumes exactly five energy")
-		check(not skill.try_cast(), id + " cooldown prevents double cast")
-		check(not melee.try_attack(), id + " J respects cast release window")
-		await frames(15)
-		check(melee.try_attack(), id + " J resumes after cast")
+		var ammo: int = gear.slots[1].ammo
+		check(gear.try_attack(),id+" J uses the equipped secondary weapon")
+		check(is_equal_approx(before-player.energy,float(cost)),id+" J pays exact weapon energy")
+		check(gear.slots[1].ammo == ammo-int(id=="lan"),id+" only guns spend ammunition")
+		check(not gear.try_attack() and not gear.try_switch(),id+" release cannot be interrupted")
 		await frames(60)
-		check(player.energy > before - player.get_spell_cost(), id + " energy recovers")
+		check(gear.try_attack(),id+" J resumes after weapon cooldown")
+		await frames(60)
+		check(is_equal_approx(player.energy,before-2*cost),id+" no passive refill")
 		check(ability.try_activate(), id + " unique ability activates")
 		if id == "lan":
 			check(ability.is_focused(), "Lan focus active")
@@ -133,7 +138,7 @@ func run() -> void:
 		check(player.is_dead(), id + " death state")
 		check(not skill.try_cast() and not ability.try_activate(), id + " death blocks skills")
 		await frames(70)
-		check(main._run_state == main.RunState.DEAD, id + " death animation reaches result")
+		check(main._run_state == main.RunState.REVIVE and main._revive.panel.visible, id + " death animation offers checkpoint and revival")
 		main.free()
 		await frames(2)
 	print("CHARACTER phase: area")
@@ -196,7 +201,7 @@ func verify_area_combat() -> void:
 	var before: int = open_target.received
 	ability._finish_guard(true)
 	check(open_target.received == before + 3, "guard counter uses blocked hit bonus")
-	check(open_target.control == 0.5, "precise counter stuns ordinary enemy")
+	check(open_target.control == 1.0, "precise counter stuns ordinary enemy")
 	stage.free()
 	await frames(2)
 

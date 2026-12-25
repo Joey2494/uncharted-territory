@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## 光书位置与倒挂的三维书架逐册对应。抽出的册子留在原处，可中途翻手记。
 const FONT = preload("res://scenes/ui/hand_ledger_font.tres")
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const SIZE := Vector2(630,662)
 const GOLD := Color("f6cb82")
 const JADE := Color("95dfcd")
@@ -88,8 +89,8 @@ func _draw_shelf() -> void:
 	var line := ""
 	for i in 4: line += ("取晦为薪"[i] if i<device.volumes.size() else "□")+"  "
 	_text(line.strip_edges(),579,25,GOLD)
-	_text("点击发光书脊，或用 ↑ ↓ 选层、E 抽书",612,17,IVORY)
-	_text("Tab 翻手记      Esc 暂离",637,15,JADE)
+	_text("点击发光书脊，或用 ↑ ↓ 选层、%s 抽书" % Keys.key("interact"),612,17,IVORY)
+	_text("%s 翻手记      Esc 暂离" % Keys.key("open_journal"),637,15,JADE)
 
 func _take() -> void:
 	if device.volumes.has(current+1):
@@ -115,9 +116,17 @@ func _input(event:InputEvent) -> void:
 		return
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	get_viewport().set_input_as_handled()
+	if Keys.pressed(event,"interact"):
+		_take()
+		return
+	if Keys.pressed(event,"open_journal"):
+		story.attach_journal(self)
+		return
 	match event.keycode:
-		KEY_W,KEY_UP: current=posmod(current-1,12)
-		KEY_S,KEY_DOWN: current=(current+1)%12
-		KEY_E,KEY_ENTER,KEY_SPACE: _take()
+		KEY_UP: current=posmod(current-1,12)
+		KEY_DOWN: current=(current+1)%12
+		KEY_ENTER,KEY_SPACE: _take()
 		KEY_ESCAPE: story.close_device(self)
-		KEY_TAB: story.attach_journal(self)
+		_:
+			if Keys.pressed(event,"move_forward"): current=posmod(current-1,12)
+			if Keys.pressed(event,"move_backward"): current=(current+1)%12

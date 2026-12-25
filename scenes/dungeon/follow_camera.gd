@@ -6,7 +6,7 @@ extends Camera3D
 @export_range(8.0, 40.0, 0.5) var minimum_distance: float = 18.0
 @export_range(0.1, 20.0, 0.1) var zoom_speed: float = 5.0
 @export_range(0.1, 1.0, 0.05) var actor_padding: float = 0.45
-@export_range(0.5, 0.98, 0.01) var occluder_transparency: float = 0.9
+@export_range(0.5, 0.98, 0.01) var occluder_transparency: float = 0.7
 @export_range(10.0, 32.0) var label_height_pixels := 24.0
 
 # Default framing also supports using the dungeon scene on its own.
@@ -19,6 +19,7 @@ var _distance: float = 18.0
 var _view_basis: Basis
 var _faded_meshes: Dictionary = {}
 var _scaled_labels: Dictionary = {}
+var _edge_markers: Array[Label] = []
 
 
 func _ready() -> void:
@@ -38,7 +39,7 @@ func reset_follow() -> void:
 	_view_basis = Basis(Vector3.RIGHT, -deg_to_rad(pitch_degrees))
 	var actors := _get_actors()
 	_focus = _desired_focus(actors)
-	_distance = maxf(minimum_distance, _required_distance(actors, _focus) * 1.1)
+	_distance = minimum_distance
 	_apply_view()
 
 
@@ -46,7 +47,6 @@ func set_safe_frame(frame: Rect2) -> void:
 	_safe_frame = frame
 	if not is_instance_valid(_target):
 		return
-	_distance = maxf(_distance, _required_distance(_get_actors(), _focus) * 1.1)
 	_apply_view()
 	_update_labels(_get_actors())
 
@@ -60,12 +60,7 @@ func _process(delta: float) -> void:
 		return
 	var actors := _get_actors()
 	_focus = _focus.lerp(_desired_focus(actors), 1.0 - exp(-follow_speed * delta))
-	var fit := _required_distance(actors, _focus)
-	var desired_distance := maxf(minimum_distance, fit * 1.1)
-	_distance = lerpf(_distance, desired_distance, 1.0 - exp(-zoom_speed * delta))
-	# Normal motion uses the framing reserve. A sudden spread/resize must still
-	# keep every actor on screen instead of waiting for the zoom interpolation.
-	_distance = maxf(_distance, fit)
+	_distance = minimum_distance
 	_apply_view()
 	_update_labels(actors)
 	_update_occluders(actors, delta)
@@ -99,7 +94,7 @@ func _desired_focus(actors: Array[Node3D]) -> Vector3:
 	var group_weight := lerpf(0.3, 1.0, clampf((spread - 6.0) / 8.0, 0.0, 1.0))
 	var focus := _target.global_position.lerp(centre, group_weight)
 	focus.y = _target.global_position.y + 1.0
-	return focus
+	return _target.global_position + (focus - _target.global_position).limit_length(2.0)
 
 
 func _actor_dimensions(actor: Node3D) -> Vector2:
@@ -163,7 +158,39 @@ func _apply_view() -> void:
 	v_offset = -(1.0 - _safe_frame.get_center().y * 2.0) * _distance * tan_y
 
 
+# Never pull the camera back to include a distant attacker. Mark an
+# approach outside the current viewport until the attacker comes into view.
+func _locate_threats(actors: Array[Node3D]) -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var count := 0
+	for actor in actors:
+		if actor == _target or not actor.can_process() or not actor.is_visible_in_tree(): continue
+		if not actor.has_method("is_camera_threat") or not actor.is_camera_threat(): continue
+		var point := actor.global_position + Vector3.UP
+		if is_position_in_frustum(point): continue
+		if count == _edge_markers.size():
+			var marker := Label.new()
+			marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			marker.add_theme_font_size_override("font_size",24)
+			marker.add_theme_color_override("font_color",Color("ff7851"))
+			marker.add_theme_color_override("font_outline_color",Color("230d07"))
+			marker.add_theme_constant_override("outline_size",5)
+			add_child(marker)
+			_edge_markers.append(marker)
+		var label := _edge_markers[count]
+		var relative := unproject_position(point)-screen*0.5
+		if is_position_behind(point): relative = -relative
+		var limits := (screen*0.5-Vector2(30,64)).max(Vector2.ONE)
+		var ratio := maxf(1,maxf(absf(relative.x)/limits.x,absf(relative.y)/limits.y))
+		label.text = ["▶","◢","▼","◣","◀","◤","▲","◥"][posmod(roundi(relative.angle()*4.0/PI),8)]
+		label.position = screen*0.5+relative/ratio-Vector2(13,16)
+		label.show()
+		count += 1
+	for i in range(count,_edge_markers.size()): _edge_markers[i].hide()
+
 func _update_labels(actors: Array[Node3D]) -> void:
+	_locate_threats(actors)
 	var active: Dictionary = {}
 	var viewport_size := get_viewport().get_visible_rect().size
 	# Match UI text in logical pixels; Window applies the uniform screen scale.
@@ -206,6 +233,14 @@ func _actor_visibility_points(actors: Array[Node3D]) -> PackedVector3Array:
 
 func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 	var blocked: Dictionary = {}
+	var quick := {}
+	for wall in get_tree().get_nodes_in_group("mine_switch_foreground"):
+		if not get_parent().is_ancestor_of(wall): continue
+		for mesh in wall.find_children("*","MeshInstance3D",true,false):
+			var id: int = mesh.get_instance_id()
+			if not _faded_meshes.has(id): _remember_occluder(mesh)
+			quick[id] = true
+			blocked[id] = 0.7
 	var start := get_camera_transform().origin
 	var space := get_world_3d().direct_space_state
 	for point in points:
@@ -221,28 +256,30 @@ func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 			excluded.append(body.get_rid())
 			for mesh in body.find_children("*", "MeshInstance3D", true, false):
 				var id: int = mesh.get_instance_id()
-				blocked[id] = minf(occluder_transparency, float(body.get_meta("camera_fade_limit", occluder_transparency)))
+				blocked[id] = 0.7
 				if not _faded_meshes.has(id):
 					_remember_occluder(mesh)
+	_visual_obstacles(points,blocked)
 	for id in _faded_meshes.keys():
 		var mesh = _faded_meshes[id].node.get_ref()
 		if not is_instance_valid(mesh):
 			_faded_meshes.erase(id)
 			continue
 		var entry: Dictionary = _faded_meshes[id]
-		if blocked.has(id):
-			entry.fade = blocked[id]
-		else:
-			entry.fade = lerpf(entry.fade, 0.0, 1.0 - exp(-12.0 * delta))
-			if entry.fade < 0.001:
-				mesh.material_override = entry.original_material
-				_faded_meshes.erase(id)
-				continue
+		var duration := 0.2 if quick.has(id) else 0.3
+		entry.fade = move_toward(entry.fade,blocked.get(id,0.0),delta*0.7/duration)
+		if entry.fade < 0.001:
+			mesh.material_override = entry.original_material
+			_faded_meshes.erase(id)
+			continue
 		var material: BaseMaterial3D = entry.material
 		var color := material.albedo_color
 		color.a = entry.alpha * (1.0 - entry.fade)
 		material.albedo_color = color
 
+
+func _visual_obstacles(_points: PackedVector3Array, _blocked: Dictionary) -> void:
+	pass
 
 func _remember_occluder(mesh: MeshInstance3D) -> void:
 	var source := mesh.get_active_material(0) as BaseMaterial3D

@@ -1,4 +1,5 @@
 extends Control
+const InputKeys = preload("res://scripts/integration/game_controls.gd")
 ## 第一关暂停与指引界面。关卡状态及 SceneTree 暂停由 Main 管理。
 
 signal resume_requested
@@ -31,7 +32,9 @@ func update_view(_playing: bool, paused: bool, guide: bool) -> void:
 	%BackpackButton.visible = paused
 	%Title.text = "探索指引" if guide else "探索已暂停"
 	%Body.text = (
-		"WASD / 方向键移动，J 使用当前武器，I 切换角色专属双武器，K 为枪械换弹或使用星蓝药剂补蓝，方向键加 Space 闪避。\n\n靠近道具或机关按 E，R 使用生命药剂，F 使用强化符文，G 激活守护，P 打开商城。战斗房完整入场后封门，清除守卫即可继续。\n\n生命耗尽可从入口重开。达成关卡目标后踏入出口即可通关，再从结算页进入下一关。第三关需完成回流泄压并清除最终守卫。新关卡会重新整备生命和道具。"
+		"%s 移动，按 %s 闪避。\n按 %s 攻击，按 %s 切换武器，按 %s 充能或换弹，按 %s 使用专属技能。\n\n按 %s 交互，按 %s 使用生命药剂，按 %s 使用强化符文，按 %s 激活守护。\n按 %s 查看地图，按 %s 查阅手记，按 %s 进入商店。\n\n清场后读完新出现的纸页，再通过房门。生命耗尽时，可从本关最近的存档点重试。" % [
+			InputKeys.caps("W A S D"),InputKeys.key("dodge"),InputKeys.key("attack"),InputKeys.key("switch_weapon"),InputKeys.key("reload_weapon"),InputKeys.key("character_skill"),
+			InputKeys.key("interact"),InputKeys.key("use_health_potion"),InputKeys.key("use_attack_rune"),InputKeys.key("use_guard_rune"),InputKeys.key("open_map"),InputKeys.key("open_journal"),InputKeys.key("open_shop")]
 		if guide else "继续当前探索，或从入口重新开始。"
 	)
 	if _modal.visible:

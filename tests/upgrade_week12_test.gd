@@ -24,14 +24,17 @@ func check(ok: bool, label: String) -> void:
 		print("FAIL ",label)
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
-	P.override_path = "res://.review/upgrade-test-%d.cfg" % Time.get_ticks_usec()
+	P.override_path = "res://.godot/upgrade-test-%d.cfg" % Time.get_ticks_usec()
 	var legacy := ConfigFile.new()
 	legacy.set_value("profile","coins",10000)
 	legacy.set_value("profile","characters",["lan"])
 	legacy.set_value("profile","inventory",{0:2,8:1})
-	legacy.set_value("profile","discovered_enemies",[P.EnemyCodex.IDS[0]])
+	legacy.set_value("profile","defeated_enemies",[P.EnemyCodex.IDS[0]])
 	legacy.set_value("profile","selected_character","lan")
-	legacy.save(P.override_path)
+	if legacy.save(P.override_path) != OK:
+		push_error("无法保存升级测试初始存档")
+		quit(1)
+		return
 	P.ensure_loaded()
 	check(P.coins == 10000 and P.owns("lan") and P.get_selected_character() == "lan","legacy wallet and ownership")
 	check(P.character_level("knight","hp") == 0 and P.weapon_level("rune") == 0,"legacy defaults")
@@ -54,13 +57,13 @@ func run() -> void:
 	var hp_ledger := P.character_upgrades.duplicate(true)
 	check(P.purchase_upgrade("weapon","rune","level",0) and P.coins == 9910,"weapon shared wallet charge")
 	check(P.character_upgrades == hp_ledger,"character ledger untouched")
-	check(W.definition("rune").cost == 9,"rune energy upgrade")
+	check(W.definition("rune").cost == 4,"rune energy upgrade")
 	P.set_coins(0)
 	check(not P.purchase_upgrade("weapon","rune","level",1) and P.weapon_level("rune") == 1 and P.coins == 0,"insufficient funds no mutation")
 	P.set_coins(100000)
 	for id in R.CHARACTERS:
 		for stat in R.COSTS:
-			while P.character_level(id,stat) < R.COSTS[stat].size():
+			for step in range(P.character_level(id,stat),R.COSTS[stat].size()):
 				var level := P.character_level(id,stat)
 				var before := P.coins
 				check(P.purchase_upgrade("character",id,stat,level),"character purchase "+id+stat)
@@ -69,20 +72,20 @@ func run() -> void:
 			check(not P.purchase_upgrade("character",id,stat,R.COSTS[stat].size()) and P.coins == before,"max character refusal")
 			check(C.definition(id)[stat] == C.DATA[id][stat]+R.COSTS[stat].size()*R.GAINS[stat],"character hard cap")
 	for id in R.WEAPONS:
-		while P.weapon_level(id) < 3:
+		for step in range(P.weapon_level(id),3):
 			var level := P.weapon_level(id)
 			var before := P.coins
 			check(P.purchase_upgrade("weapon",id,"level",level),"weapon purchase "+id)
 			check(before-P.coins == R.weapon_cost(id,level),"exact weapon price")
 		var before := P.coins
 		check(not P.purchase_upgrade("weapon",id,"level",3) and P.coins == before,"max weapon refusal")
-		check(W.definition(id).damage == (2 if id in R.WEAPONS.slice(0,4) else 3),"weapon damage cap")
+		check(W.definition(id).damage == W.DATA[id].damage and W.definition(id).damage_percent == 10,"weapon damage cap")
 	check(W.definition("traveler").range == 2.5 and W.definition("guard").knockback == 0.24,"sword cap")
-	check(W.definition("pistol").magazine == 10 and W.definition("pistol").reload == 1.0,"pistol cap")
+	check(W.definition("pistol").magazine == 10 and W.definition("pistol").reload == 1.2,"pistol cap")
 	check(W.definition("practice").speed == 15.0 and W.definition("practice").interval == 0.45,"practice cap")
 	check(W.definition("coil").cost == 0 and W.definition("coil").magazine == 8,"coil cap stays ammo-only")
 	check(W.definition("frost").slow_factor == 0.6 and W.definition("frost").slow_duration == 2.5,"frost cap")
-	check(W.definition("fire").ember_damage == 2 and W.energy_cost("fire","astra") == 2,"ember and astra passive")
+	check(W.definition("fire").ember_damage == 1 and W.definition("fire").ember_delay == 0.75 and W.definition("fire").effect.contains("0.75秒") and W.energy_cost("fire","astra") == 2,"ember and astra passive")
 	var saved_coins := P.coins
 	var saved_path := P.override_path
 	P._loaded_path = ""
@@ -90,7 +93,7 @@ func run() -> void:
 	check(P.coins == saved_coins and P.character_level("astra","hp") == 5 and P.weapon_level("fire") == 3,"reload progress and wallet")
 	# Force the actual ConfigFile write to fail using a nonexistent parent directory.
 	P.weapon_upgrades.rune.level = 0
-	P._loaded_path = "res://.review/missing-upgrade-dir/profile.cfg"
+	P._loaded_path = "res://.godot/missing-upgrade-dir/profile.cfg"
 	P.override_path = P._loaded_path
 	var before := P.coins
 	check(not P.purchase_upgrade("weapon","rune","level",0) and P.coins == before and P.weapon_level("rune") == 0,"write failure rolls back")
@@ -99,10 +102,10 @@ func run() -> void:
 	P.override_path = saved_path
 	P.ensure_loaded()
 	var clean := P._clean_upgrades({"knight":{"hp":999,"energy":-1,"shield":"bad"},"unknown":{"hp":5}},true)
-	check(clean.knight == {"hp":5,"energy":0,"shield":0} and not clean.has("unknown"),"sanitize corrupt and unknown fields")
+	check(clean.knight == {"hp":5,"energy":0,"shield":0,"attack":0} and not clean.has("unknown"),"sanitize corrupt and unknown fields")
 	var reread := ConfigFile.new()
 	reread.load(saved_path)
-	reread.save("res://.review/upgrade-readback.cfg")
+	reread.save("res://.godot/upgrade-readback.cfg")
 	var world := Node3D.new()
 	root.add_child(world)
 	var player := preload("res://scenes/player/Player.tscn").instantiate()
@@ -118,7 +121,7 @@ func run() -> void:
 	player.refresh_upgrade_stats()
 	check(observed == [15,15] and player.energy == 1 and player.shield == 0,"menu health signal and no free shield/energy")
 	var loadout := player.get_node("WeaponLoadout")
-	check(loadout.current().damage == 2 and player.get_node("MeleeAttack").attack_range == 2.5,"upgraded combat sword shape")
+	check(loadout.current().damage == 1 and loadout.current().damage_percent == 10 and player.get_node("MeleeAttack").attack_range == 2.5,"upgraded combat sword shape")
 	loadout.active = 1
 	check(not loadout.try_attack() and player.energy == 1,"insufficient upgraded energy rejects")
 	player.energy = 20
@@ -126,8 +129,8 @@ func run() -> void:
 	loadout.action_remaining = 0
 	var shots := []
 	loadout.fired.connect(func(bolt: Node3D) -> void: shots.append(bolt))
-	check(loadout.try_attack() and player.energy == 11,"upgraded energy actually consumed")
-	check(shots.size() == 1 and shots[0]._damage == 3 and shots[0].weapon_stats.level == 3,"projectile snapshots damage")
+	check(loadout.try_attack() and player.energy == 16,"upgraded energy actually consumed")
+	check(shots.size() == 1 and shots[0]._damage == 2 and shots[0].weapon_stats.damage_percent == 10 and shots[0].weapon_stats.level == 3,"projectile snapshots damage")
 	for shot in shots: shot.queue_free()
 	await physics_frame
 	# Clear the first player's physics so only these swept projectile hits are measured.
@@ -156,7 +159,7 @@ func run() -> void:
 		else:
 			check(target.get_child_count() == 2,"ember nonstacking")
 			for i in 64: await physics_frame
-			check(target.hp == 92,"actual upgraded delayed ember")
+			check(target.hp == 93,"actual upgraded delayed ember")
 		target.queue_free()
 		await physics_frame
 	var enemy := preload("res://scenes/enemies/MeleeEnemy.tscn").instantiate()
@@ -179,7 +182,7 @@ func run() -> void:
 	lan.get_node("CharacterAbility").prepared_remaining = 5
 	var enhanced := []
 	guns.fired.connect(func(bolt: Node3D) -> void: enhanced.append(bolt))
-	check(guns.try_attack() and enhanced.size() == 1 and enhanced[0]._damage == 4,"Lan preparation adds to upgraded damage")
+	check(guns.try_attack() and enhanced.size() == 1 and enhanced[0]._damage == 3,"Lan preparation adds to upgraded damage")
 	check(lan.energy == lan.max_energy and guns.slots[1].ammo == 7,"upgraded coil consumes only ammo")
 	world.queue_free()
 	await process_frame

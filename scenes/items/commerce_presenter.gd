@@ -71,6 +71,9 @@ static func backpack(inventory: Node3D, menu: Node) -> Array[Dictionary]:
 			if inventory.get_parent().is_dodging() or inventory.get_parent().get_node("MeleeAttack").is_attacking():
 				label = "动作结束后装备"
 				usable = false
+		elif product.id == Catalog.HEALTH_POTION and inventory.health_remaining > 0.0:
+			label = "冷却 %d 秒" % ceili(inventory.health_remaining)
+			usable = false
 		elif inventory.get_use_cooldown_remaining() > 0.0:
 			label = "使用冷却中"
 			usable = false

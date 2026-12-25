@@ -1,4 +1,5 @@
 extends CanvasLayer
+const InputKeys = preload("res://scripts/integration/game_controls.gd")
 ## Separate shop/backpack views share inventory and pause ownership, not navigation.
 
 signal restart_requested
@@ -36,6 +37,7 @@ var _refresh_queued := false
 
 func _ready() -> void:
 	add_to_group("commerce_controllers")
+	shop_button.tooltip_text = "商城 [%s]" % InputKeys.key("open_shop")
 	shop_button.pressed.connect(open_shop)
 	shop.back_requested.connect(close_panel)
 	shop.purchase_requested.connect(_purchase)
@@ -123,6 +125,8 @@ func open_shop() -> void:
 		return
 	_hide_views()
 	view = View.SHOP
+	var safety := get_parent().get_node_or_null("RunSafety")
+	if safety: safety.acknowledge("open_shop")
 	_refresh()
 	shop.show_shop(_back_label())
 	shop.get_node("%ModeLabel").text = "本局背包" if not _playing else "战斗已暂停"
@@ -216,7 +220,7 @@ func _back_label() -> String:
 
 
 func _input(event: InputEvent) -> void:
-	var shop_key := event.is_action_pressed("open_shop")
+	var shop_key := InputKeys.pressed(event,"open_shop")
 	var cancel := event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")
 	if not shop_key and not cancel:
 		return

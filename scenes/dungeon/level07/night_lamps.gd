@@ -1,4 +1,5 @@
 extends RefCounted
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 三盏古灯共用的刻度与投影。只有按下配平台才会对预览计错。
 const Art = preload("res://addons/ziyuan_level05/art.gd")
 const RUNES := "取夜骨痛停"
@@ -45,8 +46,6 @@ var pulse := 0.
 var warning := ""
 var warning_clock := 0.
 var silhouette: Node3D
-var tremor := 0.
-var old_offset := Vector2.ZERO
 
 func setup(world: Node3D) -> void:
 	w=world
@@ -125,15 +124,11 @@ func _pull(i: int) -> void:
 		t.tween_property(token,"position:y",.5,.12)
 		t.tween_property(token,"position:y",0.,.24).set_trans(Tween.TRANS_BOUNCE)
 		pulse=1.6
-		var cam: Camera3D=w.get_node("Camera3D")
-		if tremor<=0.: old_offset=Vector2(cam.h_offset,cam.v_offset)
-		tremor=.38
 		w.hint("晦　又亮了……　凹点在「%s」字上闪了一下。"%RUNES[taken])
 		if misses==3:
 			wounded=true
 			_fracture()
-			w.hint("冰裂了！守名人用肩替你挡下碎冰，回音中钻出无面影。")
-			w.conflict.shades(w.LAMPS[0])
+			w.hint("守名人替你挡下碎冰，指向凹点。按「取、夜、骨、痛、停」拆榫，下一枚是「%s」。"%RUNES[taken])
 		return
 	taken+=1
 	token.hide()
@@ -368,7 +363,7 @@ func _balance() -> void:
 	w.hint(feedback)
 	if streak==3:
 		streak=0
-		w.conflict.shades(TABLE)
+		w.hint("小满指向第三灯。先把前两灯调到三档，第三灯再多留一分。")
 
 func _build_names() -> void:
 	# 月牙对应刚刚归龛的四个人，分布在联调台与灯座之间。
@@ -432,7 +427,7 @@ func _borrow_shadow() -> void:
 	wick_fire.show()
 	wick_fire.scale=Vector3.ONE*.08
 	wick_fire.create_tween().tween_property(wick_fire,"scale",Vector3.ONE,.32)
-	w.hint("虚火退开了。顺着灯下的影子，走到金焰旁按 E 接回灯芯。")
+	w.hint("虚火退开了。顺着灯下的影子，走到金焰旁按 " + Keys.key("interact") + " 接回灯芯。")
 
 func _relight(i: int) -> void:
 	if w.step==w.Step.FIGHT:
@@ -510,11 +505,6 @@ func _restore(i: int) -> void:
 		w.hint("三灯重燃，外壳露出裂痕。")
 
 func advance(dt: float) -> void:
-	if tremor>0.:
-		tremor=maxf(0.,tremor-dt)
-		var cam: Camera3D=w.get_node("Camera3D")
-		cam.h_offset=old_offset.x+.26*tremor*sin(tremor*55.)
-		cam.v_offset=old_offset.y+.21*tremor*sin(tremor*43.)
 	if w.step==w.Step.CAST:
 		var p: Vector2=w.here()
 		silhouette.visible=p.distance_to(CAST)<2.4

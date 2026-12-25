@@ -13,6 +13,7 @@ var left_arm: Node3D
 var right_arm: Node3D
 var raven: Node3D
 var clock := 0.0
+var _embroidery := {}
 
 func _ready() -> void:
 	build("witch", INK)
@@ -30,8 +31,8 @@ func orb(radius: float, color: Color, glow := false) -> SphereMesh:
 	var shape := SphereMesh.new()
 	shape.radius = radius
 	shape.height = radius * 2
-	shape.radial_segments = 24
-	shape.rings = 16
+	shape.radial_segments = 16 if radius > 0.18 else 10
+	shape.rings = 10 if radius > 0.18 else 5
 	shape.material = FX.mat(color, glow)
 	return shape
 
@@ -40,13 +41,17 @@ func cone(top: float, bottom: float, height: float, color: Color) -> CylinderMes
 	shape.top_radius = top
 	shape.bottom_radius = bottom
 	shape.height = height
-	shape.radial_segments = 32
+	shape.radial_segments = 16
 	shape.material = FX.mat(color)
 	return shape
 
 func stroke(parent: Node3D, points: Array, color := GOLD, width := 0.012) -> void:
-	for i in points.size() - 1:
-		FX.line(parent, points[i], points[i + 1], FX.mat(color), width)
+	if not _embroidery.has(parent): _embroidery[parent] = {}
+	var key := Vector4(color.r,color.g,color.b,width)
+	if not _embroidery[parent].has(key): _embroidery[parent][key] = PackedVector3Array()
+	for i in points.size()-1:
+		_embroidery[parent][key].append(points[i])
+		_embroidery[parent][key].append(points[i+1])
 
 func build(_id: String, _tint: Color) -> void:
 	if is_instance_valid(body): return
@@ -166,6 +171,10 @@ func build(_id: String, _tint: Color) -> void:
 	staff.add_child(light)
 	light.position.y = 1.55
 	raven = bird(left_arm, Vector3(-0.15, -0.62, -0.32), 0.65)
+	for joint: Node3D in _embroidery:
+		for key: Vector4 in _embroidery[joint]:
+			FX.lines(joint,_embroidery[joint][key],FX.mat(Color(key.x,key.y,key.z)),key.w)
+	_embroidery.clear()
 	pose(0, 0, 0, 0)
 
 func arm(side: float) -> Node3D:

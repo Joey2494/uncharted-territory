@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	_update_occluders(actors, delta)
 
 
-func _frame_combat(actors: Array[Node3D], follow_weight: float, lens_weight: float, delta: float) -> void:
+func _frame_combat(actors: Array[Node3D], follow_weight: float, _lens_weight: float, delta: float) -> void:
 	var anchor := _player_anchor()
 	var threats: Array[Node3D] = []
 	for actor in actors:
@@ -86,20 +86,11 @@ func _frame_combat(actors: Array[Node3D], follow_weight: float, lens_weight: flo
 		_combat_bias = bias.limit_length(1.0)
 	var next_focus := _focus.lerp(desired_focus + _combat_bias, follow_weight)
 	# 翻滚、传送或掉帧时也将角色限制在画面中央附近。
-	_focus = anchor + (next_focus - anchor).limit_length(MAX_FOCUS_OFFSET)
-	bounds = _combat_bounds(points, _focus, aspect)
-	var desired_fov := _fit_fov(bounds, safe)
-	# 目标擦过房间边界或短暂丢失仇恨时，保留刚借出的视野，避免立即收回又撑开。
-	if desired_fov >= _lens_target:
-		_lens_target = desired_fov
-		_lens_release = LENS_RELEASE_DELAY
-	else:
-		_lens_release = maxf(0.0, _lens_release - delta)
-		if is_zero_approx(_lens_release):
-			_lens_target = desired_fov
-	# 通常在屏内留白内平滑调整。攻击者刚出现或窗口突变时，当前帧至少要看得到出招。
-	var edge_fov := _fit_fov(bounds, SCREEN_EDGES)
-	fov = maxf(edge_fov, lerpf(fov, _lens_target, lens_weight))
+	# 竖屏时同样的世界距离会占据更多屏幕宽度。平移最多占视野短边的约 8%，保持原焦距。
+	var pan_limit := minf(MAX_FOCUS_OFFSET, half_height * minf(aspect,1.0) * 0.16)
+	_focus = anchor + (next_focus - anchor).limit_length(pan_limit)
+	# Combat can pan slightly. Never change the viewing angle to fit remote enemies.
+	fov = EXPLORE_FOV
 
 
 ## 取得攻击者在默认视场中的投影范围，与正在缓动的镜头视场无关。

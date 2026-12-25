@@ -30,6 +30,9 @@ func go(local: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("L")+local
 	world.player.velocity = Vector3.ZERO
 	await frames(10)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func use(id: String) -> void:

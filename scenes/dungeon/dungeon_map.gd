@@ -10,6 +10,7 @@ signal progression_feedback(message: String)
 
 enum ExitState { LOCKED, OPENING, OPEN }
 
+const Guard = preload("res://scenes/dungeon/early/guard_detail.gd")
 const CombatRoomEncounter = preload("res://scenes/dungeon/components/combat_room_encounter.gd")
 const Rewards = preload("res://data/reward_balance.gd")
 @onready var _player: CharacterBody3D = $Player
@@ -39,16 +40,24 @@ func _ready() -> void:
 			add_child(stand)
 	_progress.configuration_error.connect(_on_configuration_error)
 	_progress.define_room(&"l1_entrance")
-	_progress.define_room(&"l1_crossroads", [&"l1_entrance"], &"enemies", 1)
+	_progress.define_room(&"l1_crossroads", [&"l1_entrance"], &"enemies", 4)
 	_progress.define_room(&"l1_badge", [&"l1_entrance"])
 	_progress.define_room(&"l1_order", [&"l1_badge"])
-	_progress.define_room(&"copper_guard", [&"l1_order"], &"enemies", 1)
+	_progress.define_room(&"copper_guard", [&"l1_order"], &"enemies", 4)
 	_progress.define_room(&"l1_boss", [&"l1_order"], &"enemies", 1)
-	_add_encounter($Regions/Crossroads, &"l1_crossroads", [$MeleeEnemy],
+	_add_encounter($Regions/Crossroads, &"l1_crossroads", [
+		$MeleeEnemy,
+		Guard.place(self, "Patrol2", Vector3(-5, 0.05, -23), 1),
+		Guard.place(self, "Patrol3", Vector3(-6, 0.05, -28), 1, true),
+		Guard.place(self, "Patrol4", Vector3(6, 0.05, -28), 1, true)],
 		[$Gates/CourtyardSouthSeal, $Gates/CourtyardWestSeal, $Gates/CourtyardGate, $Gates/OrderGate])
 	_add_encounter($Regions/BossArena, &"l1_boss", [$RuinGatekeeper],
 		[$Gates/BossWestSeal, $Gates/BossNorthSeal, $ExitGate])
-	_add_encounter($Regions/DutyRoom, &"copper_guard", [$BronzeGuard], [$Gates/DeskSeal])
+	_add_encounter($Regions/DutyRoom, &"copper_guard", [
+		$BronzeGuard,
+		Guard.place(self, "Reserve2", Vector3(20, 0.05, -19), 1),
+		Guard.place(self, "Reserve3", Vector3(29, 0.05, -20), 1, true),
+		Guard.place(self, "Reserve4", Vector3(21, 0.05, -27), 1, true)], [$Gates/DeskSeal])
 	watch = preload("res://scenes/dungeon/early/watch.gd").new()
 	add_child(watch)
 	_progress.room_completed.connect(_on_room_completed)
@@ -216,7 +225,7 @@ func _update_region() -> void:
 		for encounter in _encounters:
 			if encounter._room_id == &"l1_crossroads" and not watch.patrol: continue
 			if encounter._room_id == &"copper_guard" and not watch.penalty: continue
-			encounter.try_activate()
+			if not _player.has_meta("arrival_protection"): encounter.try_activate()
 	if region == null or not region.visible or not region.exploration_room or region == _current_region:
 		return
 	_current_region = region
@@ -229,6 +238,25 @@ func _update_region() -> void:
 	_visited[region.name] = true
 	room_changed.emit(region.display_name, _visited.size())
 
+
+func reveal_guard_detail(room: StringName) -> void:
+	for encounter in _encounters:
+		if encounter._room_id != room: continue
+		for guard in encounter.get_encounter_enemies(): guard.show()
+
+func is_combat_active() -> bool:
+	for encounter in _encounters:
+		if encounter.in_combat(): return true
+	return false
+
+func retry_checkpoint(point: Vector3) -> Vector3:
+	for encounter in _encounters:
+		if not encounter.in_combat(): continue
+		encounter.reset_for_retry()
+	for group in ["enemy_projectiles", "player_projectiles", "gravity_fields"]:
+		for shot in get_tree().get_nodes_in_group(group):
+			if is_ancestor_of(shot): shot.queue_free()
+	return point
 
 func _on_entrance_gate_opened(_gate_id: StringName) -> void:
 	$Doorways/CourtyardEntrance/Banner.text = "主路 ↑ 回廊中庭"

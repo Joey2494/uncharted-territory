@@ -8,7 +8,66 @@ static func clean_name(value: String) -> String:
 	var parts := value.split(" · ",true,1)
 	return parts[1] if parts.size() == 2 and parts[0].length() == 1 else value
 
+const SAFETY = preload("res://scripts/integration/run_safety.gd")
+const Keys = preload("res://scripts/integration/game_controls.gd")
+const MINE_ROOMS := {"Arrival":"A","Hub":"B","Relay":"C","Antechamber":"D","Boss":"E","Exit":"F","Archive":"G","Vault":"H"}
+
 static func read(world: Node3D, status: Dictionary, level: int) -> Dictionary:
+	var map := _read(world,status,level)
+	var target: Dictionary = map.get("target",{})
+	var best := INF
+	var destination := ""
+	for room in map.rooms:
+		var id: String = str(room.id)
+		var letter: String = SAFETY.CASTLE.get(id,id) if level == 1 else (MINE_ROOMS.get(id,id) if level == 2 else id)
+		room.letter = letter
+		var plain := clean_name(str(room.name)).trim_prefix(letter+" ").trim_prefix("支线 · ")
+		room.name = letter+" "+plain
+		if map.location == plain or map.location == room.name or str(map.location) == letter+" · "+plain:
+			map.location = room.name
+		if target.has("point"):
+			var bounds := Rect2(room.bounds)
+			var p: Vector2 = target.point
+			var dist := p.distance_squared_to(p.clamp(bounds.position,bounds.end))
+			if dist < best:
+				best = dist
+				destination = room.name
+	if not target.is_empty():
+		if target.get("id","") == "wings": destination = "E 曝光记录室 / F 折光栈道"
+		var previous: String = target.get("name","")
+		if destination != "": target.name = destination
+		target.action = Keys.text(target.get("action",""))
+		target.place = location(target,destination,map.rooms)
+		var feature := previous.get_slice(" · ",1) if previous.contains(" · ") else previous
+		if feature != "" and not target.place.contains(feature) and feature != target.action and not feature.contains("/") and feature.length() <= 8:
+			target.place += " · "+feature
+		target.key = Keys.key(action_for(target.action))
+	return map
+
+static func action_for(action: String) -> String:
+	for term in ["击","清理","清除","守卫","消灭","打败","压制","战胜"]:
+		if action.contains(term): return "attack"
+	for term in ["前往","穿过","进入","抵达","走到","沿","通过","返回","越过","离开"]:
+		if action.begins_with(term): return "open_map"
+	return "interact"
+
+static func location(target: Dictionary, destination: String, rooms: Array) -> String:
+	if target.get("id","") == "nest": return "C 导能回廊 · 西南角 · 线路板旁的幼蛛巢"
+	var orientation := "中央"
+	for r in rooms:
+		if r.name != destination or not target.has("point"): continue
+		var bounds := Rect2(r.bounds)
+		var v: Vector2 = (target.point - bounds.get_center()) / bounds.size
+		orientation = ("东" if v.x > .12 else ("西" if v.x < -.12 else "")) + ("南" if v.y > .12 else ("北" if v.y < -.12 else ""))
+		if orientation == "": orientation = "中央"
+		elif orientation.length() == 1: orientation += "侧"
+		else: orientation += "角"
+		break
+	var landmarks := {"guard":"第十二岗灯","order":"值房铁匣","courtyard":"交接簿","relay":"导能核心","survey":"岩芯灯","dispatch":"三只档案匣","switch":"三道车辙","l2_boss":"坡轨与车闸","l2_hub":"矿车旁","l2_relay":"幼蛛巢","l2_antechamber":"道岔旁","battle_G":"双灯之间的金框王冠","well":"西壁水线","lamp":"第九层砖","echo_ritual":"门鼓与宴案","echo_lesson":"传烛印","verdict":"王座右侧碎冠","royal_score":"五盏灯","wheel":"工号闸","furnace":"发亮的炉眼","refuge":"四处灯龛","tune":"联调台","gate":"出口闸门","calibrated":"曝光柜","exit":"出口","charge":"蓄能器","control":"潮位总控"}
+	var landmark: String = landmarks.get(target.get("id",""),"")
+	return destination+" · "+orientation+(" · "+landmark if landmark != "" else "")
+
+static func _read(world: Node3D, status: Dictionary, level: int) -> Dictionary:
 	if world.has_method("get_map_snapshot"):
 		return world.get_map_snapshot(status)
 	if level == 4:
@@ -61,7 +120,7 @@ static func goal(world: Node3D, status: Dictionary, level: int) -> Dictionary:
 	if level == 4:
 		if id == "wings":
 			return {"id":id,"name":"曝光记录室 / 折光栈道","point":OBSERVATORY.CENTERS.E,"action":FOURTH.chinese_references(task.target),"quantity":"任选先后","markers":[{"id":"E","name":OBSERVATORY.NAMES.E,"point":OBSERVATORY.CENTERS.E},{"id":"F","name":OBSERVATORY.NAMES.F,"point":OBSERVATORY.CENTERS.F}]}
-		var room: String = {"combat_B":"B","calibrated":"E","combat_F":"F","combat_H":"H","combat_I":"I","gate":"J","exit":"J"}.get(id,"")
+		var room: String = {"combat_B":"B","calibrated":"E","combat_F":"F","combat_H":"H","combat_I":"I","gate":"J","lift":"J","exit":"J"}.get(id,"")
 		if room.is_empty(): return {}
 		var point: Vector2 = OBSERVATORY.CENTERS[room]
 		if id == "calibrated": point = _point(world.get_node("Stations/p_safe"))

@@ -65,7 +65,7 @@ func run() -> void:
 	check(world.combat.demo_done and world.player.hp == health,"Original demonstration completes without hurting the player")
 	check(world.combat.active_room.is_empty(),"Demonstration still permits observation before crossing the trigger")
 	await go(Vector3(0,0.05,1.6))
-	check(world.combat.active_room == "H" and world.combat.enemy_count() == 1,"Original combat trigger still starts the raven encounter")
+	check(world.combat.active_room == "H" and world.combat.enemy_count() == 3,"Original combat trigger still starts the raven encounter")
 	check(not art.projections.visible and not art.blue_parts[0].visible,"Decorative blue-white effects turn off for actual danger phases")
 	await capture("combat")
 	await frames(200)
@@ -78,7 +78,11 @@ func run() -> void:
 		if world.combat._reinforced: break
 		await frames(1)
 	check(world.combat._reinforced and world.combat.enemy_count() >= 1,"Original announced reinforcement still arrives")
-	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+	for tick in 900:
+		for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+		if world.combat.is_clear("H"): break
+		await frames(1)
+	if host._story._battle_page != "": await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(75)
 	check(world.combat.is_clear("H") and world.layout.passage_open("H","I") and world.layout.passage_open("H","L"),"Original clearance opens dome and darkroom routes")
 	check(art.projections.visible,"Harmless calibration lighting returns after combat")

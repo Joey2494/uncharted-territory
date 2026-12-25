@@ -469,9 +469,20 @@ func _batch_static() -> void:
 func _process(delta: float) -> void:
 	if world==null: return
 	elapsed+=delta
+	# 外围三个独立房间看不到湖面光尘。回到古灯区后恢复。
+	var on_lake:bool=not world.route.RAD.has(world.current) or victory_lighting
+	if dust.emitting!=on_lake: dust.emitting=on_lake
+	if not on_lake:
+		core_light.hide()
+		pact_light.hide()
+		for source in lamp_lights: source.hide()
+		return
+	core_light.show()
+	pact_light.show()
 	for i in floaters.size():
 		floaters[i].position.y=floaters[i].get_meta("rest_height")+sin(elapsed*.18+i*1.7)*.13*(1.-maxf(0.,victory_calm))
 	for i in 3:
+		lamp_lights[i].visible=world.lamps[i].visible or victory_lighting
 		lamp_lights[i].light_energy=lerpf(lamp_lights[i].light_energy,.5 if world.lamps[i].visible else .0,minf(1,delta*2.))
 	for i in core_rings.size(): core_rings[i].rotation.y+=delta*(.035+i*.009)*(1.-maxf(0.,victory_calm))
 	var linked: bool=world.route.shortcuts
@@ -483,7 +494,7 @@ func _process(delta: float) -> void:
 		for i in lamp_lights.size(): lamp_lights[i].light_energy=victory_lamps[i]
 	for actor: Node3D in actor_views:
 		var view: Node3D=actor_views[actor]
-		if not actor.is_dead():
+		if actor.is_encounter_active():
 			var t: float=1.-actor.wind/maxf(.01,actor.duration)
 			view.pose(1 if actor.wind>0 else 0,t if actor.wind>0 else 0.,actor.velocity.length(),delta)
 			if actor.chief and actor.phase==2 and not _wounded:

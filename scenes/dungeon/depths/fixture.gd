@@ -8,6 +8,8 @@ var beacon: Node3D
 
 func _ready() -> void:
 	add_to_group("world_interactables")
+	if id in ["heart","wick","names"] or id.begins_with("cut") or id.begins_with("relight"):
+		add_to_group("combat_story_interaction")
 
 func can_interact(actor: CharacterBody3D) -> bool:
 	if not world.can_use(id) or actor != world.player or not world.is_run_active() or actor.is_dead():
@@ -18,7 +20,7 @@ func can_interact(actor: CharacterBody3D) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,1)).is_empty()
 
 func get_interaction_prompt() -> String:
-	return "[E] " + title
+	return "[%s] " % preload("res://scripts/integration/game_controls.gd").key("interact") + title
 
 func try_interact(actor: CharacterBody3D) -> bool:
 	if not can_interact(actor): return false

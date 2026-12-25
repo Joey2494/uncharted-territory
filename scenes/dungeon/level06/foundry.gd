@@ -1,4 +1,5 @@
 extends "res://scenes/dungeon/depths/depths.gd"
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Works = preload("res://scenes/dungeon/level06/works.gd")
 const SAFE := [Vector2(32,-1.8),Vector2(42,-4.5),Vector2(42,4.5)]
 var cycle := preload("res://scenes/dungeon/level06/foundry_cycle.gd").new()
@@ -69,13 +70,22 @@ func _ready() -> void:
 	tether = Art.box(hall,Vector3.ZERO,Vector3.ONE,mat(BLUE,true))
 	tether.hide()
 	caption = sign_at("",Vector2.ZERO,1.86,BLUE)
-	enemy("smelter","铸夜工",Vector2(20,-4),5)
-	enemy("slag","炉渣兽",Vector2(26,3),5)
+	enemy("smelter","铸夜工",Vector2(20,-4),Enemy.Motion.level_hp(4,6))
+	enemy("slag","炉渣兽",Vector2(26,3),Enemy.Motion.level_hp(4,6))
 	enemy("furnace","吞光夜炉",Vector2(47,0),26,true)
 	add_child(cycle)
 	cycle.build(self)
 	player.died.connect(_on_death)
 	$Camera3D.reset_follow()
+
+func add_feed_support() -> void:
+	for i in 2:
+		var unit:=enemy("slag" if i else "smelter","炉渣兽" if i else "铸夜工",Vector2(16.,6.) if i else Vector2(24.,-7.),Enemy.Motion.level_hp(4,6))
+		unit.set_meta("reinforcement",true)
+		unit.cooldown=1.6+.6*i
+
+func _platform_clear() -> bool:
+	return actors.size()==5 and actors.all(func(unit): return unit.chief or unit.is_dead())
 
 func _on_death() -> void:
 	if escort and not received and not cycle.waiting: rail_x = 0.0 if crossed else 10.0
@@ -88,11 +98,11 @@ func protected_at(p: Vector2) -> bool:
 func advance(delta: float) -> void:
 	var p := here()
 	cycle.advance(delta,p)
-	if not feeding and cycle.core and p.x >= 14:
+	if not feeding and cycle.core and p.x >= 14 and actors.size()==5:
 		feeding = true
 		lock_c.position.y = 0.7
-		actors[0].wake()
-		actors[1].wake()
+		for unit in actors:
+			if not unit.chief: unit.wake()
 	if vented:
 		if cycle.labeled==3 and not boss.awake and p.x > 31.4:
 			lock_d.position.y = 0.75
@@ -110,7 +120,7 @@ func advance(delta: float) -> void:
 			if not cycle.waiting: guide(p,delta)
 			cycle.stop_at(before)
 			if cycle.waiting:
-				caption.text = cycle.fragment()+"   E · 呼唤"
+				caption.text = cycle.fragment()+"   " + Keys.key("interact") + " · 呼唤"
 				caption.position=Vector3(rail_x,2.28,0)
 				caption.modulate=GOLD if sin(elapsed*9)>0 else BLUE
 				reason=caption.text
@@ -175,6 +185,7 @@ func _open_hatch() -> void:
 	open_exit()
 
 func can_use(id: String) -> bool:
+	if in_combat() and id!="names" and not id.begins_with("cut"): return false
 	match id:
 		"ledger": return not in_combat()
 		"valve": return cleared and not vented and not in_combat()
@@ -211,12 +222,34 @@ func relief_delay() -> float: return cycle.saved*.32
 func in_combat() -> bool:
 	return super() or (cycle.battle!="" and cycle.encounters[cycle.battle].living_count()>0)
 
+func retry_checkpoint(point: Vector3) -> Vector3:
+	if cycle.battle!="":
+		var room:String=cycle.battle
+		var enc:Node=cycle.encounters[room]
+		enc.withdraw()
+		cycle.doors[room].position.y=-3.
+		cycle.battle=""
+	if not cleared and feeding:
+		for unit in actors:
+			if not unit.chief: unit.rest()
+		feeding=false
+		lock_c.position.y=-3.
+	if boss.is_encounter_active():
+		boss.rest()
+		lock_d.position.y=-3.
+	match zone_at(Vector2(point.x,point.z)):
+		"I": return Vector3(21,.06,-13.)
+		"C":
+			if cleared: return Vector3(21,.06,0.)
+		"H": return Vector3(-17,.06,-10.)
+	return Vector3(-17,.06,3.)
+
 func is_camera_target_relevant(actor: Node3D, target:Node3D) -> bool:
 	if cycle.battle!="" and actor in cycle.encounters[cycle.battle].actors: return actor.is_encounter_active()
 	return super(actor,target)
 
 func actor_down(actor: CharacterBody3D) -> void:
-	if actor != boss and not (actors[0].is_dead() and actors[1].is_dead()): return
+	if actor != boss and not _platform_clear(): return
 	if story != null:
 		story.after_battle("D" if actor == boss else "C", _release_room.bind(actor))
 	else:
@@ -235,7 +268,7 @@ func _release_room(actor: CharacterBody3D) -> void:
 		Art.rod(hall,Vector3(47,0,0),Vector3(47,0.32,0),1.9,mat(INK))
 		Art.ring(hall,Vector3(47,0.35,0),1.75,0.08,mat(BRASS))
 		dock_label = sign_at("接回记忆",Vector2(13.6,0),2.24,BLUE)
-	elif actors[0].is_dead() and actors[1].is_dead():
+	elif _platform_clear():
 		cleared = true
 		cycle.doors.J.position.y = -3
 		lock_c.position.y = -3
@@ -246,16 +279,16 @@ func half_phase() -> void:
 
 func get_campaign_objectives() -> Dictionary:
 	var tasks: Array[Dictionary] = [
-		task("call","听炉壁敲出的工号","横移引兽撞柱或墙破甲。去北墙按 E，短响计数，长鸣为零。已应答 %d / 3。" % cycle.segment,cycle.segment==3,Vector2(0,-15.5),"炉壁敲击室"),
+		task("call","听炉壁敲出的工号",("横移引兽撞柱或墙破甲。去北墙按 " + Keys.key("interact") + "，短响计数，长鸣为零。已应答 %d / 3。") % cycle.segment,cycle.segment==3,Vector2(0,-15.5),"炉壁敲击室"),
 		task("shift","回接应井北侧查排班","北边桌上有排班表，东侧铺位旁有家书。",cycle.roster,Vector2(-16.3,-10.25) if cycle.has_shift else Vector2(-17,-14.35),"工人宿舍"),
 		task("wheel","依排班转动工号闸","与敲击室相对。按排班开四闸，避开锈闸。已排空 %d / 4。" % cycle.opened,cycle.core,Vector2(0,12),"工号闸室"),
 		task("feed","沿检修道往东，清理投料台","穿过铁栅外的走道。绕矿车避开铸夜工。",cleared,Vector2(21,0),"投料台"),
-		task("vent","反向关停投料台","依手册逆向操作北侧夜层闸、星煤车与南侧引火槽。已完成 %d / 3。"%cycle.feed_step if cycle.authorized else "带着冠片和阀芯在东侧轮阀按 E。",vented,Vector2(27,0),"投料台"),
-		task("pipes","阅读批注，给三管贴签","从投料台向北。观察管壁迹象，走到每根引管前按 E 挂牌。",cycle.labeled==3,Vector2(21,-19 if cycle.annotated else -16.5),"设计图室"),
+		task("vent","反向关停投料台","依手册逆向操作北侧夜层闸、星煤车与南侧引火槽。已完成 %d / 3。"%cycle.feed_step if cycle.authorized else ("带着冠片和阀芯在东侧轮阀按 " + Keys.key("interact") + "。"),vented,Vector2(27,0),"投料台"),
+		task("pipes","阅读批注，给三管贴签","从投料台向北。观察管壁迹象，走到每根引管前按 " + Keys.key("interact") + " 挂牌。",cycle.labeled==3,Vector2(21,-19 if cycle.annotated else -16.5),"设计图室"),
 		task("cut","断两管，留检修出口","看清压力表。回流未断，严禁封闭主井。",cycle.cuts==2,Vector2(39,-6.8 if cycle.cuts==0 else 6.8),"夜炉管路"),
 		task("names","在东南检修灯唤名","按开闸顺序唤回四人。已唤回 %d / 4。"%cycle.saved,cycle.saved==4,Vector2(42,4.5),"检修灯"),
 		task("furnace","攻击炉眼  %.1f 秒"%cycle.window if cycle.window>0 and not returning else "在检修灯唤回最后一人","错过暴露窗口，可随时回检修灯复呼。",returning,Vector2(47,0) if cycle.window>0 else Vector2(42,4.5),"炉口"),
-		task("dock","回到投料台接回记忆","沿反向轨灯向西，在停靠灯旁按 E。",escort,Vector2(13.6,0),"停靠灯"),
+		task("dock","回到投料台接回记忆","沿反向轨灯向西，在停靠灯旁按 " + Keys.key("interact") + "。",escort,Vector2(13.6,0),"停靠灯"),
 		task("guide","引光向西回到接应井",reason if reason != "" else "贴近光，向西走。铁栅透光，利用检修桥换边。",received,Vector2(rail_x,0),"轨上记忆"),
 		task("shaft","去接应井南侧下行","踏进井口，带着断管寻找守灯人。",finished,Vector2(-17,11),"下行井")]
 	return {"tasks":tasks,"chapter":"轨道里的名字","ending":"井下有人回应"}
@@ -275,4 +308,4 @@ func get_completion_snapshot() -> Dictionary:
 	return {"puzzle_name":"隔栅引光","puzzle_solved":received,"reward_name":"断裂的引管","reward_claimed":received}
 
 func get_route_reference() -> Dictionary:
-	return {"title":"深渊兵工厂 · 检修守则","body":"去北侧听敲击，回宿舍读排班，再到南侧开四闸。反向停机后去投料台北侧辨管。青灯下可以避开伤夜和炉潮。\n\n炉停后沿轨灯向西。铁栅透光，实心料斗会截断光丝。从南侧出发，过桥换到北侧。光点发抖时按 E，按工号片段呼唤。若光点停住，回到它旁边，或从桥上换边。\n\n只有记忆到站，接应井南边的下行井才会开启。"}
+	return {"title":"深渊兵工厂 · 检修守则","body":"去北侧听敲击，回宿舍读排班，再到南侧开四闸。反向停机后去投料台北侧辨管。青灯下可以避开伤夜和炉潮。\n\n炉停后沿轨灯向西。铁栅透光，实心料斗会截断光丝。从南侧出发，过桥换到北侧。光点发抖时按 " + Keys.key("interact") + "，按工号片段呼唤。若光点停住，回到它旁边，或从桥上换边。\n\n只有记忆到站，接应井南边的下行井才会开启。"}

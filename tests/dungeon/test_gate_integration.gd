@@ -12,6 +12,10 @@ func check(ok: bool, message: String) -> void:
 		print("FAIL: ",message)
 func frames(count: int = 3) -> void:
 	for i in count: await physics_frame
+	for i in 90:
+		if current_scene == null or not current_scene.get_node("DungeonTest/Player").has_meta("arrival_protection"): break
+		await physics_frame
+	await physics_frame
 func new_game() -> Node:
 	var g = load("res://Main.tscn").instantiate()
 	root.add_child(g)
@@ -81,7 +85,7 @@ func run() -> void:
 	p.position = Vector3(0, 0.05, -41)
 	await frames()
 	check(not boss.can_process() and boss_west.is_open(), "跳过前置房间不能激活 Boss 战斗")
-	d.watch._answer(1)
+	d.watch._answer(3)
 	p.position = Vector3(0, 0.05, -15.26)
 	await frames()
 	check(progress.get_room_state(&"l1_crossroads") == progress.RoomState.ACTIVE and enemy.can_process(), "距门槛 1.26m 后激活中庭并唤醒敌人")
@@ -128,6 +132,8 @@ func run() -> void:
 	check(blocks_player(p, west, Vector3.LEFT), "战斗中无法退出到补给支线")
 	check(not progress.is_complete(&"l1_crossroads"), "反复尝试离开不影响清敌状态")
 	check(enemy.take_damage(999), "实际击杀中庭守卫")
+	check(not progress.is_complete(&"l1_crossroads") and game._story._battle_page.is_empty(), "巡守倒下仍有援兵，不能提前出纸页")
+	for id in ["Patrol2", "Patrol3", "Patrol4"]: check(d.get_node(id).take_damage(999), "实际击杀 " + id)
 	check(progress.is_complete(&"l1_crossroads"), "击杀按出生归属完成中庭")
 	check(not gate.is_open(), "开门动画未结束不能报告可通行")
 	check(blocks_player(p, south, Vector3.BACK), "重新升起过程中仍保留实体阻挡")
@@ -189,10 +195,10 @@ func run() -> void:
 	check(d.get_node("Gates/CourtyardSouthSeal").is_open() and d.get_node("Gates/BossNorthSeal").is_open(), "重开恢复纯战斗门的初始开态")
 	check(d.has_node("MeleeEnemy") and not d.get_node("MeleeEnemy").is_dead() and not d.get_node("MeleeEnemy").can_process(), "重开恢复敌人的休眠初态")
 	p = d.get_node("Player")
-	d.watch._answer(1)
+	d.watch._answer(3)
 	p.position = Vector3(6,0.05,-23)
 	await frames()
-	d.get_node("MeleeEnemy").take_damage(999)
+	for id in ["MeleeEnemy", "Patrol2", "Patrol3", "Patrol4"]: check(d.get_node(id).take_damage(999), "实际击杀 " + id)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,game)
 	var opening_visual: Node3D = d.get_node("Gates/CourtyardGate/Visuals")
 	await create_timer(0.15).timeout
@@ -209,7 +215,7 @@ func run() -> void:
 	game._on_run_started()
 	d = game.get_node("DungeonTest")
 	p = d.get_node("Player")
-	d.watch._answer(1)
+	d.watch._answer(3)
 	p.position = Vector3(0,0.05,-23)
 	await frames()
 	south = d.get_node("Gates/CourtyardSouthSeal")
@@ -228,7 +234,7 @@ func run() -> void:
 	game = new_game()
 	game._on_run_started()
 	d = game.get_node("DungeonTest")
-	d.watch._answer(1)
+	d.watch._answer(3)
 	d.get_node("Player").position = Vector3(0,0.05,-23)
 	await frames()
 	d.get_node("MeleeEnemy").queue_free()
@@ -250,7 +256,7 @@ func run() -> void:
 			required_gate.queue_free()
 			await process_frame
 		game._on_run_started()
-		d.watch._answer(1)
+		d.watch._answer(3)
 		d.get_node("Player").position = Vector3(0, 0.05, -23)
 		await frames()
 		progress = d.get_node("RoomProgress")

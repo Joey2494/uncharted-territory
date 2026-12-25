@@ -74,10 +74,13 @@ func run() -> void:
 		for id in [&"D",&"A",&"B",&"H",&"J",&"C",&"E",&"F",&"I",&"G"]:
 			if id == &"G":
 				map._storage = map.Storage.RELEASED
-				map.devices.misses = 3
+				map.devices.alarm_read = true
 				map._refresh_world()
 			player.global_position = map.get_node("Rooms/" + String(id)).global_position + Vector3(3,0.05,1)
 			await frames()
+			for frame in 90:
+				if not player.has_meta("arrival_protection"): break
+				await physics_frame
 			if id == &"G":
 				host._boss._pursue(0.0)
 				host._boss.take_damage(host._boss.max_hp / 2)

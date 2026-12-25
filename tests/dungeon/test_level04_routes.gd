@@ -80,6 +80,9 @@ func go_to(world: Vector3) -> void:
 		level.player.position = world
 		level.player.velocity = Vector3.ZERO
 		await frames(3)
+		for frame in 80:
+			if not level.player.has_meta("arrival_protection") or paused: break
+			await physics_frame
 		return
 	# 只使用地图上的障碍和地面寻找路线。最终移动走玩家的 WASD、奔跑和物理碰撞。
 	var p: Vector3 = level.player.position
@@ -113,7 +116,7 @@ func go_to(world: Vector3) -> void:
 		for tick in 34:
 			var pos: Vector3 = level.player.position
 			var offset := target-Vector2(pos.x,pos.z)
-			if offset.length() < 0.19 or level.finished: break
+			if offset.length() < 0.19 or level.finished or level.puzzles.modal_open(): break
 			var v := offset.normalized()
 			var axes := [-v.x,v.x,-v.y,v.y]
 			for k in 4:
@@ -121,7 +124,7 @@ func go_to(world: Vector3) -> void:
 				else: Input.action_release(MOVE[k])
 			if tick == 33: check(false,"角色被阻挡 %s → %s" % [pos,target])
 			await physics_frame
-		if failures or level.finished: break
+		if failures or level.finished or level.puzzles.modal_open(): break
 	for a in MOVE+["sprint"]: Input.action_release(a)
 	await frames(2)
 
@@ -143,9 +146,18 @@ func clear(id: String, x: float, z: float) -> void:
 	check(level.combat.active_room == id,"跨入内场后启动战斗 "+id)
 	await frames(2)
 	check_battle_seals(id)
-	for tick in 800:
+	for tick in 1000:
 		for guard in level.combat._enemies.duplicate():
 			guard.take_damage(999)
+			# 两轮群鸦都有完整的锁血时间。见到俯冲标线就沿法线翻滚，保留实战掉血和死亡。
+			if id == "H" and guard.enemy_id == "raven_roost" and guard._attack_phase == 1 and guard._attack_remaining < 0.55:
+				var side: Vector3 = guard._attack_direction.cross(Vector3.UP)
+				if side.dot(level.player.position-level.layout.room_center("H")) > 0: side = -side
+				for index in 4:
+					var strength: float = [-side.x,side.x,-side.z,side.z][index]
+					if strength > 0: Input.action_press(MOVE[index],strength)
+				level.player.try_dodge()
+				for action in MOVE: Input.action_release(action)
 		if level.combat.is_clear(id): break
 		await physics_frame
 	check(level.combat.is_clear(id),"清除包括增援在内的 "+id)
@@ -241,20 +253,19 @@ func mirrors() -> void:
 	level.puzzles.operate(&"close")
 	await frames(70)
 	check(level.layout.passage_open("E","K"),"8759 开放可选旧镜室")
-	await cross("E","K")
 	var runes: int = level.inventory.rune_count
 	var guards: int = level.inventory.guard_count
-	for action: StringName in [&"p_beta",&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_chart"]:
-		await use(action,Vector2(1,0))
-	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text.begins_with(level.puzzles.CHART_HINT), "E 领取后显示星图提示")
-	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 领取强化和守护各一枚")
+	await cross("E","K")
+	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text.begins_with(level.puzzles.CHART_HINT), "进门自动显示镜文和星图")
+	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "进门领取强化和守护各一枚")
+	var text: String = level.puzzles.bench.note.text
 	level.puzzles.operate(&"close")
-	check(not level.puzzles.restored_plan, "转镜不代替玩家嵌入旧图")
+	for action in [&"p_alpha",&"p_beta",&"p_tablet"]:
+		check(not level.has_node("Stations/" + action) and not level.puzzles.interact(action), "旧镜室无旋转或嵌页操作")
 	if level.puzzles.story != null and level.puzzles.story.has_token("old_plan"):
-		await use(&"p_tablet",Vector2(-1,-0.4))
-		check(level.puzzles.restored_plan and not level.puzzles.available(&"p_tablet"), "亲手放入残页补全文字，不能重复嵌入")
+		check(level.puzzles.restored_plan and "暮入于夜，息而复明" in text and "Astra" in text, "旧图补全南壁并触发 Astra 对话")
 	else:
-		check(not level.puzzles.available(&"p_tablet"),"缺旧图只影响南壁补文，不锁星图")
+		check(not level.puzzles.restored_plan and "暮入于……" in text and "Astra" not in text,"缺旧图只显示残文，不锁星图")
 	await use(&"p_chart",Vector2(1,0))
 	check(level.puzzles.display == &"p_chart" and level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 重看提示且奖励不重复入包")
 	level.puzzles.operate(&"close")

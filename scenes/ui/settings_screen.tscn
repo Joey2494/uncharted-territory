@@ -134,6 +134,12 @@ custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "垂直同步"
 
+[node name="ShakeButton" type="CheckButton" parent="Center/Card/Padding/Content/SettingsScroll/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "减弱镜头晃动"
+
 [node name="QualityRow" type="HBoxContainer" parent="Center/Card/Padding/Content/SettingsScroll/Options"]
 layout_mode = 2
 

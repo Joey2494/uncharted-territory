@@ -62,6 +62,9 @@ func go(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	await frames()
+	for frame in 80:
+		if not host._player.has_meta("arrival_protection") or paused: break
+		await physics_frame
 
 func second_to_third() -> void:
 	PROFILE.set_selected_character("lan")

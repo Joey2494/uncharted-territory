@@ -39,7 +39,7 @@ func run() -> void:
 		player._invulnerability_remaining = 1000
 		check(player.global_position.distance_to(map.get_node("Gates/Arrival").global_position) < 3.0, "出生就能看见入口门与补给")
 		await walk(0, -20)
-		await defeat(["Enemies/Hub1", "Enemies/Hub2"])
+		await defeat(["Enemies/Hub1", "Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
 		await walk(0, -26)
 		await visible_from_here("Devices/WestPanel/Caption")
 		if route == "先探断电档案室":
@@ -53,7 +53,7 @@ func run() -> void:
 			check(feedback.contains("东侧") and puzzle.get_state() == puzzle.State.SUPPLY_OFF and not puzzle.is_modal_open(), "断电时读到勘验台供电线索并可原路撤回")
 			await walk(-29, -25.4)
 		await walk(23, -26)
-		await defeat(["Enemies/Relay1", "Enemies/Relay2"])
+		await defeat(["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
 		await walk(24, -23.1)
 		await interact(str(map.get_path_to(map.dispatch.nest)))
 		await walk(28, -27.65)
@@ -70,7 +70,7 @@ func run() -> void:
 			await walk(28, -33)
 			await walk(28, -45)
 			await walk(21, -45)
-			await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+			await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
 			check(not map.get_node("Gates/AntechamberNorth").is_open(),"无调度单前厅北门仍锁")
 			await walk(8, -45)
 			await walk(8, -44.25)
@@ -101,7 +101,7 @@ func run() -> void:
 		await walk(-22.5, -45)
 		await walk(7, -45)
 		if route != "回环勘验领奖":
-			await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+			await defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
 		await walk(14,-45)
 		await walk(14,-41.2)
 		await interact(str(map.get_path_to(map.dispatch.switch_points[1])))
@@ -155,6 +155,10 @@ func survey_and_claim(claim: bool) -> void:
 
 func defeat(paths: Array) -> void:
 	await frames(3)
+	for i in 90:
+		if not player.has_meta("arrival_protection"): break
+		await physics_frame
+	await physics_frame
 	for path: String in paths:
 		check(map.get_node(path).take_damage(999), "真实伤害结束战斗 " + path)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, map.get_parent())

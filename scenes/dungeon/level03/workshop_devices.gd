@@ -1,5 +1,6 @@
 extends Node3D
 ## 探索装置及战斗引水。所有计时跟随游戏暂停，进度只属于本局。
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Station = preload("res://scenes/dungeon/level03/tide_station.gd")
 const FACE := Vector3(-6.75, 0, -31)
 const STEP := 0.75
@@ -249,7 +250,7 @@ func turn_dial() -> String:
 		story.note("old_plan", "坊主的回信 · 旧图残页", "旧镜室南墙缺了半行字。守镜人，带上这一页试试。\n\n暮入于夜，息而复明。")
 	return "回信匣已开，取得旧图残页。"
 
-## 用降调喉音和低通砂噪作井底回响。静音时仍可凭沙尘和警戒次数判断。
+## 用降调喉音和低通砂噪作井底回响。静音时可看松动的沙尘与刻度提示。
 func _warning_voice() -> void:
 	var growl := AudioStreamWAV.new()
 	growl.format = AudioStreamWAV.FORMAT_16_BITS
@@ -308,7 +309,9 @@ func set_line() -> void:
 	_water.scale.z = 12.32 - z
 	_water.position = Vector3(-0.56,0.385,z + _water.scale.z * 0.5)
 	_tide_mark.position = Vector3(-0.57,0.88,z)
-	_tide_mark.text = "水线 %d" % line
+	var hint := line == 12 and misses >= 3 and not brick_open
+	_tide_mark.text = "水线 12 · 往上数三层" if hint else "水线 %d" % line
+	_bricks[9].get_child(0).material_override = _material(JADE if hint else BRICK)
 
 func waterline() -> int:
 	# 泄压后仍允许临时升潮回访花园。回流阀留在开启位，下次退潮自动降到检修线。
@@ -328,11 +331,13 @@ func pry() -> String:
 	var brick := _bricks[n]
 	_puff(brick.global_position,BRICK)
 	if n != 9:
-		misses += 1
-		if battle_read: return "只有沙尘。坊主说，从水线往上数第三块。"
+		misses = mini(3,misses+1)
 		_warning.pitch_scale = 0.89+misses*0.065
 		_warning.play()
-		return "沙缚王被惊醒了！战后可回来补撬。" if misses >= 3 else "沙尘松动，井下传来低吼。警戒 %d / 3" % misses
+		if misses == 3:
+			set_line()
+			return "沙尘落下，水线以上第三块砖露出暗纹。"
+		return "只有一层浮沙。看看检修水线，沿井壁往上找。"
 	brick_open = true
 	_focus.hide()
 	_well.hide()
@@ -344,10 +349,10 @@ func pry() -> String:
 		# 独立预览没有主场景的手记系统和灯机演出。
 		machine_taken = true
 		alarm_read = true
-	return "第九层暗格打开！得到坊主工牌，靠近灯机按 E 接过。"
+	return Keys.text("第九层暗格打开！得到坊主工牌，靠近灯机按 E 接过。")
 
 func wake_king() -> bool:
-	return world._storage == world.Storage.RELEASED and (alarm_read or misses >= 3)
+	return world._storage == world.Storage.RELEASED and alarm_read
 
 func ready_to_leave() -> bool:
 	return brick_open and machine_taken and alarm_read and battle_read and world._storage == world.Storage.RELEASED and world._progress.is_complete(&"G")
