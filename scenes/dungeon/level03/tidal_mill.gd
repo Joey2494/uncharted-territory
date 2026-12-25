@@ -9,7 +9,8 @@ var rim := _metal(Color("be8b58"),0.55)
 var oxide := _metal(Color("477573"),0.82)
 var batches := {}
 var gears: Array[MeshInstance3D] = []
-var levels: Array[Node3D] = []
+var tide_pointer: MeshInstance3D
+var spills: Array[MeshInstance3D] = []
 var columns: Array[MeshInstance3D] = []
 var reference: Node3D
 var travel := 0.0
@@ -19,7 +20,7 @@ func _metal(tint: Color,rough: float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = tint
 	mat.roughness = rough
-	mat.metallic = 0.36
+	mat.metallic = 0.42
 	mat.metallic_specular = 0.28
 	mat.albedo_texture = GRAIN
 	mat.uv1_triplanar = true
@@ -50,17 +51,77 @@ func build(layout: Node3D,level: Node3D) -> void:
 		if not body is StaticBody3D or not is_equal_approx(body.position.y,0.57): continue
 		_wall(body,layout)
 	for station in level.get_node("Stations").get_children():
-		_console(station)
-	for mesh in layout.find_children("*","MeshInstance3D",true,false):
-		if mesh.name in [&"CarvedSignsAndFadedRelief",&"WrappedMummyRemains",&"PortalReliefs",&"SealReliefs"]:
-			mesh.hide()
-		elif mesh.name in [&"CarvedAnthropoidLid",&"HollowWeatheredStoneCoffin"]:
-			mesh.material_override = bronze if mesh.name==&"CarvedAnthropoidLid" else iron
+		if station.name in [&"tide",&"charge",&"release",&"director",&"conductor"]:
+			_console(station)
+	_desert(layout)
 	for center in [Vector3.ZERO,Vector3(25,0,-23),Vector3(-25,0,-24)]:
 		_turntable(center)
-	# The service basin is below every walkable deck and has no collision.
-	var pool := _sheet(self,Vector3(-3,-0.68,-12),Vector2(116,92),false)
-	pool.material_override.set_shader_parameter("deep",true)
+
+var sandstone_grain: NoiseTexture2D
+
+func _stone(hex: String) -> StandardMaterial3D:
+	var stone := _metal(Color(hex),.96)
+	stone.metallic = 0.
+	stone.metallic_specular = .08
+	if sandstone_grain == null:
+		var noise := FastNoiseLite.new()
+		noise.frequency = .052
+		noise.fractal_octaves = 4
+		var ramp := Gradient.new()
+		ramp.colors = PackedColorArray([Color("b7ae9e"),Color("e2dcd1"),Color("fff9f0")])
+		ramp.offsets = PackedFloat32Array([0.,.46,1.])
+		sandstone_grain = NoiseTexture2D.new()
+		sandstone_grain.noise = noise
+		sandstone_grain.seamless = true
+		sandstone_grain.color_ramp = ramp
+	stone.albedo_texture = sandstone_grain
+	stone.uv1_scale = Vector3(.082,.44,.082)
+	stone.vertex_color_use_as_albedo = true
+	return stone
+
+func _sand(hex: String, dunes := false) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/dungeon/level03/desert_stone.gdshader")
+	mat.set_shader_parameter("ochre",Color(hex))
+	mat.set_shader_parameter("dunes",dunes)
+	return mat
+
+func _desert(layout: Node3D) -> void:
+	# Override cached and procedural stone alike, leaving water and moving decks intact.
+	# The existing cut slabs have individual tints, bevels and broken corners.
+	var paving := ShaderMaterial.new()
+	paving.shader = preload("res://scenes/dungeon/level03/temple_paving.gdshader")
+	var finishes := {
+		"ThickSandstoneCourses": _stone("79695e"),
+		"WornCutStonePavement": paving,
+		"DriftsAndSettledDust": _sand("b59871"),
+		"DeepStoneJoints": _stone("493e36"),
+		"FlutedShaftAndLotusCapital": _stone("b7a58c"),
+		"SolidVaultAndPylons": _stone("948376"),
+		"CarvedSignsAndFadedRelief": _stone("355b5d"),
+		"PortalReliefs": _stone("28566d"),
+		"CarvedAnthropoidLid": _stone("807365"),
+		"HollowWeatheredStoneCoffin": _stone("706254")
+	}
+	for light in layout.find_children("WarmTorchLight*","OmniLight3D",true,false):
+		light.light_energy = .68
+		light.omni_range = 4.5
+	for mesh in layout.find_children("*","MeshInstance3D",true,false):
+		if finishes.has(String(mesh.name)):
+			mesh.material_override = finishes[String(mesh.name)]
+		elif mesh.name == &"WrappedMummyRemains":
+			mesh.hide()
+	var terrain := PlaneMesh.new()
+	terrain.size = Vector2(155,136)
+	terrain.subdivide_width = 180
+	terrain.subdivide_depth = 156
+	var desert := MeshInstance3D.new()
+	desert.name = "WindSculptedSand"
+	desert.mesh = terrain
+	desert.material_override = _sand("b99668",true)
+	desert.position = Vector3(0,-1.11,-12)
+	add_child(desert)
+	_perimeter()
 
 func _water(size: Vector2,flow: Vector2) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
@@ -93,12 +154,12 @@ func _box(at: Vector3,size: Vector3,mat: Material,basis_:=Basis.IDENTITY) -> voi
 	shape.size = size
 	_add(shape,Transform3D(basis_,at),mat)
 
-func _pipe(a: Vector3,b: Vector3,r: float,mat: Material) -> void:
+func _pipe(a: Vector3,b: Vector3,r: float,mat: Material,sides := 12) -> void:
 	var shape := CylinderMesh.new()
 	shape.height = a.distance_to(b)
 	shape.top_radius = r
 	shape.bottom_radius = r
-	shape.radial_segments = 12
+	shape.radial_segments = sides
 	shape.rings = 0
 	_add(shape,Transform3D(Basis(Quaternion(Vector3.UP,(b-a).normalized())),(a+b)*0.5),mat)
 
@@ -160,24 +221,35 @@ func _wall(body: StaticBody3D,layout: Node3D) -> void:
 	bay.position.y = -body.position.y
 	bay.rotation.y = atan2(n.x,n.y)
 	var north := n.y>0
-	var wheelhouse := north and ((room=="B" and pos.x>0) or room=="F" or room=="J")
-	var pump := north and span>=5.5 and room in ["B","D","E","F","I","J"]
-	var channel := (north and room in ["A","B","F","G","H","J"]) or (not north and room in ["B","D","E","F","H"] and span>6.1)
+	var wheelhouse := north and ((room=="B" and pos.x>0) or room=="F")
+	var pump := north and span>=5.5 and room in ["B","F","I"]
+	var channel := (north and room in ["B","F","H"]) or (not north and room in ["D","E"] and span>6.1)
 	var h := 3.79 if north else 3.29
 	var end := span*0.5
-	for row in (2 if pump or room=="F" else 1):
-		var y := h+0.39*row
-		var r := 0.155 if row==0 else 0.091
-		_pipe(Vector3(-end,y,0.30),Vector3(end,y,0.30),r,bronze if row==0 else oxide)
+	if pump:
+		var y := h
+		var r := 0.155
+		_pipe(Vector3(-end,y,0.30),Vector3(end,y,0.30),r,bronze)
 		var count := ceili(span/2.25)
 		for j in range(count+1):
 			var x := lerpf(-end,end,float(j)/count)
 			_pipe(Vector3(x-0.053,y,0.30),Vector3(x+0.053,y,0.30),r+0.044,rim)
 			_box(Vector3(x,y,0.13),Vector3(0.21,0.49,0.25),iron)
-	for x: float in [-end+0.13,end-0.13]:
-		_pipe(Vector3(x,0.06,0.31),Vector3(x,h,0.31),0.125,oxide)
-		for y: float in [0.32,1.04,h-0.38,h]:
-			_pipe(Vector3(x,y-0.067,0.31),Vector3(x,y+0.067,0.31),0.181,bronze)
+	# Keep the low dark plinth flush with the wall. Only wide bays need pilasters.
+	_box(Vector3(0,.23,.082),Vector3(span+.56,.46,.19),basalt)
+	if north and span>5.4 and room in ["B","F","J"]:
+		for x: float in [-end+.46,end-.46]:
+			_pipe(Vector3(x,.05,.25),Vector3(x,h,.25),.31,limestone)
+			for y: float in [.25,h-.35]:
+				_pipe(Vector3(x,y-.12,.25),Vector3(x,y+.12,.25),.35,basalt)
+			_box(Vector3(x,h,.25),Vector3(.81,.23,.81),limestone)
+	if north and room=="H" and span>6.0:
+		_wedjat(1.)
+	_flush(bay)
+	if north:
+		# A carved panel or wheel already fills this bay.
+		var relief := body.get_node_or_null("SandstoneWall/CarvedSignsAndFadedRelief")
+		if relief: relief.hide()
 	if wheelhouse:
 		_millwheel(bay)
 		if room=="F" and span>9.0: _sight_glasses(bay)
@@ -191,12 +263,6 @@ func _wall(body: StaticBody3D,layout: Node3D) -> void:
 		_wheel(bay,Vector3(1.20,2.12,0.56),12,-20.0/12.0)
 	if channel and span>4.2:
 		_channel(bay,minf(7.6,span-0.5),pump)
-	elif north and room in ["C","G","H","J"]:
-		_box(Vector3(0,1.02,0.42),Vector3(2.52,0.12,0.75),bronze)
-		for i in 7:
-			var x := (i-3)*0.32
-			_pipe(Vector3(x,1.03,0.39),Vector3(x,1.73,0.39),0.102,oxide)
-		_flush(bay)
 
 func _sight_glasses(bay: Node3D) -> void:
 	var fluid := StandardMaterial3D.new()
@@ -233,12 +299,12 @@ func _channel(bay: Node3D,width: float,pump: bool) -> void:
 	var y := 0.67 if pump else 1.38
 	_box(Vector3(x,y,0.41),Vector3(0.98,0.20,0.67),bronze)
 	_box(Vector3(x,y-0.083,0.68),Vector3(0.77,0.14,0.25),iron)
-	_sheet(bay,Vector3(x,y*0.5,0.74),Vector2(0.65,y),true)
+	spills.append(_sheet(bay,Vector3(x,y*0.5,0.74),Vector2(0.65,y),true))
 	_flush(bay)
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(x,0.88,1.45)
 	lamp.light_color = Color("70cae5")
-	lamp.light_energy = 0.83
+	lamp.light_energy = 0.38
 	lamp.light_specular = 0.26
 	lamp.omni_range = 4.3
 	bay.add_child(lamp)
@@ -247,6 +313,9 @@ func _console(station: Node3D) -> void:
 	for s: float in [-1,1]:
 		_box(Vector3(s*0.51,0.4,0),Vector3(0.093,0.75,0.93),bronze)
 		_box(Vector3(s*0.51,0.74,0),Vector3(0.159,0.09,0.93),rim)
+	if station.name != &"tide":
+		_flush(station)
+		return
 	_ring(Vector3(0,0.39,0.478),0.241,0.044,rim)
 	_pipe(Vector3(0,0.39,0.456),Vector3(0,0.39,0.493),0.202,iron)
 	var hand := _flush(station)
@@ -254,8 +323,7 @@ func _console(station: Node3D) -> void:
 	_box(Vector3(0,0.074,0),Vector3(0.039,0.20,0.027),rim)
 	var pointer := _flush(station)
 	pointer.position = Vector3(0,0.39,0.518)
-	if station.name in [&"tide",&"reset"]: levels.append(pointer)
-	else: pointer.rotation.z = -0.63
+	tide_pointer = pointer
 
 func _turntable(center: Vector3) -> void:
 	var root := Node3D.new()
@@ -264,9 +332,10 @@ func _turntable(center: Vector3) -> void:
 	root.position = center
 	for r: float in [1.74,2.12]:
 		_ring(Vector3(0,0.023,0),r,0.024,bronze,false)
-	for i in 32:
-		var axis := Basis(Vector3.UP,i*TAU/32)
-		_box(axis.x*1.928+Vector3.UP*0.024,Vector3(0.30,0.026,0.28 if i%4==0 else 0.16),rim if i%4==0 else iron,axis)
+	_pipe(Vector3(0,.002,0),Vector3(0,.018,0),1.72,basalt,40)
+	for i in 12:
+		var axis := Basis(Vector3.UP,i*TAU/12)
+		_box(axis.x*1.928+Vector3.UP*0.024,Vector3(0.30,0.026,0.26 if i%3==0 else 0.11),rim if i%3==0 else iron,axis)
 	_flush(root)
 
 func _process(delta: float) -> void:
@@ -276,7 +345,8 @@ func _process(delta: float) -> void:
 		var rate := float(gear.get_meta("drive"))
 		gear.rotation.z = travel*rate+(PI/12.0 if rate<0 else 0.0)
 	for column in columns: column.scale.y = lerpf(0.19,1.0,pressure)
-	for pointer in levels: pointer.rotation.z = lerpf(1.12,-1.12,pressure)
+	if tide_pointer: tide_pointer.rotation.z = lerpf(1.12,-1.12,pressure)
+	for spill in spills: spill.scale.x = lerpf(.23,1.,pressure)
 
 func _millwheel(bay: Node3D) -> void:
 	var center := Vector3(0,1.94,0.65)
@@ -307,18 +377,85 @@ func _arch(parent: Node3D,frame: Array) -> void:
 	parent.add_child(holder)
 	holder.position = frame[0]
 	holder.rotation.y = PI/2 if frame[1] else 0.0
-	for s: float in [-1,1]:
-		for y: float in [0.37,3.1]:
-			_box(Vector3(s*3.02,y,0),Vector3(1.01,0.16,1.44),bronze)
-		_box(Vector3(s*3.02,1.72,0.69),Vector3(0.26,2.42,0.072),iron)
-		_pipe(Vector3(s*3.02,0.56,0.75),Vector3(s*3.02,2.96,0.75),0.062,oxide)
-	for i in 11:
-		var a := PI*i/11
-		var b := PI*(i+1)/11
-		var p := Vector3(cos(a)*2.87,3.25+sin(a)*1.38,0.668)
-		var q := Vector3(cos(b)*2.87,3.25+sin(b)*1.38,0.668)
-		_pipe(p,q,0.065,bronze)
-		if i%2==1: _pipe(p.lerp(q,0.39),p.lerp(q,0.61),0.104,rim)
-	_box(Vector3(0,4.60,0.69),Vector3(0.54,0.54,0.13),iron,Basis(Vector3.BACK,PI/4))
-	_ring(Vector3(0,4.60,0.79),0.19,0.047,rim)
+	for side: float in [-1,1]:
+		for y: float in [.29,3.13]:
+			_box(Vector3(side*3.02,y,0),Vector3(1.06,.24,1.46),basalt)
+	_box(Vector3(0,4.77,0),Vector3(7.15,.73,1.49),basalt)
+	_box(Vector3(0,5.15,0),Vector3(7.43,.15,1.64),faience)
+	_box(Vector3(0,5.25,0),Vector3(7.53,.09,1.71),limestone)
+	if is_zero_approx(holder.position.x):
+		_sun_disk(Vector3(0,4.76,.81),1.42)
 	_flush(holder)
+
+var basalt := _stone("454547")
+var faience := _metal(Color("24494b"),.78)
+var limestone := _stone("a59379")
+var carnelian := _metal(Color("924e2e"),.72)
+
+func _sun_disk(at: Vector3, radius: float) -> void:
+	_pipe(at,at+Vector3.BACK*.095,.23*radius,carnelian,24)
+	_ring(at+Vector3.BACK*.102,.235*radius,.036,rim)
+	for side: float in [-1,1]:
+		for i in 10:
+			var t := i/9.
+			var axis := Basis(Vector3.BACK,side*(.24+.56*t))
+			var feather := at+Vector3(side*(.31+t*.93),.02+.17*t*t,.024)*radius
+			_box(feather,Vector3(.087,.32-.19*t,.056)*radius,faience if i%3 else oxide,axis)
+			_box(feather+axis.y*(.145-.09*t)*radius,Vector3(.105,.046,.066)*radius,rim,axis)
+# Only the sands outside the perimeter carry monuments. No physics nodes.
+func _perimeter() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31007
+	var sandstone := _stone("b18056")
+	for site: Vector2 in [Vector2(-9,19),Vector2(9,19),Vector2(-9,-47),Vector2(9,-47),
+			Vector2(-38,-30),Vector2(38,-5),Vector2(56,-28),Vector2(-60,-4)]:
+		var base := Vector3(site.x,-1.1,site.y)
+		var height := 5.3 if absf(site.x)==9 else rng.randf_range(3.8,6.7)
+		_box(base,Vector3(2.26,1.48,2.26),sandstone)
+		_box(base+Vector3.UP*.81,Vector3(1.86,.24,1.86),limestone)
+		var shaft := CylinderMesh.new()
+		shaft.radial_segments = 4
+		shaft.rings = 0
+		shaft.bottom_radius = .97
+		shaft.top_radius = .62
+		shaft.height = height
+		var pose := Basis(Vector3.UP,PI/4)
+		_add(shaft,Transform3D(pose,base+Vector3.UP*(.92+height*.5)),limestone)
+		var tip := shaft.duplicate() as CylinderMesh
+		tip.height = .98
+		tip.bottom_radius = .63
+		tip.top_radius = 0.
+		_add(tip,Transform3D(pose,base+Vector3.UP*(1.41+height)),rim)
+		for y: float in [1.12,1.33,height+.69]:
+			var width := 1.42-.49*(y-.92)/height
+			_box(base+Vector3.UP*y,Vector3(width,.112,width),faience)
+		for i in 7:
+			var h := 1.7+i*(height-1.5)/7.
+			var z := .69-.247*(h-.92)/height
+			_box(base+Vector3(0,h,z),Vector3(.184,.184,.026),bronze,Basis(Vector3.BACK,PI*.25))
+		for i in 7:
+			var a := rng.randf()*TAU
+			var scale := rng.randf_range(.15,.69)
+			var offset := Vector3(cos(a),0,sin(a))*rng.randf_range(1.35,2.53)
+			_box(base+offset,Vector3(scale,scale*.76,scale*1.55),sandstone,Basis.from_euler(Vector3(.32,a,.24)))
+	_flush(self)
+
+# Mirrored ochre and faience relief on the sanctuary wall.
+func _wedjat(side: float) -> void:
+	var at := Vector3(0,3.08,.17)
+	for y: float in [-.89,.89]:
+		_box(at+Vector3(0,y,0),Vector3(3.26,.085,.066),bronze)
+		_box(at+Vector3(0,y*.84,0),Vector3(3.26,.045,.071),faience)
+	var paths := [
+		[Vector2(-1.39,.24),Vector2(-.92,.32),Vector2(-.34,.55),Vector2(.34,.56),Vector2(.95,.37)],
+		[Vector2(-1.34,.04),Vector2(-.86,.06),Vector2(-.36,.29),Vector2(.22,.29),Vector2(.91,.02),Vector2(.23,-.15),Vector2(-.32,-.16),Vector2(-.86,.06)],
+		[Vector2(.07,-.13),Vector2(.07,-.36),Vector2(-.16,-.65)],
+		[Vector2(-.35,-.14),Vector2(-.67,-.52),Vector2(-1.,-.51),Vector2(-1.13,-.32),Vector2(-.97,-.24)]
+	]
+	for path: Array in paths:
+		for i in path.size()-1:
+			var a: Vector2 = path[i]
+			var b: Vector2 = path[i+1]
+			_pipe(at+Vector3(side*a.x,a.y,0),at+Vector3(side*b.x,b.y,0),.057,faience)
+	_pipe(at+Vector3(0,.06,0),at+Vector3(0,.06,.08),.196,faience)
+	_pipe(at+Vector3(0,.06,.08),at+Vector3(0,.06,.102),.091,rim)
