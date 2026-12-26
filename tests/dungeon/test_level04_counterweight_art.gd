@@ -65,7 +65,7 @@ func run() -> void:
 	check(world.combat.active_room.is_empty(),"Original entrance observation zone remains safe")
 	await capture("entrance")
 	await go(Vector3(3,0.05,3))
-	check(world.combat.active_room == "D" and world.combat.enemy_count() == 4,"Original counterweight guards still activate")
+	check(world.combat.active_room == "D" and world.combat.enemy_count() == 2,"Original counterweight guards still activate")
 	check(not world.use_station(&"left"),"Chain wheels stay locked during the original encounter")
 	await capture("combat")
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)

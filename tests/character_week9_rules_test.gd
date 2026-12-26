@@ -271,9 +271,9 @@ func room_events() -> void:
 	var progress := map.get_node("RoomProgress")
 	progress.activate_room(&"l1_crossroads")
 	map.watch._answer(3)
-	for id in ["MeleeEnemy","Patrol2","Patrol3","Patrol4"]:
-		map.get_node(id).process_mode = Node.PROCESS_MODE_INHERIT
-		map.get_node(id).take_damage(99)
+	var guard := map.get_node("MeleeEnemy")
+	guard.process_mode = Node.PROCESS_MODE_INHERIT
+	check(guard.take_damage(99), "defeat the courtyard guard")
 	check(actor.energy == 25.0, "formal combat clear grants five energy")
 	progress.activate_room(&"l1_crossroads")
 	check(actor.energy == 25.0, "reentering cleared room grants nothing")

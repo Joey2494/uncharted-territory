@@ -131,9 +131,8 @@ func run() -> void:
 	enemy.position = enemy_start
 	check(blocks_player(p, west, Vector3.LEFT), "战斗中无法退出到补给支线")
 	check(not progress.is_complete(&"l1_crossroads"), "反复尝试离开不影响清敌状态")
+	check(progress.get_remaining_enemies(&"l1_crossroads") == 1 and game._story._battle_page.is_empty(), "巡守在场时不能提前出纸页")
 	check(enemy.take_damage(999), "实际击杀中庭守卫")
-	check(not progress.is_complete(&"l1_crossroads") and game._story._battle_page.is_empty(), "巡守倒下仍有援兵，不能提前出纸页")
-	for id in ["Patrol2", "Patrol3", "Patrol4"]: check(d.get_node(id).take_damage(999), "实际击杀 " + id)
 	check(progress.is_complete(&"l1_crossroads"), "击杀按出生归属完成中庭")
 	check(not gate.is_open(), "开门动画未结束不能报告可通行")
 	check(blocks_player(p, south, Vector3.BACK), "重新升起过程中仍保留实体阻挡")
@@ -198,7 +197,7 @@ func run() -> void:
 	d.watch._answer(3)
 	p.position = Vector3(6,0.05,-23)
 	await frames()
-	for id in ["MeleeEnemy", "Patrol2", "Patrol3", "Patrol4"]: check(d.get_node(id).take_damage(999), "实际击杀 " + id)
+	check(d.get_node("MeleeEnemy").take_damage(999), "重开后再次击杀中庭巡守")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,game)
 	var opening_visual: Node3D = d.get_node("Gates/CourtyardGate/Visuals")
 	await create_timer(0.15).timeout

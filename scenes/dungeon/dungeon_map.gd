@@ -10,7 +10,6 @@ signal progression_feedback(message: String)
 
 enum ExitState { LOCKED, OPENING, OPEN }
 
-const Guard = preload("res://scenes/dungeon/early/guard_detail.gd")
 const CombatRoomEncounter = preload("res://scenes/dungeon/components/combat_room_encounter.gd")
 const Rewards = preload("res://data/reward_balance.gd")
 @onready var _player: CharacterBody3D = $Player
@@ -40,24 +39,16 @@ func _ready() -> void:
 			add_child(stand)
 	_progress.configuration_error.connect(_on_configuration_error)
 	_progress.define_room(&"l1_entrance")
-	_progress.define_room(&"l1_crossroads", [&"l1_entrance"], &"enemies", 4)
+	_progress.define_room(&"l1_crossroads", [&"l1_entrance"], &"enemies", 1)
 	_progress.define_room(&"l1_badge", [&"l1_entrance"])
 	_progress.define_room(&"l1_order", [&"l1_badge"])
-	_progress.define_room(&"copper_guard", [&"l1_order"], &"enemies", 4)
+	_progress.define_room(&"copper_guard", [&"l1_order"], &"enemies", 1)
 	_progress.define_room(&"l1_boss", [&"l1_order"], &"enemies", 1)
-	_add_encounter($Regions/Crossroads, &"l1_crossroads", [
-		$MeleeEnemy,
-		Guard.place(self, "Patrol2", Vector3(-5, 0.05, -23), 1),
-		Guard.place(self, "Patrol3", Vector3(-6, 0.05, -28), 1, true),
-		Guard.place(self, "Patrol4", Vector3(6, 0.05, -28), 1, true)],
+	_add_encounter($Regions/Crossroads, &"l1_crossroads", [$MeleeEnemy],
 		[$Gates/CourtyardSouthSeal, $Gates/CourtyardWestSeal, $Gates/CourtyardGate, $Gates/OrderGate])
 	_add_encounter($Regions/BossArena, &"l1_boss", [$RuinGatekeeper],
 		[$Gates/BossWestSeal, $Gates/BossNorthSeal, $ExitGate])
-	_add_encounter($Regions/DutyRoom, &"copper_guard", [
-		$BronzeGuard,
-		Guard.place(self, "Reserve2", Vector3(20, 0.05, -19), 1),
-		Guard.place(self, "Reserve3", Vector3(29, 0.05, -20), 1, true),
-		Guard.place(self, "Reserve4", Vector3(21, 0.05, -27), 1, true)], [$Gates/DeskSeal])
+	_add_encounter($Regions/DutyRoom, &"copper_guard", [$BronzeGuard], [$Gates/DeskSeal])
 	watch = preload("res://scenes/dungeon/early/watch.gd").new()
 	add_child(watch)
 	_progress.room_completed.connect(_on_room_completed)

@@ -47,7 +47,7 @@ func exercise_level() -> void:
 	await physics_frame
 	var space := level.get_world_3d().direct_space_state
 	var enemies := level.get_node("Enemies")
-	check(enemies.get_child_count() == 20, "五间战斗房均完成守卫准备")
+	check(enemies.get_child_count() == 8, "五间战斗房均完成原始八名守卫准备")
 	for enemy in enemies.get_children():
 		var shapes := enemy.find_children("*","CollisionShape3D",true,false)
 		check(not shapes.is_empty(),"守卫具有碰撞形状 "+str(enemy.name))

@@ -147,7 +147,7 @@ func run() -> void:
 	check(host.get_run_state() == host.RunState.PLAYING and not paused, "关闭指引恢复探索")
 	await defeat(map, ["Enemies/Hub1"])
 	check(not map.is_room_complete(map.HUB), "中庭仍有守卫时保持封场")
-	await defeat(map, ["Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
+	await defeat(map, ["Enemies/Hub2"])
 	check(map.is_room_complete(map.HUB), "中庭全部真实死亡完成房间")
 	await create_timer(1.03).timeout
 	check_seals(map, ["HubSouth", "HubWest", "HubEast"], false)
@@ -157,7 +157,7 @@ func run() -> void:
 	check(not map.shortcut_unlocked and gate_is_solid(map.get_node("Gates/HubNorth")), "中庭一侧没有可提前启用的回环控制")
 	await go(player, floor_point(map, "Regions/Relay"))
 	check_seals(map, relay_gates, true)
-	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
+	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
 	check(map.is_room_complete(map.RELAY) and not map.relay_activated, "回廊清敌与导能是独立状态")
 	await create_timer(1.03).timeout
 	check_seals(map, ["RelayWest"], false)
@@ -174,7 +174,7 @@ func run() -> void:
 	check_seals(map, ["RelayNorth"], false)
 	await go(player, antechamber)
 	check_seals(map, antechamber_gates, true)
-	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
+	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await create_timer(1.03).timeout
 	check_seals(map, ["AntechamberSouth"], false)
 	check_seals(map, ["AntechamberNorth"], true)
@@ -234,7 +234,7 @@ func run() -> void:
 	await go(player, Vector3(0, 0.05, -26))
 	map.get_node("Enemies/Hub1").queue_free()
 	await process_frame
-	await defeat(map, ["Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
+	await defeat(map, ["Enemies/Hub2"])
 	check(not map.is_room_complete(map.HUB) and not map.get_node("Gates/HubEast").is_open(), "单纯移除守卫不能代替真实击杀")
 	await go(player, Vector3(0, 0.05, -26))
 	check(player.take_damage(999), "活跃战斗中发生真实死亡")

@@ -68,7 +68,7 @@ func run() -> void:
 	await go(Vector3(-3.8,0.05,5.7))
 	await capture("entrance")
 	await go(Vector3(-3.8,0.05,0.4))
-	check(world.combat.active_room == "F" and world.combat.enemy_count() == 3,"Actual walkway encounter begins with original guards")
+	check(world.combat.active_room == "F" and world.combat.enemy_count() == 2,"Actual walkway encounter begins with original guards")
 	check(not world.layout.passage_open("E","F"),"Original combat entry seal remains effective")
 	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Walkway retains the unified player camera")
 	await capture("combat")

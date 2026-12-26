@@ -103,7 +103,7 @@ func location_checks(level: int) -> void:
 		await watch_order(host,false)
 	elif level == 2:
 		await go(host._player,host._dungeon.get_node("Regions/Hub").global_position+Vector3(0,0.05,2))
-		await defeat(host._dungeon,["Enemies/Hub1","Enemies/Hub2","Enemies/Hub3","Enemies/Hub4"])
+		await defeat(host._dungeon,["Enemies/Hub1","Enemies/Hub2"])
 	else:
 		await go(host._player,host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2))
 		await go(host._player,host._dungeon.get_node("Rooms/C").global_position+Vector3(0,0.05,3))

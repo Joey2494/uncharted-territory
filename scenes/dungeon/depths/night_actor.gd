@@ -102,6 +102,7 @@ func _ready() -> void:
 	Art.ring(warning,Vector3.ZERO,1.0,0.025,red)
 	progress = Art.ring(warning,Vector3.ZERO,1.0,0.018,red)
 	Art.rod(warning,Vector3.ZERO,Vector3.UP*0.01,1.0,world.mat(Color(1,0.13,0.2,0.26)))
+	preload("res://scenes/enemies/attack_warning.gd").soften(warning)
 	warning.hide()
 	hide()
 	set_physics_process(false)
@@ -245,6 +246,6 @@ func _physics_process(delta: float) -> void:
 		telegraph.begin(world.player,"reflux",world.pos((aim-point()).normalized()))
 		state_changed.emit("折返紫焰 · 侧移，留意回程")
 	else:
-		warning.show()
+		warning.visible = preload("res://scenes/enemies/attack_warning.gd").enabled_for(self)
 		if not surge: telegraph.begin(world.player,"track",Vector3.ZERO)
 		state_changed.emit("环震 · 退至灯下" if surge else "避开地面红印")

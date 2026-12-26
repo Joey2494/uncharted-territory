@@ -8,26 +8,12 @@ signal dialogue(speaker: String, line: String)
 const Encounter = preload("res://addons/ziyuan_level05/encounter.gd")
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
 const ROSTERS := {
-	&"B": [
-		{"id":"palace_maid","position":Vector3(-1.5,.05,11.5),"hp":13,"damage":2},
-		{"id":"headless_guard","position":Vector3(2,.05,8),"hp":4,"damage":1,"support":true},
-		{"id":"headless_guard","position":Vector3(-3,.05,6),"hp":4,"damage":1,"support":true},
-		{"id":"palace_maid","position":Vector3(5,.05,6),"hp":3,"damage":1,"support":true}],
-	&"C": [
-		{"id":"headless_guard","position":Vector3(-20,0.05,5.7),"hp":32,"damage":4},
-		{"id":"palace_maid","position":Vector3(-25,.05,9),"hp":4,"damage":1,"support":true},
-		{"id":"palace_maid","position":Vector3(-18,.05,1.4),"hp":4,"damage":1,"support":true},
-		{"id":"headless_guard","position":Vector3(-24,.05,2),"hp":5,"damage":1,"support":true}],
-	&"O": [
-		{"id":"crown_shadow","position":Vector3(20,0.05,-53),"hp":34,"damage":4},
-		{"id":"palace_maid","position":Vector3(22,.05,-47),"hp":4,"damage":1,"support":true},
-		{"id":"headless_guard","position":Vector3(17,.05,-55),"hp":5,"damage":1,"support":true},
-		{"id":"palace_maid","position":Vector3(19,.05,-44),"hp":4,"damage":1,"support":true}],
+	&"B": [{"id": "palace_maid", "position": Vector3(-1.5, 0.05, 11.5), "hp": 13, "damage": 2}],
+	&"C": [{"id":"headless_guard","position":Vector3(-20,0.05,5.7),"hp":32,"damage":4}],
+	&"O": [{"id":"crown_shadow","position":Vector3(20,0.05,-53),"hp":34,"damage":4}],
 	&"K": [
 		{"id": "headless_guard", "position": Vector3(-1.8, 0.05, -52.0), "hp": 20, "damage": 3},
 		{"id": "crown_shadow", "position": Vector3(0.2, 0.05, -55.25), "hp": 22, "damage": 3},
-		{"id":"palace_maid","position":Vector3(4,.05,-57),"hp":4,"damage":1,"support":true},
-		{"id":"headless_guard","position":Vector3(-4,.05,-57),"hp":5,"damage":1,"support":true},
 	],
 	&"G": [{"id": "lightless_king", "position": Vector3(0, 0.05, -94.8), "hp": 76, "damage": 3}],
 }

@@ -89,7 +89,7 @@ func _update_ranged_pursuit() -> void:
 			_warning.scale.z = length / projectile_range
 			_warning.rotation.y = atan2(-direction.x, -direction.z)
 			_warning.position = direction * length * 0.5 + Vector3.UP * 0.04
-			_warning.show()
+			_warning.hide()
 		else:
 			state = State.IDLE
 	else:

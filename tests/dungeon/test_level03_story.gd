@@ -232,8 +232,6 @@ func run() -> void:
 	check(boss.is_encounter_active() and boss.is_boss(), "沙缚王进入真实战斗")
 	check(lines.has("沙缚王：" + String(sand_story.CHALLENGE)), "战前对白按文档触发")
 	check(sand_story.subtitle.size.x <= 490.0 and sand_story.subtitle.get_theme_font_size("font_size") == 17, "沙缚王字幕与玩家自语同样紧凑")
-	for i in [2,3,4]:
-		check(world.get_node("Enemies/G_Guard%d" % i).take_damage(999), "清除沙王的混编守卫")
 	check(boss.take_damage(999), "沙缚王真实死亡")
 	check(is_instance_valid(boss) and boss._visual.rotation.z < 0.1, "死亡当帧仍保留倒地动画起点")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
