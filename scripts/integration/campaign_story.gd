@@ -16,6 +16,10 @@ var speech: Label
 var _reading_site := ""
 const REQUIRED_STORY := ["palace_servant", "palace_verdict", "broken_pipe", "new_pact", "sunrise"]
 var _battle_page := ""
+var _pending_battle_room := ""
+var _pending_battle_release: Callable
+var _published_battles: Dictionary = {}
+var _battle_queued_frame := -1
 var _release: Callable
 var _cinematic := false
 var chapter: RefCounted
@@ -47,7 +51,7 @@ func note(id:String,title:String,body:String) -> void:
 	discover(id)
 
 func open_device(view:CanvasLayer) -> bool:
-	if not _started or _cinematic or is_instance_valid(panel) or not _battle_page.is_empty() or not host.set_paused(true):
+	if not _started or _cinematic or is_instance_valid(panel) or has_pending_battle_page() or not host.set_paused(true):
 		view.free()
 		return false
 	host._commerce.pause_menu.hide()
@@ -125,7 +129,7 @@ func begin() -> void:
 	var id := "field_note_%d" % level
 	add_page(id, "paper")
 	discover(id)
-	host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
+	if level != 1: host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
 
 	if level == 5: chapter.begin(self)
 
@@ -214,11 +218,60 @@ func can_inspect() -> bool:
 	return true
 
 ## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
+func has_pending_battle_page() -> bool:
+	return not _pending_battle_room.is_empty() or not _battle_page.is_empty()
+
 func after_battle(room: String, release: Callable) -> void:
+	# An early or unrelated notification must not reserve the next room's release callback.
+	if _published_battles.has(room) or has_pending_battle_page() or not _battle_room_is_clear(room): return
+	_pending_battle_room = room
+	_battle_queued_frame = Engine.get_process_frames()
+	_pending_battle_release = release
+
+func _battle_room_is_clear(room: String) -> bool:
+	match host.level_id:
+		1,2,3:
+			var encounters: Array = world._encounters.values() if host.level_id == 2 else world._encounters
+			for encounter: Node in encounters:
+				if String(encounter._room_id) != room: continue
+				if not encounter._completed or not encounter._controller.is_complete(encounter._room_id): return false
+				if encounter._controller.get_remaining_enemies(encounter._room_id) != 0: return false
+				return encounter.get_encounter_enemies().is_empty()
+			return false
+		4:
+			return world.combat.is_clear(room) and world.combat.get_encounter_enemies().is_empty()
+		5:
+			var encounter: Node = world.combat._encounters.get(StringName(room))
+			return encounter != null and encounter._cleared and encounter.living_count() == 0
+		6:
+			if world.cycle.encounters.has(room):
+				var encounter: Node = world.cycle.encounters[room]
+				return encounter._cleared and encounter.living_count() == 0
+			if room == "C": return world._platform_clear()
+			if room == "D": return world.boss.is_dead()
+		7:
+			var conflict = world.conflict
+			if room == "shell":
+				# The shell frees itself after emitting cracked. The THIN step
+				# persists until confirmation, whereas a checkpoint retry exits it.
+				return world.step == world.Step.THIN and not world.in_combat()
+			if not conflict.rivals.is_empty() or not conflict.suspended.is_empty(): return false
+			if room == "F":
+				var echoes: Array = conflict.reserves.F
+				return world.step == world.Step.ECHO and not echoes.is_empty() and echoes.all(func(unit): return not is_instance_valid(unit) or unit.is_dead())
+			if room == "B": return world.eater.is_dead()
+			if room == "D": return world.boss.is_dead()
+	return false
+
+func _publish_battle(room: String, release: Callable) -> void:
+	_published_battles[room] = true
 	var id := "battle_%d_%s" % [host.level_id, room]
-	if room == "l1_boss":
+	if room == "l1_boss" and world.get("watch") != null:
 		if not world.watch.get("handed_over"): id += "_force"
 		if host._player.character_id == "iron": id += "_iron"
+	if evidence.get(id, {}).get("read", false):
+		if release.is_valid(): release.call()
+		return
 	read_before_release(id, release)
 
 func read_before_release(id: String, release: Callable) -> void:
@@ -229,6 +282,12 @@ func read_before_release(id: String, release: Callable) -> void:
 	if can_inspect(): add_page(id,"paper")
 
 func _process(_delta: float) -> void:
+	if not _pending_battle_room.is_empty() and Engine.get_process_frames() > _battle_queued_frame and _battle_room_is_clear(_pending_battle_room) and can_inspect():
+		var room := _pending_battle_room
+		var release := _pending_battle_release
+		_pending_battle_room = ""
+		_pending_battle_release = Callable()
+		_publish_battle(room, release)
 	# 等本轮死亡信号分发完毕。复活、暂停、其他读物结束后仍能接回这一页。
 	if not _battle_page.is_empty() and _reading_site.is_empty() and can_inspect():
 		if not records.has(_battle_page): add_page(_battle_page,"paper")
@@ -270,6 +329,7 @@ func attach_journal(layer: CanvasLayer) -> void:
 func open_journal(initial_id: String = "") -> void:
 	speech.silence()
 	reader.open_journal(evidence.values(),initial_id)
+	if reader.is_open(): get_tree().call_group("tutorial_guides","observe","journal")
 
 func _on_close() -> void:
 	if _owns_pause:

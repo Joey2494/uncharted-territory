@@ -48,7 +48,7 @@ func confirm_battle_record() -> void:
 	await frames(2)
 	var reel: Node = host._dungeon.get_node_or_null("VictoryReel")
 	if reel != null and reel.playing: await reel.finished
-	if not host._story._battle_page.is_empty():
+	if host._story.has_pending_battle_page():
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await frames(2)
 
@@ -145,10 +145,11 @@ func test_menu_and_first_level() -> void:
 	await frames()
 	check(Profile.discovered_enemies.is_empty(), "nonlethal damage and repeated observation do not unlock")
 	guard.take_damage(999)
-	check(not host._story._battle_page.is_empty(), "击败唯一巡守后进入战后阅读")
+	check(host._story.has_pending_battle_page() and host._story._battle_page.is_empty(), "击败唯一巡守时只排队，图鉴须等手记")
 	for tick in 5:
 		await physics_frame
 		check(not controller.unlock_card.visible and controller.unlock_card.current_id.is_empty(), "打开手记前后图鉴卡都不抢先显示")
+	check(host._story._battle_page == "battle_1_l1_crossroads" and host._story.reader.is_open(), "死亡信号结束后进入战后阅读")
 	check(Profile.discovered_enemies == ["ruin_guard"], "only the defeated species unlocks")
 	check(not controller.unlock_card.visible and controller._pending == ["ruin_guard"], "战后手记未读时只保存图鉴，不弹模型卡")
 	var saved := ConfigFile.new()

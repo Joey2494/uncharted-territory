@@ -9,6 +9,8 @@ var feedback_visible := false
 var interaction: PanelContainer
 var action: PanelContainer
 var map_tip: PanelContainer
+var _last_target_id := 0
+var _intro := 0.0
 
 func _ready() -> void:
 	dock = get_parent()
@@ -108,7 +110,7 @@ func _hide() -> void:
 	for panel in [interaction,action,map_tip]: panel.hide()
 	feedback_visible = false
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_hide()
 	if not dock.is_running() or not is_instance_valid(host) or host.get("_items") == null: return
 	var quest: Control = hud.get_node_or_null("LevelObjective")
@@ -130,6 +132,16 @@ func _process(_delta: float) -> void:
 			text = "\n".join(lines).strip_edges()
 		var special := target.is_in_group("combat_story_interaction")
 		interaction.get_theme_stylebox("panel").border_color = Color("ffda55") if special else Color("98a699")
+		if host.level_id == 1:
+			var guide = host.get_node_or_null("RunBindings/TutorialController")
+			var puzzle = host._dungeon.get_node_or_null("RunePuzzle")
+			if guide != null and not guide._skipped and puzzle != null and not puzzle.is_solved() and puzzle.is_ancestor_of(target) and guide._idle >= guide.STALL and not hud.has_feedback_message():
+				text = "对照交接簿"
+			if target.get_instance_id() != _last_target_id:
+				_last_target_id = target.get_instance_id()
+				_intro = 0.0
+			_intro = minf(1.0,_intro+delta*3.0)
+			interaction.modulate.a = 0.65+0.35*_intro
 		_copy(interaction,[Keys.key("interact")],Keys.text(text))
 		interaction.visible = place_world(interaction,host._player.global_position+Vector3.UP*2.65 if items.in_combat() or host.level_id == 2 else target.global_position+Vector3.UP*1.5)
 	# 只有明确的闪避预警使用行动气泡。其余反馈保留原文，
@@ -141,7 +153,7 @@ func _process(_delta: float) -> void:
 		feedback_visible = place_world(action,host._player.global_position+Vector3.UP*2.2)
 		action.visible = feedback_visible
 	var button: Button = hud.get_node("LevelObjective/%MapButton")
-	if not button.disabled and (button.is_hovered() or button.has_focus()):
+	if (host.level_id != 1 or (not interaction.visible and not action.visible and hud._tutorial_message.is_empty())) and not button.disabled and (button.is_hovered() or button.has_focus()):
 		_copy(map_tip,[Keys.key("open_map")],"打开地图")
 		map_tip.visible = place_screen(map_tip,Vector2(quest.get_global_rect().end.x,button.get_global_rect().get_center().y),dock.obstacles())
 

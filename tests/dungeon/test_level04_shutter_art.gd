@@ -82,7 +82,7 @@ func run() -> void:
 		for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
 		if world.combat.is_clear("H"): break
 		await frames(1)
-	if host._story._battle_page != "": await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
+	if host._story.has_pending_battle_page(): await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(75)
 	check(world.combat.is_clear("H") and world.layout.passage_open("H","I") and world.layout.passage_open("H","L"),"Original clearance opens dome and darkroom routes")
 	check(art.projections.visible,"Harmless calibration lighting returns after combat")

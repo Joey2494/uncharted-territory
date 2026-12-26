@@ -94,6 +94,9 @@ func castle(host: Node) -> void:
 	await console_at(host,world.watch.salute,Vector3(0,0.05,2.2))
 	check(boss.recalled and host._boss_defeated and world.watch.get("handed_over")==true,"交令免战结算")
 	var ending := "battle_1_l1_boss_iron" if player.character_id=="iron" else "battle_1_l1_boss"
+	for tick in 15:
+		if story.reader.is_open(): break
+		await process_frame
 	check(host._story._battle_page==ending and story.records[ending].body.contains("命令……现在到了"),"署名后交令专属结局")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await create_timer(1.2).timeout

@@ -44,7 +44,7 @@ func run() -> void:
 			var model := Codex.create_model(id)
 			check(model.get_script().resource_path.begins_with("res://addons/ziyuan_level"), "canonical model " + id)
 			model.free()
-			if not host._story._battle_page.is_empty():
+			if host._story.has_pending_battle_page():
 				await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		controller.screen.present(controller.get_known(), "", false, {})
 		controller.screen.select_category("首领 Boss")

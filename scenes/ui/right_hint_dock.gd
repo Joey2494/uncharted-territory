@@ -28,7 +28,8 @@ func _ready() -> void:
 	lesson_style.content_margin_right = 12
 	lesson_style.content_margin_top = 8
 	lesson_style.content_margin_bottom = 10
-	hud.get_node("%TutorialPrompt").add_theme_stylebox_override("panel",lesson_style)
+	if host == null or host.level_id != 1:
+		hud.get_node("%TutorialPrompt").add_theme_stylebox_override("panel",lesson_style)
 	hud.feedback_panel.get_node("StoneSurface").hide()
 	var content: VBoxContainer = hud.feedback_panel.get_node("Padding/Content")
 	content.add_theme_constant_override("separation",6)
@@ -93,7 +94,7 @@ func refresh_layout() -> void:
 	var chosen: Control
 	if not hud._feedback_active.is_empty():
 		chosen = hud.feedback_panel
-	elif not tutorial._lesson.is_empty(): chosen = tutorial
+	elif not tutorial._lesson.is_empty() and (host.level_id != 1 or hud._nearby_prompt.is_empty()): chosen = tutorial
 	else:
 		var hints := hud.get_node_or_null("CastleHints")
 		if hints != null:
@@ -118,7 +119,14 @@ func refresh_layout() -> void:
 		if tutorial._lesson in ["interact","rune_pickup"]:
 			current.hide()
 			return
-		current.visible = bubbles.place_world(current,host._player.global_position+Vector3.UP*2.4)
+		current.size.x = minf(reserved_rect.size.x,current.get_combined_minimum_size().x)
+		_sort_tree(current)
+		var dimensions := Vector2(current.size.x, current.get_combined_minimum_size().y)
+		if not _fit(current, dimensions):
+			tutorial.set_dock_compact(true, text_scale)
+			_sort_tree(current)
+			dimensions.y = current.get_combined_minimum_size().y
+			current.visible = _fit(current, dimensions)
 		return
 	if local != null and current == local.card and bubbles.has_keys(local.get_node("%HintBody").text):
 		var anchor: Node3D = local.get_active_anchor()
@@ -294,7 +302,7 @@ func _fit(control: Control, dimensions: Vector2) -> bool:
 	# Measure at the real dock width before deciding whether the card fits.
 	if control is Container:
 		for i in 2: _sort_tree(control)
-		dimensions.y = maxf(64.0,control.get_combined_minimum_size().y)
+		dimensions.y = maxf(34.0 if control == hud.get_node("%TutorialPrompt") else 64.0,control.get_combined_minimum_size().y)
 	dimensions = dimensions.max(control.get_combined_minimum_size())
 	if dimensions.x > reserved_rect.size.x+0.5 or dimensions.y > reserved_rect.size.y: return false
 	var desired := clampf(hud.get_viewport_rect().size.y*0.61-dimensions.y*0.5,reserved_rect.position.y,reserved_rect.end.y-dimensions.y)

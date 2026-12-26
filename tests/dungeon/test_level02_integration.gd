@@ -76,7 +76,7 @@ func check_seals(map: Node3D, names: Array, sealed: bool) -> void:
 func defeat(map: Node3D, enemies: Array) -> void:
 	for name in enemies:
 		check(map.get_node(name).take_damage(999), name + " 真实死亡")
-	if not map.get_parent()._story._battle_page.is_empty():
+	if map.get_parent()._story.has_pending_battle_page():
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,map.get_parent())
 
 func run() -> void:

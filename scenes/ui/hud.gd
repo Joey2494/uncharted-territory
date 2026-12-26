@@ -358,14 +358,14 @@ func show_item_message(message: String, priority: int = -1, source: String = "",
 		_sync_feedback()
 		return
 	message = preload("res://scripts/integration/game_controls.gd").text(message)
+	if priority < 0:
+		# 主动操作的结果优先于路过时的提示，战斗预警仍可先显示。
+		priority = 70 if interaction_result else feedback_priority(message)
 	var guide := get_node_or_null("../../QuestGuidance")
 	if guide and (_combat_player.get_node("ItemInventory").in_combat() or (message.length() > 20 and priority < 80)):
 		var critical := message.contains("任务更新") or message.contains("信物") or message.contains("门已开")
 		guide.notify(message,critical,priority >= 80 or feedback_priority(message) >= 80)
 		return
-	if priority < 0:
-		# 主动操作的结果优先于路过时的提示，战斗预警仍可先显示。
-		priority = 70 if interaction_result else feedback_priority(message)
 	if message.begins_with("获得 ") and message.contains(" ×"):
 		var prefix := message.get_slice(" ×",0)
 		for previous in [_feedback_active] + _feedback_queue:

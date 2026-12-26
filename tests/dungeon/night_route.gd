@@ -99,6 +99,7 @@ func first() -> void:
 	await go(Path.link("AF",12.2))
 	await go(Path.link("AF",20.8))
 	check(not before.is_empty() and before.keys().all(func(n): return n.cast_shadow==0),"影主确实收走投影")
+	check(not host._story._battle_room_is_clear("F") and not host._story._battle_room_is_clear("shell"),"影主未倒、薄壳未生成时不能提前记为清场")
 	check(world.in_combat() and not world.route.opened("AF"),"影主夺影封门")
 	if failures: return
 	await capture("7-影主")
@@ -390,7 +391,9 @@ func finale() -> void:
 		if failures: return
 		check(not player.get_node("MeleeAttack").is_attacking(),"追击不同时挥剑")
 		var shell: Node=world.conflict.shell
+		check(not host._story._battle_room_is_clear("shell"),"薄壳仍有耐久时不可进入停战手记")
 		check(shell.take_damage(999) and not shell.take_damage(999),"多段伤害只破薄壳一次")
+		check(host._story.has_pending_battle_page(),"破壳信号先排队，释放节点后仍要完成停战阅读")
 		await Battle.confirm(t,host)
 		await frames(4)
 		var art: Node=world.get_node("SanctumArt")

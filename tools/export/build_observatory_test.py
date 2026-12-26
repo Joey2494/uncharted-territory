@@ -88,7 +88,7 @@ def build(repo, git_sha, output, scratch, engine):
     run([engine,"--headless","--path",str(stage),"--export-release","Windows Test",str(exe)],stage,logs/"export.log")
     if not exe.with_suffix(".pck").is_file(): raise RuntimeError("导出缺少 PCK")
     (game/"试玩说明.txt").write_text(
-        "未知之境 · 四关战役测试包\n解压整个 Windows 文件夹，双击 Observatory.exe 进入主菜单。\n"
+        "未至之境 · 四关战役测试包\n解压整个 Windows 文件夹，双击 Observatory.exe 进入主菜单。\n"
         "开始游戏 → 确认角色 → 关卡选择。选择第四关卡片进入正式战役，也可从第三关结算继续。\n"
         "选关页另有第四关独立试玩，也可运行 Observatory.exe -- --observatory 直接进入。\n"
         "试玩沿用已选角色，本局拾取和消费有效，通关不写入战役进度或永久钱包。\n\n"

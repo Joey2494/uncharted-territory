@@ -284,7 +284,7 @@ func route(east: bool,right: bool) -> void:
 				check(n not in world.ritual.faults,"修复 %d 号灯" % n)
 			check(world.ritual.grace>7.8,"双侧修复后重新打开八秒窗口")
 	boss.crown_target.take_damage(999)
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	await confirm_clear(&"G")
 	await frames(3)
 	check(world.is_completion_ready() and not world.is_exit_open(), "国王倒下后仍要调查碎冠")
 	await walk(3.4, -95.7)
@@ -386,8 +386,22 @@ func clear_room(id: StringName) -> void:
 	for enemy in world.combat.get_encounter_enemies():
 		check(enemy.take_damage(999), "伤害入口可击败 " + enemy.enemy_id)
 	for gate_id in world.combat.LOCKS[id]: check(world.gates[gate_id]._combat_locked, "确认前保持实体门 " + gate_id)
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	await confirm_clear(id)
 	await frames(64)
+
+func confirm_clear(id: StringName) -> void:
+	var page := "battle_5_" + String(id)
+	var story: Node = host._story
+	if not story.evidence.get(page,{}).get("read",false):
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+		check(story.evidence.get(page,{}).get("read",false),"首次确认对应房间的手记 "+page)
+	else:
+		check(not world.combat.is_clear(id) and story.has_pending_battle_page(),"已读存档也先核实本轮清场 "+page)
+		for tick in 15:
+			if not story.has_pending_battle_page(): break
+			await process_frame
+		check(not story.reader.is_open() and not paused and not story.has_pending_battle_page(),"已读手记不重复暂停 "+page)
+	check(world.combat.is_clear(id),"验证后放行 "+page)
 
 func use() -> void:
 	var event := InputEventAction.new()

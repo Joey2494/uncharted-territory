@@ -4,7 +4,7 @@ const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
 const REFERENCE = preload("res://scenes/tutorial/control_reference.gd")
 const SIZES := [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(1180,720),Vector2i(1179,720),Vector2i(1024,768),Vector2i(800,600),Vector2i(720,720),Vector2i(640,360),Vector2i(480,800)]
-const OUT := "user://hud-layout-verification"
+const OUT := "res://.godot/hud-layout-verification"
 const REVEALED: Array[String] = ["attack","spell","dodge"]
 var host: Node
 var checks := 0
@@ -18,8 +18,8 @@ func run() -> void:
 		push_error("Cannot create HUD verification output directory")
 		quit(1)
 		return
-	PROFILE.override_path = "user://hud-layout-profile-%d.cfg" % Time.get_ticks_usec()
-	PROGRESS.override_path = "user://hud-layout-campaign-%d.cfg" % Time.get_ticks_usec()
+	PROFILE.override_path = "res://.godot/hud-layout-profile-%d.cfg" % Time.get_ticks_usec()
+	PROGRESS.override_path = "res://.godot/hud-layout-campaign-%d.cfg" % Time.get_ticks_usec()
 	PROFILE.set_coins(300)
 	PROFILE.unlock_character("lan")
 	PROFILE.set_selected_character("lan")
@@ -141,19 +141,35 @@ func interaction_checks() -> void:
 		verify_layout("after inventory/shop refresh "+str(dimensions))
 	host._hud.show_item_message("")
 	await frames(6)
-	await click(host._hud.get_node("%TutorialPrompt").skip_button)
-	check(not host._hud.get_node("%TutorialPrompt").visible and host.get_node("RunBindings").tutorial.finished, "tutorial skip button still completes and hides the tutorial")
+	await key(KEY_ESCAPE)
+	await click(host._commerce.pause_menu.get_node("%ControlsGuideButton"))
+	var guide: Control = host.get_node("MenuNavigation").settings_screen.get_node("ControlsGuide")
+	await click(guide.find_child("DismissGuidance",true,false))
+	check(PROFILE.tutorial_skipped and host.get_node("RunBindings").tutorial.finished, "guide button persists dismissal")
+	await click(guide.find_child("RestartGuidance",true,false))
+	check(not PROFILE.tutorial_skipped and not host.get_node("RunBindings").tutorial.finished, "guide button restores learning")
+	await click(guide.find_child("DismissGuidance",true,false))
+	await click(guide._close)
+	await click(host._commerce.pause_menu.get_node("%ResumeButton"))
+	check(not host._hud.get_node("%TutorialPrompt").visible and host.get_node("RunBindings").tutorial.finished, "guide dismissal clears the contextual reminder")
 	verify_layout("after tutorial skip")
 	var actions := {"attack":0,"spell":0,"dodge":0}
+	var loadout: Node = host._player.get_node("WeaponLoadout")
+	var ammo: int = loadout.slots[loadout.active].ammo
 	host._player.get_node("MeleeAttack").attack_started.connect(func() -> void: actions.attack += 1)
-	host._player.get_node("EnergyShock").released.connect(func(_bolt: Node3D) -> void: actions.spell += 1)
+	host._player.get_node("WeaponLoadout").fired.connect(func(_bolt: Node3D) -> void:
+		if host._player.get_node("WeaponLoadout").active == 0: actions.attack += 1
+		else: actions.spell += 1)
 	host._player.dodge_started.connect(func() -> void: actions.dodge += 1)
 	await click(host._hud.melee_cooldown.get_node("%ActivateButton"))
-	check(actions.attack == 1, "relocated attack badge still triggers one real attack")
+	check(actions.attack == 1 and loadout.slots[0].ammo == ammo-1, "Lan fires one round through the actual attack button")
 	await create_timer(0.6).timeout
-	await click(host._hud.skill_cooldown.get_node("%ActivateButton"))
+	await click(host._hud.switch_cooldown.get_node("%ActivateButton"))
 	await create_timer(0.6).timeout
-	check(actions.spell == 1, "relocated spell badge still triggers one real cast")
+	check(loadout.active == 1 and actions.spell == 0, "weapon badge switches the current role secondary weapon")
+	check(host._player.get_node("WeaponLoadout").try_attack(), "secondary attack is accepted through current weapon path")
+	check(actions.spell == 1, "secondary weapon fires one real projectile")
+	await create_timer(0.6).timeout
 	await click(host._hud.dodge_cooldown.get_node("%ActivateButton"))
 	check(actions.dodge == 1, "relocated dodge badge still triggers one real dodge")
 	await create_timer(0.6).timeout
