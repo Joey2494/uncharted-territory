@@ -36,8 +36,7 @@ func run() -> void:
 		await go(watch.station.global_position + Vector3(0, 0.05, 1.1))
 		watch._answer(3)
 		await go(Vector3(0, 0.05, -23))
-		for id in ["MeleeEnemy", "Patrol2", "Patrol3", "Patrol4"]:
-			check(host._dungeon.get_node(id).take_damage(999), id + " can be defeated")
+		check(host._dungeon.get_node("MeleeEnemy").take_damage(999), "MeleeEnemy can be defeated")
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await create_timer(1.0).timeout
 		await go(watch.seal.global_position + Vector3(0, 0.05, 1.1))

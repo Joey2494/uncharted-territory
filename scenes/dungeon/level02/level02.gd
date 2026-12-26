@@ -5,7 +5,6 @@ signal relay_powered
 signal exit_reached
 signal feedback(message: String)
 
-const Guard = preload("res://scenes/dungeon/early/guard_detail.gd")
 const Keys = preload("res://scripts/integration/game_controls.gd")
 const Encounter = preload("res://scenes/dungeon/components/combat_room_encounter.gd")
 const Gate = preload("res://scenes/dungeon/components/progression_gate.gd")
@@ -51,19 +50,12 @@ func _ready() -> void:
 	player.velocity = Vector3.ZERO
 	progress.room_completed.connect(_on_room_completed)
 	_configured = progress.define_room(ARRIVAL)
-	_configured = _configure(HUB, $Regions/Hub, ARRIVAL, [
-		$Enemies/Hub1, $Enemies/Hub2,
-		Guard.place($Enemies, "Hub3", Vector3(-4, 0.05, -23), 2),
-		Guard.place($Enemies, "Hub4", Vector3(6, 0.05, -24), 2)],
+	_configured = _configure(HUB, $Regions/Hub, ARRIVAL, [$Enemies/Hub1, $Enemies/Hub2],
 		[$Gates/HubSouth, $Gates/HubEast, $Gates/HubWest, $Gates/HubNorth]) and _configured
-	_configured = _configure(RELAY, $Regions/Relay, HUB, [
-		$Enemies/Relay1, $Enemies/Relay2,
-		Guard.place($Enemies, "Relay3", Vector3(25, 0.05, -20), 2),
-		Guard.place($Enemies, "Relay4", Vector3(35, 0.05, -31), 2)],
+	_configured = _configure(RELAY, $Regions/Relay, HUB, [$Enemies/Relay1, $Enemies/Relay2],
 		[$Gates/RelayWest, $Gates/RelayNorth]) and _configured
 	_configured = _configure(ANTECHAMBER, $Regions/Antechamber, RELAY,
-		[$Enemies/Antechamber1, $Enemies/Antechamber2, $Enemies/Antechamber3,
-		Guard.place($Enemies, "Antechamber4", Vector3(20, 0.05, -49.5), 2)],
+		[$Enemies/Antechamber1, $Enemies/Antechamber2, $Enemies/Antechamber3],
 		[$Gates/AntechamberSouth, $Gates/AntechamberNorth, $Gates/AntechamberWest]) and _configured
 	_configured = _configure(BOSS, $Regions/Boss, ANTECHAMBER, [boss],
 		[$Gates/BossSouth, $Gates/BossNorth]) and _configured

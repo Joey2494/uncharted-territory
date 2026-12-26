@@ -116,7 +116,7 @@ func run() -> void:
 	world.player.global_position = world.layout.room_center("B")+Vector3(1,0.05,3)
 	await frames(6)
 	var active := DATA.read(world,tracker._snapshot,4)
-	check(active.enemies.size() == world.combat.enemy_count() and active.enemies.size() == 4,"Live enemy markers match the actual encounter")
+	check(active.enemies.size() == world.combat.enemy_count() and active.enemies.size() == 2,"Live enemy markers match the actual encounter")
 	for frame in 90:
 		if not world.player.has_meta("arrival_protection"): break
 		await physics_frame

@@ -62,9 +62,9 @@ func run() -> void:
 							check(fits(camera, point), "玩家附近的巨蝎预警可见")
 				check(fits(camera, boss.global_position + Vector3.UP), "近身巨蝎可见")
 				check(is_equal_approx(camera._distance,15.0), "巨蝎预警不拉高镜头")
-		var enemies := {"Hub": ["Enemies/Hub1", "Enemies/Hub2","Enemies/Hub3","Enemies/Hub4"],
-			"Relay": ["Enemies/Relay1", "Enemies/Relay2","Enemies/Relay3","Enemies/Relay4"],
-			"Antechamber": ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3","Enemies/Antechamber4"],
+		var enemies := {"Hub": ["Enemies/Hub1", "Enemies/Hub2"],
+			"Relay": ["Enemies/Relay1", "Enemies/Relay2"],
+			"Antechamber": ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"],
 			"Boss": ["Boss"]}
 		for path in enemies[room]:
 			check(map.get_node(path).take_damage(999), path + " 实际清敌")

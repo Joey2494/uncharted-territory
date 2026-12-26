@@ -40,7 +40,7 @@ func run() -> void:
 			require(blocked.is_empty(), "%d %s %s obstacle=%s" % [i,actor.name,actor.global_position,blocked.front().collider if blocked else ""])
 			guards += 1
 		actors += guards
-		require(guards==[9,13,20,20,17,13,9][i-1],"%d 关敌人注册数量" % i)
+		require(guards==[3,8,8,11,6,5,3][i-1],"%d 关敌人注册数量" % i)
 		if i == 4:
 			for id in "ABCDEFGHIJKL":
 				w.layout.seal_room(id,true)

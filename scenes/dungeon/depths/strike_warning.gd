@@ -19,7 +19,7 @@ func setup(unit: Node3D) -> void:
 	marker.name="TrackedTarget"
 	unit.add_child(marker)
 	marker.top_level=true
-	var red:=Art.material(Color("ff4547"),false,true)
+	var red:=Warning.faint_material()
 	Art.ring(marker,Vector3.ZERO,.59,.047,red)
 	_beam=Art.box(marker,Vector3.ZERO,Vector3.ONE,red)
 	marker.hide()
@@ -80,7 +80,7 @@ func update() -> bool:
 	if not _source.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 		clear()
 		return false
-	marker.show()
+	marker.visible = Warning.enabled_for(_source)
 	marker.global_position=end+Vector3.UP*.11
 	var offset:=(start-end)*Vector3(1,0,1)
 	_beam.position=offset*.5

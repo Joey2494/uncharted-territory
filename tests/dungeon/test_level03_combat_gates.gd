@@ -26,7 +26,7 @@ func run() -> void:
 		check(count-previous <= 3,"单帧最多预热三名守卫")
 		previous = count
 		await process_frame
-	check(previous == 20,"五个战斗房的名单均已准备")
+	check(previous == 8,"五个战斗房的名单均已准备")
 	for encounter in level._encounters:
 		for guard in encounter.get_encounter_enemies():
 			check(not guard.is_encounter_active() and guard.is_in_group("enemies"),"未进场的守卫休眠且可被入场保护统一冻结")
@@ -39,7 +39,7 @@ func run() -> void:
 	var room: Node = level._encounters[0]
 	var gate: StaticBody3D = level.get_node("CombatGates/C1")
 	var scout: CharacterBody3D = level.get_node("Enemies/C_Guard1")
-	var archer: CharacterBody3D = level.get_node("Enemies/C_Guard3")
+	var archer: CharacterBody3D = level.get_node("Enemies/C_Guard2")
 	for enemy in room.get_encounter_enemies(): enemy.set_physics_process(false)
 	await frames(30)
 	check(room._active and level.is_combat_active() and not gate.is_open(),"C 房真实入场并封门")
@@ -63,7 +63,7 @@ func run() -> void:
 	check(player.hp+player.shield < life,"实弹穿过战斗封门击中玩家")
 	scout.take_damage(999)
 	var survivors: Array = room.get_encounter_enemies()
-	check(survivors.size() == 3,"部分击杀仍保留战斗")
+	check(survivors.size() == 1,"部分击杀仍保留战斗")
 	var saved := Vector3(2,0.05,2)
 	player.global_position = level.retry_checkpoint(saved)
 	await frames(36)

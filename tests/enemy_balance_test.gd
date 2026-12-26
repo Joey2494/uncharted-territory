@@ -11,7 +11,7 @@ const Codex = preload("res://data/enemy_codex.gd")
 # 王城首次遭遇显示战役房间属性。独立实验室仍用 Fifth 的默认属性。
 const PALACE_CODEX_STATS := {
 	"palace_maid": Vector2i(13, 2),
-	"headless_guard": Vector2i(8, 1),
+	"headless_guard": Vector2i(32, 4),
 	"crown_shadow": Vector2i(34, 4),
 	"lightless_king": Vector2i(76, 3),
 }
@@ -170,7 +170,7 @@ func check_early_combat() -> void:
 		if spider.attack_kind == 0:
 			var shots := get_nodes_in_group("creature_hazards")
 			check(shots.size() == 1 and shots[0].hit_damage == 2, "real silk projectile inherits new damage")
-		check(spider.brood_wave_size == 2 and spider.brood_alive_limit == 4, id + " encounter-wide cap and two-spider window")
+		check(spider.brood_wave_size == 2 and spider.brood_alive_limit == 4, id + " per-mother cap and two-spider wave")
 		spider.cancel_combat()
 		spider.queue_free()
 		for shot in get_nodes_in_group("creature_hazards"): shot.queue_free()

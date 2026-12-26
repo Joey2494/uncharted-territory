@@ -48,7 +48,7 @@ func run() -> void:
 	for room in [0, 1, 2]:
 		var region: Node3D = map.get_node("Regions/" + ["Hub", "Relay", "Antechamber"][room])
 		await go(player, region.global_position + Vector3.UP * 0.05)
-		var enemies: Array = [["Hub1", "Hub2", "Hub3", "Hub4"], ["Relay1", "Relay2", "Relay3", "Relay4"], ["Antechamber1", "Antechamber2", "Antechamber3", "Antechamber4"]][room]
+		var enemies: Array = [["Hub1", "Hub2"], ["Relay1", "Relay2"], ["Antechamber1", "Antechamber2", "Antechamber3"]][room]
 		for id in enemies: check(map.get_node("Enemies/" + id).take_damage(999), "real kill " + id)
 		await Reader.confirm(self, h)
 		await create_timer(1.05).timeout

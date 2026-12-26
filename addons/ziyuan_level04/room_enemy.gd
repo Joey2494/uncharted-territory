@@ -151,6 +151,7 @@ func _clear_warning() -> void:
 
 func _show_warning() -> void:
 	_clear_warning()
+	if not Warning.enabled_for(self): return
 	match enemy_id:
 		"dawn_shade":
 			Warning.show_sector(_zone(0),global_position,_attack_direction,1.30)

@@ -126,8 +126,7 @@ func foundry(first_pass: bool) -> void:
 	check(not beast.armored_roll,"横移诱导翻滚撞上闸门")
 	if failures: return
 	check(beast.take_damage(999),"破甲后可以击杀")
-	check(cycle.encounters.G.living_count()==3 and not host._story.reader.is_open(),"炉渣兽击败后仍需清理铸夜工")
-	for unit in cycle.encounters.G.get_encounter_enemies(): check(unit.take_damage(999),"清理敲击室守卫")
+	check(cycle.encounters.G.living_count()==0,"敲击室原始独行炉渣兽击败后清场")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await walk(0,-7.5)
 	await walk(0,-15.35)

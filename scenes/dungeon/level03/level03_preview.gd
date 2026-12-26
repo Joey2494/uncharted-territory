@@ -22,18 +22,13 @@ const Rewards = preload("res://data/reward_balance.gd")
 const REWARD_ID := "level03_overflow_garden"
 const RESET_CONFIRM_PROMPT := "4秒内再次按 E 确认\n重置水位、导体、储能和机关门\n清场记录与已领取奖励保留"
 
-# 每场四人。先学习斧兵的收招和远程飞刺，再加入直线突刺、双段扫链与潮水破甲。
+# 保留各房原有敌种与出生点；难度仅调整同种数量或血量。
 const ENEMY_ROSTER := {
-	&"C": [["bone_axe", Vector3(-2, 0.05, -3)], ["bone_axe", Vector3(3, 0.05, -2)],
-		["bone_spike", Vector3(-5, 0.05, 1.8)], ["bone_axe", Vector3(-2, 0.05, 5)]],
-	&"E": [["bone_spike", Vector3(-3, 0.05, -3.5)], ["bone_spike", Vector3(3.5, 0.05, -4.5)],
-		["bone_axe", Vector3(3, 0.05, 2)], ["bone_axe", Vector3(-3, 0.05, 3)]],
-	&"F": [["tomb_sword", Vector3(3.5, 0.05, -4)], ["tomb_sword", Vector3(-3, 0.05, 2)],
-		["bone_spike", Vector3(-2, 0.05, -5)], ["bone_axe", Vector3(4, 0.05, 2)]],
-	&"I": [["chain_jailer", Vector3(2, 0.05, -3)], ["bone_spike", Vector3(-2, 0.05, -5)],
-		["bone_axe", Vector3(-4, 0.05, 2)], ["bone_axe", Vector3(4, 0.05, 2)]],
-	&"G": [["sand_king", Vector3(2, 0.05, -3.5)], ["tomb_sword", Vector3(-3, 0.05, -4)],
-		["bone_axe", Vector3(4, 0.05, 3)], ["bone_axe", Vector3(-3, 0.05, 3)]],
+	&"C": [["bone_axe", Vector3(-2, 0.05, -3)], ["bone_axe", Vector3(3, 0.05, -2)]],
+	&"E": [["bone_spike", Vector3(-3, 0.05, -3.5)], ["bone_spike", Vector3(3.5, 0.05, -4.5)]],
+	&"F": [["tomb_sword", Vector3(3.5, 0.05, -4)], ["tomb_sword", Vector3(-3, 0.05, 2)]],
+	&"I": [["chain_jailer", Vector3(2, 0.05, -3)]],
+	&"G": [["sand_king", Vector3(2, 0.05, -3.5)]],
 }
 
 # 每条路在房间接缝单独封场；可重置挡板处在走廊中段。

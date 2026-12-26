@@ -56,10 +56,10 @@ func move(direction: StringName, frames: int) -> void:
 
 func enable_supply(map: Node3D, player: CharacterBody3D) -> void:
 	await go(player, map.get_node("Regions/Hub").global_position + Vector3(0, 0.05, 0))
-	for id in ["Hub1", "Hub2", "Hub3", "Hub4"]:
+	for id in ["Hub1", "Hub2"]:
 		check(map.get_node("Enemies/" + id).take_damage(999), "清除中庭守卫 " + id)
 	await go(player, map.get_node("Regions/Relay").global_position + Vector3(0, 0.05, 0))
-	for id in ["Relay1", "Relay2", "Relay3", "Relay4"]:
+	for id in ["Relay1", "Relay2"]:
 		check(map.get_node("Enemies/" + id).take_damage(999), "清除回廊守卫 " + id)
 	await use_control(map.get_node("Devices"), player, "Relay")
 	check(map.dispatch.pieces==2 and not map.relay_activated,"仅清敌不能给勘验台供电")

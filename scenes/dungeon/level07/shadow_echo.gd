@@ -1,6 +1,7 @@
 extends Node3D
 ## 一次借影共用同一份招式、起点与落点。玩家后续出招只影响下一次借影。
 const Art = preload("res://addons/ziyuan_level05/art.gd")
+const Warning = preload("res://scenes/enemies/attack_warning.gd")
 const SLASH := "斩"
 const BOLT := "弹"
 const GRAVITY := "gravity"
@@ -20,6 +21,7 @@ var shield: Node3D
 
 func _ready() -> void:
 	circle = Art.ring(self,Vector3.UP*.15,SLASH_RADIUS,.045,Art.material(Color("ed739f"),false,true))
+	Warning.soften(circle)
 	clear()
 
 func clear() -> void:
@@ -107,6 +109,7 @@ func _build_field() -> void:
 		var side := arm.cross(Vector3.UP)
 		for signum in [-1,1]:
 			Art.rod(ripple,arm*1.65+Vector3.UP*.1,arm*2.1+side*.23*signum+Vector3.UP*.1,.045,violet)
+	Warning.soften(field)
 
 func _build_counter() -> void:
 	fan = Node3D.new()
@@ -137,3 +140,4 @@ func _build_counter() -> void:
 	Art.box(shield,Vector3(.06,.79,0),Vector3(.06,1.35,.065),rim)
 	Art.box(shield,Vector3(.06,1.55,0),Vector3(.06,.08,1.28),rim)
 	Art.ring(shield,Vector3(.07,1.,0),.28,.035,rim).rotation.z = PI*.5
+	Warning.soften(fan)

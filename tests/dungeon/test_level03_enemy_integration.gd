@@ -48,11 +48,11 @@ func run() -> void:
 	host = current_scene
 	var map: Node3D = host._dungeon
 	check(host._player.max_hp == 10 and host._player.max_energy == 50, "正式入口保持翻倍后的角色属性，不采用原型实验室属性")
-	check(map.get_node("Enemies").get_child_count() == 20, "五个混编战斗房登记二十名正式敌人")
+	check(map.get_node("Enemies").get_child_count() == 8, "五个战斗房登记原始八名正式敌人")
 	for room in map.ENEMY_ROSTER:
 		var species: Dictionary = {}
 		for entry in map.ENEMY_ROSTER[room]: species[entry[0]] = true
-		check(species.size() >= 2 and map.ENEMY_ROSTER[room].size() >= 4, "每个战斗房至少四人两种敌人：" + String(room))
+		check(species.size() == 1, "每个战斗房保持原始单一敌种：" + String(room))
 	var ids: Array = []
 	for enemy in map.get_node("Enemies").get_children():
 		ids.append(enemy.enemy_id)
@@ -116,7 +116,6 @@ func run() -> void:
 	await go(pickup.global_position + Vector3(0, 0, 0.8))
 	var wallet: int = Profile.coins
 	check(pickup.try_collect(host._player) and host._items.gold == 14 and Profile.coins == wallet, "拾取按新数值进入本局金币，永久钱包保持到出口再结算")
-	for i in [3,4]: check(map.get_node("Enemies/C_Guard%d" % i).take_damage(999), "击倒混编守卫")
 	check(second.take_damage(999) and map.get_node("Progress").is_complete(&"C"), "全部静态守卫死亡后 C 才完成")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await go(map.get_node("Rooms/E").global_position + Vector3(0, 0.05, 3))
@@ -137,7 +136,7 @@ func run() -> void:
 	await go(map.get_node("Rooms/G").global_position + Vector3(0, 0.05, 3))
 	var boss: Node3D = host._boss
 	check(boss.is_encounter_active() and host._boss_bar.visible and host._boss_bar.title_label.text == "沙缚王", "G 入场显示真实沙缚王血条")
-	check(boss.take_damage(boss.max_hp / 2) and boss._phase_two and map._summons.is_empty() and map.get_node("Progress").get_total_enemies(&"G") == 4, "半血只加速招式，Boss 房剩余守卫仍计入清场")
+	check(boss.take_damage(boss.max_hp / 2) and boss._phase_two and map._summons.is_empty() and map.get_node("Progress").get_total_enemies(&"G") == 1, "半血只加速招式，Boss 房保持原始独战")
 	if "--capture" in OS.get_cmdline_user_args():
 		# 测试刚从 E 定点移动到 G；截图从稳定构图开始。
 		map.get_node("Camera3D").reset_follow()
@@ -156,7 +155,6 @@ func run() -> void:
 	host.set_paused(false)
 	await frames(24)
 	check(host._player._sand_slow_remaining == 0 and host._player.walk_speed == 5, "减速结束恢复正常属性")
-	for i in [2,3,4]: check(map.get_node("Enemies/G_Guard%d" % i).take_damage(999), "击倒沙王守卫")
 	var reward_count: int = map.get_node("EnemyRewards").get_child_count()
 	check(boss.take_damage(999), "正式首领可死亡")
 	await frames(3)

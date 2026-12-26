@@ -54,12 +54,12 @@ func run() -> void:
 	world = host._dungeon
 	player = host._player
 	await go(player,Vector3(0,0.05,-26))
-	await defeat(world,["Enemies/Hub1","Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
+	await defeat(world,["Enemies/Hub1","Enemies/Hub2"])
 	await create_timer(1.1).timeout
 	await console_at(host,world.get_node("Devices/WestPanel"))
 	check(world.dispatch.sign_read and host._story.has_evidence("cave_plate"),"翻开供电牌并收录留言")
 	await go(player,Vector3(28,0.05,-26))
-	await defeat(world,["Enemies/Relay1","Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
+	await defeat(world,["Enemies/Relay1","Enemies/Relay2"])
 	await reconnect(host)
 	await create_timer(1.1).timeout
 	track(player,Vector2(28,-30),Vector2(28,-45))

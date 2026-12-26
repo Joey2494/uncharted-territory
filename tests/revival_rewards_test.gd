@@ -278,7 +278,7 @@ func test_active_encounter(level_id: int) -> void:
 			if enemy.get_meta("room", &"") == &"C": enemies.append(enemy)
 	else:
 		enemies.assign(level.combat._enemies)
-	check(enemies.size() == 4, "real encounter spawns its required enemies before revival")
+	check(enemies.size() == 2, "real encounter spawns its required enemies before revival")
 	if enemies.is_empty(): return
 	enemies[0].take_damage(1)
 	var remaining_hp: int = enemies[0].hp

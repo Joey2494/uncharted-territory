@@ -12,6 +12,7 @@ signal hit_detected(target: Node, amount: int)
 @export var attack_enabled: bool = true
 @export var range_color: Color = Color(1.0, 0.78, 0.25, 0.22)
 @export var show_windup_preview: bool = false
+@export var show_range_preview: bool = true
 @export_range(1, 100, 1) var attack_damage: int = 1
 @export_range(0.5, 5.0, 0.1) var attack_range: float = 2.2
 @export_range(10.0, 170.0, 1.0) var attack_arc_degrees: float = 100.0
@@ -81,7 +82,7 @@ func try_melee_attack() -> bool:
 	_attacking = true
 	_swing.rotation.y = -deg_to_rad(attack_arc_degrees) * 0.5
 	_swing.show()
-	_range_preview.visible = show_windup_preview
+	_range_preview.visible = show_range_preview and show_windup_preview
 	attack_started.emit()
 	return true
 
@@ -116,7 +117,7 @@ func _physics_process(delta: float) -> void:
 	var half_arc := deg_to_rad(attack_arc_degrees) * 0.5
 	var swing_progress := clampf((_elapsed - windup_duration) / active_duration, 0.0, 1.0)
 	_swing.rotation.y = lerpf(-half_arc, half_arc, swing_progress)
-	_range_preview.visible = _elapsed < active_end and (show_windup_preview or _elapsed >= windup_duration)
+	_range_preview.visible = show_range_preview and _elapsed < active_end and (show_windup_preview or _elapsed >= windup_duration)
 	# Include a hit window crossed by a long physics frame rather than skipping it.
 	if previous_elapsed < active_end and _elapsed >= windup_duration:
 		_detect_hits()

@@ -270,7 +270,7 @@ func _answer(index: int) -> void:
 		patrol = true
 		world.reveal_guard_detail(&"l1_crossroads")
 		wick.text = "巡守应战"
-		world.progression_feedback.emit("巡守拔剑，远处两名哨兵举起了弩。留意脚下红线。")
+		world.progression_feedback.emit("骸骨巡守拔出了剑。")
 	else:
 		world.progression_feedback.emit("灯还没亮，先点亮第十二座岗灯。" if not lit else "听听交接簿里那声口令。灯亮后，该报平安了。")
 
@@ -334,7 +334,7 @@ func _name(index: int) -> void:
 		var rest:=figure.position
 		figure.position+=Vector3(0,1.27,-.65)
 		figure.create_tween().tween_property(figure,"position",rest,.54).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		world.progression_feedback.emit("铜甲守卫接受挑战，三名近卫随他列阵。")
+		world.progression_feedback.emit("铜甲守卫接受挑战。")
 	else:
 		world.progression_feedback.emit("刻痕与值班时间对不上。再核一次交接簿。")
 

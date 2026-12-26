@@ -49,6 +49,8 @@ var _hurt_remaining: float = 0.0
 
 
 func _ready() -> void:
+	_attack.show_range_preview = false
+	_attack._range_preview.hide()
 	Motion.setup(self, get_meta("chapter", _chapter()))
 	hp = max_hp
 	_attack.attack_damage = Balance.ENEMIES.ruin_guard.damage

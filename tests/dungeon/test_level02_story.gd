@@ -114,7 +114,7 @@ func run() -> void:
 	check(not story.speech.spoken.has("mine_entry_log"), "读完入口记录后没有自语")
 
 	# 中庭值班记录需要清敌后交互。
-	await clear_room(world, player, "Hub", ["Hub1", "Hub2", "Hub3", "Hub4"])
+	await clear_room(world, player, "Hub", ["Hub1", "Hub2"])
 	await go(player, world.get_node("cave_sign").global_position + Vector3(0, 0.05, 1.1))
 	check(items.try_interact_nearest() and story.reader.is_open(), "E 打开矿工值班记录")
 	story.reader.close()
@@ -122,14 +122,14 @@ func run() -> void:
 	check(not story.speech.spoken.has("cave_sign"), "读完值班记录后没有自语")
 
 	# 打通主线房间，保持现有机关与战斗流程不变。
-	await clear_room(world, player, "Relay", ["Relay1", "Relay2", "Relay3", "Relay4"])
+	await clear_room(world, player, "Relay", ["Relay1", "Relay2"])
 	await go(player,world.dispatch.nest.global_position+Vector3(0,0.05,1.2))
 	check(items.try_interact_nearest(),"E 搜幼蛛巢")
 	await go(player, world.get_node("Devices/Relay").global_position + Vector3(0, 0.05, 1.25))
 	check(items.try_interact_nearest() and Dispatch.wire(world), "E 启动导能核心")
 	await physics(30)
 	check(story.speech.spoken.has("relay") and "灯亮了" in story.speech.text, "通电时对电源起疑，自语不复述运输记录")
-	await clear_room(world, player, "Antechamber", ["Antechamber1", "Antechamber2", "Antechamber3", "Antechamber4"])
+	await clear_room(world, player, "Antechamber", ["Antechamber1", "Antechamber2", "Antechamber3"])
 
 	check(await Dispatch.authorize(self,world),"勘验与配重核准末班调度单")
 	# Boss 与矿层重新亮起。

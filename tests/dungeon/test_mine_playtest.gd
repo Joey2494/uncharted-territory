@@ -175,46 +175,22 @@ func brood() -> void:
 		baby.setup(mothers[0], player, Vector3.BACK, 1)
 		baby.died.connect(func() -> void: hits[0] += 1)
 		await frames(36)
-		check(baby._spell_target.collision_layer == 512 and is_equal_approx(baby._spell_target.get_child(0).shape.radius, 0.27), "专属法术球半径 0.27")
+		check(baby._spell_target.collision_layer == 512 and is_equal_approx(baby._spell_target.get_child(0).shape.radius, 0.27), "专属法术胶囊半径 0.27")
 		check(weapons.try_attack(), "核心旁发射第 %d 发短杖" % (i+1))
 		await frames(52)
 	print("符文短杖命中幼蛛 %d/5" % hits[0])
 	check(hits[0] >= 4, "五次迎面幼蛛至少四次真实击杀")
 	check(weapons.try_switch(), "切回剑")
 	await frames(18)
-	# 让幼蛛停留现场，模拟没有及时清掉第一波的情况，独立推进两只母蛛的计时。
-	var releases := []
-	var peak := 0
-	var overlap := false
-	for i in 2:
-		mothers[i]._cooldown = 0.0
-	for tick in 260:
-		for i in 2:
-			var mother: Node = mothers[i]
-			var was_charging: bool = mother._charging
-			mother._physics_process(0.1)
-			if was_charging and not mother._charging:
-				releases.append([tick, i])
-				check(mother._recovering >= 3.0, "召唤后完整三秒硬直")
-				var old: int = mother.hp
-				check(mother.take_blade_damage(1) and mother.hp == old - 1, "硬直时剑击对本体正常造成伤害")
-			if mothers[0]._charging and mothers[1]._charging: overlap = true
-		peak = maxi(peak, get_nodes_in_group("broodlings").size())
-	print("母蛛释放记录（每步 0.1 秒） ", releases, " 同场峰值 ", peak)
-	check(not overlap and peak == 4 and releases.size() == 2, "召唤不重叠且达到四只后停止")
-	if releases.size() == 2:
-		check(releases[0][1] != releases[1][1] and releases[1][0] - releases[0][0] >= 80, "两只母蛛交替且相隔至少八秒")
-	var shell: Node = mothers[0]
-	shell._recovering = 0.0
-	var initial: int = shell.hp
-	for strike in 3: shell.take_blade_damage(1)
-	check(shell.hp == initial and shell._cracks == 3, "甲壳累计三次普通剑击")
-	check(shell.take_blade_damage(1) and shell.hp == initial-1 and shell._cracks == 0,"第四击破甲")
-	for cast in 3: shell.take_bolt_damage(2,"rune")
-	check(shell.hp == initial-7 and shell._runes == 3, "前三发短杖正常伤害")
-	check(shell.take_bolt_damage(2,"rune") and shell.hp == initial-11,"第四发短杖过载")
-	shell.take_blade_damage(1)
-	check(shell._runes == 0, "切回剑击解除蓄电")
+	# 恢复原始召唤方式；难度仅保留数量与生命调整。
+	for mother in mothers:
+		mother._direction = Vector3.FORWARD
+		mother._release()
+		check(is_equal_approx(mother._recovering, 1.1), "母蛛恢复原始召唤后硬直")
+		check(mother._offspring.size() == 2, "每次召唤两只幼蛛")
+		var initial: int = mother.hp
+		check(mother.take_damage(1) and mother.hp == initial - 1, "本体直接受伤，不再要求破甲或蓄电")
+		check(not mother.has_method("_keep_distance"), "不再增加后退拉扯行为")
 	for mother in mothers:
 		mother.cancel_combat()
 		mother.process_mode = Node.PROCESS_MODE_DISABLED

@@ -146,7 +146,7 @@ func clear(id: String, x: float, z: float) -> void:
 	check(level.combat.active_room == id,"跨入内场后启动战斗 "+id)
 	await frames(2)
 	check_battle_seals(id)
-	for tick in 1000:
+	for tick in (1900 if id == "H" else 1000):
 		for guard in level.combat._enemies.duplicate():
 			guard.take_damage(999)
 			# 两轮群鸦都有完整的锁血时间。见到俯冲标线就沿法线翻滚，保留实战掉血和死亡。

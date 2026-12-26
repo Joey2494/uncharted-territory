@@ -50,3 +50,28 @@ static func _burst(parent: Node3D, point: Vector3, color: Color, radius: float) 
 	tween.tween_property(root, "scale", Vector3.ONE * 1.5, 0.16)
 	tween.tween_property(root, "scale", Vector3.ONE * 0.01, 0.18)
 	tween.tween_callback(root.queue_free)
+
+static func burrow(parent: Node3D, point: Vector3, delay := 0.0) -> void:
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.add_to_group("creature_hazards")
+	root.global_position = point
+	var disc := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.48
+	mesh.bottom_radius = 0.48
+	mesh.height = 0.025
+	mesh.radial_segments = 14
+	mesh.material = material(Color("15110e"))
+	disc.mesh = mesh
+	root.add_child(disc)
+	for i in 8:
+		var a := i * TAU / 8
+		strand(root, Vector3(cos(a), 0.02, sin(a)) * 0.36, Vector3(cos(a + 0.22), 0.07, sin(a + 0.22)) * 0.60, Color("796044"), 0.026)
+	root.scale = Vector3.ONE * 0.02
+	var tween := root.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_property(root, "scale", Vector3.ONE, 0.22)
+	tween.tween_interval(2.0)
+	tween.tween_property(root, "scale", Vector3.ONE * 0.01, 0.6)
+	tween.tween_callback(root.queue_free)

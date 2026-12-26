@@ -205,7 +205,7 @@ func route(east: bool,right: bool) -> void:
 	if east:
 		await walk(-2.34,-47.2)
 		await use()
-		check(world.combat.remaining(&"K")==3 and world.lamps.watch_lamp.is_lit() and not world.combat.get_encounter_enemies().any(func(e):return e.enemy_id=="crown_shadow"),"礼火能直接驱散冠影，其余守卫还在")
+		check(world.combat.remaining(&"K")==1 and world.lamps.watch_lamp.is_lit() and world.combat.get_encounter_enemies().all(func(e):return e.enemy_id=="headless_guard"),"礼火直接驱散冠影，只剩宫卫")
 		await walk(0,-48)
 	await clear_room(&"K")
 	check(world.gates[&"KL"].is_open() == east, "可选储烬间由本轮首次送火决定")

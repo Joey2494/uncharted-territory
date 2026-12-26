@@ -57,11 +57,7 @@ func build(world:Node) -> void:
 		w.get_node("Combat").add_child(enc)
 		encounters[key] = enc
 		var def := {"id":"slag_beast","position":Vector3(0,.04,-12.45),"hp":9,"damage":1} if g else {"id":"charred_knight","position":Vector3(21,.04,18),"hp":29,"damage":3}
-		var roster:=[def]
-		var positions:=[Vector2(-5,-15),Vector2(5,-15),Vector2(-5,-8)] if g else [Vector2(16,20),Vector2(24,20),Vector2(26,14)]
-		for i in positions.size():
-			roster.append({"id":"slag_beast" if not g and i==1 else "night_smith","position":w.pos(positions[i],.04),"hp":3,"damage":1,"support":true})
-		enc.prepare(roster,"forge_"+key)
+		enc.prepare([def],"forge_"+key)
 		enc.encounter_cleared.connect(_finish.bind(key))
 		enc.reward_requested.connect(func(id:String,gold:int): w.player.get_node("ItemInventory").add_gold(gold,id))
 	doors["I"] = w.slab(Vector2(21,-10.5),Vector2(4.48,.46),1.7,w.BRASS)
@@ -79,8 +75,6 @@ func _process(_delta:float) -> void:
 				unit.armor_cracked.connect(_cracked)
 			budget-=1
 			if budget==0: return
-	if budget<2: return
-	w.add_feed_support()
 	set_process(false)
 
 func _cracked() -> void:

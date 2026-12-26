@@ -52,12 +52,12 @@ func exercise(index: int) -> void:
 	var checkpoint: Vector3 = host._safety.checkpoint
 	var battle := Vector3(-25, 0.05, 3) if index == 3 else Vector3(1, 0.05, -21)
 	await arrive(battle)
-	check(level.is_combat_active() and roster(index).size() == 4, "进场封门并唤醒四名守卫")
+	check(level.is_combat_active() and roster(index).size() == 2, "进场封门并唤醒原始两名守卫")
 	if roster(index).is_empty(): return
 	roster(index).front().take_damage(999)
 	for tick in 3: await physics_frame
 	var survivors := roster(index)
-	check(survivors.size() == 3, "部分击杀后仍在战斗中")
+	check(survivors.size() == 1, "部分击杀后仍在战斗中")
 	var coins: int = host._items.gold
 	player._invulnerability_remaining = 0
 	player.take_damage(999)
@@ -74,7 +74,7 @@ func exercise(index: int) -> void:
 	for i in 85: await physics_frame
 	check(not level.is_combat_active() and not player.is_dead(), "保护结束后检查点不受战斗干扰")
 	await arrive(battle)
-	check(roster(index) == survivors and survivors.all(func(guard): return guard.is_encounter_active()), "重返房间仅激活三名幸存者")
+	check(roster(index) == survivors and survivors.all(func(guard): return guard.is_encounter_active()), "重返房间仅激活幸存者")
 	for guard in roster(index): guard.take_damage(999)
 	for i in 3: await process_frame
 	if index == 4: check(not level.layout.passage_open("B","C"),"纸页未读时北桥仍锁闭")

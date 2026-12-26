@@ -70,10 +70,10 @@ func _record(size: Vector2i) -> void:
 	settings.go_back()
 	await _go(_room("Hub") + Vector3(0, 0, 2))
 	await _capture("03-hub-battle")
-	_defeat(["Enemies/Hub1", "Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
+	_defeat(["Enemies/Hub1", "Enemies/Hub2"])
 	await create_timer(1.03).timeout
 	await _go(_room("Relay") + Vector3(0, 0, 1.5))
-	_defeat(["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
+	_defeat(["Enemies/Relay1", "Enemies/Relay2"])
 	await _use("Devices/Relay")
 	await _capture("04-relay")
 	var archive := _map.get_node("EnergyRelayPuzzle") as Node3D
@@ -85,7 +85,7 @@ func _record(size: Vector2i) -> void:
 	await create_timer(1.03).timeout
 	await _use("EnergyRelayPuzzle/Reward")
 	await _go(_room("Antechamber") + Vector3(0, 0, 2))
-	_defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
+	_defeat(["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await _use("Devices/Shortcut")
 	await create_timer(1.03).timeout
 	await _go(_map.get_node("Gates/AntechamberWest").global_position + Vector3(1.6, 0.05, 0))
