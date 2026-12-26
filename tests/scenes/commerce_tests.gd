@@ -289,6 +289,9 @@ func _run() -> void:
 	ui = sandbox.get_node("CommerceLayer")
 	inventory = sandbox.get_node("World/Player/ItemInventory")
 	check(ui.shortcut.visible, "level two exposes shop shortcut")
+	var dock: Node = sandbox._hud.hint_dock
+	check(is_instance_valid(dock._header) and dock._header.is_inside_tree() and dock._skip.is_inside_tree(),
+		"level two sandbox initializes the whole hint dock without a campaign level")
 	check(sandbox.get_node("World").find_children("Shop*", "", false, false).is_empty(), "level two has no colored shop stands")
 	key(KEY_P)
 	await frames()

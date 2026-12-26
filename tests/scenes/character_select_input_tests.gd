@@ -19,11 +19,12 @@ func frames(n := 6) -> void:
 
 func run() -> void:
 	var selector := preload("res://scenes/ui/character_select.tscn").instantiate()
+	root.size = Vector2i(1280,720)
 	root.add_child(selector)
-	selector.size = Vector2(1280, 720)
 	selector.show_selection("knight")
 	selector._layout_page()
 	await frames()
+	check(selector.size.is_equal_approx(root.get_visible_rect().size), "角色选择页自动铺满测试窗口")
 
 	for button: Button in [selector.get_node("%PreviousButton"), selector.get_node("%NextButton"),
 			selector.get_node("%ConfirmButton"), selector.get_node("%UnlockButton"), selector.get_node("%BackButton")]:

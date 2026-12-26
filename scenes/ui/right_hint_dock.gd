@@ -28,7 +28,7 @@ func _ready() -> void:
 	lesson_style.content_margin_right = 12
 	lesson_style.content_margin_top = 8
 	lesson_style.content_margin_bottom = 10
-	if host == null or host.level_id != 1:
+	if not _uses_castle_tutorial():
 		hud.get_node("%TutorialPrompt").add_theme_stylebox_override("panel",lesson_style)
 	hud.feedback_panel.get_node("StoneSurface").hide()
 	var content: VBoxContainer = hud.feedback_panel.get_node("Padding/Content")
@@ -68,6 +68,10 @@ func _ready() -> void:
 		local.get_node("%HintBody").add_theme_font_size_override("font_size",14)
 		local.get_node("%HintCategory").add_theme_color_override("font_color",GOLD)
 
+func _uses_castle_tutorial() -> bool:
+	# Combat previews mount the shared HUD without a campaign level.
+	return is_instance_valid(host) and host.get("level_id") == 1
+
 func is_running() -> bool:
 	if not hud.is_visible_in_tree() or get_tree().paused: return false
 	if is_instance_valid(host) and host.has_method("get_run_state"):
@@ -94,7 +98,7 @@ func refresh_layout() -> void:
 	var chosen: Control
 	if not hud._feedback_active.is_empty():
 		chosen = hud.feedback_panel
-	elif not tutorial._lesson.is_empty() and (host.level_id != 1 or hud._nearby_prompt.is_empty()): chosen = tutorial
+	elif not tutorial._lesson.is_empty() and (not _uses_castle_tutorial() or hud._nearby_prompt.is_empty()): chosen = tutorial
 	else:
 		var hints := hud.get_node_or_null("CastleHints")
 		if hints != null:

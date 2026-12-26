@@ -102,7 +102,6 @@ func run() -> void:
 			check(main._run_state == main.RunState.DEAD and not menu._enabled, "final defeat closes the run and disables commerce")
 			main.free()
 			await frames()
-	root.get_node("MusicManager").stop_music()
-	await create_timer(0.2).timeout
+	await root.get_node("MusicManager").stop_music_and_drain()
 	print("INTEGRATION: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
