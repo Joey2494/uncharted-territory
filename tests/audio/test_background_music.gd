@@ -1,4 +1,5 @@
 extends "res://tests/dungeon/test_campaign_flow.gd"
+const PLAYBACK = preload("res://tests/audio/playback_progress.gd")
 const SETTINGS = preload("res://scripts/settings/game_settings.gd")
 var starts: Array[AudioStream] = []
 var music: Node
@@ -34,17 +35,19 @@ func test_player() -> void:
 	await delay(0.12)
 	check(voice.playing and voice.stream!=source and voice.stream.loop and not source.loop,"runtime copy loops without changing the imported source")
 	check(music.get_child_count()==1 and voice.max_polyphony==1 and voice.bus==&"Music","one bounded music voice on its dedicated bus")
-	var playback := voice.get_stream_playback()
-	var first_position := voice.get_playback_position()
+	var sample := PLAYBACK.new(voice)
 	for context in [&"menu",&"level_1",&"level_2",&"victory",&"menu"]:
 		for repeat in 4: music.play_context(context)
-	var advanced := await playback_advanced(playback, first_position)
+	await delay(0.12)
+	var advanced := await sample.advanced()
 	check(starts.size()==1 and advanced,"shared-track context changes do not restart or stack music")
 	paused = true
-	advanced = await playback_advanced(playback, voice.get_playback_position())
+	sample = PLAYBACK.new(voice)
+	await delay(0.12)
+	advanced = await sample.advanced()
 	check(starts.size()==1 and advanced,"persistent music continues while the scene tree is paused")
 	paused = false
-	var loops := playback.get_loop_count()
+	var loops := voice.get_stream_playback().get_loop_count()
 	voice.seek(voice.stream.get_length()-0.08)
 	await delay(0.35)
 	check(voice.playing and voice.get_stream_playback().get_loop_count()>loops and starts.size()==1,"real MP3 playback wraps at the end without starting a second voice")
@@ -69,19 +72,6 @@ func test_player() -> void:
 	music.playlist = playlist
 	music.play_context(&"menu")
 	await delay(0.12)
-
-func playback_advanced(original: AudioStreamPlayback, position: float) -> bool:
-	# Audio buffers advance on a separate clock, even while the tree is paused.
-	# Keep the observation interval, then allow a late mix without accepting a restart.
-	var deadline := Time.get_ticks_msec() + 500
-	await delay(0.12)
-	while voice.playing and not voice.stream_paused and voice.get_stream_playback() == original:
-		if voice.get_playback_position() > position:
-			return true
-		if Time.get_ticks_msec() >= deadline:
-			break
-		await process_frame
-	return false
 
 func test_settings() -> void:
 	var legacy := ConfigFile.new()
