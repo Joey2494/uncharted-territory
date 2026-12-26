@@ -8,8 +8,9 @@ const TICKET := Vector3(14,0,-51.5)
 const BRAKE := Vector3(16.65,0,-65)
 const RAIL_X := [9.8,14.0,18.2]
 const SWITCH_Z := -42.4
-const SWITCH_VIEW_ENTER := 5.0
-const SWITCH_VIEW_EXIT := 6.2
+const SWITCH_VIEW_ENTER := 3.0
+const SWITCH_VIEW_EXIT := 3.6
+const SWITCH_PRIORITY_RADIUS := 1.5
 const GUIDE := "← 西侧回环返回 B 中庭，前往 G 岩芯勘验室，再到 H 档案区取 103 号调度单。"
 var world: Node3D
 var story: Node
@@ -216,6 +217,7 @@ func _rail(cx: float, z: float, length: float, tint: Color) -> void:
 
 func _setup_switches() -> void:
 	_wall = world.get_node("Regions/Antechamber/Geometry/Walls/SouthWall")
+	_wall.set_meta(&"switch_opacity",0.30)
 	_foreground_walls.append(_wall)
 	# Neighbouring cave roofs extend beyond their collision boxes and cover these switches.
 	for region in ["Hub","Relay"]:
@@ -242,6 +244,8 @@ func _setup_switches() -> void:
 						arrow.rotation.y = signf(dx)*(0.76 if i==1 else -0.76)
 		var post := Fit.post(self,Vector3(cx,0,SWITCH_Z),"扳动 %d 号岔\n当前：关闭 → 接通"%(i+1),_toggle.bind(i),2.15)
 		post.set_meta(&"interaction_anchor",Vector3(0,4.5,0))
+		# A patrol can drop coins at the player's feet while guarding the lever.
+		post.set_meta(&"interaction_priority_radius",SWITCH_PRIORITY_RADIUS)
 		post.enabled = false
 		switch_points.append(post)
 		switch_bases.append(Fit.disc(post,Vector3(0,0.08,0),0.64,0.055,Fit.GOLD,0.35))
@@ -409,6 +413,7 @@ func _update_switch_view() -> void:
 		if post.can_interact(world.player): selected = i
 	_switch_view_active = near
 	for wall in _foreground_walls:
+		if not is_instance_valid(wall) or not wall.is_inside_tree(): continue
 		if near and not wall.is_in_group("mine_switch_foreground"):
 			wall.add_to_group("mine_switch_foreground")
 		elif not near and wall.is_in_group("mine_switch_foreground"):

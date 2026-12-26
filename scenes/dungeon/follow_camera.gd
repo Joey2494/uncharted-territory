@@ -239,8 +239,9 @@ func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 		for mesh in wall.find_children("*","MeshInstance3D",true,false):
 			var id: int = mesh.get_instance_id()
 			if not _faded_meshes.has(id): _remember_occluder(mesh)
-			quick[id] = true
-			blocked[id] = 1.0
+			# Keep the south wall legible. Only the overhanging neighbouring roofs disappear.
+			quick[id] = 1.0 - float(wall.get_meta(&"switch_opacity",0.0))
+			blocked[id] = quick[id]
 	var start := get_camera_transform().origin
 	var space := get_world_3d().direct_space_state
 	for point in points:
@@ -267,7 +268,7 @@ func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 			continue
 		var entry: Dictionary = _faded_meshes[id]
 		var duration := 0.2 if quick.has(id) else 0.3
-		var amount := 1.0 if quick.has(id) else 0.7
+		var amount: float = quick.get(id,0.7)
 		entry.fade = move_toward(entry.fade,blocked.get(id,0.0),delta*amount/duration)
 		if entry.fade < 0.001:
 			mesh.material_override = entry.original_material

@@ -258,7 +258,14 @@ func _get_nearest_interaction_target() -> Node3D:
 		if not node.has_method("can_interact") or not node.can_interact(_player):
 			continue
 		var distance: float = _player.global_position.distance_squared_to(node.global_position)
-		if distance < best_distance or (nearest is Area3D and str(nearest.get_meta("reward_source","")).begins_with("mana:")):
+		# Keep the HUD and interact key on the same usable device near its handle.
+		# A pickup is still eligible further away, or when the device is disabled.
+		var prefer_device := false
+		if nearest is Area3D:
+			var reach := float(node.get_meta(&"interaction_priority_radius",0.0))
+			prefer_device = (reach > 0.0 and distance <= reach*reach
+				or str(nearest.get_meta("reward_source","")).begins_with("mana:"))
+		if distance < best_distance or prefer_device:
 			nearest = node
 			best_distance = distance
 	return nearest
