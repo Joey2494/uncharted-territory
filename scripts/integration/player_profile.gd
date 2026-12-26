@@ -13,6 +13,8 @@ static var discovered_enemies: Array[String] = []
 static var bestiary_unsaved := false
 static var _selected_character: String = "knight"
 static var settled_runs: Array = []
+static var tutorial_lessons: Array[String] = []
+static var tutorial_skipped := false
 static var message := ""
 const PRICES := {"lan": 50, "iron": 60, "astra": 70}
 const MAX_COINS := 100000000
@@ -63,12 +65,20 @@ static func ensure_loaded() -> void:
 	_selected_character = "knight"
 	settled_runs = []
 	message = ""
+	tutorial_lessons = []
+	tutorial_skipped = false
 	character_upgrades = {}
 	weapon_upgrades = {}
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		# An interrupted write must not turn a valid wallet into an empty profile.
 		if config.load(path + ".bak") != OK: return
+	var lessons: Variant = config.get_value("tutorial", "lessons", [])
+	if lessons is Array:
+		for lesson in lessons:
+			if lesson is String and lesson not in tutorial_lessons: tutorial_lessons.append(lesson)
+	var skipped: Variant = config.get_value("tutorial", "skipped", false)
+	tutorial_skipped = skipped is bool and skipped
 	var saved: Variant = config.get_value("profile", "coins", 0)
 	if saved is int: coins = clampi(saved, 0, 100000000)
 	var saved_bag: Variant = config.get_value("profile","inventory",{})
@@ -137,6 +147,8 @@ static func save() -> bool:
 	ensure_loaded()
 	var config := ConfigFile.new()
 	if config.load(_loaded_path) != OK: config.load(_loaded_path + ".bak")
+	config.set_value("tutorial", "lessons", tutorial_lessons)
+	config.set_value("tutorial", "skipped", tutorial_skipped)
 	config.set_value("profile", "coins", coins)
 	config.set_value("profile", "inventory", inventory)
 	config.set_value("profile", "settled_runs", settled_runs)
@@ -333,3 +345,15 @@ static func commit_run(run_id: String, delta: int, bag: Dictionary) -> bool:
 		return false
 	events.changed.emit(coins)
 	return true
+
+## Tutorial transactions share the existing atomic profile and backup recovery.
+static func save_tutorial(lessons: Array[String], skipped: bool) -> bool:
+	ensure_loaded()
+	var before := tutorial_lessons.duplicate()
+	var was_skipped := tutorial_skipped
+	tutorial_lessons.assign(lessons)
+	tutorial_skipped = skipped
+	if save(): return true
+	tutorial_lessons.assign(before)
+	tutorial_skipped = was_skipped
+	return false

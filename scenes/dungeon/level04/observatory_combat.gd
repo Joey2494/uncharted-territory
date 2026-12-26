@@ -362,6 +362,7 @@ func suspend_battle() -> void:
 	active_room = ""
 
 func _on_guard_dead(guard: CharacterBody3D) -> void:
+	if not is_instance_valid(guard) or not guard.is_dead(): return
 	_enemies.erase(guard)
 	if guard == _jailer: _jailer = null
 

@@ -197,8 +197,14 @@ func run() -> void:
 	d.watch._answer(3)
 	p.position = Vector3(6,0.05,-23)
 	await frames()
+	check(game._story.evidence.get("battle_1_l1_crossroads",{}).get("read",false),"上局已确认的手记随存档恢复")
+	check(not d.get_node("Gates/CourtyardGate").is_open() and not game._story.has_pending_battle_page(),"读过手记也不能跳过新一轮守卫")
 	check(d.get_node("MeleeEnemy").take_damage(999), "重开后再次击杀中庭巡守")
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,game)
+	check(game._story.has_pending_battle_page(),"重开清场也要等本轮死亡信号结束")
+	for tick in 15:
+		if not game._story.has_pending_battle_page(): break
+		await process_frame
+	check(not game._story.has_pending_battle_page() and not paused and not game._story.reader.is_open(),"已读页不再强制弹出，复核后自动放行")
 	var opening_visual: Node3D = d.get_node("Gates/CourtyardGate/Visuals")
 	await create_timer(0.15).timeout
 	var opening_height := opening_visual.position.y

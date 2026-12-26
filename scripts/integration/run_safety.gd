@@ -178,7 +178,7 @@ func _physics_process(delta: float) -> void:
 		else: return
 	if host.level_id == 1: _lessons_tick()
 	# 同一房间的休整间共用一个存档位，只有真正走入安全区才移动重试点。
-	if host.level_id == 4 and world.current_room == "" and not is_combat() and host._story._battle_page.is_empty():
+	if host.level_id == 4 and world.current_room == "" and not is_combat() and not host._story.has_pending_battle_page():
 		_location.text = room_label
 		var here := Vector2(player.position.x,player.position.z)
 		for link: String in world.REST_LANDINGS:
@@ -196,7 +196,7 @@ func _physics_process(delta: float) -> void:
 	if _was_fighting and not combat:
 		host._hud.show_item_message("战斗胜利 · " + room_label,90,"战斗结算")
 	_was_fighting = combat
-	if not combat and _pending == room and not room.is_empty() and host._story._battle_page.is_empty():
+	if not combat and _pending == room and not room.is_empty() and not host._story.has_pending_battle_page():
 		if host.level_id == 2 and room != "A" and not world.progress.is_complete(world.get_current_room_id()): return
 		if host.level_id == 3 and room == "I" and not world._progress.is_complete(&"I"): return
 		if host.level_id == 4 and room == "H" and not world.combat.is_clear("H"): return

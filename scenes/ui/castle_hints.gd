@@ -84,6 +84,8 @@ func _in_combat() -> bool:
 	return not room.is_empty() and progress.get_room_state(room) == progress.RoomState.ACTIVE
 
 func _puzzle_candidate() -> Dictionary:
+	# 轻量引导只保留输错后的纠正反馈，靠近机关本身不弹说明卡。
+	if host.level_id == 1 and (not _retry_pending or _seen.has("puzzle:retry") or puzzle.is_solved()): return {}
 	if puzzle.is_reward_claimed(): return {}
 	if puzzle.is_solved():
 		var chest: Node3D = puzzle.get_node("RewardChest")
@@ -108,6 +110,7 @@ func _puzzle_candidate() -> Dictionary:
 		"title":"机关观察 · 可选","body":"对照中庭交接簿上的天象与符文图案。"}
 
 func _supply_candidate() -> Dictionary:
+	if host.level_id == 1: return {}
 	# Let the existing E prompt/tutorial take over at pickup range.
 	if hud.has_pickup_prompt() or hud._tutorial_message in ["interact","rune_pickup"]: return {}
 	var nearest: Node3D
@@ -134,6 +137,7 @@ func _remaining_supplies(group: String) -> Array[Node3D]:
 	return nodes
 
 func _guide_candidate() -> Dictionary:
+	if host.level_id == 1: return {}
 	var region: Node3D = world.get_region_at(player.global_position)
 	if region == null: return {}
 	var group := ""

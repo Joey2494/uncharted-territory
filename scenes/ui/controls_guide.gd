@@ -46,6 +46,30 @@ func _ready() -> void:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation", 4)
 	_scroll.add_child(rows)
+	var replay := Button.new()
+	replay.name = "RestartGuidance"
+	replay.text = "重新开启行旅指引"
+	replay.tooltip_text = "重置教学记录，在旧王城重新学习。保留剧情与关卡进度。"
+	rows.add_child(replay)
+	var dismiss := Button.new()
+	dismiss.name = "DismissGuidance"
+	dismiss.text = "关闭行旅提醒"
+	rows.add_child(dismiss)
+	dismiss.pressed.connect(func():
+		var guide := get_tree().get_first_node_in_group("tutorial_guides")
+		var profile = preload("res://scripts/integration/player_profile.gd")
+		profile.ensure_loaded()
+		var saved: bool = guide.skip() if guide else profile.save_tutorial(profile.tutorial_lessons.duplicate(), true)
+		dismiss.text = "已关闭行旅提醒" if saved else "未能保存，请重试"
+		replay.text = "重新开启行旅指引")
+	replay.pressed.connect(func():
+		var profile = preload("res://scripts/integration/player_profile.gd")
+		if profile.save_tutorial([], false):
+			get_tree().call_group("tutorial_guides", "restart")
+			replay.text = "已开启 · 返回旧王城后继续"
+			dismiss.text = "关闭行旅提醒"
+		else:
+			replay.text = "未能保存，请重试")
 	# 地图可选的只读路线说明与按键表共用滚动区、关闭按钮和暂停宿主。
 	_level_reference = VBoxContainer.new()
 	_level_reference.name = "LevelReference"

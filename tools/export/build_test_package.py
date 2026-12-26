@@ -51,10 +51,15 @@ def main() -> None:
     content = project.read_text(encoding="utf-8-sig")
     if content.count('[application]\n') != 1 or content.count('run/main_scene="res://scenes/ui/LoadingEntry.tscn"') != 1:
         raise ValueError("源码主场景配置已变化，请先更新构建入口规则")
+    # 显示新标题，沿用旧版七关试玩目录。三个平台的存档都与正式版隔离。
+    content, dirs = re.subn(r'^(config/custom_user_dir_name(?:\.\w+)?="[^"]*/app_userdata/)未知之境"$',
+                            r'\g<1>拾火者-七关精修试玩"', content, flags=re.M)
+    if dirs != 3 or 'config/use_custom_user_dir=true' not in content:
+        raise ValueError("请检查正式版和试玩版的独立存档目录")
     content = re.sub(r'^config/version=.*\n?', '', content, flags=re.M)
     content = content.replace("[application]\n", f'[application]\nconfig/version="{version}"\n', 1)
     content = content.replace('run/main_scene="res://scenes/ui/LoadingEntry.tscn"', 'run/main_scene="res://tools/export/PackageEntry.tscn"')
-    content, hits = re.subn(r'^config/name=.*$', 'config/name="拾火者-七关精修试玩"\\nplaytest/direct_levels=true', content, flags=re.M)
+    content, hits = re.subn(r'^config/name=.*$', 'config/name="未至之境-七关精修试玩"\\nplaytest/direct_levels=true', content, flags=re.M)
     if hits != 1:
         raise ValueError("未能隔离试玩存档")
     # 编辑器自带 ICU 断行数据，release 默认不携带；中文按词换行必须显式导出。
@@ -100,7 +105,7 @@ def main() -> None:
                 "validation": "导出程序内加载七关并开始游戏。难度和游玩感受留待人工体验。"}
     (package / "version.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     (package / "试玩说明.txt").write_text(
-        f"拾火者 · 七关精修试玩版   {version}\nWindows x64    {commit}\n\n"
+        f"未至之境 · 七关精修试玩版   {version}\nWindows x64    {commit}\n\n"
         "完整解压后打开 Firekeeper.exe，保留同目录的 Firekeeper.pck。\n"
         "启动进入原行旅图。任选一关，或返回主菜单后开始游戏更换旅人。试玩存档独立。\n"
         "倒地可从最近的存档点重试，也可用复活卡原地继续。重新开始会回到本关入口，重置机关和敌人。\n"

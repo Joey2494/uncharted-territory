@@ -54,9 +54,21 @@ func run() -> void:
 	check(hud.get_node("%TutorialPrompt").visible,"The existing tutorial is presented in the same left-side lane")
 	verify("tutorial")
 	await capture("02-right-tutorial")
-	hud.get_node("%TutorialPrompt").skip_button.pressed.emit()
+	host.set_paused(true)
+	var navigation: Node = host.get_node("MenuNavigation")
+	navigation.open_controls_guide()
 	await frames(4)
-	check(host.get_node("RunBindings").tutorial.finished,"The original tutorial skip connection still completes the real tutorial")
+	var guide: Node = navigation.settings_screen.get_node("ControlsGuide")
+	var restart: Button = guide.find_child("RestartGuidance",true,false)
+	var dismiss: Button = guide.find_child("DismissGuidance",true,false)
+	var tutorial: Node = host.get_node("RunBindings").tutorial
+	restart.pressed.emit()
+	check(not tutorial.finished and not PROFILE.tutorial_skipped, "The guide reopens lessons without unpausing the game")
+	dismiss.pressed.emit()
+	check(tutorial.finished and PROFILE.tutorial_skipped and paused, "The visible guide action dismisses lessons while paused")
+	guide.close_guide()
+	host.set_paused(false)
+	await frames(4)
 	hud.show_item_message("")
 	host._player.global_position = Vector3(-2.4,0.05,0.5)
 	await frames(15)
@@ -122,8 +134,6 @@ func verify(label: String) -> void:
 	elif dock.bubbles.interaction.is_visible_in_tree() and (panel == null or not panel.is_visible_in_tree()):
 		panel = dock.bubbles.interaction
 		world_bubble = true
-	elif panel == hud.get_node("%TutorialPrompt"):
-		world_bubble = true # Tutorial is projected above the actual player too.
 	check(panel != null and panel.is_visible_in_tree(),label+": a hint is actually visible")
 	if panel == null or not panel.visible:
 		print("DOCK_DIAGNOSTIC "+label+" slot="+str(dock.reserved_rect)+" panel="+str(panel)+" rect="+(str(panel.get_global_rect()) if panel != null else "none"))

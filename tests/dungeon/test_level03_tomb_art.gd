@@ -71,6 +71,8 @@ func _run() -> void:
 	_check(terrain != null and terrain.material_override is ShaderMaterial and terrain.material_override.shader == preload("res://scenes/dungeon/level03/desert_stone.gdshader") and terrain.material_override.get_shader_parameter("dunes"),"Warm sand includes wind-sculpted dune geometry")
 	var pavement := level.find_child("WornCutStonePavement",true,false) as MeshInstance3D
 	_check(pavement != null and pavement.material_override is ShaderMaterial and pavement.material_override.shader == preload("res://scenes/dungeon/level03/temple_paving.gdshader"),"Paving keeps the weathered masonry shader")
+	if terrain and pavement:
+		_check_sand_patch(level,terrain,pavement)
 	var sandstone := level.find_child("ThickSandstoneCourses",true,false) as MeshInstance3D
 	_check(sandstone != null and sandstone.material_override is StandardMaterial3D and sandstone.material_override.albedo_texture is NoiseTexture2D,"Weathering varies across individual stone courses")
 	var sun: DirectionalLight3D = level.get_node("Sun")
@@ -157,6 +159,33 @@ func _run() -> void:
 	print("TOMB_ART_REPORT "+JSON.stringify(stats))
 	print("LEVEL03_TOMB_ART: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+
+func _check_sand_patch(level: Node3D,terrain: MeshInstance3D,pavement: MeshInstance3D) -> void:
+	var plane := terrain.mesh as PlaneMesh
+	_check(plane != null,"Dunes use a bounded terrain patch")
+	if not plane: return
+	var cells := Vector2(plane.subdivide_width+1,plane.subdivide_depth+1)
+	var triangles := int(2*cells.x*cells.y)
+	stats["dune_triangles"] = triangles
+	_check(triangles <= 10000,"The moving patch stays within the dune geometry budget")
+	var lattice: Variant = terrain.material_override.get_shader_parameter("lattice")
+	_check(lattice is Texture2D and lattice == pavement.material_override.get_shader_parameter("lattice"),"Sand and paving share a noise texture")
+	# Processing is disabled for this inspection. Step the mill before and after crossing the courtyard.
+	var hero: Node3D = level.get_node("Player")
+	var start := hero.global_position
+	var mill := terrain.get_parent()
+	mill._process(0.0)
+	var before := terrain.global_position
+	hero.global_position = Vector3(25,start.y,-23)
+	mill._process(0.0)
+	var shift := terrain.global_position-before
+	var offset := terrain.global_position-hero.global_position
+	_check(shift.length_squared()>0 and absf(offset.x)<plane.size.x/2 and absf(offset.z)<plane.size.y/2,"The sand patch follows the player across rooms")
+	var steps := Vector2(shift.x,shift.z)*cells/plane.size
+	_check(steps.is_equal_approx(steps.round()) and is_zero_approx(shift.y),"Dunes move by whole cells to keep the visible relief stable")
+	hero.global_position = start
+	mill._process(0.0)
+	_check(terrain.global_position.is_equal_approx(before),"Returning to the entrance restores the same dune positions")
 
 func _physics(level: Node3D) -> Array[String]:
 	var result: Array[String] = []

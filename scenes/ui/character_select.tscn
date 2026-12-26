@@ -333,6 +333,6 @@ custom_minimum_size = Vector2(52,44)
 unique_name_in_owner = true
 mouse_filter = 2
 theme_override_font_sizes/font_size = 12
-text = "未知之境 · 探索者档案"
+text = "未至之境 · 探索者档案"
 horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.62,0.60,0.53,1)

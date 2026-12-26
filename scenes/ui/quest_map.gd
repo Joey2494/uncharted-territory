@@ -101,6 +101,7 @@ func open_map() -> bool:
 	view.pan = Vector2.ZERO
 	view._dragging = false
 	root.show()
+	get_tree().call_group("tutorial_guides", "observe", "map")
 	_refresh()
 	close_button.grab_focus()
 	return true
