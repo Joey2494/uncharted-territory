@@ -103,6 +103,11 @@ func _process(delta: float) -> void:
 
 func bind_combat_actions(player: CharacterBody3D) -> void:
 	_combat_player = player
+	if is_instance_valid(player) and not has_node("ActionReadout"):
+		var readout := preload("res://scenes/ui/action_readout.gd").new()
+		readout.name = "ActionReadout"
+		add_child(readout)
+		readout.bind(player)
 	_character_skill_id = ""
 	_combat_attack = player.get_node_or_null("MeleeAttack") if is_instance_valid(player) else null
 	_combat_skill = player.get_node_or_null("EnergyShock") if is_instance_valid(player) else null
@@ -162,11 +167,17 @@ func _update_combat_cooldowns() -> void:
 	var slot: Dictionary = loadout.slots[loadout.active]
 	var items := _combat_player.get_node("ItemInventory")
 	var is_gun: bool = d.magazine > 0
-	replenish_cooldown.configure_ability("补充弹药" if is_gun else ("补充蓝量" if not d.melee else "无需补给"),preload("res://assets/ui/ammo.svg") if is_gun else preload("res://assets/ui/energy_potion.svg"),"从当前枪械对应的备用弹药装填。" if is_gun else ("消耗一瓶星蓝药剂，恢复20法力；满蓝不消耗。" if not d.melee else "短剑无需弹药或法力。"))
+	var knight: bool = _combat_player.character_id == "knight"
+	var refill_label := "法力充能" if knight else ("补充弹药" if is_gun else ("补充蓝量" if not d.melee else "无需补给"))
+	var info := "充能恢复 50% 法力，冷却 12 秒。施法后需等待 1.5 秒。" if knight else ("从对应备用弹药装填，耗时 1.2 秒。" if is_gun else ("消耗一瓶星蓝药剂，恢复 50% 法力。" if not d.melee else "短剑无需弹药或法力。"))
+	replenish_cooldown.configure_ability(refill_label,preload("res://assets/ui/ammo.svg") if is_gun else preload("res://assets/ui/energy_potion.svg"),info)
 	var refill_remaining: float = loadout.reload_remaining if is_gun else (items.get_use_cooldown_remaining() if not d.melee else 0.0)
-	replenish_cooldown.update_cooldown(refill_remaining,d.reload if is_gun else items.use_cooldown,loadout.replenishment_block_reason())
+	if knight: refill_remaining = maxf(loadout.charge_remaining,loadout.cast_lock)
+	replenish_cooldown.update_cooldown(refill_remaining,12.0 if knight else (d.reload if is_gun else items.use_cooldown),loadout.replenishment_block_reason())
 	melee_cooldown.get_node("%AbilityName").text = d.name
-	melee_cooldown.icon.texture = load("res://assets/weapons/icons/"+slot.id+".svg")
+	var icon_path: String = "res://assets/weapons/icons/"+slot.id+".svg"
+	if melee_cooldown.icon.texture == null or melee_cooldown.icon.texture.resource_path != icon_path:
+		melee_cooldown.icon.texture = load(icon_path)
 	if loadout.reload_remaining > 0: attack_block = "换弹中"
 	elif loadout.switch_remaining > 0: attack_block = "切换中"
 	elif d.magazine > 0 and slot.ammo <= 0: attack_block = "弹匣已空"
@@ -174,7 +185,8 @@ func _update_combat_cooldowns() -> void:
 	melee_cooldown.update_cooldown(slot.cooldown,d.interval,attack_block)
 	weapon_label.text = d.name
 	weapon_hint.text = ""
-	weapon_icon.texture = melee_cooldown.icon.texture
+	if weapon_icon.texture != melee_cooldown.icon.texture:
+		weapon_icon.texture = melee_cooldown.icon.texture
 	if d.magazine > 0:
 		ammo_label.text = "%d/%d" % [slot.ammo,d.magazine]
 		ammo_label.tooltip_text = "弹匣 %d/%d · 备用 %d" % [slot.ammo,d.magazine,loadout.reserve_ammo()]
@@ -335,6 +347,9 @@ func dismiss_story() -> void:
 		_advance_feedback(0.0)
 
 
+static func message_duration(message: String) -> float:
+	return clampf(message.length()*0.12,2.5,8.0)
+
 func show_item_message(message: String, priority: int = -1, source: String = "", interaction_result: bool = false) -> void:
 	if message.is_empty():
 		_feedback_queue.clear()
@@ -342,9 +357,22 @@ func show_item_message(message: String, priority: int = -1, source: String = "",
 		_message_remaining = 0.0
 		_sync_feedback()
 		return
+	message = preload("res://scripts/integration/game_controls.gd").text(message)
 	if priority < 0:
 		# 主动操作的结果优先于路过时的提示，战斗预警仍可先显示。
 		priority = 70 if interaction_result else feedback_priority(message)
+	var guide := get_node_or_null("../../QuestGuidance")
+	if guide and (_combat_player.get_node("ItemInventory").in_combat() or (message.length() > 20 and priority < 80)):
+		var critical := message.contains("任务更新") or message.contains("信物") or message.contains("门已开")
+		guide.notify(message,critical,priority >= 80 or feedback_priority(message) >= 80)
+		return
+	if message.begins_with("获得 ") and message.contains(" ×"):
+		var prefix := message.get_slice(" ×",0)
+		for previous in [_feedback_active] + _feedback_queue:
+			if str(previous.get("text","")).begins_with(prefix+" ×"):
+				previous.text = prefix+" ×"+str(int(previous.text.get_slice(" ×",1))+int(message.get_slice(" ×",1)))
+				_sync_feedback()
+				return
 	if _feedback_active.get("text","") == message:
 		if interaction_result and _feedback_active.get("interaction_result", false):
 			_message_remaining = float(_feedback_active.remaining)
@@ -355,7 +383,7 @@ func show_item_message(message: String, priority: int = -1, source: String = "",
 	else:
 		for pending in _feedback_queue:
 			if pending.text == message: return
-	var entry := {"text":message,"priority":priority,"source":source,"remaining":3.0 if source.is_empty() else 6.5,
+	var entry := {"text":message,"priority":priority,"source":source,"remaining":message_duration(message),
 		"expires":_feedback_clock+(2.8 if priority >= 80 else 18.0), "interaction_result":interaction_result}
 	if _feedback_active.is_empty():
 		_begin_feedback(entry)
@@ -369,7 +397,7 @@ func show_item_message(message: String, priority: int = -1, source: String = "",
 		if _feedback_queue.size() < 16: _feedback_queue.append(entry)
 
 static func feedback_priority(message: String) -> int:
-	for word in ["危险","狂暴","蓄力","齐射","缠绕","迟缓","沙咒","横扫","冲锋","诅咒","躲避","震荡","骨刺"]:
+	for word in ["危险","借影","灯亮，冠才弱","狂暴","蓄力","齐射","缠绕","迟缓","沙咒","横扫","冲锋","诅咒","躲避","震荡","骨刺"]:
 		if message.contains(word): return 100
 	for word in ["无法","不足","失败","未能"]:
 		if message.contains(word): return 60

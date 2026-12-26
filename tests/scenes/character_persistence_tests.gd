@@ -49,7 +49,7 @@ func test_profile() -> void:
 	PROFILE.set_coins(450)
 	PROFILE.unlock_character("iron")
 	disk.load(PROFILE.override_path)
-	check(PROFILE.get_selected_character()=="lan" and disk.get_value("profile","selected_character")=="lan" and PROFILE.coins==300,"wallet updates and purchases retain the confirmed role")
+	check(PROFILE.get_selected_character()=="lan" and disk.get_value("profile","selected_character")=="lan" and PROFILE.coins==390,"wallet updates and purchases retain the confirmed role")
 	for id in ["knight","lan","iron","astra"]:
 		check(PROFILE.set_selected_character(id) and PROFILE.get_selected_character()==id,"owned role can be selected and saved: "+id)
 	var campaign := PROGRESS.new(prefix+"campaign.cfg")
@@ -89,7 +89,7 @@ func write_phase() -> void:
 	selector.get_node("%ConfirmButton").pressed.emit()
 	check(selector.visible and PROFILE.get_selected_character()=="knight","browsing and attempting a locked character cannot persist it")
 	selector.get_node("%UnlockButton").pressed.emit()
-	check(PROFILE.owns("lan") and PROFILE.coins==300 and PROFILE.get_selected_character()=="knight","existing unlock transaction charges once without auto-selecting")
+	check(PROFILE.owns("lan") and PROFILE.coins==350 and PROFILE.get_selected_character()=="knight","existing unlock transaction charges once without auto-selecting")
 	selector.back_requested.emit()
 	check(host._start_screen.visible and PROFILE.get_selected_character()=="knight","cancelling character browsing keeps the saved choice")
 	host._start_screen.start_button.pressed.emit()
@@ -162,7 +162,11 @@ func write_profile(path: String, owned: Array, selected: Variant, include_select
 	config.set_value("profile","coins",400)
 	config.set_value("profile","characters",owned)
 	config.set_value("cosmetics","cape","jade")
-	if include_selection: config.set_value("profile","selected_character",selected)
+	if include_selection:
+		# Exclude the intentional one-time upgrade migration from byte-for-byte
+		# checks on invalid selections. The no-selection fixture stays legacy.
+		config.set_value("profile","upgrade_version",1)
+		config.set_value("profile","selected_character",selected)
 	check(config.save(path)==OK,"profile fixture saved")
 func boot() -> void:
 	change_scene_to_file("res://Main.tscn")

@@ -72,7 +72,7 @@ func _draw_core(tray: Rect2, id: int, flipped: bool, ports: Array, selected: boo
 	var closed := perimeter.duplicate()
 	closed.append(perimeter[0])
 	draw_polyline(closed,LIGHT if selected else Color("#817761"),2.3 if selected else 1.0,true)
-	# 岩层底纹随石块转动。贝壳的扇骨识别取样，形状独立于两条待拼接纹路。
+	# 岩层底纹随石块转动。骨纹上的节理识别取样，形状独立于两条待拼接纹路。
 	for i in 4:
 		var grain := 0.095+0.21*i
 		var pts := PackedVector2Array()
@@ -94,23 +94,15 @@ func _draw_core(tray: Rect2, id: int, flipped: bool, ports: Array, selected: boo
 			Vector2(p.x+r.size.x*(bend+0.12),y2),Vector2(tray.end.x,y2)])
 		_mark_line(pts,channel==1)
 	if id==0:
-		var shell := _rotate_point(r,Vector2(0.75,0.92),flipped)
-		var flip_sign := -1.0 if flipped else 1.0
-		_draw_shell(shell,flip_sign)
-		_draw_shell(shell+Vector2(-16,-1)*flip_sign,flip_sign*0.47)
-
-## 壳扇由弧形外缘与放射细肋辨认；碎片随原岩芯同时换位和旋转。
-func _draw_shell(at: Vector2, factor: float) -> void:
-	var tips := PackedVector2Array()
-	for degree in [-60,-36,-12,12,36,60]:
-		var direction := Vector2.UP.rotated(deg_to_rad(degree))
-		tips.append(at+direction*13.0*factor)
-	var shell := tips.duplicate()
-	shell.append(at)
-	draw_colored_polygon(shell,Color("#ede2bf"))
-	for tip in tips:
-		draw_line(at,tip,Color("#7f7359"),1.0,true)
-	draw_polyline(tips,Color("#fff1cf"),1.5,true)
+		var bone := _rotate_point(r,Vector2(0.68,0.87),flipped)
+		var sign_y := -1.0 if flipped else 1.0
+		var grain := PackedVector2Array()
+		for i in 6:
+			var joint := bone+Vector2(i*6.0-14,sin(i*0.98)*3.8)*sign_y
+			grain.append(joint)
+			draw_circle(joint,3.5,Color("f3dfba"))
+			draw_line(joint,joint+Vector2(2,(-7 if i%2 else 7))*sign_y,Color("ecdbac"),2.1,true)
+		draw_polyline(grain,Color("f5e6c4"),2.2,true)
 
 func _rotate_point(r: Rect2, uv: Vector2, turned: bool) -> Vector2:
 	return r.position+r.size*(Vector2.ONE-uv if turned else uv)

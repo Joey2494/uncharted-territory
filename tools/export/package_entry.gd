@@ -1,6 +1,8 @@
 extends Node
 ## 导出模板不接受 --script；测试包只允许白名单自检，不接受外部脚本路径。
-const SUITES := ["test_secret_door", "test_room_progress", "test_gate_lifecycle",
+const SUITES := ["room_frame_sample","playtest_fixes","test_mine_playtest","test_mine_combat_pace","test_level03_04_retry","test_depths_playtest","test_level03_tide","test_level04_story","test_level04_map_migration","test_level06_art","test_level05_atmosphere",
+	"test_fire_night_connection","test_level07_victory_reel","test_level07_art","test_level07_echo","test_level04_enemy_integration",
+	"test_level03_story","test_level02_story","test_depths_campaign","test_depths_access","test_v4_night","test_depths_attacks","test_early_routes","test_secret_door", "test_room_progress", "test_gate_lifecycle",
 	"test_gate_integration", "test_level02_layout",
 	"test_energy_relay", "test_level02_integration", "test_level02_navigation", "test_level02_spawn",
 	"test_campaign_flow", "test_export_presentation", "capture_campaign",
@@ -17,7 +19,15 @@ func _launch() -> void:
 	var tree := get_tree()
 	var args := OS.get_cmdline_user_args()
 	var suite_flag := "--observatory-test" if args.has("--observatory-test") else "--week09-test"
+	if args.has("--seven-v4-test"): suite_flag = "--seven-v4-test"
 	if not args.has(suite_flag):
+		if ProjectSettings.get_setting("application/playtest/direct_levels",false):
+			var profile := preload("res://scripts/integration/player_profile.gd")
+			profile.ensure_loaded()
+			if not profile.has_saved_profile():
+				profile.unlocked.assign(["knight","lan","iron","astra"])
+				profile.save()
+			preload("res://scripts/integration/menu_navigation.gd").pending_level_select = true
 		var scene := "res://scenes/dungeon/Level04Practice.tscn" if args.has("--observatory") else "res://scenes/ui/LoadingEntry.tscn"
 		var error := tree.change_scene_to_file(scene)
 		if error != OK:
@@ -32,6 +42,8 @@ func _launch() -> void:
 	# 直接从测试包分派时，测试内部启动的正式菜单也应走正常开局。
 	tree.set_meta("package_self_test_started", true)
 	var path := "res://tools/export/package_smoke.gd" if args[index] == "smoke" else "res://tests/dungeon/%s.gd" % args[index]
+	if args[index] in ["room_frame_sample","playtest_fixes"]:
+		path = "res://tests/%s.gd" % args[index]
 	if args[index] in ["continue_progress_tests", "boss_header_tests", "adventure_reader_tests", "interaction_bubble_tests"]:
 		path = "res://tests/scenes/%s.gd" % args[index]
 	var script := load(path) as Script

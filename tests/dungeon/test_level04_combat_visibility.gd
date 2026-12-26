@@ -1,6 +1,10 @@
 extends SceneTree
 ## 正式第四关：地图保留分身，女巫在有效射程内出招时仍能被玩家看到。
 var failures := 0
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL ",message)
 const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
 func _initialize() -> void:
@@ -47,6 +51,7 @@ func run() -> void:
 		paused = false
 	for enemy in combat._enemies.duplicate(): enemy.take_damage(999)
 	combat.update_room("B",0.016)
+	if world.after_battle.is_valid(): await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	player.position = world.layout.room_center("I")+Vector3(6,0.06,-4)
 	combat.update_room("I",0.016)
 	var witch = combat.boss_guard()
@@ -60,10 +65,20 @@ func run() -> void:
 	var eye_height: float = camera.global_position.y
 	for dimensions in [Vector2i(1280,720),Vector2i(720,720),Vector2i(480,800)]:
 		root.size = dimensions
+		witch.position = world.layout.room_center("I")+Vector3(-4,0.06,-4)
 		witch.set_encounter_active(true)
 		await frames(2)
+		# 从原有的十米间距起步，保持镜头不变。窄屏下首领必须先走到画面内才可起手。
+		for tick in 240:
+			var visible_for_cast: bool = witch._can_cast_here()
+			witch._physics_process(1.0/60)
+			if witch.state == witch.State.WINDUP:
+				check(visible_for_cast,"禁止首领在画面之外施法")
+				break
+			await physics_frame
+		check(witch.state == witch.State.WINDUP,"首领主动接近至可见攻击距离")
 		if not camera.is_position_in_frustum(witch.global_position + Vector3.UP * 2.7):
-			push_error("切换窗口后首领的施法位置不可见 %s" % dimensions)
+			push_error("切换窗口后首领起手位置不可见 %s" % dimensions)
 			failures += 1
 		await frames(90)
 		var settled_fov: float = camera.fov
@@ -73,8 +88,7 @@ func run() -> void:
 		var screen: Vector2 = camera.unproject_position(anchor) / root.get_visible_rect().size
 		if not camera.is_position_in_frustum(anchor) or screen.distance_to(Vector2(0.5, 0.5)) > 0.09 or not is_equal_approx(camera._distance,15.0): failures += 1
 		if not is_equal_approx(camera.global_position.y, eye_height) or not is_equal_approx(camera.rotation_degrees.x,-55.0): failures += 1
-		witch._pursue(0.016)
-		if witch.state != witch.State.WINDUP: failures += 1
+		check(witch.state == witch.State.WINDUP,"首领预警持续可见")
 		# 检查真实出招时的轮廓和杖尖，避免只把贴着屏幕边缘的一点算作可见。
 		var margin := Rect2(Vector2(0.03,0.03),Vector2(0.94,0.94))
 		for offset in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP * 2.7]:

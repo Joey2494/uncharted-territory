@@ -58,7 +58,7 @@ func fixture() -> Node3D:
 func run() -> void:
 	root.size=Vector2i(1280,720)
 	root.content_scale_size=Vector2i.ZERO
-	DirAccess.make_dir_recursive_absolute("res://.godot/fire-night-connection")
+	if "--capture" in OS.get_cmdline_user_args(): DirAccess.make_dir_recursive_absolute("res://.godot/fire-night-connection")
 	var world: Node3D=await fixture()
 	var movie:=world.get_node("FireNightConnection")
 	var art:=world.get_node("SanctumArt")
@@ -118,12 +118,23 @@ func run() -> void:
 	check(movie.night_cradle.visible and movie._night_material.albedo_color.a>0.,"night forms an open cradle around the solar fire")
 	check(not world.soothed and story.pages==["broken_pipe"],"no early new-pact reading or reward")
 	await shot("fire-and-night-find-each-other")
-	movie._advance(7.5)
+	var end_time: float=movie.elapsed+7.5
+	movie._advance(15.-movie.elapsed)
+	var hand: Node3D=movie._li.right_arm.get_node("Hand")
+	check(movie._summit.visible and is_equal_approx(movie._hinge.rotation.x,-.55),"黎回到第四关重燃台，左杆保持原角度")
+	check(hand.global_position.distance_to(movie._grip.global_position)<.01,"黎的手握住解除镜阵拉杆")
+	for instant: float in [15.5,16.,16.5,17.1]:
+		movie._advance(instant-movie.elapsed)
+		check(hand.global_position.distance_to(movie._grip.global_position)<.01,"拉杆运动中手掌接触 "+str(instant))
+		check(Rect2(32,38,1216,575).has_point(movie.camera.unproject_position(hand.global_position)),"山顶拉杆留在镜头内")
+	check(movie._hinge.rotation.x>1.6 and movie._mirror_locks[2].position.x>.01,"青杆落到底，镜锁随之打开")
+	await shot("li-releases-the-mirror")
+	movie._advance(end_time-movie.elapsed)
 	check(movie._streams.all(func(s): return s.all(func(p): return p.material_override.albedo_color.a>.4)),"gold and blue-grey currents remain together")
 	check(env.background_color.is_equal_approx(night_color),"night background remains instead of turning into a yellow sky")
 	check(art.accord.visible and world.boss.is_dead() and not world.boss.is_encounter_active(),"Hui remains a living story presence without restarting combat")
 	check(world.lamps.all(func(l): return l.visible),"all three ancient lamps remain part of the balance")
-	check(world.released.size()==9 and world.released.all(func(n): return Vector2(n.position.x,n.position.z).length()>7.),"the already freed memories continue along their original return routes")
+	check(world.released.size()==4 and world.released.all(func(n): return Vector2(n.position.x,n.position.z).length()>7.),"the four crescent-marked people continue along their original return routes")
 	await shot("balanced-fire-and-night")
 	check(movie.half_ember.power>.99 and movie.half_ember.light.light_energy>5.,"three feeds charge the flame and illuminate the hall")
 	check(movie._establish.distance_to(movie._close.origin)>1.5 and movie._close.origin.distance_to(player_at)>5.,"group shot eases forward without crowding the player")
@@ -157,6 +168,21 @@ func run() -> void:
 		var waist: Vector2=movie.camera.unproject_position(player_at+Vector3.UP*.85)
 		clear_pair=clear_pair and head.distance_to(waist)>85. and head.distance_to(waist)<230.
 	check(clear_pair,"camera leaves lateral clearance through the pact approach")
+	var head_gap := INF
+	var feet_in_frame := true
+	var top_in_frame := true
+	# 从台词开始前两秒到收尾后两秒，按实际演出时钟逐帧取样。
+	movie.elapsed=33.
+	for frame in range(1980,2437):
+		movie._advance(frame/60.-movie.elapsed)
+		var core: Node3D=movie.half_ember.relic
+		var low: float=core.global_position.y-1.02*core.global_basis.get_scale().y
+		head_gap=minf(head_gap,low-maxf(movie._bone("head").origin.y+.36,player_at.y+2.1))
+		feet_in_frame=feet_in_frame and movie.camera.is_position_in_frustum(player_at)
+		top_in_frame=top_in_frame and movie.camera.is_position_in_frustum(core.global_position+Vector3.UP*1.02*core.global_basis.get_scale().y)
+	print("PACT sampled_frames=457 minimum_clearance=",head_gap)
+	check(head_gap>=.30 and feet_in_frame,"晶体与外环高于头顶至少 0.3 米，脚部在画面内")
+	check(top_in_frame,"回应台词期间晶体尖端也在画幅内")
 	movie.elapsed=28.1
 	movie._advance(5.45)
 	check(movie._eyes.size()==2 and movie._eyes[0].scale.y<.2,"Hui closes his eyes during the bow")

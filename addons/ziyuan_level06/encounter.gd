@@ -1,4 +1,4 @@
-extends "res://scenes/dungeon/enemy_encounter.gd"
+extends "res://scenes/dungeon/depths/late_encounter.gd"
 
 signal furnace_stopped(at: Vector3)
 const Catalog = preload("catalog.gd")

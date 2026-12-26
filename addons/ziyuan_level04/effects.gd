@@ -23,13 +23,35 @@ static func line(parent: Node3D, a: Vector3, b: Vector3, material: Material, wid
 	parent.add_child(n)
 	set_line(n, a, b)
 	return n
+static func lines(parent: Node3D, segments: PackedVector3Array, material: Material, width: float) -> void:
+	# 静态线段以关节为单位合批。动画只改变父节点变换，不逐帧重建材质或顶点。
+	var shape := CylinderMesh.new()
+	shape.height = 1
+	shape.top_radius = width
+	shape.bottom_radius = width
+	shape.radial_segments = 6
+	shape.material = material
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = shape
+	batch.instance_count = segments.size()/2
+	for i in batch.instance_count:
+		batch.set_instance_transform(i,line_transform(segments[2*i],segments[2*i+1]))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+
 static func set_line(n: Node3D, a: Vector3, b: Vector3) -> void:
+	n.transform = line_transform(a,b)
+
+static func line_transform(a: Vector3, b: Vector3) -> Transform3D:
 	var up := (b - a).normalized()
 	if up.length() < 0.01: up = Vector3.UP
 	var right := up.cross(Vector3.FORWARD).normalized()
 	if right.length() < 0.01: right = Vector3.RIGHT
 	# 只缩放局部 Y 轴列；Basis.scaled 会按世界轴缩放，斜线会变成横向毛刺。
-	n.transform = Transform3D(Basis(right, up * maxf(0.001, a.distance_to(b)), right.cross(up)), (a + b) * 0.5)
+	return Transform3D(Basis(right, up * maxf(0.001, a.distance_to(b)), right.cross(up)), (a + b) * 0.5)
 static func sector(radius: float, degrees: float, inner := 0.0) -> ImmediateMesh:
 	var mesh := ImmediateMesh.new()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mat(Color(0.95, 0.24, 0.1, 0.35), true))
@@ -54,9 +76,12 @@ static func burst(parent: Node3D, point: Vector3, color: Color, radius := 0.8) -
 	root.add_to_group("l4_transient")
 	parent.add_child(root)
 	root.global_position = point
+	var rays := PackedVector3Array()
 	for i in 8:
 		var d := Vector3(cos(i * TAU / 8), 0.25, sin(i * TAU / 8))
-		line(root, d * 0.1, d * radius, mat(color, true), 0.022)
+		rays.append(d*0.1)
+		rays.append(d*radius)
+	lines(root,rays,mat(color,true),0.022)
 	var t := root.create_tween()
 	t.tween_property(root, "scale", Vector3.ONE * 1.6, 0.12)
 	t.tween_property(root, "scale", Vector3.ONE * 0.01, 0.18)

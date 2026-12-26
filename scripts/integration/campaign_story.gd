@@ -14,7 +14,7 @@ var world: Node
 var reader: Node
 var speech: Label
 var _reading_site := ""
-const REQUIRED_STORY := ["palace_verdict", "broken_pipe", "new_pact", "sunrise"]
+const REQUIRED_STORY := ["palace_servant", "palace_verdict", "broken_pipe", "new_pact", "sunrise"]
 var _battle_page := ""
 var _pending_battle_room := ""
 var _pending_battle_release: Callable
@@ -31,6 +31,53 @@ var _last_room := ""
 var _started := false
 var _owns_pause := false
 var _focus: Control
+var panel: CanvasLayer
+var tokens := {}
+
+func grant_token(id:String) -> void:
+	tokens[id] = true
+	if not host.practice_run:
+		host.get_node("MenuNavigation").progress.acquire(id)
+
+func has_token(id:String) -> bool:
+	if tokens.has(id): return true
+	return not host.practice_run and host.get_node("MenuNavigation").progress.has_acquired(id)
+
+func note(id:String,title:String,body:String) -> void:
+	if not _started: return
+	var page := _entry(id,"paper",title,body)
+	page.field_note = true
+	records[id] = page
+	discover(id)
+
+func open_device(view:CanvasLayer) -> bool:
+	if not _started or _cinematic or is_instance_valid(panel) or has_pending_battle_page() or not host.set_paused(true):
+		view.free()
+		return false
+	host._commerce.pause_menu.hide()
+	panel = view
+	add_child(panel)
+	return true
+
+func close_device(view:CanvasLayer) -> void:
+	if panel != view: return
+	view.hide()
+	view.queue_free()
+	panel = null
+	host.set_paused(false)
+
+func choose(title:String,body:String,options:Array,callback:Callable) -> bool:
+	if not open_device(preload("res://scenes/ui/field_panel.gd").new()): return false
+	var pages := evidence.values().filter(func(p): return p.level == host.level_id)
+	pages.reverse()
+	panel.show_options(title,body,options,pages,_answered.bind(callback))
+	return true
+
+func _answered(index:int,callback:Callable) -> void:
+	panel = null
+	if not host.set_paused(false): return
+	if callback.is_valid(): callback.call(index)
+
 
 func bind(run: Node) -> void:
 	host = run
@@ -71,6 +118,11 @@ func begin() -> void:
 	if _started: return
 	_started = true
 	var level: int = host.level_id
+	# 直接选关与旧档只在本局借用前置道具，不伪造前关的实际收集记录。
+	if level == 6: tokens["crown_piece"] = true
+	if level == 7:
+		tokens["crew_list"] = true
+		tokens["broken_pipe"] = true
 	if not host.practice_run:
 		evidence = host.get_node("MenuNavigation").progress.story_pages.duplicate(true)
 	if level == 4: _trace_room("", 0)
@@ -126,10 +178,10 @@ func react(id: String) -> void:
 		line = COPY.AT_BOARD.get(String(host._player.character_id), "")
 	elif id == "field_note_5":
 		line = COPY.AT_DESCENT.get(String(host._player.character_id), "")
-	elif id == "cave_nest" and host._player.character_id == "lan":
+	elif id == "cave_rescue_letter" and host._player.character_id == "lan":
 		line = COPY.LAN_NOTE
 	elif id == "mirror_log" and host._player.character_id == "astra":
-		line = "老师，当年那些救难船，还有多少人等着接应？"
+		line = "三张脸，四个名字。是谁在镜头后面？"
 	speech.offer(id, line)
 
 func discover(id: String) -> void:
@@ -166,10 +218,12 @@ func can_inspect() -> bool:
 	return true
 
 ## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
+func has_pending_battle_page() -> bool:
+	return not _pending_battle_room.is_empty() or not _battle_page.is_empty()
+
 func after_battle(room: String, release: Callable) -> void:
-	# Queue first. Death listeners, secondary deaths and reinforcement callbacks
-	# must finish before a page can become available.
-	if _published_battles.has(room) or not _pending_battle_room.is_empty() or not _battle_page.is_empty(): return
+	# An early or unrelated notification must not reserve the next room's release callback.
+	if _published_battles.has(room) or has_pending_battle_page() or not _battle_room_is_clear(room): return
 	_pending_battle_room = room
 	_battle_queued_frame = Engine.get_process_frames()
 	_pending_battle_release = release
@@ -190,15 +244,23 @@ func _battle_room_is_clear(room: String) -> bool:
 			var encounter: Node = world.combat._encounters.get(StringName(room))
 			return encounter != null and encounter._cleared and encounter.living_count() == 0
 		6:
-			if world.get("cycle") != null and world.cycle.encounters.has(room):
+			if world.cycle.encounters.has(room):
 				var encounter: Node = world.cycle.encounters[room]
 				return encounter._cleared and encounter.living_count() == 0
-			return world.boss.is_dead() if room == "D" else ((world._platform_clear() if world.has_method("_platform_clear") else world.actors.slice(0,2).all(func(enemy): return enemy.is_dead())) if room == "C" else false)
+			if room == "C": return world._platform_clear()
+			if room == "D": return world.boss.is_dead()
 		7:
-			if room == "shell": return not world.in_combat()
-			if world.get("conflict") != null and not world.conflict.rivals.is_empty(): return false
-			if room == "F": return true
-			return world.boss.is_dead() if room == "D" else (world.eater.is_dead() if room == "B" else false)
+			var conflict = world.conflict
+			if room == "shell":
+				# The shell frees itself after emitting cracked. The THIN step
+				# persists until confirmation, whereas a checkpoint retry exits it.
+				return world.step == world.Step.THIN and not world.in_combat()
+			if not conflict.rivals.is_empty() or not conflict.suspended.is_empty(): return false
+			if room == "F":
+				var echoes: Array = conflict.reserves.F
+				return world.step == world.Step.ECHO and not echoes.is_empty() and echoes.all(func(unit): return not is_instance_valid(unit) or unit.is_dead())
+			if room == "B": return world.eater.is_dead()
+			if room == "D": return world.boss.is_dead()
 	return false
 
 func _publish_battle(room: String, release: Callable) -> void:
@@ -248,6 +310,21 @@ func inspect(id: String) -> bool:
 	if required: reader.require_confirmation()
 	return true
 
+## 暂借机关已经取得的暂停。返回时恢复焦点和未提交的机关草稿。
+func attach_journal(layer: CanvasLayer) -> void:
+	if not _started or reader.is_open() or not get_tree().paused or not layer.visible: return
+	var previous := layer.process_mode
+	var focus := get_viewport().gui_get_focus_owner()
+	layer.process_mode = Node.PROCESS_MODE_DISABLED
+	layer.hide()
+	reader.closed.connect(func():
+		if not is_instance_valid(layer) or not layer.is_inside_tree(): return
+		layer.process_mode = previous
+		layer.show()
+		if is_instance_valid(focus) and focus.is_visible_in_tree(): focus.grab_focus()
+	, CONNECT_ONE_SHOT)
+	open_journal()
+
 ## The map keeps its existing pause while the back page is unfolded.
 func open_journal(initial_id: String = "") -> void:
 	speech.silence()
@@ -276,8 +353,11 @@ func settle() -> void:
 	if host.level_id == 3:
 		# 保留正式地图记录的战斗、泄压及灯机取得状态。
 		summary = host._run_result.get("completion_summary", summary)
-	if host.level_id == 1 and host._player.character_id == "iron":
-		summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
+	if host.level_id == 1:
+		if not world.watch.get("handed_over"):
+			summary = summary.replace("铜卫终于交岗。", "铜卫倒下了，手里仍攥着那把守门的剑。")
+		elif host._player.character_id == "iron":
+			summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
 	if host.level_id == 4:
 		if has_evidence("needle_folded"):
 			var traveler: String = host.CHARACTERS.definition(host._player.character_id).name

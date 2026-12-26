@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_to_group("tutorial_guides")
 	Profile.ensure_loaded()
 	completed.assign(Profile.tutorial_lessons)
-	if "skill:" + player.character_id not in completed: completed.erase("skill")
+	_restore_skill(player.character_id)
 	_skipped = Profile.tutorial_skipped
 	finished = _skipped or _all_done()
 	for record in completed:
@@ -64,6 +64,12 @@ func _ready() -> void:
 	var progress = host.get_node_or_null("DungeonTest/RoomProgress")
 	if progress != null: progress.room_completed.connect(_on_room_completed)
 	_update_index()
+
+# The generic flag only represents the current character. Switching characters
+# and saving another lesson must not erase earlier skill mastery.
+func _restore_skill(character: String) -> void:
+	completed.erase("skill")
+	if "skill:" + character in completed: completed.append("skill")
 
 func _physics_process(delta: float) -> void:
 	if _skipped or host._run_state != host.RunState.PLAYING or not player.can_process() or player.is_dead(): return
@@ -238,19 +244,25 @@ func _on_room_completed(room_id: StringName) -> void:
 	if progress._rooms.get(room_id, {}).get("objective", "") == &"enemies":
 		observe("combat")
 
-func skip() -> void:
-	if _skipped: return
-	if not host.practice_run and not Profile.save_tutorial(completed, true):
+func skip() -> bool:
+	if _skipped and Profile.tutorial_skipped: return true
+	var saved: bool = host.practice_run or Profile.save_tutorial(completed, true)
+	if not saved:
 		hud.show_item_message("教学偏好未能保存，下次进入仍会提供引导。")
 	_skipped = true
 	finished = true
 	active = false
 	_clear()
+	return saved
 
 func restart() -> void:
 	_skipped = false
 	_shown.clear()
 	_repeat.clear()
+	_combat_seen = false
+	_had_combat = false
+	_dirty = false
+	_retry = 0.0
 	_idle = 0.0
 	_quiet = 0.0
 	completed.clear()

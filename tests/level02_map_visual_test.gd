@@ -5,8 +5,8 @@ var checks := 0
 var failures := 0
 
 func _initialize() -> void:
-	preload("res://scripts/integration/player_profile.gd").override_path = "res://.godot/map_visual_profile.cfg"
-	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/map_visual_progress.cfg"
+	preload("res://scripts/integration/player_profile.gd").override_path = "user://map_visual_profile.cfg"
+	preload("res://scripts/integration/campaign_progress.gd").override_path = "user://map_visual_progress.cfg"
 	run.call_deferred()
 
 func check(ok: bool, label: String) -> void:
@@ -18,6 +18,7 @@ func check(ok: bool, label: String) -> void:
 func shapes(node: Node, result: Dictionary, prefix: String = "") -> void:
 	for child in node.get_children(true):
 		var path := prefix + "/" + child.name
+		if child.name == &"Outcrops": continue
 		if child is CollisionShape3D:
 			result[path] = [child.position, child.shape.size]
 		shapes(child, result, path)
@@ -43,16 +44,16 @@ func run() -> void:
 		var floor_body := region.get_node("Geometry/Floor")
 		check(not floor_body.get_node("MeshInstance3D").visible, str(region.name) + " blockout hidden")
 		var batches := 0
-		for child in floor_body.get_children():
-			if child is MultiMeshInstance3D:
+		for child in floor_body.find_children("*", "MeshInstance3D", true, false):
+			if child.visible:
 				batches += 1
-				check(child.multimesh.instance_count > 0, "nonempty floor batch")
-		check(batches > 0, str(region.name) + " imported stone tiles render")
+				check(child.mesh != null and child.mesh.get_surface_count() > 0, "nonempty floor batch")
+		check(batches > 0, str(region.name) + " visible procedural cave floor")
 		reference.free()
 	for cover in ["West", "East"]:
 		var body := world.get_node("Cover/" + cover)
 		check(body.has_node("StoneCover") and not body.get_node("Mesh").visible, "cover rendered as masonry")
-		check(body.get_node("CollisionShape3D").shape.size == Vector3(2, 1.2, 2), "original enemy cover collision retained")
+		check(body.get_node("CollisionShape3D").shape.get_debug_mesh().get_aabb().size.is_equal_approx(Vector3(2, 1.2, 2)), "original enemy cover collision retained")
 	if OS.get_cmdline_user_args().has("--capture") and DisplayServer.get_name() != "headless":
 		root.mode = Window.MODE_WINDOWED
 		root.size = Vector2i(1280, 720)

@@ -1,0 +1,407 @@
+[
+  {
+    "file": "Main.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "README.md",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level03/catalog.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level03/tests.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/catalog.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/room_catalog.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/room_encounter.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/room_enemy.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/room_tests.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/tests.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "addons/ziyuan_level04/witch.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "data/enemy_codex.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "docs/character-upgrade-week12.md",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "docs/character_growth_ui.md",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "docs/combat_balance.md",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "docs/team-baseline-2026-11-25.md",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/dungeon/fixed_follow_camera.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level02/Level02.tscn",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level02/level02.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level03/campaign_level03.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level03/level03_preview.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/campaign_level04.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/mirror_observatory.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/night_shift_cabinet.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_art_base.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_bench.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_combat.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_dome_art.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_hud.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_index_art.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_loading_art.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_needle.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_puzzles.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/dungeon/level04/observatory_shutter_art.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/enemies/spider_combat.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/player/character_ability.gd",
+    "resolution": "combine upstream additions with local week13 rules",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/player/character_catalog.gd",
+    "resolution": "retain local week13 weapon rules and descriptions",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/player/player_dodge_animation.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/puzzles/energy_relay/energy_relay_puzzle.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "scenes/skills/enemy_attack_collision.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/character_growth_panel.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/character_select.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/death_screen.tscn",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/enemy_codex_screen.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/quest_map.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/start_screen.tscn",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/win_screen.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/ui/win_screen.tscn",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scenes/weapons/weapon_catalog.gd",
+    "resolution": "retain local week13 weapon rules and descriptions",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/adventure_early.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/adventure_late.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/adventure_reader.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/adventure_route_sketch.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/adventure_site.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/campaign_progress.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/campaign_story.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/character_upgrade_service.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/enemy_codex_controller.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/expedition_text.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/menu_navigation.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/player_profile.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/traveler_speech.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "scripts/integration/upgrade_rules.gd",
+    "resolution": "combine upstream additions with local week13 rules",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_campaign_story.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level02_integration.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level02_route_walk.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level03_enemy_integration.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level03_projectile_occlusion.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "tests/dungeon/test_level04_campaign.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level04_combat_visibility.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level04_darkroom_art.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level04_fixed_structures.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level04_instruments.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level04_routes.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/dungeon/test_level04_selected_room_art.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": true
+  },
+  {
+    "file": "tests/enemy_codex_test.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/scenes/adventure_reader_tests.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/scenes/interaction_bubble_tests.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/scenes/level02_revision_tests.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tests/weapon_campaign_test.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  },
+  {
+    "file": "tools/export/package_entry.gd",
+    "resolution": "use current GitHub main version",
+    "whitespace_only_between_tips": false
+  }
+]

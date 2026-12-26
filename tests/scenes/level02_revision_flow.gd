@@ -1,5 +1,7 @@
 extends SceneTree
 const Profile = preload("res://scripts/integration/player_profile.gd")
+const Dispatch = preload("res://tests/dungeon/dispatch_steps.gd")
+const Reader = preload("res://tests/dungeon/battle_reader_check.gd")
 const Campaign = preload("res://scripts/integration/campaign_progress.gd")
 var checks := 0
 var failures := 0
@@ -14,6 +16,10 @@ func frames(count := 6) -> void:
 func go(player: Node3D, at: Vector3) -> void:
 	player.global_position = at
 	await frames()
+	for frame in 90:
+		if not player.has_meta("arrival_protection"): break
+		await physics_frame
+	await physics_frame
 func run() -> void:
 	var test_id := str(Time.get_ticks_usec())
 	Profile.override_path = "user://flow-profile-%s.cfg" % test_id
@@ -44,15 +50,20 @@ func run() -> void:
 		await go(player, region.global_position + Vector3.UP * 0.05)
 		var enemies: Array = [["Hub1", "Hub2"], ["Relay1", "Relay2"], ["Antechamber1", "Antechamber2", "Antechamber3"]][room]
 		for id in enemies: check(map.get_node("Enemies/" + id).take_damage(999), "real kill " + id)
+		await Reader.confirm(self, h)
 		await create_timer(1.05).timeout
 		if room == 1:
+			await go(player, map.dispatch.nest.global_position + Vector3(0, 0.05, 1.2))
+			check(items.try_interact_nearest() and map.dispatch.pieces == 3, "third circuit fragment recovered")
 			var relay: Node3D = map.get_node("Devices/Relay")
 			await go(player, relay.global_position + Vector3(0, 0.05, 1.35))
-			check(items.try_interact_nearest() and map.relay_activated, "real relay interaction activates after room clear")
+			check(items.try_interact_nearest() and Dispatch.wire(map) and map.relay_activated, "real relay interaction activates after room clear")
+	check(await Dispatch.authorize(self, map), "authorize 103 after the survey and switch check")
 	check(Profile.coins == 100, "clearing all three rooms still does not bank")
 	await go(player, map.get_node("Regions/Boss").global_position + Vector3(0, 0.05, 4))
 	check(map.boss.take_damage(999), "real boss death")
 	check(h._run_state == h.RunState.PLAYING and Profile.coins == 100, "boss death alone cannot settle")
+	await Reader.confirm(self, h)
 	await create_timer(1.1).timeout
 	await go(player, exit_position)
 	await frames(12)
@@ -63,7 +74,7 @@ func run() -> void:
 	check(restarted, "victory allows restart")
 	if restarted: await scene_changed
 	await frames(12)
-	check(current_scene._items.gold == 0 and Profile.coins == 137, "restart clears pending and preserves permanent balance")
+	check(current_scene._items.gold == 137 and current_scene._items.pending_gold() == 0 and Profile.coins == 137, "restart clears pending and preserves permanent balance")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.override_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.override_path))
 	print("FLOW_RESULT checks=%d failed=%d" % [checks, failures])

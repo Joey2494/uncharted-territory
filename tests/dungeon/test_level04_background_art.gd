@@ -50,7 +50,7 @@ func capture(id: String) -> void:
 func run() -> void:
 	var host: Node = load("res://scenes/dungeon/Level04Run.tscn").instantiate()
 	var audit := AuditedFinish.new()
-	host.get_node("DungeonTest")._background = audit
+	host.get_node("DungeonTest/WorldEnvironment").finish = audit
 	root.add_child(host)
 	current_scene = host
 	await frames(12)
@@ -59,7 +59,7 @@ func run() -> void:
 	world.player._invulnerability_remaining = 100000
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280,720)
-	check(audit.before.size() == audit.after.size(),"Background finishing creates zero scene nodes or decorative models")
+	check(not audit.before.is_empty() and audit.before.size() == audit.after.size(),"Background finishing creates zero scene nodes or decorative models")
 	check(audit.before == audit.after,"Every existing node, mesh RID, transform, collider, overlay, clue image and label is unchanged")
 	for id: String in PLAN.CENTERS:
 		check(world.layout.get_node(id+"/Deck").get_child(0).polygon == PLAN.outline(id),"Original floor and room boundary "+id)
@@ -82,7 +82,7 @@ func run() -> void:
 		world.player.velocity = Vector3.ZERO
 		camera.reset_follow()
 		await frames(65)
-		check(is_equal_approx(camera._distance,18.5),"Background atmosphere never changes camera scale in "+id)
+		check(is_equal_approx(camera._distance,15.0),"Background atmosphere never changes camera scale in "+id)
 		var environment: Environment = world.get_node("WorldEnvironment").environment
 		check(environment.ambient_light_energy >= 0.64 and environment.ambient_light_energy <= 0.74,"Ambient illumination remains bounded for actor and clue readability in "+id)
 		await capture(id)

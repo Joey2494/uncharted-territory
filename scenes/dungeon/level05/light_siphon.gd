@@ -24,8 +24,17 @@ func build(parent: Node3D, bounds: Rect2) -> void:
 	area = bounds
 	var center := bounds.get_center()
 	for spec in [Vector2(NORTH_SHADE, bounds.position.y + 0.6), Vector2(SOUTH_SHADE, bounds.end.y - 0.3)]:
-		# 帷布悬空，底下可供角色通过。
-		Layout.block(parent, Vector3(spec.x, 3.05, spec.y), Vector3(2.8, 0.15, 0.2), Color("#b08b5a"))
+		# 北帷跨过通往传灯前室的门洞，两端都落到廊壁上。只画吊架，不占通道。
+		var rail := Layout.block(parent, Vector3(17.5, 3.05, spec.y), Vector3(11.6, 0.15, 0.2), Layout.BRASS)
+		rail.name = "CurtainRailNorth" if spec.x == NORTH_SHADE else "CurtainRailSouth"
+		for side in [-1, 1]:
+			var x: float = side * 5.46
+			var bronze := Color("694836")
+			Layout.block(rail, Vector3(x, -1.06, 0), Vector3(.18, 2.26, .24), bronze)
+			Layout.block(rail, Vector3(x, -1.94, 0), Vector3(.39, .36, .51), Layout.BRASS)
+			var brace := Layout.block(rail, Vector3(x - side * .43, -.42, 0), Vector3(.11, 1.26, .16), bronze)
+			brace.rotation.z = side * PI / 4
+			Layout.block(rail, Vector3(x, 0, 0), Vector3(.32, .35, .34), Color("#dab77f"))
 		for i in 5:
 			Layout.block(parent, Vector3(spec.x + (i - 2) * 0.43, 2.63, spec.y + sin(i) * 0.09),
 				Vector3(0.46, 0.78, 0.14), Color("#554552").lightened(i % 2 * 0.08))

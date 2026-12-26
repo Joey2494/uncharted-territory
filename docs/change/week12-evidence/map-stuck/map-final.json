@@ -1,0 +1,55 @@
+{
+	"cases": 1416,
+	"failures": [],
+	"rooms": {
+		"A": {
+			"cases": 54,
+			"props": 8
+		},
+		"B": {
+			"cases": 83,
+			"props": 8
+		},
+		"C": {
+			"cases": 119,
+			"props": 11
+		},
+		"D": {
+			"cases": 278,
+			"props": 33
+		},
+		"E": {
+			"cases": 119,
+			"props": 11
+		},
+		"F": {
+			"cases": 58,
+			"props": 4
+		},
+		"G": {
+			"cases": 128,
+			"props": 10
+		},
+		"H": {
+			"cases": 106,
+			"props": 7
+		},
+		"I": {
+			"cases": 141,
+			"props": 11
+		},
+		"J": {
+			"cases": 32,
+			"props": 2
+		},
+		"K": {
+			"cases": 156,
+			"props": 11
+		},
+		"L": {
+			"cases": 142,
+			"props": 15
+		}
+	},
+	"targets": 131
+}

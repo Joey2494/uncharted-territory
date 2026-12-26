@@ -27,13 +27,25 @@ static func strand(parent: Node3D, a: Vector3, b: Vector3, color: Color, width :
 	return n
 
 static func burst(parent: Node3D, point: Vector3, color: Color, radius := 0.8) -> void:
-	var root := Node3D.new()
+	preload("res://scripts/rendering/frame_spawns.gd").enqueue(parent, _burst.bind(parent, point, color, radius))
+
+static func _burst(parent: Node3D, point: Vector3, color: Color, radius: float) -> void:
+	# 一次命中只增加一个绘制节点，以单张三角网格替代十个独立圆柱。
+	var root := MeshInstance3D.new()
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material(color))
+	for i in range(10):
+		var d := Vector3(cos(i * TAU / 10), 0.25, sin(i * TAU / 10))
+		var side := d.cross(Vector3.UP) * 0.04
+		mesh.surface_add_vertex(d * 0.12 - side)
+		mesh.surface_add_vertex(d * 0.12 + side)
+		mesh.surface_add_vertex(d * radius)
+	mesh.surface_end()
+	root.mesh = mesh
+	root.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(root)
 	root.add_to_group("creature_hazards")
 	root.global_position = point
-	for i in range(10):
-		var d := Vector3(cos(i * TAU / 10), 0.25, sin(i * TAU / 10))
-		strand(root, d * 0.12, d * radius, color, 0.018)
 	var tween := root.create_tween()
 	tween.tween_property(root, "scale", Vector3.ONE * 1.5, 0.16)
 	tween.tween_property(root, "scale", Vector3.ONE * 0.01, 0.18)

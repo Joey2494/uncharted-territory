@@ -135,24 +135,20 @@ func _process(delta: float) -> void:
 		if host.level_id == 1:
 			var guide = host.get_node_or_null("RunBindings/TutorialController")
 			var puzzle = host._dungeon.get_node_or_null("RunePuzzle")
-			if guide != null and puzzle != null and puzzle.is_ancestor_of(target) and guide._idle >= 12.0:
-				text = "对照交接簿" if host._dungeon.get("watch") != null else "对照门楣石刻"
-			# Keep essential action/object identity; explanations remain in the journal.
-			text = text.split("\n")[0]
-			if text.length() > 22: text = text.left(21)+"…"
-		_copy(interaction,[Keys.key("interact")],Keys.text(text))
-		if host.level_id == 1:
+			if guide != null and not guide._skipped and puzzle != null and not puzzle.is_solved() and puzzle.is_ancestor_of(target) and guide._idle >= guide.STALL and not hud.has_feedback_message():
+				text = "对照交接簿"
 			if target.get_instance_id() != _last_target_id:
 				_last_target_id = target.get_instance_id()
 				_intro = 0.0
 			_intro = minf(1.0,_intro+delta*3.0)
 			interaction.modulate.a = 0.65+0.35*_intro
+		_copy(interaction,[Keys.key("interact")],Keys.text(text))
 		interaction.visible = place_world(interaction,host._player.global_position+Vector3.UP*2.65 if items.in_combat() or host.level_id == 2 else target.global_position+Vector3.UP*1.5)
 	# 只有明确的闪避预警使用行动气泡。其余反馈保留原文，
 	# 例如说明取样后可按 E 拾取补给，或路线里包含 Tab。
 	var feedback: String = hud._feedback_active.get("text","")
 	var dodge := Keys.key("dodge")
-	if host.level_id != 1 and int(hud._feedback_active.get("priority",0)) >= 80 and (feedback.contains("按 "+dodge) or feedback.contains("按空格")):
+	if int(hud._feedback_active.get("priority",0)) >= 80 and (feedback.contains("按 "+dodge) or feedback.contains("按空格")):
 		_copy(action,[Keys.key("dodge")],feedback.replace("按 "+dodge,"").replace("按空格",""))
 		feedback_visible = place_world(action,host._player.global_position+Vector3.UP*2.2)
 		action.visible = feedback_visible

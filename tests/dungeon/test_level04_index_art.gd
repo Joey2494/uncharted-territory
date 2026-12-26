@@ -36,7 +36,7 @@ func run() -> void:
 	var room: Node3D = world.layout.get_node("C")
 	var art: Node3D = room.get_node("IndexHallArt")
 	check(art.rotors.size() == 4,"Central dial and three precision gears are present")
-	check(art.find_children("*","CollisionObject3D",true,false).all(func(body): return body is StaticBody3D and body.is_in_group("observatory_art_colliders") and body.collision_layer == 1 and body.collision_mask == 0),"Solid decor uses world collision without adding interaction or enemy bodies")
+	check(art.find_children("*","CollisionObject3D",true,false).all(func(body): return body is StaticBody3D and (body.is_in_group("observatory_art_colliders") or body.is_in_group("observatory_fixed_structures")) and body.collision_layer == 1 and body.collision_mask == 0),"Solid decor uses world collision without adding interaction or enemy bodies")
 	check(room.get_node("Deck").get_child(0).polygon == PLAN.outline("C"),"Original asymmetric floor outline is retained")
 	world.combat._cleared.B = true
 	world._refresh_gates()
@@ -49,7 +49,7 @@ func run() -> void:
 		camera.reset_follow()
 		await frames(3)
 		check(world.current_room == "C" and world.combat.active_room.is_empty(),"Arrival remains the original non-combat junction")
-		check(is_equal_approx(camera._distance,18.5),"Index hall retains unified camera scale")
+		check(is_equal_approx(camera._distance,camera.minimum_distance),"Index hall retains configured unified camera scale")
 		await capture(spec[0])
 	for neighbor: String in ["B","D","E","F"]:
 		check(world.layout.passage_open("C",neighbor),"Original passage stays open toward "+neighbor)

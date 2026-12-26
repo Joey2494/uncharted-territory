@@ -128,7 +128,7 @@ func check_behavior(id: String) -> void:
 		return
 	button.button_down.emit()
 	check(not feedback.is_empty() and feedback.back() == configuration.name, id+": the live HUD activates the named character skill")
-	var expected_duration: float = {"lan":4.0,"iron":1.2,"astra":0.25}[id]
+	var expected_duration: float = {"lan":4.0,"iron":4.0,"astra":0.25}[id]
 	check(is_equal_approx(ability.remaining,expected_duration), id+": configured activation duration preserves the existing behavior")
 	match id:
 		"lan":
@@ -138,7 +138,7 @@ func check_behavior(id: String) -> void:
 			for slot in 2:
 				var ammo: int = loadout.slots[slot].ammo
 				check(loadout.try_attack() and shots.size() == slot + 1, "Lan fires the equipped weapon while focused")
-				check(loadout.slots[slot].ammo == ammo - 1 and is_equal_approx(loadout.slots[slot].cooldown, loadout.current().interval / 1.3), "Lan focus shortens the equipped weapon interval and spends one round")
+				check(loadout.slots[slot].ammo == ammo - 1 and is_equal_approx(loadout.slots[slot].cooldown, loadout.current().interval / 1.5), "Lan focus shortens the equipped weapon interval and spends one round")
 				check(not loadout.try_attack(), "Lan cannot fire a second shot during this interval")
 				await frames(16)
 				if slot == 0:
@@ -154,7 +154,7 @@ func check_behavior(id: String) -> void:
 			check(not host._player.take_direct_damage(2,host._player.global_position+ability._guard_direction*2) and ability.blocked_hits == 1, "Iron still blocks front-facing direct hits")
 			check(host._player.take_direct_damage(1,host._player.global_position-ability._guard_direction*2), "Iron still takes rear hits, as the front-only description implies")
 			host._hud.get_node("%CharacterCooldown").activation_ended.emit()
-			check(target.damage == 3 and target.controls == [0.5] and is_equal_approx(ability.get_cooldown_remaining(),8.0), "Iron keeps its block-enhanced counter, half-second precise control and approved eight-second cooldown")
+			check(target.damage == 3 and target.controls == [1.0] and is_equal_approx(ability.get_cooldown_remaining(),8.0), "Iron keeps its block-enhanced counter, one-second control and approved eight-second cooldown")
 			target.queue_free()
 		"astra":
 			check(host._player.try_dodge() and not ability.is_casting() and is_equal_approx(ability.get_cooldown_remaining(),1.0), "Astra dodge still interrupts the cast")

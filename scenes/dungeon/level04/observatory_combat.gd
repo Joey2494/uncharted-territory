@@ -11,6 +11,7 @@ const PLAN := preload("res://scenes/dungeon/level04/observatory_plan.gd")
 const WITCH := preload("res://scenes/dungeon/level04/observatory_witch.gd")
 const CRATE := preload("res://scenes/dungeon/level04/observatory_crate.gd")
 const SWEEP := preload("res://scenes/dungeon/level04/observatory_sweep.gd")
+# 控制同时施压的数量，F/H 各有一位守卫从亮灯的增援门稍后加入。
 const ROSTERS := {
 	"B": [["dawn_shade",Vector2(-6,1)],["dawn_shade",Vector2(6,-1)]],
 	"D": [["sun_puppet",Vector2(-3.5,3.8)],["sun_puppet",Vector2(-4.8,-3.5)]],
@@ -40,6 +41,10 @@ var _window_lights := Node3D.new()
 var _reinforced := false
 var _warning_left := -1.0
 var _spawn_serial := 0
+var _waiting := {}
+var _suspended := {}
+var _reinforcement_pool := {}
+var _prepared := {}
 var _stopped := false
 var prepared_dome_boss: CharacterBody3D
 var _jailer: CharacterBody3D
@@ -89,6 +94,48 @@ func setup(level: Node3D) -> void:
 		add_child(light)
 		light.build(_layout,_layout.room_center(room),Vector2(11.3,9.2) if room == "H" else Vector2(13.6,11.1))
 		_sweeps[room] = light
+	prepare_dome_boss()
+	_preheat_rosters()
+
+## 先准备入口房。战役宿主同一帧还会订阅一名首领，其余敌人逐帧建好并休眠。
+func _preheat_rosters() -> void:
+	var remaining := 2
+	for room: String in ROSTERS:
+		for spec in ROSTERS[room]:
+			if spec[0] == "witch": continue
+			if remaining == 0:
+				await get_tree().process_frame
+				remaining = 3
+			if _stopped: return
+			if _prepared.has(room): break
+			if not _waiting.has(room): _waiting[room] = []
+			var guard := _create_guard(room,spec[0],spec[1])
+			_park(guard)
+			_waiting[room].append(guard)
+			remaining -= 1
+	for room: String in REINFORCEMENTS:
+		if remaining == 0:
+			await get_tree().process_frame
+			remaining = 3
+		if _stopped: return
+		if _prepared.has(room): continue
+		var actor := _create_guard(room,"iron_thistle" if room == "F" else "raven_roost",REINFORCEMENTS[room])
+		_park(actor)
+		_reinforcement_pool[room] = actor
+		remaining -= 1
+
+func _park(guard: CharacterBody3D) -> void:
+	guard.set_encounter_active(false)
+	guard.position = guard.get_meta("observatory_spawn")
+	guard.velocity = Vector3.ZERO
+	guard.hide()
+	guard.collision_layer = 0
+	guard.collision_mask = 0
+	if guard.enemy_id == "raven_roost":
+		for proxy in guard._bird_boxes: proxy.collision_layer = 0
+	elif guard.enemy_id == "witch":
+		guard.advancing = false
+		guard.end_starlight()
 
 ## 过横桥时，玩家能从北侧玻璃看见东北增援门的青灯。作战预警沿用独立的琥珀标记。
 func _build_reinforcement_window() -> void:
@@ -189,6 +236,7 @@ func operate_shutter() -> bool:
 
 func update_room(room: String, delta: float) -> void:
 	if _stopped or not can_process() or _player.is_dead(): return
+	if _player.has_meta("arrival_protection") and active_room != "": return
 	_tick_blind(delta)
 	_try_place_cage()
 	if active_room != "":
@@ -221,8 +269,15 @@ func _begin_battle(room: String) -> void:
 	_warning_left = -1
 	_paths = null
 	battle_started.emit(room)
-	for spec in ROSTERS[room]:
-		_spawn(spec[0],spec[1])
+	_prepared[room] = true
+	if _suspended.has(room):
+		var saved: Dictionary = _suspended[room]
+		_reinforced = saved.reinforced
+		for guard in saved.enemies: _activate(guard)
+		_suspended.erase(room)
+	else:
+		for spec in ROSTERS[room]: _spawn(spec[0],spec[1])
+		_waiting.erase(room)
 	if room in ["H","I"]:
 		_next_side = -1
 		_sweeps[room].begin(_next_side,false)
@@ -230,12 +285,11 @@ func _begin_battle(room: String) -> void:
 
 ## 战役 HUD 预先订阅女巫；封门前保持休眠，模型和碰撞均隐藏。
 func prepare_dome_boss() -> void:
+	if is_instance_valid(prepared_dome_boss): return
 	for spec in ROSTERS["I"]:
 		if spec[0] == "witch":
 			prepared_dome_boss = _create_guard("I", spec[0], spec[1])
-			prepared_dome_boss.hide()
-			prepared_dome_boss.collision_layer = 0
-			prepared_dome_boss.collision_mask = 0
+			_park(prepared_dome_boss)
 			return
 
 func _create_guard(room: String, kind: String, xz: Vector2) -> CharacterBody3D:
@@ -253,7 +307,10 @@ func _create_guard(room: String, kind: String, xz: Vector2) -> CharacterBody3D:
 	guard.arena_center = _layout.room_center(room)
 	guard.arena_size = Vector2(22,18) if room != "I" else Vector2(26,22)
 	guard.position = _at(room,xz,0.06)
+	guard.set_meta("observatory_spawn",guard.position)
 	add_child(guard)
+	guard.set_meta("live_layer",guard.collision_layer)
+	guard.set_meta("live_mask",guard.collision_mask)
 	guard.died.connect(_on_guard_dead.bind(guard))
 	guard.reward_requested.connect(_grant_enemy_reward)
 	if kind == "witch":
@@ -267,17 +324,42 @@ func _spawn(kind: String, xz: Vector2) -> void:
 	var guard: CharacterBody3D
 	if kind == "witch" and is_instance_valid(prepared_dome_boss):
 		guard = prepared_dome_boss
-		guard.collision_layer = 4
-		guard.collision_mask = 7
-		guard.show()
+	elif _waiting.has(active_room) and not _waiting[active_room].is_empty():
+		guard = _waiting[active_room].pop_front()
 	else:
 		guard = _create_guard(active_room,kind,xz)
+	_activate(guard)
+
+func _activate(guard: CharacterBody3D) -> void:
+	guard.collision_layer = guard.get_meta("live_layer")
+	guard.collision_mask = guard.get_meta("live_mask")
+	guard.show()
 	_enemies.append(guard)
 	guard.set_encounter_active(true)
-	if kind != "witch": guard._attack_cd = guard.definition.get("reaction", 0.65) + (_spawn_serial % 3) * 0.35
-	if kind == "witch":
+	if guard.enemy_id == "raven_roost":
+		for proxy in guard._bird_boxes: proxy.collision_layer = 4
+		guard._update_flock(0.0)
+	if guard.enemy_id != "witch":
+		guard._attack_cd = guard.definition.get("reaction",0.65) + (_enemies.size()-1)*0.45
+	else:
 		_jailer = guard
 		if guard == prepared_dome_boss: guard.start_dome_encounter()
+
+## 存档点重试只收起本场幸存者。重进时复用同一批对象和奖励收据，不再刷一轮。
+func suspend_battle() -> void:
+	if active_room.is_empty() or _stopped: return
+	_clear_minions()
+	_clear_blind()
+	if _sweeps.has(active_room): _sweeps[active_room].stop()
+	if _markers.has(active_room): _markers[active_room].hide()
+	_suspended[active_room] = {"enemies":_enemies.duplicate(),"reinforced":_reinforced}
+	for guard in _enemies: _park(guard)
+	_enemies.clear()
+	_layout.seal_room(active_room,false)
+	_jailer = null
+	_advance_paused_light = false
+	_queued_side = 0
+	active_room = ""
 
 func _on_guard_dead(guard: CharacterBody3D) -> void:
 	if not is_instance_valid(guard) or not guard.is_dead(): return
@@ -292,6 +374,9 @@ func _tick_battle(delta: float) -> void:
 		if _handle_half_health(light): return
 		if _enemies.is_empty() and _reinforced:
 			_finish_battle()
+			return
+		if active_room == "I" and _level.trial.dark and is_instance_valid(_jailer):
+			light.effect.set_shader_parameter("enabled",false)
 			return
 		if active_room == "H" and not _reinforced and _warning_left < 0 and light.elapsed+delta >= SWEEP.LOCK_END:
 			_warn_reinforcement(SWEEP.ROUND_END-light.elapsed)
@@ -322,7 +407,7 @@ func _handle_half_health(light: Node3D) -> bool:
 		var target := _at("I",Vector2(5.4,2.0),0)
 		_jailer.announce_advance(target)
 		_jailer.state_changed.emit("移步开道")
-		feedback.emit("女巫移步开道 · 百叶暂歇，绕至东侧扳杆")
+		feedback.emit("黎移步开道 · 百叶暂歇，绕至东侧扳杆")
 		return true
 	return false
 
@@ -338,7 +423,14 @@ func _release_reinforcement() -> void:
 		var spot := spawn_xz + Vector2(dx,0)
 		var target := _at(active_room,spot,0.06)
 		if _player.global_position.distance_to(target) < 1.15: continue
-		_spawn("iron_thistle" if active_room == "F" else "raven_roost",spot)
+		if _reinforcement_pool.has(active_room):
+			var guard: CharacterBody3D = _reinforcement_pool[active_room]
+			_reinforcement_pool.erase(active_room)
+			guard.position = target
+			guard.set_meta("observatory_spawn",target)
+			_activate(guard)
+		else:
+			_spawn("iron_thistle" if active_room == "F" else "raven_roost",spot)
 		_reinforced = true
 		_warning_left = -1
 		_markers[active_room].hide()

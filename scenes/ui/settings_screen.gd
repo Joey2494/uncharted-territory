@@ -11,6 +11,7 @@ func _ready() -> void:
 	%BackButton.pressed.connect(func() -> void: back_requested.emit())
 	%FullscreenButton.toggled.connect(_on_fullscreen)
 	%VsyncButton.toggled.connect(_on_vsync)
+	%ShakeButton.toggled.connect(func(value: bool): _settings.update({"reduce_shake":value}))
 	%VolumeSlider.value_changed.connect(_on_volume)
 	%MusicVolumeSlider.value_changed.connect(_on_music_volume)
 	%ResolutionOption.item_selected.connect(_on_resolution)
@@ -40,6 +41,7 @@ func _refresh_controls(_keys: PackedStringArray = PackedStringArray()) -> void:
 	if _settings == null: return
 	%FullscreenButton.set_pressed_no_signal(_settings.fullscreen)
 	%VsyncButton.set_pressed_no_signal(_settings.vsync)
+	%ShakeButton.set_pressed_no_signal(_settings.reduce_shake)
 	%VolumeSlider.set_value_no_signal(_settings.volume*100.0)
 	%VolumeLabel.text = "主音量  %d%%" % roundi(_settings.volume*100.0)
 	%MusicVolumeSlider.set_value_no_signal(_settings.music_volume*100.0)

@@ -16,7 +16,7 @@ const ENEMIES := {
 	},
 	"spore_guard": {
 		"name": "孢子守卫", "role": "近身扑咬 召唤物", "hp": 6, "damage": 2,
-		"speed": 3.5, "reach": 1.5, "windup": 0.45, "recovery": 0.9,
+		"speed": 3.5, "reach": 1.5, "windup": 0.55, "recovery": 0.9,
 		"gold": 0, "rank": 1, "color": Color("7a8f5a"), "boss": false,
 	},
 }

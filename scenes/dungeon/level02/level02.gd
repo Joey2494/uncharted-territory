@@ -5,6 +5,7 @@ signal relay_powered
 signal exit_reached
 signal feedback(message: String)
 
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Encounter = preload("res://scenes/dungeon/components/combat_room_encounter.gd")
 const Gate = preload("res://scenes/dungeon/components/progression_gate.gd")
 const Progress = preload("res://scenes/dungeon/components/room_progress_controller.gd")
@@ -31,6 +32,7 @@ const VAULT := &"l2_vault"
 }
 @onready var _gates := $Gates.get_children()
 
+var dispatch: Node3D
 var relay_activated := false
 var shortcut_unlocked := false
 var _encounters: Dictionary = {}
@@ -40,6 +42,7 @@ var _active := false
 var death_is_recoverable := false
 var _stopped := false
 var _exit_recorded := false
+var _recovery := preload("res://scenes/dungeon/level02/rock_recovery.gd").new()
 
 func _ready() -> void:
 	# 运行时以到达平台确定出生点，避免导出场景中的旧 Player 变换落在平台外。
@@ -62,6 +65,8 @@ func _ready() -> void:
 	puzzle.feedback.connect(func(message: String) -> void: feedback.emit(message))
 	$Camera3D.set_safe_frame(Rect2(0.13, 0.16, 0.74, 0.67))
 	$Camera3D.reset_follow()
+	dispatch = preload("res://scenes/dungeon/level02/dispatch.gd").new()
+	add_child(dispatch)
 	_refresh_controls()
 	process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -106,6 +111,21 @@ func stop_run() -> void:
 			gate.freeze_gate()
 	process_mode = Node.PROCESS_MODE_DISABLED
 
+func is_combat_active() -> bool:
+	for encounter in _encounters.values():
+		if encounter.in_combat(): return true
+	return false
+
+func retry_checkpoint(point: Vector3) -> Vector3:
+	for encounter in _encounters.values():
+		if not encounter.in_combat(): continue
+		encounter.reset_for_retry()
+		if encounter._room_id == BOSS: dispatch.reset_cart()
+	for group in ["creature_hazards", "player_projectiles", "gravity_fields"]:
+		for shot in get_tree().get_nodes_in_group(group):
+			if is_ancestor_of(shot): shot.queue_free()
+	return point
+
 func is_run_active() -> bool:
 	return _active
 
@@ -113,7 +133,7 @@ func _on_player_died() -> void:
 	if not death_is_recoverable: stop_run()
 
 func is_modal_open() -> bool:
-	return puzzle.is_modal_open()
+	return puzzle.is_modal_open() or dispatch.desk.visible
 
 func get_region_at(point: Vector3) -> Node3D:
 	for region in _regions:
@@ -136,16 +156,17 @@ func is_room_complete(id: StringName) -> bool:
 func is_camera_target_relevant(actor: Node3D, target: Node3D) -> bool:
 	return actor.can_process() and get_region_at(actor.global_position) == get_region_at(target.global_position)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _active or player.is_dead():
 		return
+	_recovery.step(self, player, delta)
 	var id := get_current_room_id()
 	if id != &"":
 		if not _visited.has(id) and id in [RELAY, ARCHIVE, ANTECHAMBER]:
 			Rewards.scatter(self, "l2_random:" + String(id), 2, get_region_at(player.global_position).global_position + Vector3(2, 0.34, 2))
 		_visited[id] = true
-	if _encounters.has(id) and (id not in [ANTECHAMBER, BOSS] or relay_activated):
-		_encounters[id].try_activate()
+	if not player.has_meta("arrival_protection") and _encounters.has(id) and (id not in [ANTECHAMBER, BOSS] or relay_activated):
+		if id != BOSS or (dispatch.checked and dispatch.ticket): _encounters[id].try_activate()
 	# 真实物理重叠与门开态同时成立才结算；抢先触发或重复进入无效。
 	if not _exit_recorded and progress.is_complete(BOSS) and $Gates/BossNorth.is_open() and _exit.overlaps_body(player):
 		_exit_recorded = true
@@ -155,21 +176,23 @@ func _physics_process(_delta: float) -> void:
 func _on_room_completed(id: StringName) -> void:
 	if id in [HUB, RELAY, ANTECHAMBER, BOSS]:
 		var region := {HUB:$Regions/Hub, RELAY:$Regions/Relay, ANTECHAMBER:$Regions/Antechamber, BOSS:$Regions/Boss}[id] as Node3D
-		Rewards.spawn_task(self, "l2_clear:" + String(id), String(id), region.global_position + Vector3(-2, 0.34, 2))
+		# 金币在任务发放点左侧 1.6 米。让出幼蛛巢的正面与三道车辙。
+		var drop := Vector3(-2, 0.34, 2)
+		if id == RELAY: drop = Vector3(-3.5,0.34,-4.2)
+		if id == ANTECHAMBER: drop = Vector3(7.1,0.34,2.8)
+		Rewards.spawn_task(self, "l2_clear:" + String(id), String(id), region.global_position + drop)
 	match id:
 		ARRIVAL:
 			$Gates/Arrival.open_gate()
 		HUB:
 			$Gates/HubEast.open_gate()
-		ANTECHAMBER:
-			$Gates/AntechamberNorth.open_gate()
 		BOSS:
 			$Gates/BossNorth.open_gate()
 	_refresh_controls()
 
 ## 导能需要 C 清敌，回环需要 D 清敌；两个按钮只认玩家本人。
 func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
-	if not _active or not can_process() or actor != player or actor.is_dead():
+	if not _active or not can_process() or actor != player or actor.is_dead() or is_combat_active():
 		return false
 	if id == &"west_panel":
 		return true
@@ -178,23 +201,27 @@ func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 	return id == &"shortcut" and not shortcut_unlocked and progress.is_complete(ANTECHAMBER)
 
 func get_control_prompt(id: StringName) -> String:
+	var prompt := "[%s] " % Keys.key("interact")
 	match id:
 		&"relay":
-			return "[E] 查看供电状态" if relay_activated else "[E] 启动导能核心"
+			return prompt + ("查看供电状态" if relay_activated else "拼接导能核心")
 		&"west_panel":
-			return "[E] 检查西口供电牌"
+			return prompt + "翻看西口供电牌"
 		&"shortcut":
-			return "[E] 开启回环通道"
+			return prompt + "开启回环通道"
 	return ""
 
 func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 	if not is_control_available(id, actor):
 		return false
 	if id == &"west_panel":
-		feedback.emit("取样灯已亮，沿青线向西可到岩芯勘验室。" if relay_activated else "取样灯与前厅共用东线。沿地上的铜线向东，找到导能核心。")
+		dispatch.turn_sign()
 		return true
 	if id == &"relay":
 		if not relay_activated:
+			if not dispatch.wired:
+				dispatch.start_board()
+				return true
 			if not $Gates/RelayNorth.open_gate():
 				return false
 			relay_activated = true
@@ -205,15 +232,22 @@ func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
 		else:
 			feedback.emit("供电稳定。北路通往巨蝎前厅，回到中庭向西可去岩芯勘验室。")
 	else:
-		var hub_gate: Gate = $Gates/HubNorth
-		var antechamber_gate: Gate = $Gates/AntechamberWest
-		if not hub_gate.can_combat_lock() or not antechamber_gate.can_combat_lock():
-			return false
-		if not antechamber_gate.open_gate() or not hub_gate.open_gate():
-			return false
-		shortcut_unlocked = true
-		$Supplies/ReturnLoopPotion.show()
-		feedback.emit("回环开启 · 北门通往巨蝎，西路经补给返回中庭")
+		return open_loop()
+	_refresh_controls()
+	return true
+
+func open_loop() -> bool:
+	if shortcut_unlocked: return true
+	if not (dispatch.ticket or progress.is_complete(ANTECHAMBER)): return false
+	var hub_gate: Gate = $Gates/HubNorth
+	var antechamber_gate: Gate = $Gates/AntechamberWest
+	if not hub_gate.can_combat_lock() or not antechamber_gate.can_combat_lock():
+		return false
+	if not antechamber_gate.open_gate() or not hub_gate.open_gate():
+		return false
+	shortcut_unlocked = true
+	$Supplies/ReturnLoopPotion.show()
+	feedback.emit("回环已开 · 向西回中庭，去 G 勘验室与 H 档案区。")
 	_refresh_controls()
 	return true
 
@@ -233,33 +267,17 @@ func _refresh_controls() -> void:
 	if relay_activated:
 		relay_status = "已供电"
 	elif progress.is_complete(RELAY):
-		relay_status = "E 启动"
+		relay_status = Keys.key("interact") + " 启动"
 	$Devices/Relay.set_display("导能核心 · " + relay_status, relay_activated or progress.is_complete(RELAY))
 	var shortcut_status := "清敌后可用"
 	if shortcut_unlocked:
 		shortcut_status = "已开启"
 	elif progress.is_complete(ANTECHAMBER):
-		shortcut_status = "E 开启"
+		shortcut_status = Keys.key("interact") + " 开启"
 	$Devices/Shortcut.set_display("回环 · " + shortcut_status, shortcut_unlocked or progress.is_complete(ANTECHAMBER))
 
-## 为预览提供玩家所在房间的具体动作，走廊沿地面引导线前进。
+func get_campaign_objectives() -> Dictionary:
+	return preload("res://scenes/ui/objective_presenter.gd").mine(self)
+
 func get_objective() -> String:
-	var id := get_current_room_id()
-	if id == ARCHIVE or id == VAULT:
-		return puzzle.get_objective()
-	if _encounters.has(id) and progress.get_room_state(id) == Progress.RoomState.ACTIVE:
-		return "消灭剩余守卫 · %d" % progress.get_remaining_enemies(id)
-	match id:
-		ARRIVAL:
-			return "拾取药剂 · 向北抵达中庭"
-		HUB:
-			return "清敌后向东继续 · 西侧是可选支线"
-		RELAY:
-			return "沿金线前往共鸣前厅 · 西侧取样灯已亮" if relay_activated else "清敌后按 E 启动导能核心"
-		ANTECHAMBER:
-			return "向北进入大厅 · 西侧可开启回环"
-		BOSS:
-			return "沿北侧通道前往出口" if progress.is_complete(BOSS) else "击败灾厄巨蝎"
-		EXIT:
-			return "进入出口区域完成探索"
-	return "金线：主线 · 青线：支线 · 灰绿线：回环"
+	return preload("res://scenes/ui/objective_presenter.gd").read(self).title

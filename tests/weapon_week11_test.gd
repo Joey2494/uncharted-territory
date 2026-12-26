@@ -47,24 +47,22 @@ func run() -> void:
 		check(weapons.try_switch(),id+" tactical switch")
 		check(not weapons.try_attack(),"switch takes 0.2s")
 		await frames(14)
-		player.energy = 0
-		if id == "lan":
-			check(weapons.try_attack(),"coil fires with empty mana")
-			check(player.energy == 0,"coil does not consume mana")
-			await frames(51)
-		else:
+		if id != "lan":
+			player.energy = 0
 			check(not weapons.try_attack(),"energy failure rejects shot")
 			check(weapons.slots[1].cooldown == 0,"failure has no cooldown")
 			player.energy = weapons.cost()-1
 			check(not weapons.try_attack() and player.energy == weapons.cost()-1,"below new cost cannot fire or consume mana")
-			player.energy = weapons.cost()
-			check(weapons.try_attack() and player.energy == 0,"exact new cost permits the final shot")
-			await frames(51)
+		player.energy = weapons.cost()
+		check(weapons.try_attack() and player.energy == 0,"exact cost permits shot, including zero-energy carbine")
+		await frames(51)
 		player.energy = player.max_energy
 		var before: float = player.energy
 		check(weapons.try_attack(),id+" tactical shot")
 		if id == "lan": check(player.get_node("CharacterAbility").prepared_remaining == 0,"tactical shot consumes preparation")
-		check(is_equal_approx(before-player.energy,4 if id == "astra" else (0 if id == "lan" else 5)),"correct tactical energy cost")
+		# 余烬亲和固定减 2 点，未强化引火法杖由 5 点降至 3 点。
+		var expected_cost: int = {"knight":5,"lan":0,"iron":5,"astra":3}[id]
+		check(is_equal_approx(before-player.energy,expected_cost),id+" correct tactical energy cost")
 		check(weapons.slots[0].ammo == primary_ammo,"inactive magazine preserved")
 		check(not weapons.try_attack(),"shot cadence")
 		await frames(15)
@@ -117,16 +115,23 @@ func run() -> void:
 			player.energy = player.max_energy-20
 			items._use_remaining = 0
 			if weapons.current().melee:
-				check(not weapons.try_replenish(),"K on sword does not consume mana potion")
+				if player.character_id == "knight":
+					check(not weapons.try_replenish() and weapons.cast_lock > 0,"switching to sword cannot bypass cast lock")
+					await frames(67)
+					check(weapons.try_replenish() and items.energy_potion_count == 2,"K charges on either weapon without spending stock")
+					weapons._physics_process(12.1)
+					player.energy = player.max_energy-20
+				else: check(not weapons.try_replenish(),"K on sword does not consume mana potion")
 				check(weapons.try_switch(),"switch to staff")
 				await frames(14)
 			var before_mana: float = player.energy
-			check(weapons.try_replenish(),"staff K consumes mana potion")
+			check(weapons.try_replenish(),"staff K restores energy")
 			check(is_equal_approx(player.energy,minf(player.max_energy,before_mana+20)),"K restores the same blue bar")
-			check(items.energy_potion_count == 1,"one mana potion consumed")
+			var expected_count := 2 if player.character_id == "knight" else 1
+			check(items.energy_potion_count == expected_count,"only potion users spend one dose")
 			items._use_remaining = 0
 			player.energy = player.max_energy
-			check(not weapons.try_replenish() and items.energy_potion_count == 1,"full mana preserves potion")
+			check(not weapons.try_replenish() and items.energy_potion_count == expected_count,"full mana preserves potion")
 		var health_items := player.get_node("ItemInventory")
 		health_items._use_remaining = 0
 		health_items.potion_count = 1

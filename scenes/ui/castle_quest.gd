@@ -34,34 +34,6 @@ func _ready() -> void:
 			style.set_content_margin(SIDE_BOTTOM,3)
 			button.add_theme_stylebox_override(state,style)
 	%HistoryToggle.toggled.connect(_set_history_expanded)
-	for i in 6:
-		var mark := HBoxContainer.new()
-		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mark.add_theme_constant_override("separation",1)
-		var number := Label.new()
-		number.text = str(i+1)
-		number.hide()
-		number.add_theme_font_size_override("font_size",10)
-		number.add_theme_color_override("font_color",MUTED)
-		number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mark.add_child(number)
-		mark.add_child(_marker())
-		%QuestMarks.add_child(mark)
-		_marks.append(mark)
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation",4)
-		row.add_child(_marker())
-		var text := Label.new()
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.add_theme_font_size_override("font_size",11)
-		text.add_theme_color_override("font_color",COMPLETED_TEXT)
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(text)
-		row.hide()
-		%QuestHistory.add_child(row)
-		_history_rows.append(row)
 	_history_scroll = ScrollContainer.new()
 	_history_scroll.name = "HistoryScroll"
 	_history_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -128,6 +100,7 @@ func refresh() -> void:
 	%QuestBadge.text = "已完成" if status.complete else "当前目标"
 	%QuestCount.text = "已完成 %d/%d" % [status.completed.size(),status.tasks.size()]
 	%QuestHeader.add_theme_color_override("font_color",GOLD)
+	_ensure_rows(status.tasks.size())
 	for i in status.tasks.size():
 		var task: Dictionary = status.tasks[i]
 		_set_marker(_marks[i].get_child(1),task.done,i == status.current)
@@ -142,8 +115,8 @@ func refresh() -> void:
 		%QuestProgress.value = 100.0
 	else:
 		var task: Dictionary = status.tasks[status.current]
-		%QuestTask.text = task.title
-		%QuestDetail.text = task.detail
+		%QuestTask.text = preload("res://scripts/integration/game_controls.gd").text(task.title)
+		%QuestDetail.text = preload("res://scripts/integration/game_controls.gd").text(task.detail)
 		%QuestTarget.text = task.target
 		%QuestQuantity.text = "%d/%d" % [task.count,task.total]
 		%QuestProgress.value = float(task.count)*100.0/maxi(1,task.total)
@@ -188,9 +161,46 @@ func _apply_density() -> void:
 	%QuestTask.add_theme_font_size_override("font_size",16)
 	%QuestQuantity.add_theme_font_size_override("font_size",14 if _compact else 16)
 	%QuestDetail.show()
-	%QuestDetail.add_theme_font_size_override("font_size",12)
+	%QuestDetail.add_theme_font_size_override("font_size",14)
+	%QuestDetail.add_theme_color_override("font_color",Color("a7edfa"))
+	%QuestDetail.add_theme_color_override("font_outline_color",Color("173032"))
+	%QuestDetail.add_theme_constant_override("outline_size",2)
+	%QuestDetail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	%QuestDetail.clip_text = false
 	$Content.add_theme_constant_override("separation",3)
 	_frame.content_margin_left = 10.0
 	_frame.content_margin_right = 10.0
 	_frame.content_margin_top = 7.0
 	_frame.content_margin_bottom = 7.0
+
+func _ensure_rows(amount: int) -> void:
+	for i in range(_marks.size(), amount):
+		var mark := HBoxContainer.new()
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.add_theme_constant_override("separation",1)
+		var number := Label.new()
+		number.text = str(i+1)
+		number.hide()
+		number.add_theme_font_size_override("font_size",10)
+		number.add_theme_color_override("font_color",MUTED)
+		number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.add_child(number)
+		mark.add_child(_marker())
+		%QuestMarks.add_child(mark)
+		_marks.append(mark)
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation",4)
+		row.add_child(_marker())
+		var text := Label.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.add_theme_font_size_override("font_size",11)
+		text.add_theme_color_override("font_color",COMPLETED_TEXT)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(text)
+		row.hide()
+		%QuestHistory.add_child(row)
+		_history_rows.append(row)
+	for i in range(amount, _history_rows.size()):
+		_history_rows[i].hide()

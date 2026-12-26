@@ -51,7 +51,10 @@ func run():
 	world._encounters[0] = fixture
 	encounter._stopped = true
 	encounter = fixture
-	encounter.after_battle = story.after_battle
+	encounter.after_battle = func(room: String, unlock: Callable):
+		story.after_battle(room, func():
+			releases += 1
+			unlock.call())
 
 	var id := "battle_1_l1_crossroads"
 	check(not story.records.has(id) and not story.reader.is_open(), "no battle page before combat")
@@ -61,11 +64,11 @@ func run():
 	var gate = encounter._gates[0]
 	var enemies: Array = encounter.get_encounter_enemies()
 	check(enemies.size() == 4 and gate._combat_locked, "four live enemies keep gate locked")
-	var release := func():
-		releases += 1
-		encounter._release_gates()
+	var release := func(): check(false, "a forged completion never owns gate release")
 	# Regression reproducer: a premature clear notification must not publish.
+	story.after_battle("wrong_room",release)
 	story.after_battle("l1_crossroads",release)
+	check(not story.has_pending_battle_page(),"unverified callbacks cannot occupy the queue")
 	encounter._on_room_completed(&"l1_crossroads")
 	encounter._controller._on_enemy_died(encounter._room_id,enemies[0].get_instance_id())
 	await frames()
@@ -77,7 +80,7 @@ func run():
 		check(not story.records.has(id) and not story.reader.is_open(), "partial defeat cannot publish page "+str(i))
 	check(encounter.get_encounter_enemies().size() == 1, "last living enemy still blocks journal")
 	check(enemies[-1].take_damage(999), "last enemy damage accepted")
-	check(not story.records.has(id), "last death finishes event dispatch before publication")
+	check(story.has_pending_battle_page() and not story.records.has(id), "last death finishes event dispatch before publication")
 	await frames(5)
 	check(story.records.has(id) and story.reader.is_open(), "all enemies defeated generates an interactive page")
 	check(gate._combat_locked and releases == 0, "gate remains locked until journal confirmation")

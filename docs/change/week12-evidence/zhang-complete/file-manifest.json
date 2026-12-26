@@ -1,0 +1,807 @@
+[
+  {
+    "path": "Main.gd",
+    "action": "conflict",
+    "final_sha256": "9b421e23d079a389cd02a7fdc0ff10a5daad8de3975f885baebf89a3af38262c"
+  },
+  {
+    "path": "Main.tscn",
+    "action": "updated",
+    "final_sha256": "3e74681d78c457bb7f9eacfe38a7fbae2c0958863acb1ba04b6a6ff198cf6f7a"
+  },
+  {
+    "path": "README.md",
+    "action": "merged",
+    "final_sha256": "95befe4fbc83ca0f29e7fb36054250ec8a173cb50be97a4ea0d5c3c3d835a55e"
+  },
+  {
+    "path": "assets/audio/voice/night_shift/developer.wav",
+    "action": "updated",
+    "final_sha256": "da1f9756cc9788fbb70cf871498c7b50aa4fa6be2f6ad4e234df4212f0ef40b6"
+  },
+  {
+    "path": "assets/audio/voice/night_shift/developer.wav.import",
+    "action": "updated",
+    "final_sha256": "045658a6cf84dfad9aa4aa82ca21ac30b6bb13dc8ddb83fe29fd4bc0de597f7a"
+  },
+  {
+    "path": "assets/audio/voice/night_shift/keeper_first.wav",
+    "action": "updated",
+    "final_sha256": "109a8d0da1ceb817abf744f15cc1514b1a1e3e2a0fcd0799ead7da0a4f53582b"
+  },
+  {
+    "path": "assets/audio/voice/night_shift/keeper_first.wav.import",
+    "action": "updated",
+    "final_sha256": "37be59ad19e2a25aac3a9c1ed49ac95d0929b836a9e4357a27537e482ed630b2"
+  },
+  {
+    "path": "assets/audio/voice/night_shift/keeper_last.wav",
+    "action": "updated",
+    "final_sha256": "2ae311c3eb58b45f828305a675a26ee833d2d75ebaccb4ff5d1ec8126a41ec02"
+  },
+  {
+    "path": "assets/audio/voice/night_shift/keeper_last.wav.import",
+    "action": "updated",
+    "final_sha256": "d1620f767ab7e6b8ae8d8adf39566cbbe631b40162caf8fb5fe8ba4b650b7e96"
+  },
+  {
+    "path": "assets/shaders/adventure_record_surface.gdshader",
+    "action": "updated",
+    "final_sha256": "b3ea537432ee3f6feb7c3ebed25cd654544ee58fe75c061ebcdf6d2bb3843a26"
+  },
+  {
+    "path": "assets/shaders/adventure_record_surface.gdshader.uid",
+    "action": "updated",
+    "final_sha256": "43cef832ad61084e139f5d8f8743111615f6e359534a1736aac82bf5f54a1fd6"
+  },
+  {
+    "path": "docs/hud_responsive_layout.md",
+    "action": "updated",
+    "final_sha256": "3b1b6a9ff75f52768bc192962c2d4d580fbe2518ab54743ac947b15a7285f7e7"
+  },
+  {
+    "path": "project.godot",
+    "action": "updated",
+    "final_sha256": "a3638e1377e89da30ba854df534697e71acb258ab38e33cd38d45b47b62d879a"
+  },
+  {
+    "path": "scenes/bosses/RuinGatekeeper.gd",
+    "action": "updated",
+    "final_sha256": "9ffa72299a64f30349a200c71d6f39d605825fb5eecc53cbe98a50aad9f273aa"
+  },
+  {
+    "path": "scenes/bosses/ruin_colossus.gd",
+    "action": "merged",
+    "final_sha256": "c901b51e448533015db5e88c3f9290e87b0cc4f5da292746340ef1845abe345d"
+  },
+  {
+    "path": "scenes/dungeon/DungeonTest.tscn",
+    "action": "merged",
+    "final_sha256": "5ec14aca2775888dfcb99ede8a3aa0876650f4787f5515f3d575ba6025ae11bf"
+  },
+  {
+    "path": "scenes/dungeon/Level02Run.tscn",
+    "action": "updated",
+    "final_sha256": "bb98a687a4c77b44f216551e4dbfd3cbcb79fc559ef56fb0aa9ed837466add58"
+  },
+  {
+    "path": "scenes/dungeon/README.md",
+    "action": "updated",
+    "final_sha256": "9a70f56984a9c2f7082114f0f572db460dc763b5128e41757283b10a8ddbaada"
+  },
+  {
+    "path": "scenes/dungeon/almsyone_visuals.gd",
+    "action": "updated",
+    "final_sha256": "1c057a475376089f4a9a190c9e67d3fd623cf3e55d12d9a4552741026e154b7b"
+  },
+  {
+    "path": "scenes/dungeon/boss_hall.gd",
+    "action": "updated",
+    "final_sha256": "d1943436bc944e3e9cb0f82dc87710188799087a1b44b4a4103335d5beb0e44e"
+  },
+  {
+    "path": "scenes/dungeon/crossroads.gd",
+    "action": "updated",
+    "final_sha256": "a5c9f5751f8de16fe9cbac7f053b1a8f331b10cae81a2c68bde87f540e5fc997"
+  },
+  {
+    "path": "scenes/dungeon/entrance_hall.gd",
+    "action": "updated",
+    "final_sha256": "703719dfcb311fd3bf84d59aff9c3db4d55ab9089a4c7cdf215f37868df5ba61"
+  },
+  {
+    "path": "scenes/dungeon/exit_chamber.gd",
+    "action": "updated",
+    "final_sha256": "737eeb914eea1da82501a9538c9bc61c1fcc4ae004d9912c7a8be3e147179118"
+  },
+  {
+    "path": "scenes/dungeon/fixed_follow_camera.gd",
+    "action": "updated",
+    "final_sha256": "f23d1a06c9aa2823d2eb270bcc67f458b321db480902d8a18142d9160e97cff4"
+  },
+  {
+    "path": "scenes/dungeon/fixed_follow_camera.gd.uid",
+    "action": "updated",
+    "final_sha256": "8c245812d37dd54e842d29096cf06b6d2d547fe90c9b02b6321bec673a922735"
+  },
+  {
+    "path": "scenes/dungeon/level02/Level02.tscn",
+    "action": "updated",
+    "final_sha256": "70b2ee6aeb43f85791c1bfeb768d472e679dee1760cd4f9dc2b308fa682659fa"
+  },
+  {
+    "path": "scenes/dungeon/level02/level02.gd",
+    "action": "conflict",
+    "final_sha256": "dbac4a2a4d77739c53e0eb88458ead08497203c1369bde0d5130d817fda0e14f"
+  },
+  {
+    "path": "scenes/dungeon/level02/level02_camera.gd",
+    "action": "deleted",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/dungeon/level02/level02_camera.gd.uid",
+    "action": "deleted",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/dungeon/level03/Level03Preview.tscn",
+    "action": "merged",
+    "final_sha256": "1c941de757144d903aa6d2becb1bdf86fec87a160c9a69959a0f846cd2630067"
+  },
+  {
+    "path": "scenes/dungeon/level03/campaign_level03.gd",
+    "action": "updated",
+    "final_sha256": "a2538fc88c15e58ffc37a99f15cc334d4fe471d0133ab35a8b83b8b008bb1835"
+  },
+  {
+    "path": "scenes/dungeon/level03/level03_preview.gd",
+    "action": "conflict",
+    "final_sha256": "c12750cab4c3b43cae47fd5b556197bb1dfabd0bf34ed25e09cfa07e78fb172b"
+  },
+  {
+    "path": "scenes/dungeon/level03/tide_camera.gd",
+    "action": "updated",
+    "final_sha256": "6084c40784d4910d043c192cc005f4009cb97d5e7a16b5008a828cfac88eb10d"
+  },
+  {
+    "path": "scenes/dungeon/level03/tide_layout.gd",
+    "action": "updated",
+    "final_sha256": "d671121f3ebd8e8880c7b55a62d198ce2267cdd410914a0bdfc739b894d4c229"
+  },
+  {
+    "path": "scenes/dungeon/level03/tide_station.gd",
+    "action": "merged",
+    "final_sha256": "0a9d315fcf85916457372850512ffe079e1e59af1f2dea17bcdca2816ec0d297"
+  },
+  {
+    "path": "scenes/dungeon/level03/tomb_geometry.gd",
+    "action": "updated",
+    "final_sha256": "6febd10c9371c544b07f1f7d79d6076c4ee31a3a0049ca7a14dfa51ea47c0094"
+  },
+  {
+    "path": "scenes/dungeon/level03/tomb_layout.gd",
+    "action": "updated",
+    "final_sha256": "6157a6ee87eff4382a9d8ab3d7ca4f7e13b20be348d77597943a7360a0cd186d"
+  },
+  {
+    "path": "scenes/dungeon/level04/Level04World.tscn",
+    "action": "updated",
+    "final_sha256": "3f74baabe1a6c5f39e66f18890eb8749d1b3c60231a7a9d9d33aac3e0b0b6921"
+  },
+  {
+    "path": "scenes/dungeon/level04/campaign_level04.gd",
+    "action": "merged",
+    "final_sha256": "43b7e7196a760e5d3ba427a848dda02a446d21a57a4e0081b868f14eece1e11f"
+  },
+  {
+    "path": "scenes/dungeon/level04/mirror_observatory.gd",
+    "action": "merged",
+    "final_sha256": "d7aaf1a4545ec9fcd9b774def915ffcfe017a57daaf52e95d87c7cf68bb6f9a5"
+  },
+  {
+    "path": "scenes/dungeon/level04/night_shift_cabinet.gd",
+    "action": "updated",
+    "final_sha256": "1af23198adb0774dc957197a0f96e3e5ed85a40d597e81a46bbdc6a5e384b46a"
+  },
+  {
+    "path": "scenes/dungeon/level04/night_shift_cabinet.gd.uid",
+    "action": "updated",
+    "final_sha256": "3678b99c07b38d8931169d0c2c8540c7507841ec4fff51d3b04916638648a5a9"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_arrival_art.gd",
+    "action": "conflict",
+    "final_sha256": "30442047d34398d7260ec4d6ae4fd627fcc62061b0595d7b90e79aa8e9f7f8db"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_art_base.gd",
+    "action": "conflict",
+    "final_sha256": "fcf0356cb8746f3f59b287d00849f1f70c088d58b0995464d3ebf4e5fe97bff3"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_bench.gd",
+    "action": "conflict",
+    "final_sha256": "7a6144c9e09f7328932d78517e378ffad13dd229ab790024e44734fba096e2d2"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_camera.gd",
+    "action": "updated",
+    "final_sha256": "3a1919fa1ebe1beeb90bfd1402c20f295e5f7d23ac69c554189b2abb51ea0b82"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_darkroom_art.gd",
+    "action": "conflict",
+    "final_sha256": "bdfbbfb5f409e03b851171cb63d649cb7397ba048f800d8bd79a5835d112fe82"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_exposure_art.gd",
+    "action": "conflict",
+    "final_sha256": "86291c662cfeb0d9f31d6bd071c01cc5cf2754d86c7e1604bd8b266c6ca366de"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_hud.gd",
+    "action": "merged",
+    "final_sha256": "28c4a3b1667248b424a85c114856f3e290e088aa6f830900eff0940f1cdcf0c5"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_index_art.gd",
+    "action": "conflict",
+    "final_sha256": "ceeeb1812b1ffebf4879dca6283fc97b4d0de4d0d894bdd0f85a9cfdafd4f5ea"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_loading_art.gd",
+    "action": "conflict",
+    "final_sha256": "8b080b2e551b0923ed522754a752dac50dad7de0eb2f8e4219115745d782fdfa"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_mail_art.gd",
+    "action": "conflict",
+    "final_sha256": "fa0f2d286d349eb5e297f96b5cb02e397f3b4ed9af1d14bcfebc9c3e7d7e0978"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_mirror_art.gd",
+    "action": "conflict",
+    "final_sha256": "4a77b61d3cce0a9a4d7650b60576be7c4198e911d75573623340e845debcc1db"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_needle.gd",
+    "action": "updated",
+    "final_sha256": "b9453b76e257174beceff9bd4f190f1471a11a5da461ceb2e69478d9bba48e98"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_needle.gd.uid",
+    "action": "updated",
+    "final_sha256": "11eee2251f37202ae75fb9ff3a4085ce067d53406d5b64ff2ac696dd866a89e4"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_puzzles.gd",
+    "action": "conflict",
+    "final_sha256": "c0c6e41e9595150304dad852d53450d9de341074786006cc1d20ccb461206ef0"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_selected_room_art.gd",
+    "action": "conflict",
+    "final_sha256": "2288b85c9ad5fc199713625d53a6ea99fdfb70b721482aa235bdd16610afb824"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_shutter_art.gd",
+    "action": "conflict",
+    "final_sha256": "45878f25272f543532de7968599d8bdfb6f4792ce3668eefeea52fd128aafc57"
+  },
+  {
+    "path": "scenes/dungeon/puzzle_chamber.gd",
+    "action": "updated",
+    "final_sha256": "d8ec67c893583bdc81f7fb73c4df8189d07d949ad21943aefc3f9cbb6168304c"
+  },
+  {
+    "path": "scenes/enemies/MeleeEnemy.gd",
+    "action": "merged",
+    "final_sha256": "65cf44cd7bc7f576d9bbab8628b82363490c3916f4f94d174c090666f54c2411"
+  },
+  {
+    "path": "scenes/items/coin_pickup.gd",
+    "action": "updated",
+    "final_sha256": "dd04a7af80864bca4b0d2046d9a2fc05448c3515b3331c16f890649ecd00c2cd"
+  },
+  {
+    "path": "scenes/items/item_inventory.gd",
+    "action": "merged",
+    "final_sha256": "32d6655549d6e876f4761ed498ebb4e79d0d096902198e8c866010b627527c77"
+  },
+  {
+    "path": "scenes/items/item_pickup.gd",
+    "action": "merged",
+    "final_sha256": "485f000a18007224377d9877eb4ebde153588f8956e197b2b398af98949f0b02"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/ArchivePassage.tscn",
+    "action": "deleted",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/EnergyRelayPuzzle.tscn",
+    "action": "updated",
+    "final_sha256": "d24a3a3efaf597dc32904061492516fa085b961f4135a2a4694564fd6e4aef73"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/archive_partition.gd",
+    "action": "deleted",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/archive_partition.gd.uid",
+    "action": "deleted",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/core_survey.gd",
+    "action": "updated",
+    "final_sha256": "8d3f6fe71cdd108da475663fd7f6459f9d7c0f827ac79d0e4ecd0631ee3a863b"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/core_survey.gd.uid",
+    "action": "updated",
+    "final_sha256": "225ddad77187a2c05de4c8a8dba636958b139b87b300d9529b0a7ea75d8a2658"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/energy_relay_puzzle.gd",
+    "action": "conflict",
+    "final_sha256": "6c4fcf9b74d5f02fe145e5d2043209f832d4c83db313c54d699f0b1a55987f82"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/relay_control.gd",
+    "action": "updated",
+    "final_sha256": "2a35e73e7484d6e9e2013086d3984800964c12b3d68173c9e7617a97f80d88c0"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/survey_board.gd",
+    "action": "updated",
+    "final_sha256": "0f7176f246cce7ca59fe9f181909f6218b174b3e11326dd8fbeff8db77bef605"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/survey_board.gd.uid",
+    "action": "updated",
+    "final_sha256": "1e2a0a0fefe93e2852b554c0d08fe8f6727b69f8bde5e1d2dab1c987f04a673b"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/survey_core_tray.gd",
+    "action": "updated",
+    "final_sha256": "ef88c031808a13be79d3d8031242daae590a219c821d49ec97d343b2bf2a1148"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/survey_core_tray.gd.uid",
+    "action": "updated",
+    "final_sha256": "b7379b9beae9073c232789b04f6a2500dc1a4c135ea465b40ca84207fbe9c479"
+  },
+  {
+    "path": "scenes/puzzles/rune_puzzle.gd",
+    "action": "merged",
+    "final_sha256": "d2e447e569bae70bcb120bd2631a385dfec7a71553fc736766db0a4514ee6a97"
+  },
+  {
+    "path": "scenes/ui/BossHealthBar.tscn",
+    "action": "updated",
+    "final_sha256": "ac9da1b4ba5d310eaa031663fb6a134ec517867dbb7fce4a4ace4c5fbd6bc525"
+  },
+  {
+    "path": "scenes/ui/campaign_objective_presenter.gd",
+    "action": "updated",
+    "final_sha256": "3c80e773a8da652be56c2fb4dece7c074464cd6a38a7bdb6db3b9b6fa4378a56"
+  },
+  {
+    "path": "scenes/ui/castle_hints.gd",
+    "action": "updated",
+    "final_sha256": "b6572ebe221db26bf75120551487e4a1cbd762ad301642b9af12c9194824f471"
+  },
+  {
+    "path": "scenes/ui/hud.gd",
+    "action": "merged",
+    "final_sha256": "1bd8acd6b3e0a9396772d33adf7c0f34d91aca54b223721024e4772c0354e985"
+  },
+  {
+    "path": "scenes/ui/interaction_bubbles.gd",
+    "action": "updated",
+    "final_sha256": "f84c331d3c89dfeb8ab717048a198a8b7b2c34cc8c91eb6a7a549d65c86093c3"
+  },
+  {
+    "path": "scenes/ui/objective_presenter.gd",
+    "action": "updated",
+    "final_sha256": "7a13af0d0fbbc44e96d0bd2f55601e7e56e15517b3cadfdd3dd3600309cd9d44"
+  },
+  {
+    "path": "scenes/ui/quest_map.gd",
+    "action": "merged",
+    "final_sha256": "0a3e0707acd06e1c123a7b6d82794ae37f736d210177f0a6cbf90f7c7fd4a3e1"
+  },
+  {
+    "path": "scenes/ui/responsive_layout.gd",
+    "action": "updated",
+    "final_sha256": "74f902945fc0d1b0ccd9ecb98fb96ca88d1b98296c7acd3523b38566fdf0be52"
+  },
+  {
+    "path": "scenes/ui/right_hint_dock.gd",
+    "action": "updated",
+    "final_sha256": "c3ec8d616084eda0e3f184e4f4b2dbe1ab91df4ecb822dacc5f52fecbdadfa44"
+  },
+  {
+    "path": "scenes/ui/win_screen.gd",
+    "action": "updated",
+    "final_sha256": "b96ee342d6c7da335b2b70b36d069d60dfc1fe14641cb177170f3bff271ad01c"
+  },
+  {
+    "path": "scenes/ui/win_screen.tscn",
+    "action": "updated",
+    "final_sha256": "97934bca30170819d83a43b8d0fadbe3dfc1f2f4757110c23f6c5fe49d52e0d0"
+  },
+  {
+    "path": "scripts/integration/adventure_early.gd",
+    "action": "updated",
+    "final_sha256": "507cb40a31ad59b59ea662520d6591e6b4d1c5243b6946fa446a5f544b27453a"
+  },
+  {
+    "path": "scripts/integration/adventure_early.gd.uid",
+    "action": "updated",
+    "final_sha256": "b278159ece1a290477ff5c617fc9757b9155e9ca8dee07b91c519605d0229815"
+  },
+  {
+    "path": "scripts/integration/adventure_late.gd",
+    "action": "updated",
+    "final_sha256": "bedf99a96be0ba1fa313e3b839d3a84c9c664a8957544a7412c3343961782144"
+  },
+  {
+    "path": "scripts/integration/adventure_late.gd.uid",
+    "action": "updated",
+    "final_sha256": "c23d89dc65d4acbf9dc0cac3a7d6aff86e4906510a6ec2003a5776be145cb450"
+  },
+  {
+    "path": "scripts/integration/adventure_reader.gd",
+    "action": "updated",
+    "final_sha256": "eb6ded71332fdaec790879b7232c6c5b7fd0da3e2e3b8671d3840c3c4149b50f"
+  },
+  {
+    "path": "scripts/integration/adventure_reader.gd.uid",
+    "action": "updated",
+    "final_sha256": "e7caf87b21edb4518e30f2a04c09e8ddf467fa88573c5b24efba137c88bbcd1b"
+  },
+  {
+    "path": "scripts/integration/adventure_route_sketch.gd",
+    "action": "updated",
+    "final_sha256": "ae588695dfe31a93c63056ea2c5da02e8f989557ba9fbd2f1cd9c6375b318988"
+  },
+  {
+    "path": "scripts/integration/adventure_route_sketch.gd.uid",
+    "action": "updated",
+    "final_sha256": "90fd512c8b7f1828d14a55a22bc9db0f73aa0ecc9f1ef09dcca6398c904721a3"
+  },
+  {
+    "path": "scripts/integration/adventure_site.gd",
+    "action": "updated",
+    "final_sha256": "0102a3cf07f76d586d18301763769aec2060edcb19e35125e1ef58554148a2f6"
+  },
+  {
+    "path": "scripts/integration/adventure_site.gd.uid",
+    "action": "updated",
+    "final_sha256": "e7591b6f2543cf66b8dee6819c5630cd99b6aff52448512a1f08ca03e00d1e27"
+  },
+  {
+    "path": "scripts/integration/campaign_progress.gd",
+    "action": "updated",
+    "final_sha256": "2170bb05c12d341e5d61bb2930e5590b242b323d33500a659d640d7928bac666"
+  },
+  {
+    "path": "scripts/integration/campaign_story.gd",
+    "action": "updated",
+    "final_sha256": "7144d804dd288c40d109b9f474d5cd8dbeb5f6efa871cf0bf8e6b25d9c0a5f98"
+  },
+  {
+    "path": "scripts/integration/campaign_story.gd.uid",
+    "action": "updated",
+    "final_sha256": "0a54da46593ae9818d8a65f915d710c9b61202f36c7af4cd3d0e3af5d210a9fd"
+  },
+  {
+    "path": "scripts/integration/expedition_text.gd",
+    "action": "updated",
+    "final_sha256": "792e25d6b25ca5cacc3e595d6d0674c0bba4da8df3cf2cdfb5fe83cd6957914e"
+  },
+  {
+    "path": "scripts/integration/expedition_text.gd.uid",
+    "action": "updated",
+    "final_sha256": "88da89a8d293195969f21087887e3444a669c32510160348d4bebd667a19d3b3"
+  },
+  {
+    "path": "scripts/integration/traveler_speech.gd",
+    "action": "updated",
+    "final_sha256": "38564e81398ff2b1587418017bea079d9fc06ebc9dcedc467c93dbd60b7f3fe8"
+  },
+  {
+    "path": "scripts/integration/traveler_speech.gd.uid",
+    "action": "updated",
+    "final_sha256": "d5724eae180bf353a9f1a7cb66baee4ccde4c2c5b9492c77a25c60affa2697be"
+  },
+  {
+    "path": "tests/dungeon/archive_survey_steps.gd",
+    "action": "updated",
+    "final_sha256": "f33005a3a421e92d0ea4b32ace206ec24fbb72d32123fcc9c11c8bf7cb4fc8af"
+  },
+  {
+    "path": "tests/dungeon/archive_survey_steps.gd.uid",
+    "action": "updated",
+    "final_sha256": "bf7b43906bb4fb0986d1ce7fa774249252df06ce9f50bfd827a474cc78f740b2"
+  },
+  {
+    "path": "tests/dungeon/capture_level02.gd",
+    "action": "updated",
+    "final_sha256": "a677bf38e9200876216091b8ea62b48e01b8ab9ff9892874c1cf12ce7ae0cad1"
+  },
+  {
+    "path": "tests/dungeon/test_adventure_early.gd",
+    "action": "updated",
+    "final_sha256": "d3d49af69b1777573f47af43d584fedd4c70ee13f1e7d1bd559bc945547e71b2"
+  },
+  {
+    "path": "tests/dungeon/test_adventure_early.gd.uid",
+    "action": "updated",
+    "final_sha256": "3b1674bc8b1abd17cf12ff109faf39c2998bf8b7252428eb56cdff005943905e"
+  },
+  {
+    "path": "tests/dungeon/test_archive_framing.gd",
+    "action": "updated",
+    "final_sha256": "5e483c041247d9c0eadc8f4d944326574a7fe8afd2ba6d32d44d8ffc81a6d373"
+  },
+  {
+    "path": "tests/dungeon/test_archive_obstacle_visibility.gd",
+    "action": "updated",
+    "final_sha256": "63721bb033bc05773a54d364233747e4521cf76a6be40b8df97a99b4c057b703"
+  },
+  {
+    "path": "tests/dungeon/test_camera_direction_changes.gd",
+    "action": "updated",
+    "final_sha256": "c9c5cc82d54bf964e5fb67aef424ef6c5b70797801a331766a13a7d243a1adc5"
+  },
+  {
+    "path": "tests/dungeon/test_camera_direction_changes.gd.uid",
+    "action": "updated",
+    "final_sha256": "473246fb057060cbdbd4ab0e8d9f7592784a38185334c7d199804c45b6f94bd2"
+  },
+  {
+    "path": "tests/dungeon/test_campaign_flow.gd",
+    "action": "updated",
+    "final_sha256": "24f0b1fccfc923c343521ce6697161242ab798a84b4a21793a3aafdfab74fdb6"
+  },
+  {
+    "path": "tests/dungeon/test_campaign_story.gd",
+    "action": "updated",
+    "final_sha256": "19fcf3922399cc35d7f227745924a58d88e76b91baedcaa3c7a2160f315f736c"
+  },
+  {
+    "path": "tests/dungeon/test_campaign_story.gd.uid",
+    "action": "updated",
+    "final_sha256": "e3538c6ea5d9c7be91affd6b1d47add8513d5b6ee0c04fd078872cbb46cdbb1c"
+  },
+  {
+    "path": "tests/dungeon/test_castle_solid_fixtures.gd",
+    "action": "updated",
+    "final_sha256": "f7a8ffc4b088f08cb067c10155aae9134af4c1e93d9e91f7590e1298e4fcd505"
+  },
+  {
+    "path": "tests/dungeon/test_castle_solid_fixtures.gd.uid",
+    "action": "updated",
+    "final_sha256": "3a798423e34e7ca5ed9a26ea495c7bd81491aa5816e0a317fe749df3a0429fc1"
+  },
+  {
+    "path": "tests/dungeon/test_energy_relay.gd",
+    "action": "updated",
+    "final_sha256": "d02105860ec00caade3d94a33771a5b004bd33cd5cf98ab9dbc37491d4995bcf"
+  },
+  {
+    "path": "tests/dungeon/test_export_presentation.gd",
+    "action": "updated",
+    "final_sha256": "3c1be92e1365a51ca17ed79740935004485afb271ec7fe3df1843288d13e6ea0"
+  },
+  {
+    "path": "tests/dungeon/test_level02_camera.gd",
+    "action": "updated",
+    "final_sha256": "2e9d4d5b3c85775fda4781b0eff08a7584ae826265d9a3a9b97807aabd1fedfa"
+  },
+  {
+    "path": "tests/dungeon/test_level02_integration.gd",
+    "action": "updated",
+    "final_sha256": "8c8b6ccd2850fc9bc97e785bc8e359a52ce6942838d7ee0842d9231f54715420"
+  },
+  {
+    "path": "tests/dungeon/test_level02_playable_view.gd",
+    "action": "updated",
+    "final_sha256": "3a67b3833ec92ca2b96f118f1c4277036ce255698a65d1244db9563a3d5adc90"
+  },
+  {
+    "path": "tests/dungeon/test_level02_route_walk.gd",
+    "action": "updated",
+    "final_sha256": "5accced228440148a7a4da9dae2c8dd5cffd588e24081ff85ef5b6ebb45a7361"
+  },
+  {
+    "path": "tests/dungeon/test_level02_route_walk.gd.uid",
+    "action": "updated",
+    "final_sha256": "f2591f4ef8bcc8ec81c088585bf092aab6155f1ebff778345433ced016fba211"
+  },
+  {
+    "path": "tests/dungeon/test_level03_camera.gd",
+    "action": "updated",
+    "final_sha256": "fe94678fb1ab61f5cc2b54cebf36ee970467481ef28f7bf97445a19ea00714b5"
+  },
+  {
+    "path": "tests/dungeon/test_level03_camera_run.gd",
+    "action": "updated",
+    "final_sha256": "116d2172c86d5bdc9122b35711e92fca0d4356d7f1d31bedb167e7d25a9312b6"
+  },
+  {
+    "path": "tests/dungeon/test_level03_campaign.gd",
+    "action": "merged",
+    "final_sha256": "feb4eb3eb9fcf36801c1883cb027be208c657e7baa7fc2462fc1d191cbd14473"
+  },
+  {
+    "path": "tests/dungeon/test_level03_enemy_integration.gd",
+    "action": "conflict",
+    "final_sha256": "d905ca4f1a893a2a60b763c11b3351f3f78017bf4b8666db87d98e770115c7ba"
+  },
+  {
+    "path": "tests/dungeon/test_level03_maintenance_camera.gd",
+    "action": "updated",
+    "final_sha256": "f8208f9fbe2947a05c5e370948eeee8004e0ac2dc14c4d0faab32d6b32ea8100"
+  },
+  {
+    "path": "tests/dungeon/test_level03_projectile_occlusion.gd",
+    "action": "updated",
+    "final_sha256": "14e791afb4d52756121bbbb8a5144724bc32feaf669443a64be1ca0130c4ca1d"
+  },
+  {
+    "path": "tests/dungeon/test_level03_projectile_occlusion.gd.uid",
+    "action": "updated",
+    "final_sha256": "00619366965849d0f0229438ee06ee88341538f4bddeb9d0dab8e627691f8522"
+  },
+  {
+    "path": "tests/dungeon/test_level03_tomb_art.gd",
+    "action": "updated",
+    "final_sha256": "cb212d839cfbab6ea3d66e843fdfe32004e517a7f55490b77f7dab8b3840e49a"
+  },
+  {
+    "path": "tests/dungeon/test_level03_tomb_solids.gd",
+    "action": "updated",
+    "final_sha256": "00da1325479090311df2ac6fa112d65c642877db3767307744f0707950a1473e"
+  },
+  {
+    "path": "tests/dungeon/test_level03_tomb_solids.gd.uid",
+    "action": "updated",
+    "final_sha256": "a73e3495ea93cde2ffee3af1449f48714747f38fe58c82b0bca46833fb7c54d5"
+  },
+  {
+    "path": "tests/dungeon/test_level04_camera_run.gd",
+    "action": "updated",
+    "final_sha256": "f0d2ba8865d910bb477a2b670948872a3f3a13302ecfc644ca24f78d1faad9c6"
+  },
+  {
+    "path": "tests/dungeon/test_level04_campaign.gd",
+    "action": "merged",
+    "final_sha256": "4066c59aeaec8c2d84055904f28214aac195ac93239369dc0c99f3111168a5de"
+  },
+  {
+    "path": "tests/dungeon/test_level04_combat_visibility.gd",
+    "action": "conflict",
+    "final_sha256": "5d3f4c94dec0c5380292a7c0fb94094c543fe1ba261b26a5c91ed2250e314028"
+  },
+  {
+    "path": "tests/dungeon/test_level04_enemy_integration.gd",
+    "action": "merged",
+    "final_sha256": "7da6cbdf6b661bb1c2381ccf167e7f1cba26df2b87954c572a1c87b80953d303"
+  },
+  {
+    "path": "tests/dungeon/test_level04_fixed_camera.gd",
+    "action": "merged",
+    "final_sha256": "5453610985733c20ffa6d6d5c4796c90f7486b5eef6bc37e95fc42dc585477fb"
+  },
+  {
+    "path": "tests/dungeon/test_level04_fixed_structures.gd",
+    "action": "updated",
+    "final_sha256": "7329114bee1c3e01d607f1beba7c3251ba7104c3a3e31302ecf8d78306ee293a"
+  },
+  {
+    "path": "tests/dungeon/test_level04_fixed_structures.gd.uid",
+    "action": "updated",
+    "final_sha256": "51d0bb0ec67488fe9e8a3b5498871fd6067bc72865bcc31abe34de145373cb16"
+  },
+  {
+    "path": "tests/dungeon/test_level04_instruments.gd",
+    "action": "conflict",
+    "final_sha256": "b33f27b868bab84cddd914fc8468f39becfc1d0e1f34792b2ef465a1018a6593"
+  },
+  {
+    "path": "tests/dungeon/test_level04_routes.gd",
+    "action": "conflict",
+    "final_sha256": "146ad56647a55414d57dfc78920fc98913b9cf9397a160d2d4d4e2127173b19b"
+  },
+  {
+    "path": "tests/dungeon/test_level04_selected_room_art.gd",
+    "action": "conflict",
+    "final_sha256": "cf89763b418f58f8702de5d37e10a53353f23b67095fdaad6a5039b624c2f27a"
+  },
+  {
+    "path": "tests/dungeon/test_station_collision_and_archive_transition.gd",
+    "action": "updated",
+    "final_sha256": "2e27c176d9abe527288e334a86b75446582cef14383d08c2aafb7827241db8d6"
+  },
+  {
+    "path": "tests/level02_ui_test.gd",
+    "action": "updated",
+    "final_sha256": "027f425d38b53f41f2d03fdbd789729e4cae1b0bcbafb3fd7eb42a9f6c4903ea"
+  },
+  {
+    "path": "tests/scenes/adventure_reader_tests.gd",
+    "action": "updated",
+    "final_sha256": "91e046b9dab4fefe5c7e6fb9fbf32f2362ec9af4d8d0d17cf87a0da9acd43bac"
+  },
+  {
+    "path": "tests/scenes/adventure_reader_tests.gd.uid",
+    "action": "updated",
+    "final_sha256": "558e693c06853f1a1d905227fec808a0b967bed4875ddeaa810ad84a63a56d79"
+  },
+  {
+    "path": "tests/scenes/archive_presentation_tests.gd",
+    "action": "updated",
+    "final_sha256": "30431cb533d47155c4c9c3f448118b88548b9427413b1792aca21eb6d9116b52"
+  },
+  {
+    "path": "tests/scenes/boss_header_tests.gd",
+    "action": "updated",
+    "final_sha256": "58bfd1418b35bb16a69693792dbcf9650337013919551133d6fe74e522fbfdb7"
+  },
+  {
+    "path": "tests/scenes/boss_header_tests.gd.uid",
+    "action": "updated",
+    "final_sha256": "5870e4c255eeb4f6011e0b591c8424eabc499e008c821c5145a147ec310b67b7"
+  },
+  {
+    "path": "tests/scenes/castle_hints_tests.gd",
+    "action": "updated",
+    "final_sha256": "7fb56761333fed0ece47e395bda1aa8eb65b4bd2a4a65d07f5c69b72067b68ce"
+  },
+  {
+    "path": "tests/scenes/character_skill_consistency_tests.gd",
+    "action": "updated",
+    "final_sha256": "5d4343360149a756b552ef762b0fdfb21ef1999a668f9a9fe1379086e4c328b9"
+  },
+  {
+    "path": "tests/scenes/continue_progress_tests.gd",
+    "action": "updated",
+    "final_sha256": "2d2f045284f5a81da59bd27e4ae019c8ae4a761ca926324da01a6d48dd117e2d"
+  },
+  {
+    "path": "tests/scenes/interaction_bubble_tests.gd",
+    "action": "updated",
+    "final_sha256": "4c5894a3203a19d47b635c5351c74c6eedcd4379182251016b606990a0400844"
+  },
+  {
+    "path": "tests/scenes/level02_preview.gd",
+    "action": "updated",
+    "final_sha256": "1a454fbd5ff9e52c54682da7fa506c52f3a2895bb866b37e34aa4b94a3d72319"
+  },
+  {
+    "path": "tests/scenes/objective_hud_tests.gd",
+    "action": "updated",
+    "final_sha256": "00dd7ef23e84eef0fa264c4d9e7cef6856555ab431146a1d171eb427f60c6541"
+  },
+  {
+    "path": "tests/scenes/quest_map_tests.gd",
+    "action": "updated",
+    "final_sha256": "a828e2eb0183aa116022e8469c26c42895e6e5ea74c5480be5a0239c75ad17e4"
+  },
+  {
+    "path": "tools/export/package_entry.gd",
+    "action": "updated",
+    "final_sha256": "eaa8d62e23bdecd13df10f7d51458d76294c62edd541c35bb32e4cd96102d064"
+  },
+  {
+    "path": "tools/export/package_smoke.gd",
+    "action": "updated",
+    "final_sha256": "cec495bca4d3621cad61422a1ec95fb9a8c9b08a9a021f1a44f3b7e3a1ba8396"
+  }
+]

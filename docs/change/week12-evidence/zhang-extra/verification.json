@@ -1,0 +1,53 @@
+[
+  {
+    "suite": "dungeon/test_level04_instruments",
+    "exit_code": 1,
+    "seconds": 1.3,
+    "result": [
+      "FAIL 两次取片仅按字远奖励配置留下一瓶星蓝药剂",
+      "level04 puzzle instruments: 78 checks / 1 failed"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level04_fixed_structures",
+    "exit_code": 1,
+    "seconds": 5.1,
+    "result": [
+      "FAIL B instrument on shelf",
+      "FAIL E archive cabinet",
+      "FAIL G tool locker",
+      "FAIL I entrance from J: /root/Level04World/Layout/I/DomeArt/@MeshInstance3D@6929/ArtBody",
+      "LEVEL04_FIXED_STRUCTURES: 60 checks, 4 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level02_route_walk",
+    "exit_code": "timeout"
+  },
+  {
+    "suite": "dungeon/test_level03_projectile_occlusion",
+    "exit_code": 1,
+    "seconds": 18.9,
+    "result": [
+      "FAIL bone_spike at x=20.4 z=-4.25, expected blocked=false",
+      "FAIL sand_king at x=20.4 z=-4.25, expected blocked=false",
+      "LEVEL03_PROJECTILE_OCCLUSION: 28 checks, 2 failures"
+    ]
+  },
+  {
+    "suite": "scenes/ui_space_focus_tests",
+    "exit_code": 0,
+    "seconds": 40.6,
+    "result": [
+      "UI_SPACE_FOCUS_RESULT 76 checks, 0 failures"
+    ]
+  },
+  {
+    "suite": "scenes/character_skill_consistency_tests",
+    "exit_code": 0,
+    "seconds": 24.0,
+    "result": [
+      "CHARACTER_SKILL_CONSISTENCY_RESULT 157 checks, 0 failures"
+    ]
+  }
+]

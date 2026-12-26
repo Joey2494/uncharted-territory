@@ -68,6 +68,10 @@ func run():
 	host._player.energy = 0
 	check(host._player.get_node("CharacterAbility").try_activate(), "real current L ability accepted")
 	check("skill" in tutorial.completed, "successful L ability records skill")
+	tutorial._restore_skill("iron")
+	check("skill" not in tutorial.completed, "other characters still need their own skill lesson")
+	tutorial._restore_skill("knight")
+	check("skill" in tutorial.completed, "returning to the knight restores skill mastery")
 	# Successful actions dismiss the tiny cue immediately.
 	host._hud.show_item_message("")
 	host._hud._feedback_active.clear()
@@ -78,7 +82,7 @@ func run():
 	check(tutorial.GAP >= 8.0 and tutorial.STALL >= 12.0, "quiet interval and hesitation thresholds")
 	var panel = host._hud.get_node("%TutorialPrompt")
 	panel.set_lesson("puzzle")
-	check(not panel._detail.visible and not panel._caption.visible and not panel.skip_button.visible, "no paragraph, header, or skip overlay")
+	check(panel.get_child_count() == 1 and panel.get_child(0).get_child_count() == 3 and panel.find_children("*","Button",true,false).is_empty(), "no paragraph, header, or skip overlay")
 	check(panel._title.text.length() <= 12, "fallback is a short single-line cue")
 	tutorial._clear()
 

@@ -49,7 +49,7 @@ func run() -> void:
 	check(player.get_node("WeaponLoadout").try_switch(), "I switches current weapon")
 	await frames(20)
 	check(player.get_node("WeaponLoadout").try_attack(), "J fires secondary weapon")
-	check("spell" in tutorial.completed and &"spell" in cues, "secondary J shot records learning and sound")
+	check("spell" in tutorial.completed and cues.count(&"spell") == 1, "secondary J shot records learning and sound")
 	await frames(40)
 	check(player.try_dodge(), "dodge succeeds")
 	check("dodge" in tutorial.completed and player.hp == player.max_hp, "dodge records learning without forcing injury")

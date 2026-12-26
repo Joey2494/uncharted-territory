@@ -30,6 +30,9 @@ func go(local: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("E")+local
 	world.player.velocity = Vector3.ZERO
 	await frames(8)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func use(id: String) -> void:
@@ -67,7 +70,12 @@ func run() -> void:
 		for i in 3:
 			var constellation: Node3D = world.puzzles.phase_displays[i]
 			check(constellation.visible == (i == phase),"Only the original selected phase is illuminated")
-			check(constellation.get_child_count() == world.puzzles.STARS[i].size(),"Original star counts are not changed by dressing")
+			check(constellation.get_child_count() == 10,"每张底片有定位缺口和九个冲孔")
+			var lit: Array[int] = []
+			for cell in range(1,10):
+				var bulb: MeshInstance3D = constellation.get_child(cell)
+				if bulb.material_override.emission_enabled: lit.append(cell)
+			check(lit == world.puzzles.STAR_CELLS[i],"墙上亮孔必须和曝光轮的交接星一致")
 		world.puzzles.operate(&"close")
 		await frames(60)
 	check(absf(angle_difference(art.index_collar.rotation.y,float(world.puzzles.exposure)*TAU/3))<0.05,"Decorative collar follows the real exposure state")
@@ -80,15 +88,15 @@ func run() -> void:
 	world.puzzles.operate(&"close")
 	await use("p_safe")
 	check(world.puzzles.digits == [1,0,0],"Original safe preserves unfinished dial settings")
-	world.puzzles.operate(&"digit",0,3)
-	world.puzzles.operate(&"digit",1,2)
-	world.puzzles.operate(&"digit",2,5)
+	world.puzzles.operate(&"digit",0,1)
+	world.puzzles.operate(&"digit",1,9)
+	world.puzzles.operate(&"digit",2,8)
 	world.puzzles.operate(&"submit")
 	await frames(75)
-	check(world.puzzles.calibrated and world.layout.passage_open("E","F") and world.layout.passage_open("E","K"),"Real readings still unlock walkway and mirror-room power")
+	check(world.puzzles.calibrated and world.layout.passage_open("E","F") and not world.layout.passage_open("E","K"),"Exposure opens the bridge. The ledger still guards the mirror room.")
 	check(is_equal_approx(world.puzzles.hood.rotation.y,-1.1),"Original safe opening animation remains intact")
 	await go(Vector3(1.5,0.05,2.0))
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Archive preserves unified camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Archive preserves unified camera scale")
 	await capture("archive-calibrated")
 	paused = false
 	root.get_node("MusicManager").stop_music()

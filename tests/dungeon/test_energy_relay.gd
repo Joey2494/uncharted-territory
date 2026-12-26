@@ -62,6 +62,12 @@ func enable_supply(map: Node3D, player: CharacterBody3D) -> void:
 	for id in ["Relay1", "Relay2"]:
 		check(map.get_node("Enemies/" + id).take_damage(999), "清除回廊守卫 " + id)
 	await use_control(map.get_node("Devices"), player, "Relay")
+	check(map.dispatch.pieces==2 and not map.relay_activated,"仅清敌不能给勘验台供电")
+	await go(player,map.dispatch.nest.global_position+Vector3(0,.05,1.12))
+	press_e()
+	await use_control(map.get_node("Devices"), player, "Relay")
+	check(map.dispatch.pieces==3 and preload("res://tests/dungeon/dispatch_steps.gd").wire(map),"补齐蛛巢残片、拼接铜线才能供电")
+	check(not map.puzzle.get_node("SurveyBoard").button_nodes.has("Journal"),"独立勘验台不提供战役手记")
 
 func enumerate_surveys() -> void:
 	var mineral := 0
@@ -81,7 +87,7 @@ func enumerate_surveys() -> void:
 				if result.flow.all(func(joint: Vector2i): return joint.y == 1): groove += 1
 				if matched:
 					solutions += 1
-					check(sample.order == [2,0,1] and mask == 3 and not sample.choose_drawer(0) and not sample.choose_drawer(2) and sample.choose_drawer(1),"唯一解对应真实贝屑岩芯所在孔深")
+					check(sample.order == [2,0,1] and mask == 3 and not sample.choose_drawer(0) and not sample.choose_drawer(2) and sample.choose_drawer(1),"唯一解对应真实骨纹岩芯所在孔深")
 	check(mineral == 4 and groove == 4 and solutions == 1,"48 种排法中，两种痕迹各留四种，同时成立只留一种")
 
 func run() -> void:
@@ -116,8 +122,8 @@ func run() -> void:
 	check(Steps.align(puzzle),"转动、调换、试接后矿脉与渗沟同时贯通")
 	var hp: int = player.hp
 	check(not puzzle.choose_drawer(0) and puzzle.is_modal_open() and puzzle.get_survey_status().aligned and not gate.is_open(),"错抽屉保留勘验结果，可当场修正")
-	check(player.hp == hp and inventory.rune_count == 0,"试错不扣血也不发奖")
-	check(puzzle.choose_drawer(1) and not paused and puzzle.get_state() == puzzle.State.OPENING,"选择贝屑孔深，收台复行并启动门动画")
+	check(player.hp == hp and inventory.guard_count == 0,"试错不扣血也不发奖")
+	check(puzzle.choose_drawer(1) and not paused and puzzle.get_state() == puzzle.State.OPENING,"选择骨纹孔深，收台复行并启动门动画")
 	check(not puzzle.get_node("Reward").can_interact(player) and not gate.is_open(),"门移动途中仍有碰撞且不能领奖")
 	await create_timer(1.1).timeout
 	check(gate.is_open() and puzzle.get_state() == puzzle.State.OPEN,"实体门开到位才可领奖")
@@ -128,13 +134,14 @@ func run() -> void:
 	var reward = puzzle.get_node("Reward")
 	await go(player,reward.global_position + Vector3(0,0.05,1.25))
 	var before: int = inventory.potion_count
-	inventory.energy_potion_count = inventory.Catalog.MAX_STACK
-	check(not reward.try_interact(player) and inventory.potion_count == before and reward_events == 0,"满包时整份补给留在库中")
-	inventory.energy_potion_count = 0
+	var balance: int = inventory.gold
+	inventory.guard_count = inventory.Catalog.MAX_STACK
+	check(not reward.try_interact(player) and inventory.potion_count == before and inventory.gold == balance and reward_events == 0,"满包时整份补给留在库中")
+	inventory.guard_count = 0
 	inventory.inventory_changed.connect(func(_p: int,_r: int): reentrant_claim = reward.try_interact(player))
 	press_e()
 	press_e()
-	check(puzzle.get_state() == puzzle.State.CLAIMED and inventory.rune_count == 1 and inventory.potion_count == before+1 and inventory.energy_potion_count == 1 and reward_events == 1 and not reentrant_claim,"真实 E 一次发完三项奖励，重复和重入均无效")
+	check(puzzle.get_state() == puzzle.State.CLAIMED and inventory.guard_count == 1 and inventory.potion_count == before+1 and inventory.gold == balance+20 and reward_events == 1 and not reentrant_claim,"真实 E 一次发完三项奖励，重复和重入均无效")
 	map.queue_free()
 	await settle()
 	map = new_map()

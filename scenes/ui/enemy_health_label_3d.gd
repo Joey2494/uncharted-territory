@@ -10,12 +10,16 @@ extends Label3D
 var _body_width := 1.2
 var _source: WeakRef
 var _bar: Control
+var _top: Control
+var _caption := ""
+const Codex = preload("res://data/enemy_codex.gd")
 var _current := 0
 var _maximum := 1
 var _recent := 0.0
 static var _bars: Array[WeakRef] = []
 
 class BarPaint extends Control:
+	var caption := ""
 	var ratio := 1.0
 	var current := 0
 	var maximum := 1
@@ -31,14 +35,14 @@ class BarPaint extends Control:
 		fill.bg_color = Color("ed3e38")
 		fill.set_corner_radius_all(1)
 		if ratio > 0: draw_style_box(fill, Rect2(Vector2(1, 13), Vector2((size.x - 2) * ratio, size.y - 14)))
-		var value := get_hp_text()
+		var value := caption+"  "+get_hp_text()
 		var font := ThemeDB.fallback_font
-		var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		draw_string_outline(font, Vector2((size.x - width) * 0.5, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 1, Color.BLACK)
-		draw_string(font, Vector2((size.x - width) * 0.5, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
+		var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string_outline(font, Vector2((size.x - width) * 0.5, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 1, Color.BLACK)
+		draw_string(font, Vector2((size.x - width) * 0.5, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 
 	func get_hp_text() -> String:
-		return ("◆ " if elite else "") + "HP %d/%d" % [current, maximum]
+		return ("◆ " if elite else "") + "♥ %d/%d" % [current, maximum]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,7 +54,19 @@ func _ready() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.size = Vector2(84, 18) if elite else Vector2(72, 17)
 	layer.add_child(_bar)
+	_top = BarPaint.new()
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.size = Vector2(214,21)
+	_top.hide()
+	layer.add_child(_top)
 	_bars.append(weakref(self))
+	update_hp(_current, _maximum)
+
+var _combat_status := ""
+
+func set_combat_status(value: String) -> void:
+	if value == _combat_status: return
+	_combat_status = value
 	update_hp(_current, _maximum)
 
 func update_hp(current: int, maximum: int) -> void:
@@ -60,6 +76,13 @@ func update_hp(current: int, maximum: int) -> void:
 	var ratio := float(_current) / maxi(1, maximum)
 	text = ""
 	if is_instance_valid(_bar):
+		_bar.caption = _caption
+		_top.caption = _caption if _combat_status.is_empty() else _caption + " · " + _combat_status
+		_top.ratio = ratio
+		_top.current = _current
+		_top.maximum = _maximum
+		_top.elite = true
+		_top.queue_redraw()
 		_bar.ratio = ratio
 		_bar.current = _current
 		_bar.maximum = maxi(0, maximum)
@@ -72,20 +95,32 @@ func update_hp(current: int, maximum: int) -> void:
 func _process(delta: float) -> void:
 	_recent = maxf(0, _recent - delta)
 	var source = _source.get_ref() if _source != null else null
-	if is_instance_valid(_bar): _bar.hide()
-	if not is_instance_valid(source):
-		hide()
+	# Keep stable labels on the canvas. Hiding and showing them every tick
+	# invalidates text layout and redraws all glyphs during a moving fight.
+	if not is_instance_valid(source) or _current <= 0 or not source.can_process() or not source.is_visible_in_tree():
+		_conceal()
 		return
 	var target = source.get("_target")
 	var camera := get_viewport().get_camera_3d()
-	visible = _current > 0 and source.can_process() and is_instance_valid(target) and not target.is_dead() and camera != null
-	if not visible: return
-	visible = (show_before_aggro or elite or source.get("_aggro") == true or _recent > 0) and not camera.is_position_behind(global_position)
-	if visible:
-		var ray := PhysicsRayQueryParameters3D.create(camera.global_position, global_position, 1)
-		visible = get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
-	if not visible: return
+	if not is_instance_valid(target) or target.is_dead() or camera == null \
+			or not (show_before_aggro or elite or source.get("_aggro") == true or _recent > 0) \
+			or camera.is_position_behind(global_position):
+		_conceal()
+		return
+	var ray := PhysicsRayQueryParameters3D.create(camera.global_position, global_position, 1)
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		_conceal()
+		return
+	show()
 	var screen := get_viewport().get_visible_rect().size
+	if elite and not source.is_in_group("bosses") and not (source.has_method("is_boss") and source.is_boss()):
+		var index := 0
+		for link in _bars:
+			var preceding = link.get_ref()
+			if preceding == self: break
+			if is_instance_valid(preceding) and is_instance_valid(preceding._top) and preceding._top.visible: index += 1
+		_top.position = Vector2((screen.x-_top.size.x)*0.5,34+index*23)
+		_top.show()
 	if fit_visual_size:
 		var world_scale: Vector3 = source.global_basis.get_scale().abs()
 		var right := camera.global_basis.x * _body_width * maxf(world_scale.x, world_scale.z) * 0.5
@@ -95,6 +130,7 @@ func _process(delta: float) -> void:
 	var gap := 5.0 if _body_width < 1.0 else 8.0
 	var at := camera.unproject_position(global_position) - Vector2(_bar.size.x * 0.5, _bar.size.y + gap)
 	if at.x < 0 or at.x + _bar.size.x > screen.x or at.y < 0 or at.y + _bar.size.y > screen.y:
+		_bar.hide()
 		return
 	# Resolve nearby overhead bars in stable instance order.
 	for w in _bars:
@@ -106,10 +142,19 @@ func _process(delta: float) -> void:
 	_bar.position = at
 	_bar.visible = at.y >= 0
 
+func _conceal() -> void:
+	if visible: hide()
+	if is_instance_valid(_bar) and _bar.visible: _bar.hide()
+	if is_instance_valid(_top) and _top.visible: _top.hide()
+
 func bind_health_source(source: Node, initial_hp: int, maximum: int) -> bool:
 	unbind_health_source()
 	if not is_instance_valid(source) or not source.has_signal("hp_changed"): return false
 	_source = weakref(source)
+	var key := Codex.identify(source)
+	_caption = str(Codex.ENTRIES.get(key,{}).get("name",source.get("boss_name") if source.get("boss_name") != null else "守卫"))
+	minimum_width = maxf(minimum_width,60+_caption.length()*11)
+	maximum_width = maxf(maximum_width,minimum_width)
 	if fit_visual_size: _fit_to_visuals(source)
 	source.connect("hp_changed", update_hp)
 	source.tree_exiting.connect(_on_source_exiting, CONNECT_ONE_SHOT)

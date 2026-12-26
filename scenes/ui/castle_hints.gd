@@ -30,10 +30,6 @@ func _notification(what: int) -> void:
 		guide.hide()
 
 func _process(delta: float) -> void:
-	if host.level_id == 1:
-		card.hide()
-		guide.hide()
-		return
 	if host.get_run_state() != host.RunState.PLAYING or player.is_dead() or not player.can_process():
 		card.hide()
 		guide.hide()
@@ -78,16 +74,18 @@ func _in_combat() -> bool:
 	var progress: Node = world.get_node("RoomProgress")
 	var region: Node3D = world.get_region_at(player.global_position)
 	if region == null: return false
-	var room: StringName = &"l1_crossroads" if region.name == &"Crossroads" else (&"l1_boss" if region.name == &"BossArena" else &"")
+	var room: StringName = {&"Crossroads":&"l1_crossroads",&"BossArena":&"l1_boss",&"DutyRoom":&"copper_guard"}.get(region.name,&"")
 	return not room.is_empty() and progress.get_room_state(room) == progress.RoomState.ACTIVE
 
 func _puzzle_candidate() -> Dictionary:
+	# 轻量引导只保留输错后的纠正反馈，靠近机关本身不弹说明卡。
+	if host.level_id == 1 and (not _retry_pending or _seen.has("puzzle:retry") or puzzle.is_solved()): return {}
 	if puzzle.is_reward_claimed(): return {}
 	if puzzle.is_solved():
 		var chest: Node3D = puzzle.get_node("RewardChest")
 		if not _near_visible(chest,NEAR) or chest.can_interact(player): return {}
 		return {"kind":"puzzle","key":"puzzle:reward","anchor_id":chest.get_instance_id(),"states":[puzzle.State.OPEN],
-			"title":"可选密室","body":"暗门已开启，可查看门后的宝箱补给。"}
+			"title":"可选密室","body":"暗门已开启，去灯龛看看温灰。"}
 	var anchor: Node3D
 	var distance := INF
 	for node: Node3D in [puzzle.get_node("SunRune"),puzzle.get_node("MoonRune"),puzzle.get_node("StarRune")]:
@@ -98,14 +96,15 @@ func _puzzle_candidate() -> Dictionary:
 	if anchor == null: return {}
 	if _retry_pending and puzzle.state in [puzzle.State.READY,puzzle.State.RESETTING]:
 		return {"kind":"puzzle","key":"puzzle:retry","anchor_id":anchor.get_instance_id(),"states":[puzzle.State.READY,puzzle.State.RESETTING],
-			"title":"机关观察","body":"检查门楣石刻与符文图案的联系，再尝试操作。"}
+			"title":"机关观察","body":"回想交接簿上的换岗顺序，再激活天象符文。"}
 	if puzzle.state == puzzle.State.OPENING:
 		return {"kind":"puzzle","key":"puzzle:opening","anchor_id":anchor.get_instance_id(),"states":[puzzle.State.OPENING],
 			"title":"机关响应","body":"石门正在升起，等待通路完全打开。"}
 	return {"kind":"puzzle","key":"puzzle:observe","anchor_id":anchor.get_instance_id(),"states":[puzzle.State.READY],
-		"title":"机关观察 · 可选","body":"先观察门楣上的石刻，再对照符文石上的图案。"}
+		"title":"机关观察 · 可选","body":"对照中庭交接簿上的天象与符文图案。"}
 
 func _supply_candidate() -> Dictionary:
+	if host.level_id == 1: return {}
 	# Let the existing E prompt/tutorial take over at pickup range.
 	if hud.has_pickup_prompt() or hud._tutorial_message in ["interact","rune_pickup"]: return {}
 	var nearest: Node3D
@@ -132,6 +131,7 @@ func _remaining_supplies(group: String) -> Array[Node3D]:
 	return nodes
 
 func _guide_candidate() -> Dictionary:
+	if host.level_id == 1: return {}
 	var region: Node3D = world.get_region_at(player.global_position)
 	if region == null: return {}
 	var group := ""
@@ -145,7 +145,8 @@ func _guide_candidate() -> Dictionary:
 			message = "大厅内有补给"
 			point = world.get_node("Doorways/Entrance").global_position
 		&"Crossroads":
-			if not world.get_node("Gates/CourtyardWestSeal").is_open(): return {}
+			var west: Node3D = world.get_node_or_null("Gates/CourtyardWestSeal")
+			if not west or not west.is_open(): return {}
 			group = "west"
 			phase = "junction"
 			message = "西侧通道有补给"
@@ -230,11 +231,11 @@ func _valid_active() -> bool:
 func _display(delta: float) -> void:
 	%HintCategory.text = _active.title
 	%HintCategory.add_theme_color_override("font_color",Color("f3ce78"))
-	%HintBody.text = _active.body
+	%HintBody.text = preload("res://scripts/integration/game_controls.gd").text(_active.body)
 	%HintProgress.visible = _active.kind == "puzzle"
 	if _active.kind == "puzzle":
 		%HintProgress.text = "符文机关 %d/%d" % [puzzle.progress,puzzle.CORRECT_SEQUENCE.size()]
-		if puzzle.is_solved(): %HintProgress.text = "机关已解开 · 宝箱未领取"
+		if puzzle.is_solved(): %HintProgress.text = "机关已解开 · 灯龛尚未调查"
 	var anchor := get_active_anchor()
 	if anchor == null or not _place_near(anchor):
 		card.hide()

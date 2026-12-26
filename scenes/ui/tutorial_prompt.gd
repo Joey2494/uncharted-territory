@@ -7,10 +7,7 @@ var _symbol: TextureRect
 var _animation := 0.0
 var _lesson := ""
 var _keys: HBoxContainer
-var _caption: Label
 var _title: Label
-var _detail: Label
-var skip_button: Button
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,13 +41,6 @@ func _ready() -> void:
 	_title.add_theme_font_size_override("font_size",13)
 	_title.add_theme_color_override("font_color",Color("e3d6b8"))
 	row.add_child(_title)
-	# Retain ports consumed by existing UI integrations, without visible extra rows.
-	_caption = Label.new()
-	_detail = Label.new()
-	skip_button = Button.new()
-	for child in [_caption,_detail,skip_button]:
-		add_child(child)
-		child.hide()
 	hide()
 
 func set_dock_compact(_compact: bool, text_scale: float = 1.0) -> void:

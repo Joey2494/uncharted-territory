@@ -11,6 +11,7 @@ func _initialize() -> void:
 	check(script != null, "有按步记录本人和残影的机关")
 	if script != null:
 		run(script)
+		check_lamps([])
 	print("LEVEL05_REHEARSAL %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -60,3 +61,23 @@ func check(ok: bool, reason: String) -> void:
 	if not ok:
 		failures += 1
 		printerr("FAIL ", reason)
+
+func check_lamps(order:Array) -> void:
+	const Lamps = preload("res://scenes/dungeon/level05/lamp_score.gd")
+	if order.size()<4:
+		for n in Lamps.DARK:
+			if n not in order: check_lamps(order+[n])
+		return
+	for route in [[1,4,3,9,7],[1,4,6,9,7,1,3]]:
+		var board := Lamps.new()
+		for n in [1,4,3,5]: board.imprint(n)
+		check(board.beats.is_empty() and board.lit.is_empty() and board.echo==0,"五灯未锁时正中重置")
+		for n in route: board.imprint(n)
+		check(board.locked() and not board.done() and board.beats.size()==route.size(),"一次按键只发生一个阶段")
+		for n in Lamps.DARK: check(not board.lit.has(n),"四盏暗灯不通电")
+		board.imprint(3)
+		check(board.pressed.is_empty(),"误压亮灯无效")
+		for i in 4:
+			board.imprint(order[i])
+			board.imprint(order[i])
+			check(board.locked() and board.pressed.size()==i+1 and board.done()==(i==3),"任意顺序、重复按压不重复计数")

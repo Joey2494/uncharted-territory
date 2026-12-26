@@ -14,6 +14,7 @@ var _controller: Node
 var _room_id: StringName
 var _gates: Array[CombatGate] = []
 var _enemy_modes: Dictionary = {}
+var _spawn_points: Dictionary = {}
 var _configured := false
 var _active := false
 var _completed := false
@@ -33,6 +34,7 @@ func configure(player: CharacterBody3D, region: Node3D, controller: Node, room_i
 			valid_enemies = false
 			continue
 		_enemy_modes[enemy] = enemy.process_mode
+		if enemy is Node3D: _spawn_points[enemy] = enemy.global_position
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
 		if not enemy.is_node_ready() or not enemy.has_signal("died") or not enemy.has_method("is_dead"):
 			valid_enemies = false
@@ -97,6 +99,19 @@ func try_activate() -> bool:
 			enemy.process_mode = _enemy_modes[enemy]
 	battle_started.emit(_room_id)
 	return true
+
+## 存档点重试只撤销本次封场。死亡名单、已发奖励和剧情页均由原控制器保留。
+func reset_for_retry() -> void:
+	if not _active or _completed or _stopped: return
+	_release_gates()
+	_active = false
+	for enemy in get_encounter_enemies():
+		if enemy.has_method("reset_pursuit"): enemy.reset_pursuit()
+		if _spawn_points.has(enemy): enemy.global_position = _spawn_points[enemy]
+		enemy.process_mode = Node.PROCESS_MODE_DISABLED
+
+func in_combat() -> bool:
+	return _active and not _completed and not _stopped and _controller.get_remaining_enemies(_room_id) > 0
 
 ## 本局结束后冻结门体并停止存活敌人，忽略后续房间完成信号。
 func stop() -> void:

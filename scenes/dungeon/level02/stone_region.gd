@@ -29,6 +29,8 @@ func _rebuild_geometry() -> void:
 		_mount(wall,maker.wall_mesh(String(name)+String(wall.name),wall.position,size,normal,exploration_room,global_position,dimensions))
 		WORKS.new().wall_art(wall,String(name),normal,maxf(size.x,size.z),exploration_room)
 	_build_habitat(walls,dimensions*0.5)
+	if name in [&"Arrival", &"Hub"]:
+		preload("res://scenes/dungeon/level02/stone_cover.gd").add_outcrops(geometry)
 
 func _protected_ground() -> PackedVector3Array:
 	var result := PackedVector3Array()
@@ -69,7 +71,9 @@ func _build_habitat(walls: Node3D, half: Vector2) -> void:
 	if not exploration_room:
 		var vertical := dimensions.y >= dimensions.x
 		# Shortened passages can be wider than they are long; openings own the lane direction.
-		if (open_north or open_south) and not (open_east or open_west):
+		if open_east and open_west and not (open_north and open_south):
+			vertical = false
+		elif (open_north or open_south) and not (open_east or open_west):
 			vertical = true
 		elif (open_east or open_west) and not (open_north or open_south):
 			vertical = false
@@ -79,7 +83,7 @@ func _build_habitat(walls: Node3D, half: Vector2) -> void:
 			var opposite_open: bool = (open_east if side < 0 else open_west) if vertical else (open_south if side < 0 else open_north)
 			var at := Vector3(side*(half.x-0.12),0,-0.65) if vertical else Vector3(-0.65,0,side*(half.y-0.12))
 			# Tiny room connectors have no space for low hanging silk beside their door mouths.
-			if (dimensions.y if vertical else dimensions.x) < 3.0:
+			if name == &"ShortcutElbow" or (dimensions.y if vertical else dimensions.x) < 3.0:
 				at.y = 1.0 if name == &"BossPass" else 0.6
 			_mount_habitat(walls,maker.corridor(String(name),half,vertical,side,not opposite_open),at)
 		return

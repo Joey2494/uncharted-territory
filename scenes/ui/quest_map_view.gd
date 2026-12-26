@@ -62,6 +62,7 @@ func _draw() -> void:
 	_origin = usable.position+(usable.size-snapshot.bounds.size*_factor)*0.5+pan
 	map_rect = Rect2(_origin,snapshot.bounds.size*_factor)
 	for path in snapshot.paths:
+		if path.get("overlay",false): continue
 		var color := Color("426b68") if path.optional else Color("626657")
 		if not path.open: color = Color("403a34")
 		_floor(path,color,Color("827653") if path.open else Color("6c5145"))
@@ -72,8 +73,15 @@ func _draw() -> void:
 		if room.visited:
 			floor_color = Color("273d3a") if room.optional else Color("44483b")
 		_floor(room, floor_color, edge)
+	for path in snapshot.paths:
+		if path.get("overlay",false): _floor(path, Color("479485"),Color("87e0cc"))
 	for polygon: PackedVector2Array in snapshot.get("obstacles",[]):
-		draw_colored_polygon(_project_polygon(polygon),Color("111510"))
+		var projected := _project_polygon(polygon)
+		# 斜杆在小地图的像素精度下可能只剩一条线，保留轮廓即可。
+		if projected.size()>=3 and not Geometry2D.triangulate_polygon(projected).is_empty():
+			draw_colored_polygon(projected,Color("111510"))
+		elif projected.size()>=2:
+			draw_polyline(projected,Color("111510"),1.0)
 	for device: Dictionary in snapshot.get("devices",[]):
 		var at := project(device.point)
 		var r := 2.5*text_scale
@@ -99,7 +107,12 @@ func _draw() -> void:
 	draw_circle(player,7*text_scale,Color("122028"))
 	draw_circle(player,4*text_scale,Color("73d5ec"))
 	draw_line(player,player+Vector2(0,-12*text_scale),Color("73d5ec"),2*text_scale,true)
-	for room in snapshot.rooms: _room_label(room)
+	for room in snapshot.rooms:
+		_room_label(room)
+		var corner := project(room.bounds.position)+Vector2(3,12)
+		if room.has("letter"):
+			draw_string_outline(_font,corner,room.letter,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,Color.BLACK)
+			draw_string(_font,corner,room.letter,HORIZONTAL_ALIGNMENT_LEFT,-1,12,GOLD)
 	var font_size := roundi(12*text_scale)
 	draw_string(_font,Vector2(size.x-50*text_scale,24*text_scale),"↑ 北",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("bcb9a0"))
 
@@ -112,7 +125,7 @@ func _room_label(room: Dictionary) -> void:
 	var width := maxf(font_size*2.2,rect.size.x-6)
 	var lines: Array[String] = []
 	var line := ""
-	var caption := String(room.name)
+	var caption := String(room.name).trim_prefix(str(room.get("letter",""))+" ")
 	for character in caption:
 		if not line.is_empty() and _font.get_string_size(line+character,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > width:
 			lines.append(line)

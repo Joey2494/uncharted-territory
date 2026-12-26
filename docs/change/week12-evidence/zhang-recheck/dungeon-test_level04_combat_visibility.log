@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SHADE_MAP_PROBE real_actors=2 decoys=2 map_marks=4 real_shade_mark=1 decoy_marks=2
+CAMERA_PROBE size=(1280, 720) player_visible=true boss_visible=true boss_can_see=true distance=10.0001802444458 native_attack_reach=12.0 J_size=(101.92, 101.92) fov=61.8690299987793
+CAMERA_PROBE size=(720, 720) player_visible=true boss_visible=true boss_can_see=true distance=10.0001802444458 native_attack_reach=12.0 J_size=(101.92, 101.92) fov=86.6232986450195
+CAMERA_PROBE size=(480, 800) player_visible=true boss_visible=true boss_can_see=true distance=10.0001802444458 native_attack_reach=12.0 J_size=(101.92, 101.92) fov=114.551162719727
+PORTRAIT_WALK viewport=(720.0, 1200.0) max_screen_offset=0.07649618387222 max_lens_step=0.70166015625 travel=3.08333349227905
+LEVEL04_COMBAT_VISIBILITY_RESULT failures=2
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

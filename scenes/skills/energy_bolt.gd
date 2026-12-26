@@ -74,15 +74,22 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 	var step_distance := minf(_speed * delta, _max_distance - _travelled)
-	var collision := move_and_collide(_direction * step_distance, false, 0.001, true)
-	if collision != null:
+	var motion := _direction * step_distance
+	var collision := move_and_collide(motion, false, 0.001, true)
+	var collider := collision.get_collider() as Node if collision != null else null
+	if collider != null:
 		_resolved = true
 		set_physics_process(false)
-		var collider := collision.get_collider() as Node
 		impacted.emit(collider)
+		if is_instance_valid(collider) and collider.has_method("take_hit_at"):
+			collider.take_hit_at(_damage,global_position - _direction)
+			_show_impact()
+			return
 		if is_instance_valid(collider) and collider.has_method("get_combat_actor"):
 			collider = collider.get_combat_actor()
-		if is_instance_valid(collider) and collider.has_method("take_direct_damage"):
+		if is_instance_valid(collider) and collider.has_method("take_bolt_damage"):
+			collider.take_bolt_damage(_damage, weapon_id)
+		elif is_instance_valid(collider) and collider.has_method("take_direct_damage"):
 			collider.call("take_direct_damage", _damage, global_position - _direction)
 		elif is_instance_valid(collider) and collider.has_method("take_damage"):
 			collider.call("take_damage", _damage)
@@ -95,6 +102,7 @@ func _physics_process(delta: float) -> void:
 				var ember := Node.new()
 				ember.name = "WeaponEmber"
 				ember.set_script(preload("res://scenes/weapons/weapon_ember.gd"))
+				ember.remaining = weapon_stats.get("ember_delay",1.0)
 				ember.damage = weapon_stats.get("ember_damage",1)
 				collider.add_child(ember)
 		_show_impact()

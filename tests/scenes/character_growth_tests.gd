@@ -31,6 +31,9 @@ func run() -> void:
 	await frames(14)
 	var host: Node = current_scene
 	var page: Control = host.get_node("MenuNavigation").character_select
+	# Exercise the presentation contract without the production wallet adapter.
+	page.growth.set_data_provider(Callable())
+	page.growth.set_upgrade_handler(Callable())
 	check(not host.has_node("UpgradeUI"),"No upgrade functionality is attached to battle HUD")
 	page.show_selection("knight")
 	await frames()

@@ -12,6 +12,8 @@ var _imprint_band: StandardMaterial3D
 func _ready() -> void:
 	collision_mask = 0
 	add_to_group("world_interactables")
+	if station_id in [&"watch_lamp", &"king_left", &"king_right"] or String(station_id).begins_with("ward"):
+		add_to_group("combat_story_interaction")
 	if kind == &"imprint":
 		# 地印齐平铺设，角色能踩到印心。铜环不占据实体碰撞层。
 		collision_layer = 0
@@ -60,6 +62,10 @@ func can_interact(actor: CharacterBody3D) -> bool:
 		return false
 	var offset := global_position - actor.global_position
 	var radius := 0.96 if kind == &"imprint" else 1.85
+	if station_id == &"shelf":
+		# 站在柜体正面和铜印之间都能取书，背后与两侧不能穿柜操作。
+		if offset.z < -1.15 or offset.z > 2.15 or absf(offset.x) > 1.9: return false
+		radius = 2.9
 	if absf(offset.y) > 1.3 or Vector2(offset.x, offset.z).length_squared() > radius * radius:
 		return false
 	var at := actor.global_position + Vector3.UP * 0.82
@@ -68,7 +74,7 @@ func can_interact(actor: CharacterBody3D) -> bool:
 		PhysicsRayQueryParameters3D.create(at, end, 1, [get_rid(), actor.get_rid()])).is_empty()
 
 func get_interaction_prompt() -> String:
-	return "[E] " + title
+	return "[%s] " % preload("res://scripts/integration/game_controls.gd").key("interact") + title
 
 func try_interact(actor: CharacterBody3D) -> bool:
 	return can_interact(actor) and world.perform_control(station_id)

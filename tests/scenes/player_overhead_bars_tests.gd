@@ -30,7 +30,7 @@ func run() -> void:
 	check(bars != null, "玩家接入头顶悬浮条")
 	if bars == null:
 		quit(1); return
-	check(bars.get_child_count() == 4, "上下两条与各自的数值标签")
+	check(bars.get_child_count() == 2 and not bars.hp_bar.show_percentage and not bars.energy_bar.show_percentage, "头顶只有红蓝两条，不重复 HUD 的数字")
 	var hp: ProgressBar = bars.hp_bar
 	var energy: ProgressBar = bars.energy_bar
 	check(hp is ProgressBar and energy is ProgressBar, "使用与Boss血条一致的进度条填充")
@@ -43,21 +43,19 @@ func run() -> void:
 		check(background.bg_color == Color("111519") and background.border_color == Color.WHITE
 			and background.border_width_left == 1 and background.get_corner_radius(0) == 4, "深色圆角底槽与白色边框")
 	check(hp.position.y < energy.position.y and is_equal_approx(hp.size.x, energy.size.x), "两条上下排列且等宽")
-	check(bars.hp_text.text == "%d/%d" % [player.hp,player.max_hp] and bars.energy_text.text == "%s/%s" % [bars._number(player.energy),bars._number(player.max_energy)], "首次显示真实当前值与上限")
-	check(bars.hp_text.position.x >= hp.get_rect().end.x and bars.energy_text.position.x >= energy.get_rect().end.x, "数值在各条右侧且不压住填充")
-	check(not bars.hp_text.get_rect().intersects(bars.energy_text.get_rect()), "上下数值不重叠")
+
 	check(is_equal_approx(hp.value, 1.0) and is_equal_approx(energy.value, 1.0), "满值时填充完整")
 
 	check(player.take_direct_damage(1, player.global_position + Vector3.RIGHT), "真实受伤改变生命")
 	check(is_equal_approx(hp.value, float(player.hp) / float(player.max_hp)), "生命条随真实生命实时更新")
-	check(bars.hp_text.text == "%d/%d" % [player.hp,player.max_hp], "真实受伤后生命数值同步")
+
 	check(player.spend_energy(2.0), "真实消耗魔力")
 	check(is_equal_approx(energy.value, player.energy / player.max_energy), "魔力条随真实魔力实时更新")
-	check(bars.energy_text.text == "%s/%s" % [bars._number(player.energy),bars._number(player.max_energy)], "真实消耗后魔法数值同步")
+
 	player.energy_changed.emit(12.5,75.25)
-	check(bars.energy_text.text == "12.5/75.25", "小数魔法值及上限正确显示")
+	check(is_equal_approx(energy.value,12.5/75.25),"小数魔法值按实际比例显示")
 	player.energy_changed.emit(0.0,75.25)
-	check(energy.value == 0.0 and bars.energy_text.text == "0/75.25", "魔法耗尽仍显示空槽及零值")
+	check(energy.value==0.0 and energy.visible,"耗尽时仍显示空槽")
 	player.energy_changed.emit(player.energy,player.max_energy)
 
 	var before_move := hp.position
@@ -82,7 +80,7 @@ func run() -> void:
 	camera.global_position = player.global_position + Vector3(0,2,10)
 	camera.look_at(camera.global_position + Vector3.BACK)
 	await frames(3)
-	check(not hp.visible and not energy.visible and not bars.hp_text.visible and not bars.energy_text.visible, "人物在镜头背后时条与数值同时隐藏")
+	check(not hp.visible and not energy.visible, "人物在镜头背后时两条同时隐藏")
 	camera.set_process(true)
 
 	if FileAccess.file_exists(PROFILE.override_path): DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE.override_path))

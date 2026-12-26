@@ -1,4 +1,5 @@
 extends Node3D
+const InputKeys = preload("res://scripts/integration/game_controls.gd")
 ## F6 trial. Local kills unlock the viewer only until this scene is closed.
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const FONT = preload("res://scenes/ui/dungeon_font.tres")
@@ -189,7 +190,7 @@ func load_trial(index: int) -> void:
 	_action.text = "开战  Enter"
 	_action.show()
 	_state.text = "待战"
-	_line.text = _hints[selected] + "    WASD 移动  ·  J 攻击  ·  Space 闪避  ·  L 技能"
+	_line.text = _hints[selected] + "    %s 移动  ·  %s 攻击  ·  %s 闪避  ·  %s 技能" % [InputKeys.caps("W A S D"),InputKeys.key("attack"),InputKeys.key("dodge"),InputKeys.key("character_skill")]
 	arena.follow(player.position, actor.position)
 
 func _update_enemy_hp(current: int, maximum: int) -> void:

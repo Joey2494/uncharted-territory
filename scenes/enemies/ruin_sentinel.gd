@@ -12,7 +12,8 @@ const BOLT: PackedScene = preload("res://scenes/skills/EnemyEnergyBolt.tscn")
 
 var _charging := false
 var _shot_remaining := 0.0
-var _shot_cooldown := 0.0
+var _shot_cooldown := 1.65
+var _recovery := 0.0
 var _shot_direction := Vector3.FORWARD
 var _warning: MeshInstance3D
 
@@ -24,7 +25,7 @@ func _ready() -> void:
 	var lane := BoxMesh.new()
 	lane.size = Vector3(0.55, 0.025, projectile_range)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.1, 0.75, 1, 0.35)
+	material.albedo_color = Color(1.0, 0.13, 0.03, 0.48)
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lane.material = material
@@ -43,18 +44,22 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y + get_gravity().y * delta
 	_hurt_remaining = maxf(0.0, _hurt_remaining - delta)
 	_shot_cooldown = maxf(0.0, _shot_cooldown - delta)
+	_recovery = maxf(0, _recovery-delta)
 	if not _has_live_target():
 		_cancel_shot()
 		state = State.IDLE
 	elif _hurt_remaining > 0.0 or _control_remaining > 0.0:
 		_cancel_shot()
 		state = State.HURT
+	elif _recovery > 0:
+		state = State.IDLE
 	elif _charging:
 		_shot_remaining = maxf(0.0, _shot_remaining - delta)
 		if _shot_remaining == 0.0:
 			_release_shot()
 	else:
 		_update_ranged_pursuit()
+		if state == State.CHASE: Motion.steer(self, _target.global_position, delta)
 	move_and_slide()
 
 
@@ -84,7 +89,7 @@ func _update_ranged_pursuit() -> void:
 			_warning.scale.z = length / projectile_range
 			_warning.rotation.y = atan2(-direction.x, -direction.z)
 			_warning.position = direction * length * 0.5 + Vector3.UP * 0.04
-			_warning.show()
+			_warning.hide()
 		else:
 			state = State.IDLE
 	else:
@@ -96,13 +101,17 @@ func _update_ranged_pursuit() -> void:
 
 func _release_shot() -> void:
 	_cancel_shot()
-	_shot_cooldown = shot_recovery
+	_recovery = 0.8
+	_shot_cooldown = maxf(shot_recovery, 1.8)
 	var bolt := BOLT.instantiate() as CharacterBody3D
 	get_parent().add_child(bolt)
 	bolt.global_position = global_position + Vector3.UP
 	bolt.launch(_shot_direction, shot_damage, projectile_speed, projectile_range, self)
 	shot_fired.emit(bolt)
 
+
+func cancel_combat() -> void:
+	_cancel_shot()
 
 func _cancel_shot() -> void:
 	_charging = false

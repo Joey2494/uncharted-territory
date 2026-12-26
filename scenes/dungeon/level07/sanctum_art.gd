@@ -239,7 +239,7 @@ func _floating_islands() -> void:
 	rng.seed=7026
 	for i in 22:
 		var angle:=i*TAU/22.
-		var radius:=rng.randf_range(23.,40.)
+		var radius:=rng.randf_range(36.,46.)
 		var p:=Vector3(cos(angle)*radius,rng.randf_range(.4,6.),sin(angle)*radius)
 		var root:=Node3D.new()
 		root.name="FloatingStrata"
@@ -255,7 +255,7 @@ func _floating_islands() -> void:
 			Art.ellipsoid(root,Vector3(0,.4,0),Vector3(.08,.24,.08),moon)
 
 func _geological_outcrops() -> void:
-	var points: Array[Vector2]=[Vector2(-10.3,-4.3),Vector2(-8.9,-5.66),Vector2(6.3,-9.6),Vector2(7.85,-8.25),Vector2(-2.8,11.5),Vector2(-.8,11.82)]
+	var points: Array[Vector2]=world.Ice.OUTCROPS
 	for i in points.size():
 		var at: Vector3=world.pos(points[i])
 		_rock(self,at+Vector3.UP*.42,Vector3(.84,.70,.78),slate,i+120)
@@ -469,12 +469,23 @@ func _batch_static() -> void:
 func _process(delta: float) -> void:
 	if world==null: return
 	elapsed+=delta
+	# 外围三个独立房间看不到湖面光尘。回到古灯区后恢复。
+	var on_lake:bool=not world.route.RAD.has(world.current) or victory_lighting
+	if dust.emitting!=on_lake: dust.emitting=on_lake
+	if not on_lake:
+		core_light.hide()
+		pact_light.hide()
+		for source in lamp_lights: source.hide()
+		return
+	core_light.show()
+	pact_light.show()
 	for i in floaters.size():
 		floaters[i].position.y=floaters[i].get_meta("rest_height")+sin(elapsed*.18+i*1.7)*.13*(1.-maxf(0.,victory_calm))
 	for i in 3:
+		lamp_lights[i].visible=world.lamps[i].visible or victory_lighting
 		lamp_lights[i].light_energy=lerpf(lamp_lights[i].light_energy,.5 if world.lamps[i].visible else .0,minf(1,delta*2.))
 	for i in core_rings.size(): core_rings[i].rotation.y+=delta*(.035+i*.009)*(1.-maxf(0.,victory_calm))
-	var linked: bool=world.step>=world.Step.SIGNAL
+	var linked: bool=world.route.shortcuts
 	core.get_node("SummitSignal").visible=linked and not victory_lighting
 	core_light.light_energy=lerpf(core_light.light_energy,1.05 if linked else .6,minf(1,delta))
 	pact_light.light_energy=lerpf(pact_light.light_energy,.85 if world.soothed else .0,minf(1,delta))
@@ -483,7 +494,7 @@ func _process(delta: float) -> void:
 		for i in lamp_lights.size(): lamp_lights[i].light_energy=victory_lamps[i]
 	for actor: Node3D in actor_views:
 		var view: Node3D=actor_views[actor]
-		if not actor.is_dead():
+		if actor.is_encounter_active():
 			var t: float=1.-actor.wind/maxf(.01,actor.duration)
 			view.pose(1 if actor.wind>0 else 0,t if actor.wind>0 else 0.,actor.velocity.length(),delta)
 			if actor.chief and actor.phase==2 and not _wounded:

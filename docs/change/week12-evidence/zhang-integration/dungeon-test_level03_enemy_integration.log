@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL 符文短杖按 J 发射，每发消耗十点法力
+FAIL 符文弹通过第三关敌人的实体命中并造成两点伤害
+FAIL 旅人按 L 战斗补给，回满所缺法力并进入十二秒冷却
+FAIL 法杖按 K 使用一瓶星蓝药剂恢复二十点法力
+LEVEL03_ENEMY_INTEGRATION: 64 checks, 4 failures

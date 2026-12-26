@@ -94,6 +94,7 @@ func open_map() -> bool:
 	if root.visible or not _can_open(): return false
 	if not host.set_paused(true): return false
 	_owns_pause = true
+	if host.get_node_or_null("RunSafety"): host._safety.acknowledge("open_map")
 	host._commerce.pause_menu.hide()
 	tracker.refresh()
 	view.zoom = 1.0
@@ -110,6 +111,7 @@ func _open_journal() -> void:
 	root.hide()
 	host._story.reader.closed.connect(_return_from_journal,CONNECT_ONE_SHOT)
 	host._story.open_journal()
+	if host.get_node_or_null("RunSafety"): host._safety.acknowledge("open_journal")
 
 func _return_from_journal() -> void:
 	if _owns_pause and host.get_run_state() == host.RunState.PAUSED:
@@ -142,6 +144,7 @@ func _input(event: InputEvent) -> void:
 		host._commerce.pause_menu.hide()
 		host._story.reader.closed.connect(func(): host.set_paused(false), CONNECT_ONE_SHOT)
 		host._story.open_journal()
+		if host.get_node_or_null("RunSafety"): host._safety.acknowledge("open_journal")
 		get_viewport().set_input_as_handled()
 
 func _refresh() -> void:
@@ -163,5 +166,5 @@ func _refresh() -> void:
 		note.text = "房间显示完整中文名称；青色为支线，✓ 为已完成。悬停查看机关和锁因；滚轮缩放、拖动平移、右键复位。%s / Esc 返回。" % Keys.key("open_map")
 	location.text = "你的位置："+view.snapshot.location
 	var target: Dictionary = view.snapshot.target
-	objective.text = "主线目标已全部完成" if target.is_empty() else "主线目标：%s\n%s  %s" % [target.name,target.action,target.quantity]
+	objective.text = "主线目标已全部完成" if target.is_empty() else "主线目标：%s\n%s  %s" % [target.get("place",target.name),target.action+" ["+target.key+"]",target.quantity]
 	view.queue_redraw()

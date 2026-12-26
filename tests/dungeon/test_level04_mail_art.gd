@@ -31,6 +31,9 @@ func go(local: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("G")+local
 	world.player.velocity = Vector3.ZERO
 	await frames(8)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func use(id: String) -> void:
@@ -38,6 +41,9 @@ func use(id: String) -> void:
 	world.player.global_position = station.global_position+Vector3(1.1,0.05,0.6)
 	world.player.velocity = Vector3.ZERO
 	await frames(6)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	check(station.can_interact(world.player) and host._items.try_interact_nearest(),"Nearest E interaction still operates "+id)
 	await frames(3)
 func boot() -> void:
@@ -62,15 +68,16 @@ func run() -> void:
 	check(art.hooks.size() == 1 and art.drive_gears.size() == 3,"Suspended hook and three drive gears are present")
 	check(world.mail.route == PackedVector3Array([world.layout.room_center("G")+Vector3(0,2.2,-1.5),world.layout.room_center("G")+Vector3(0,2.6,-9),world.layout.room_center("H")+Vector3(-5,2.6,4),world.layout.room_center("H")+Vector3(-5,2.6,-4),world.layout.room_center("I")+Vector3(3,2.2,7.4)]),"Exact original five-point transport route is retained")
 	await go(Vector3(4.3,0.05,1.0))
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Workshop preserves unified camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Workshop preserves unified camera scale")
 	await capture("workshop-entrance")
 	await go(Vector3(0,0.05,3.3))
 	await capture("rail-maintenance")
 	var energy: int = world.inventory.get_count(ITEMS.ENERGY_POTION)
 	var guards: int = world.inventory.get_count(ITEMS.GUARD_RUNE)
+	var cards: int = world.inventory.get_count(ITEMS.REVIVAL_CARD)
 	await use("mail_send")
 	check(world.mail.state == world.mail.State.TRAVELLING and not world.mail.available(&"mail_take"),"Sending still excludes immediate pickup")
-	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy,"Sending does not grant the delivery reward early")
+	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy and world.inventory.get_count(ITEMS.REVIVAL_CARD) == cards,"Sending does not grant the delivery reward early")
 	await frames(18)
 	await capture("cart-departure")
 	var map: CanvasLayer = host._hud.get_node("LevelObjective").quest_map
@@ -90,19 +97,28 @@ func run() -> void:
 	world.player.global_position = world.layout.room_center("H")+Vector3(0,0.05,6)
 	world.player.velocity = Vector3.ZERO
 	await frames(4)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	for tick in 480:
 		if world.mail.state == world.mail.State.ARRIVED: break
 		await frames(1)
 	check(world.mail.state == world.mail.State.ARRIVED and world.mail.cart.position.is_equal_approx(world.mail.route[-1]),"Actual cart reaches the original dome delivery point")
 	await use("mail_receive")
 	check(world.mail.state == world.mail.State.RECEIVED and not world.mail.cargo.visible,"Actual receipt hides only the original cargo")
-	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy+1 and world.inventory.get_count(ITEMS.GUARD_RUNE) == guards+1,"Delivery still grants exactly its original supplies")
+	check(world.inventory.get_count(ITEMS.REVIVAL_CARD) == cards+1 and world.inventory.get_count(ITEMS.ENERGY_POTION) == energy and world.inventory.get_count(ITEMS.GUARD_RUNE) == guards,"Delivery trades the local supply bundle for exactly one revival card")
 	check(not world.use_station(&"mail_receive"),"Repeated delivery receipt stays blocked")
 	await boot()
 	energy = world.inventory.get_count(ITEMS.ENERGY_POTION)
+	guards = world.inventory.get_count(ITEMS.GUARD_RUNE)
+	cards = world.inventory.get_count(ITEMS.REVIVAL_CARD)
+	var health: int = world.inventory.get_count(ITEMS.HEALTH_POTION)
+	var attacks: int = world.inventory.get_count(ITEMS.ATTACK_RUNE)
 	await use("mail_take")
 	check(world.mail.state == world.mail.State.TAKEN and not world.mail.cargo.visible,"Immediate pickup still takes the original cargo")
-	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy+1 and not world.use_station(&"mail_send"),"Immediate pickup grants one potion and blocks later dispatch")
+	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy+2 and world.inventory.get_count(ITEMS.HEALTH_POTION) == health+2,"Immediate pickup grants two of each potion")
+	check(world.inventory.get_count(ITEMS.ATTACK_RUNE) == attacks+10 and world.inventory.get_count(ITEMS.GUARD_RUNE) == guards+10,"Immediate pickup grants ten of each rune")
+	check(world.inventory.get_count(ITEMS.REVIVAL_CARD) == cards and not world.use_station(&"mail_send"),"Immediate pickup excludes the revival card and blocks later dispatch")
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()

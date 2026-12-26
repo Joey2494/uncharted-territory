@@ -3,6 +3,7 @@ extends SceneTree
 const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
 const CHARACTERS = preload("res://scenes/player/character_catalog.gd")
+const Dispatch := preload("res://tests/dungeon/dispatch_steps.gd")
 const THIRD := "res://scenes/dungeon/Level03Run.tscn"
 var host: Node
 var checks := 0
@@ -61,6 +62,9 @@ func go(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	await frames()
+	for frame in 80:
+		if not host._player.has_meta("arrival_protection") or paused: break
+		await physics_frame
 
 func second_to_third() -> void:
 	PROFILE.set_selected_character("lan")
@@ -90,8 +94,12 @@ func second_to_third() -> void:
 				if enemy.name.begins_with(room): check(enemy.take_damage(999), "清除二关守卫 " + String(enemy.name))
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		if room == "Relay":
+			await go(map.dispatch.nest.global_position + Vector3(0,0.05,1.1))
+			check(host._items.try_interact_nearest(),"取幼蛛巢中的导线")
 			await go(map.get_node("Devices/Relay").global_position + Vector3(0, 0.05, 1.35))
-			check(host._items.try_interact_nearest(), "真实交互启动二关导能")
+			check(host._items.try_interact_nearest() and Dispatch.wire(map),"拼接导线并启动二关导能")
+		if room == "Antechamber":
+			check(await Dispatch.authorize(self,map),"完成勘验、签发调度单并核验道岔")
 		await create_timer(1.1).timeout
 	check(not host.get_node("MenuNavigation").progress.is_completed(&"level2"), "仅击败二关 Boss 不能伪造二关通关记录")
 	var exit_point: Vector3 = map.get_node("ExitArea").global_position
@@ -159,31 +167,74 @@ func third_route() -> void:
 	await use_station(&"tide")
 	await clear_room(&"E")
 	await clear_room(&"F")
-	await use_station(&"charge")
+	for i in 4: await use_station(&"charge")
+	check(map.devices.pressure == 0 and map.get_storage_state() == 0, "四连按过压并泄气复位")
+	for i in 3: await use_station(&"charge")
+	await frames(90)
+	check(map.devices.pressure == 4 and map.get_storage_state() == 1, "三涨一停，压力稳定在第四格")
 	await use_station(&"tide")
 	check(map.get_hud_objective().title.contains("升高水位"), "提前降潮但未开手柄时先提示升潮才能到达 F")
 	await use_station(&"tide")
 	await use_station(&"highwalk")
 	await go(map.get_node("Rooms/H").global_position + Vector3(0, 0.05, 2))
-	check(map.get_hud_objective().category == "支线任务" and map.get_hud_objective().title.contains("西返 F"), "花园提示可选奖励和明确返程方向")
+	check(map.get_hud_objective().category == "支线任务" and map.get_hud_objective().title.contains("移灯"), "花园提示可选日影锁")
 	await use_station(&"tide")
 	await use_station(&"director")
-	# 最终守卫允许测试定位；泄压仍是不可绕过的独立胜利条件。
-	await clear_room(&"G")
+	await go(map.get_node("Rooms/G").global_position)
+	check(not host._boss.is_encounter_active(), "玩家强行进入 G 时无权绕过泄压和井壁")
 	await go(map.get_node("Rooms/J").global_position)
 	host._on_exit_reached()
-	check(host.get_run_state() == host.RunState.PLAYING, "G 清场及出口重叠不能绕过 I 泄压")
+	check(host.get_run_state() == host.RunState.PLAYING, "G 和出口重叠不能绕过 I 泄压")
 	var letter: Node3D = map.get_node("ShoreExperiment/half_list")
-	check(not letter.visible and not host._story.has_evidence("shore_shift"),"切潮与清场均不提前揭露岸石实验")
+	check(not letter.visible and not host._story.has_evidence("shore_shift"),"切潮与清场均不提前揭露搜查清单")
 	await clear_room(&"I")
 	await use_station(&"release")
 	check(map.get_storage_state() == 2 and host.get_run_state() == host.RunState.PLAYING, "真实泄压仍不能替代实际出口")
 	await frames(65)
 	check(letter.visible and host._story.has_evidence("shore_shift"),"亲手泄压才露出信件并更新手记")
-	for rock: Node3D in host._story.chapter._rocks:
-		check(is_equal_approx(rock.position.x,-0.03),"井口与检视槽里的缺角石都越过刻线")
 	for mark: Node3D in host._story.chapter._tide_marks:
-		check(is_equal_approx(mark.position.y,0.20),"岸石靠近时水位同步下降")
+		check(is_equal_approx(mark.position.x,0.40),"井口与检视槽均显示刻度 12")
+	check(map.devices._pulse_dials.size() == 2 and map.devices.clock > 0.0,"B、I 的小潮门指针在战前即运转")
+	await use_station(&"tide")
+	await frames(43)
+	check(map.devices.waterline() == 2 and map.devices._tide_mark.text == "水线 2" and not letter.visible,"泄压后回访 H，水线重新涨到 2")
+	for mark: Node3D in host._story.chapter._tide_marks:
+		check(is_equal_approx(mark.position.x,-0.60),"涨潮时两把实物潮尺回到刻度 2")
+	await go(Vector3(-5.50,0.05,-24.25))
+	check(host._items.try_interact_nearest() and not map.devices.brick_open and map.devices.misses == 0,"涨潮时井壁在水里，不得提前撬砖")
+	await use_station(&"tide")
+	check(map.devices.waterline() == 12 and letter.visible and map.get_storage_state() == 2,"再退潮保留原泄压进度")
+	map.devices.clock = 1.0
+	await frames(2)
+	check("涨潮前" in map.devices._pulse_labels[0].text and not map.devices._jet.get_child(6).visible,"战前潮尺预告与潮沟同步")
+	map.devices.clock = 5.0
+	await frames(2)
+	check("冲刷" in map.devices._pulse_labels[0].text and map.devices._jet.get_child(6).visible,"战前潮尺青灯与实际水流同步")
+	await go(Vector3(-5.50,0.05,-28))
+	check(host._items.try_interact_nearest() and map.devices.misses == 0,"旧撬痕不累计惊醒")
+	await go(Vector3(-5.50,0.05,-24.25))
+	check(host._items.try_interact_nearest() and map.devices.brick_open,"第九块开砖")
+	await frames(36)
+	check(not host._boss.is_encounter_active() and not map.is_exit_open(), "撬砖后取机前仍可探索")
+	await go(map.get_node("lamp_machine").global_position + Vector3(0,0.05,1.1))
+	check(host._items.try_interact_nearest(), "E 接过灯机")
+	await frames(100)
+	check(host._story._battle_page == "workshop_alarm" and host._story.reader.required_read and not map.is_exit_open(), "灯机强制警报且门仍锁")
+	await create_timer(0.6).timeout
+	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self,host._story.reader)
+	await frames(8)
+	var boss: CharacterBody3D = host._boss
+	check(map.devices.alarm_read and boss.is_encounter_active(),"读完警报才唤醒沙缚王")
+	boss.global_position = Vector3(0,0.05,-25)
+	map.devices.clock = (floori(map.devices.clock/map.devices.TIDE_PERIOD)+1)*map.devices.TIDE_PERIOD+4.6
+	await frames(2)
+	var hp: int = boss.hp
+	check(boss.washed > 7.8 and boss.take_damage(1) and boss.hp == hp-2, "引入潮沟后沙甲消失，实伤翻倍")
+	boss.take_damage(ceili(boss.max_hp * 0.25))
+	await frames(6)
+	check(boss._phase_two and host._items.try_interact_nearest() and boss.reminded, "二阶段 E 交工牌")
+	await clear_room(&"G")
+	check(map.devices.battle_read and map.is_exit_open(),"授予通路需同时读完警报和战后剧情")
 	# 仅让钱包存档写入失败，保持同一档案的内存余额和本局结算身份。
 	var profile_path: String = PROFILE.override_path
 	PROFILE.override_path = "user://third-missing-%d/profile.cfg" % Time.get_ticks_usec()

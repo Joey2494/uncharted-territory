@@ -1,8 +1,9 @@
 extends CanvasLayer
-## 独立预览显示当前位置、潮位和供电反馈。Esc 暂停，Tab 打开路线图。
+## 独立预览显示当前位置、潮位和供电反馈。Esc 暂停，地图键打开路线图。
 
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const MAP := "　　　　　　　　　J 远航出口\n　　　　　　　　　│\n　　　　　　I　　G 中心闸庭　F 蓄能工房 ─ H\n　　　　　　│　　│　　　╱　│\nD 折流廊 ─ C ─ B 中央潮井 ─ E 浮栈战区\n　　　　　　　　　│\n　　　　　　　　　A 入口检修台"
-const GUIDE := "主线：低潮西路 C、D；高潮东路 E、F。F 向西是返程高架，向东的 H 花园奖励可跳过。\nF 手柄可同时打开 C–I 维修门和两潮位通行的 F–B 高架。\nD 的 △ 端口接 F；□ 端口接 I。储能器在输入中断时仍保留能量。\nI 泄压后经 C 回 B，穿过北闸去 G。A 有生命药剂，F 西侧有星蓝药剂，北闸后左侧有守护符文。B 的重置台需要按两次 E 确认。"
+const GUIDE := "主线：低潮西路 C、D；高潮东路 E、F。F 三涨一停。向西可返回 B，向东到 H 见日影锁。\nF 手柄可同时打开 C–I 维修门和两潮位通行的 F–B 高架。\nD 的 △ 端口接 F；□ 端口接 I。储能器在输入中断时仍保留能量。\nI 泄压后经 C 回 B，穿过北闸去 G。沿西壁，从水线往上数第三块砖，按 E 撬开。潮水能洗去沙甲。B 重置需要二次确认。"
 
 var _level: Node3D
 var _player: CharacterBody3D
@@ -55,7 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open("pause")
 		else:
 			_close()
-	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_TAB:
+	elif Keys.pressed(event,"open_map"):
 		if _mode == "guide":
 			_close()
 		elif _mode.is_empty():
@@ -99,7 +100,7 @@ func _build() -> void:
 	bottom.add_child(details)
 	_prompt = _label(details, "", 18, Color("ffdf9e"))
 	_message = _label(details, "", 16, Color("f1f6ff"))
-	_label(details, "WASD 移动   Shift 奔跑   J 攻击   K/L 技能   空格 闪避   E 交互\nR 药剂   F 强化   Tab 路线图   Esc 暂停", 15, Color("b7c9d3"))
+	_label(details, Keys.caps("W A S D 移动   Shift 奔跑   J 攻击   K 充能   L 技能   SPACE 闪避   E 交互") + "\n" + Keys.caps("R 药剂   F 强化   M 路线图   Esc 暂停"), 15, Color("b7c9d3"))
 
 	_overlay = ColorRect.new()
 	_overlay.color = Color("0d1722e8")
@@ -163,7 +164,7 @@ func _open(mode: String) -> void:
 	match mode:
 		"guide":
 			_title.text = "潮汐工坊路线图"
-			_body.text = MAP + "\n\n" + GUIDE
+			_body.text = MAP + "\n\n" + Keys.text(GUIDE)
 		"pause":
 			_title.text = "探索暂停"
 			_body.text = "继续探索，或重新从入口检修台开始。"
@@ -205,7 +206,7 @@ func _finish(won: bool) -> void:
 
 func _show_feedback(message: String) -> void:
 	_message.text = message
-	_message_until = 5.0
+	_message_until = clampf(_message.text.length() * 0.12, 2.5, 8.0)
 
 
 func _change_prompt(message: String) -> void:

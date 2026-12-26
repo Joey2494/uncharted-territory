@@ -6,14 +6,14 @@ const COSTS := {"hp":[30,45,70,105,150], "energy":[25,40,60,90,130], "shield":[6
 const GAINS := {"hp":1, "energy":5, "shield":1, "attack":1}
 const LABELS := {"hp":"生命", "energy":"魔法", "shield":"防御（护盾）", "attack":"攻击"}
 const EFFECTS := {
-	"traveler":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],
-	"guard":["攻击间隔 0.5 → 0.45 秒", "伤害 1 → 2", "射程 2.2 → 2.5 米，击退增强"],
-	"pistol":["弹匣 8 → 10 发", "伤害 1 → 2", "换弹 1.2 → 1 秒，射程 8 → 9 米"],
-	"practice":["弹速 12 → 15 米/秒", "伤害 1 → 2", "攻击间隔 0.5 → 0.45 秒，射程 6 → 7 米"],
-	"rune":["能耗 5 → 4", "伤害 2 → 3", "攻击间隔 0.8 → 0.72 秒"],
-	"coil":["弹匣 6 → 8 发", "伤害 2 → 3", "换弹 1.5 → 1.3 秒，射击只消耗子弹"],
-	"frost":["减速 30% → 40%", "伤害 2 → 3", "减速时长 2 → 2.5 秒"],
-	"fire":["余烬伤害 1 → 2", "伤害 2 → 3", "能耗减少 1"]
+	"traveler":["攻击间隔 0.5 → 0.45 秒", "伤害加成 10%（合计上限 30%）", "射程 2.2 → 2.5 米，击退增强"],
+	"guard":["攻击间隔 0.5 → 0.45 秒", "伤害加成 10%（合计上限 30%）", "射程 2.2 → 2.5 米，击退增强"],
+	"pistol":["弹匣 8 → 10 发", "伤害加成 10%（合计上限 30%）", "射程 8 → 9 米"],
+	"practice":["弹速 12 → 15 米/秒", "伤害加成 10%（合计上限 30%）", "攻击间隔 0.5 → 0.45 秒，射程 6 → 7 米"],
+	"rune":["能耗 5 → 4", "伤害加成 10%（合计上限 30%）", "攻击间隔 0.8 → 0.72 秒"],
+	"coil":["弹匣 6 → 8 发", "伤害加成 10%（合计上限 30%）", "射程 9 → 10 米"],
+	"frost":["减速 30% → 40%", "伤害加成 10%（合计上限 30%）", "减速时长 2 → 2.5 秒"],
+	"fire":["余烬提前 0.25 秒生效", "伤害加成 10%（合计上限 30%）", "能耗减少 1"]
 }
 
 static func weapon_cost(id: String, level: int) -> int:
@@ -34,24 +34,24 @@ static func weapon_stats(id: String, base: Dictionary, level: int) -> Dictionary
 		"rune": d.cost = 4
 		"coil": d.magazine = 8
 		"frost": d.slow_factor = 0.6
-		"fire": d.ember_damage = 2
-	if level >= 2: d.damage = 2 if id in WEAPONS.slice(0,4) else 3
+		"fire": d["ember_delay"] = 0.75
+	d["damage_percent"] = 10 if level >= 2 else 0
 	if level >= 3:
 		match id:
 			"traveler", "guard":
 				d.range = 2.5
 				d.knockback = 0.24
 			"pistol":
-				d.reload = 1.0
+				d.reload = 1.2
 				d.range = 9.0
 			"practice":
 				d.interval = 0.45
 				d.range = 7.0
 			"rune": d.interval = 0.72
 			"coil":
-				d.reload = 1.3
+				d.range = 10.0
 			"frost": d.slow_duration = 2.5
 			"fire": d.cost -= 1
 	if id == "frost": d.effect = "普通敌人减速%d%% / %s秒" % [roundi((1.0-d.slow_factor)*100),str(d.slow_duration)]
-	if id == "fire": d.effect = "余烬：1秒后%d伤害，不叠加" % d.ember_damage
+	if id == "fire": d.effect = "余烬：%s秒后%d伤害，不叠加" % [str(d.get("ember_delay",1.0)).trim_suffix(".0"),d.ember_damage]
 	return d

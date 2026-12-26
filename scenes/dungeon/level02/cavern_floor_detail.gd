@@ -342,9 +342,13 @@ func _pebble(surface: Surface, at: Vector2, size: Vector3, sides: int) -> void:
 	var start := surface.points.size()
 	for side in sides:
 		var next := (side+1)%sides
-		for ring in 2: surface.quad(rings[(ring+1)*sides+side],rings[(ring+1)*sides+next],rings[ring*sides+side],rings[ring*sides+next],tint)
+		# 小石子直连上下两圈，埋入地面的底盖不绘制。保留采样序列使较大岩石位置稳定。
+		if sides == 6:
+			surface.quad(rings[2*sides+side],rings[2*sides+next],rings[side],rings[next],tint)
+		else:
+			for ring in 2: surface.quad(rings[(ring+1)*sides+side],rings[(ring+1)*sides+next],rings[ring*sides+side],rings[ring*sides+next],tint)
 		surface.triangle(rings[sides*2+side],center+Vector3.UP*size.y*0.90,rings[sides*2+next],tint.lightened(0.04))
-		surface.triangle(rings[side],rings[next],center-Vector3.UP*0.025*size.y,tint.darkened(0.18))
+		if sides > 6: surface.triangle(rings[side],rings[next],center-Vector3.UP*0.025*size.y,tint.darkened(0.18))
 	for i in range(start,surface.points.size()): surface.ambient_uv[i].x = lerpf(0.54,0.995,sqrt(clampf((surface.points[i].y-center.y)/size.y,0.0,1.0)))
 
 func _patch(surface: Surface, at: Vector2, radius: Vector2, color: Color, lift: float, sides: int = 10) -> void:
@@ -362,6 +366,12 @@ func _patch(surface: Surface, at: Vector2, radius: Vector2, color: Color, lift: 
 	fade.a = 0.0
 	for i in sides:
 		var next := (i+1)%sides
+		if sides == 5:
+			# 小石子接触阴影用单个扇面由中心渐隐。
+			surface.triangle(outer[i],center,outer[next],color)
+			surface.colors[-1] = fade
+			surface.colors[-3] = fade
+			continue
 		surface.triangle(inner[i],center,inner[next],color)
 		var start := surface.points.size()
 		surface.quad(inner[i],inner[next],outer[i],outer[next],color)

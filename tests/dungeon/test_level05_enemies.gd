@@ -217,7 +217,7 @@ func test_guard_swings() -> void:
 	release(guard)
 	guard._physics_process(0.24)
 	check(player.hp == 96, "first physical sabre sweep hits once")
-	guard._physics_process(0.08)
+	guard._physics_process(0.50)
 	check(player.hp == 96, "double slash has a real inter-strike gap")
 	guard._physics_process(0.24)
 	check(player.hp == 92, "reverse physical sweep is a second distinct strike")

@@ -1,5 +1,11 @@
 extends Node3D
 signal changed
+signal reload_status(reason: String)
+const CHARGE_CD := 12.0
+const CHARGE_LOCK := 1.5
+var charge_remaining := 0.0
+var cast_lock := 0.0
+var _ember_ready := false
 signal fired(projectile: Node3D)
 const CATALOG = preload("res://scenes/weapons/weapon_catalog.gd")
 const BOLT = preload("res://scenes/skills/EnergyBolt.tscn")
@@ -83,7 +89,12 @@ func reserve_ammo() -> int:
 	return actor.get_node("ItemInventory").get_count(ammo_type()) if ammo_type() >= 0 else 0
 
 func replenishment_block_reason() -> String:
-	if not available(): return "暂不可用"
+	if actor.character_id == "knight":
+		if cast_lock > 0: return "施法后稍候"
+		if charge_remaining > 0: return "充能冷却"
+		if actor.energy >= actor.max_energy: return "法力已满"
+		return "" if available() and switch_remaining <= 0 else "动作中"
+	if not available(): return "无法换弹" if actor.character_id == "lan" else "暂不可用"
 	if switch_remaining > 0: return "切换中"
 	if not actor.get_node("MeleeAttack").can_chain_cast(): return "攻击中"
 	if ammo_type() >= 0:
@@ -102,7 +113,17 @@ func try_replenish() -> bool:
 	var reason := replenishment_block_reason()
 	if not reason.is_empty():
 		actor.feedback.emit(reason)
+		if actor.character_id == "lan":
+			if reason == "弹匣已满": reason = "已满"
+			elif reason in ["切换中","攻击中"]: reason = "无法换弹"
+			reload_status.emit(reason)
 		return false
+	if actor.character_id == "knight":
+		charge_remaining = CHARGE_CD
+		actor.restore_energy(actor.max_energy * 0.5)
+		actor.feedback.emit("充能 · 法力恢复 50%")
+		changed.emit()
+		return true
 	if ammo_type() >= 0: return try_reload()
 	if not current().melee: return actor.get_node("ItemInventory").try_use_energy_potion()
 	return false
@@ -116,6 +137,7 @@ func try_reload() -> bool:
 	actor.get_node("MeleeAttack").cancel_attack()
 	actor.get_node("CastAnimation").cancel()
 	reload_remaining = current().reload
+	reload_status.emit("换弹中")
 	actor.feedback.emit("换弹 · "+current().name)
 	return true
 
@@ -134,7 +156,7 @@ func try_attack() -> bool:
 		actor.feedback.emit("法力不足")
 		return false
 	# Aim only when an attack can begin; an empty search never blocks casting.
-	_aim_at_nearest_enemy(d.range)
+	_aim_at_nearest_enemy(d.range, not d.melee and d.magazine == 0)
 	if d.melee:
 		melee.attack_damage = d.damage
 		melee.attack_cooldown = d.interval
@@ -143,13 +165,25 @@ func try_attack() -> bool:
 		melee.cancel_attack()
 		var projectile := BOLT.instantiate()
 		actor.get_parent().add_child(projectile)
+		var rune: bool = slots[active].id == "rune"
 		projectile.global_position = actor.global_position + Vector3.UP*0.95
+		var focus: bool = actor.get_node("CharacterAbility").is_focused()
 		projectile.scale = Vector3.ONE*0.52
+		# All magical weapons query the raised spell-only broodling hitbox.
+		# Keep the actual bolt small so ground relief cannot swallow it at spawn.
+		if d.magazine == 0:
+			projectile.collision_mask |= 512
+		if rune:
+			cast_lock = CHARGE_LOCK
+		if focus: projectile.get_node("Visuals").scale = Vector3.ONE*1.8
 		projectile.weapon_id = slots[active].id
 		projectile.weapon_stats = d.duplicate(true)
-		projectile.set_tint(d.color)
+		projectile.set_tint(Color("fffabb") if focus else d.color)
 		var bonus := 0
 		if active == 1: bonus = actor.get_node("CharacterAbility").consume_prepared_shot()
+		if rune and _ember_ready:
+			_ember_ready = false
+			bonus += 1
 		var direction: Vector3 = -actor.visuals.global_basis.z
 		projectile.launch(direction,actor.get_attack_damage(d.damage+bonus),d.speed,d.range,actor)
 		actor.get_node("CharacterAbility").record_attack()
@@ -160,22 +194,23 @@ func try_attack() -> bool:
 	# No resource is committed until an attack actually exists.
 	if cost() > 0: actor.spend_energy(cost())
 	if d.magazine > 0: slots[active].ammo -= 1
-	slots[active].cooldown = d.interval / (1.3 if actor.get_node("CharacterAbility").is_focused() else 1.0)
+	slots[active].cooldown = d.interval / (1.5 if actor.get_node("CharacterAbility").is_focused() else 1.0)
 	changed.emit()
 	return true
 
-func _aim_at_nearest_enemy(reach: float) -> void:
+func _aim_at_nearest_enemy(reach: float, spell_targets := false) -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = reach
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	var origin := actor.global_position + Vector3.UP * 0.95
 	query.transform = Transform3D(Basis.IDENTITY, origin)
-	query.collision_mask = 4
+	query.collision_mask = 4 | (512 if spell_targets else 0)
 	query.collide_with_areas = true
 	query.exclude = [actor.get_rid()]
 	var space := get_world_3d().direct_space_state
 	var nearest_distance := reach * reach
+	var crown_locked := false
 	var aim := Vector3.ZERO
 	for hit in space.intersect_shape(query, 256):
 		var collider := hit.collider as Node3D
@@ -186,7 +221,10 @@ func _aim_at_nearest_enemy(reach: float) -> void:
 		elif enemy is Area3D:
 			enemy = enemy.get_parent() as Node3D
 		if not is_instance_valid(enemy) or enemy == actor or enemy.is_queued_for_deletion(): continue
-		if not enemy.has_method("is_dead") or enemy.is_dead() or not enemy.can_process(): continue
+		var crown := enemy.is_in_group("crown_weakpoint")
+		if crown_locked and not crown: continue
+		if not crown and (not enemy.has_method("is_dead") or enemy.is_dead()): continue
+		if not enemy.can_process() and not actor.has_meta("arrival_protection"): continue
 		if not enemy.has_method("take_damage"): continue
 		if enemy.has_method("is_encounter_active") and not enemy.is_encounter_active(): continue
 		if actor.get_parent().has_method("get_region_at"):
@@ -196,16 +234,19 @@ func _aim_at_nearest_enemy(reach: float) -> void:
 		if absf(offset.y) > actor.get_node("MeleeAttack").attack_height: continue
 		offset.y = 0.0
 		var distance := offset.length_squared()
-		if distance > nearest_distance or distance < 0.000001: continue
+		if distance > reach * reach or (distance > nearest_distance and not crown) or distance < 0.000001: continue
 		var end := origin + offset
 		var ray := PhysicsRayQueryParameters3D.create(origin, end, 1, [actor.get_rid()])
 		if not space.intersect_ray(ray).is_empty(): continue
 		nearest_distance = distance
+		crown_locked = crown
 		aim = offset
 	if not aim.is_zero_approx():
 		actor.visuals.global_rotation.y = atan2(-aim.x, -aim.z)
 
 func _physics_process(delta: float) -> void:
+	charge_remaining = maxf(0.0,charge_remaining-delta)
+	cast_lock = maxf(0.0,cast_lock-delta)
 	for slot in slots: slot.cooldown = maxf(0,slot.cooldown-delta)
 	switch_remaining = maxf(0,switch_remaining-delta)
 	action_remaining = maxf(0,action_remaining-delta)
@@ -246,6 +287,9 @@ func _show_weapon() -> void:
 	if old != null: old.hide()
 
 func _on_melee_hit(target: Node, _amount: int) -> void:
+	if actor.character_id == "knight" and not _ember_ready:
+		_ember_ready = true
+		actor.feedback.emit("余烬就绪 · 下次符文弹伤害 +1")
 	if target is CharacterBody3D and not target.is_in_group("bosses"):
 		var offset: Vector3 = target.global_position-actor.global_position
 		offset.y = 0

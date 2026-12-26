@@ -7,6 +7,8 @@ const Fire = preload("black_fire.gd")
 const Trail = preload("fire_trail.gd")
 var _trail: Trail
 var _stopped := false
+var armored_roll := false
+signal armor_cracked
 
 func _init() -> void:
 	enemy_id = "night_smith"
@@ -58,8 +60,7 @@ func _launch() -> void:
 			add_child(_trail)
 			_trail.lay(global_position)
 		"breath":
-			var half := 2 if boss_phase == 2 else 1
-			for i in range(-half, half + 1): _fire(i * 0.275)
+			for i in [-1,0,1]: _fire(i * 0.275)
 		"reflux": _fire(0, true)
 		"gaze": _fire(-0.66)
 
@@ -70,12 +71,18 @@ func _fire(angle: float, returning := false) -> void:
 
 func _active_tick(before: float, after: float) -> void:
 	match _move:
+		"breath":
+			if before==0. and after>0. and boss_phase==2:
+				for i in [-2,2]: _fire(i * 0.275)
 		"lunge", "roll", "ram":
 			if _stopped: return
 			var speed := 12.0 if _move == "lunge" else 10.8
 			var contact := move_and_collide(_direction * speed * (after - before))
 			if _move == "roll": _trail.lay(global_position)
 			_stopped = contact != null
+			if _stopped and armored_roll and contact.get_collider() is StaticBody3D:
+				armored_roll = false
+				armor_cracked.emit()
 			_contact(definition.radius + 0.43, definition.radius * 0.74, 0)
 		"scoop":
 			if after >= 0.07 and before < 0.25: _contact(1.37, 0.36, 0)
@@ -98,6 +105,7 @@ func _clear_attacks() -> void:
 	_trail = null
 
 func _incoming_damage(amount: int) -> int:
+	if armored_roll: return 0
 	return amount * 2 if enemy_id == "charred_knight" and phase == Phase.RECOVERY else amount
 
 func _enter_second_phase() -> void:

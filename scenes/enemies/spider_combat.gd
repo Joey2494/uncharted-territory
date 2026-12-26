@@ -12,8 +12,8 @@ var _warning: Node3D
 var _offspring: Array[WeakRef] = []
 var _recovering := 0.0
 var _windup_total := 0.55
-@export_range(4, 48) var brood_wave_size := 8
-@export_range(8, 96) var brood_alive_limit := 16
+@export_range(1, 48) var brood_wave_size := 2
+@export_range(1, 96) var brood_alive_limit := 4
 
 func _ready() -> void:
 	var tuning := Balance.definition("silk_spider" if attack_kind == 0 else "brood_spider")
@@ -79,7 +79,7 @@ func _release() -> void:
 	_recovering = 0.8 if attack_kind == 0 else 1.1
 	_cooldown = Balance.ENEMIES.silk_spider.cooldown if attack_kind == 0 else Balance.ENEMIES.brood_spider.cooldown
 	_offspring = _offspring.filter(func(w: WeakRef) -> bool: return is_instance_valid(w.get_ref()))
-	var count := 1 if attack_kind == 0 else maxi(0, mini(brood_wave_size, brood_alive_limit - _offspring.size()))
+	var count: int = 1 if attack_kind == 0 else maxi(0, mini(brood_wave_size, brood_alive_limit - _offspring.size()))
 	var holes: Array[Vector3] = []
 	if attack_kind == 1:
 		for i in 6:
@@ -127,3 +127,7 @@ func _die() -> void:
 
 func cancel_combat() -> void:
 	_cancel_special()
+	for ref in _offspring:
+		var child = ref.get_ref()
+		if is_instance_valid(child): child.queue_free()
+	_offspring.clear()

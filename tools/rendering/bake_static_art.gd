@@ -38,7 +38,9 @@ func source_hashes(family: String) -> Dictionary:
 	var common := ["res://scripts/rendering/static_art_cache.gd","res://scenes/dungeon/level02/cavern_geometry.gd"]
 	var paths := ["res://scenes/dungeon/level02/cavern_floor_detail.gd","res://scenes/dungeon/level02/stone_region.gd","res://scenes/dungeon/level02/spider_habitat.gd","res://scenes/dungeon/level02/Level02.tscn"] if family == "cave" else ["res://scenes/dungeon/level03/tomb_geometry.gd","res://scenes/dungeon/level03/tomb_layout.gd","res://scenes/dungeon/level03/tide_layout.gd","res://scenes/dungeon/level03/Level03Preview.tscn"]
 	var result := {}
-	for path in common+paths: result[path] = FileAccess.get_sha256(path)
+	for path in common+paths:
+		result[path] = Cache.source_fingerprint(path)
+		assert(not result[path].is_empty(), "Unable to read static art source: " + path)
 	return result
 func run() -> void:
 	Profile.override_path = "user://bake-profile.cfg"

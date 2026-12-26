@@ -6,21 +6,21 @@ const ENEMIES := {
 		"name": "铸夜工", "hp": 16, "damage": 5, "speed": 2.7, "gold": 30,
 		"radius": 0.4, "height": 2.0, "reaction": 0.22, "cooldown": 0.46,
 		"moves": {
-			"lunge": {"name": "扑料", "windup": 0.46, "active": 0.35, "recovery": 0.88},
-			"scoop": {"name": "翻斗", "windup": 0.55, "active": 0.32, "recovery": 0.78}
+			"lunge": {"name": "扑料", "windup": 0.8, "active": 0.35, "recovery": 0.88},
+			"scoop": {"name": "翻斗", "windup": 0.8, "active": 0.32, "recovery": 0.78}
 		}},
 	"slag_beast": {
 		"name": "炉渣兽", "hp": 22, "damage": 5, "trail_damage": 2, "speed": 3.4, "gold": 38,
 		"radius": 0.65, "height": 1.4, "reaction": 0.32, "cooldown": 0.6,
 		"moves": {
-			"roll": {"name": "熔渣翻滚", "windup": 0.72, "active": 0.74, "recovery": 1.0}
+			"roll": {"name": "熔渣翻滚", "windup": 0.8, "active": 0.74, "recovery": 1.0}
 		}},
 	"charred_knight": {
 		"name": "焦铁骑士", "hp": 38, "damage": 6, "speed": 3.15, "gold": 56,
 		"radius": 0.55, "height": 2.5, "reaction": 0.26, "cooldown": 0.48,
 		"moves": {
-			"ram": {"name": "炉肩冲撞", "windup": 0.7, "active": 0.44, "recovery": 1.14},
-			"press": {"name": "锻压双击", "windup": 0.64, "active": 1.02, "recovery": 1.22}
+			"ram": {"name": "炉肩冲撞", "windup": 0.8, "active": 0.44, "recovery": 1.14},
+			"press": {"name": "锻压双击", "windup": 0.8, "active": 1.02, "recovery": 1.22}
 		}},
 	"night_furnace": {
 		"name": "吞光夜炉", "hp": 128, "damage": 7, "speed": 0.0, "gold": 240,

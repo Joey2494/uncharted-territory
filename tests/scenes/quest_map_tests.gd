@@ -1,13 +1,9 @@
-extends SceneTree
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
+extends "res://tests/dungeon/test_campaign_flow.gd"
 const DATA = preload("res://scenes/ui/quest_map_data.gd")
 const SIZES = [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(1180,720),Vector2i(1179,720),Vector2i(1024,768),Vector2i(800,600),Vector2i(720,720),Vector2i(640,360),Vector2i(480,800)]
 var host: Node
 var panel: Control
 var map: CanvasLayer
-var checks := 0
-var failures := 0
 var capture_enabled := false
 var out := "user://quest-map"
 
@@ -24,7 +20,7 @@ func run() -> void:
 		host._on_run_started()
 		host._player._invulnerability_remaining = 100000
 		if level == 1: host.get_node("RunBindings").tutorial.skip()
-		await frames(8)
+		await frames(85)
 		check(panel.get_node("%MapButton").text == "地图" and not panel.get_node("%MapButton").disabled,"All three trackers expose a map button and keyboard shortcut")
 		check_copy()
 		await click(panel.get_node("%MapButton"))
@@ -40,13 +36,13 @@ func run() -> void:
 		check(not host._items.try_interact_nearest(),"The map cannot bypass actual E permissions")
 		var snapshot: Dictionary = map.view.snapshot
 		check(snapshot.player == Vector2(position.x,position.z),"Player marker uses the real X/Z position")
-		check(not snapshot.target.is_empty() and snapshot.target.name in ["回廊中庭","分流中庭","中央潮井 · 潮位总控"],"Initial marker names the real current main location")
+		check(not snapshot.target.is_empty() and snapshot.target.name in ["B 回廊中庭","B 分流中庭","B 中央潮井"],"Initial marker names the real current main location")
 		if level == 1:
 			check(not _has_room(snapshot,"HiddenRewardRoom") and not _has_room(snapshot,"SecretPassage"),"The map does not reveal the castle's concealed corridor or reward room")
 		if level == 2:
-			for room in [["Archive","岩芯勘验室"],["Vault","岩芯样本库"]]:
+			for room in [["Archive","G 岩芯勘验室"],["Vault","H 岩芯样本库"]]:
 				var matching: Array = snapshot.rooms.filter(func(r: Dictionary) -> bool: return r.id == room[0])
-				check(matching.size() == 1 and matching[0].name == room[1] and matching[0].optional, "西支线地图标记 " + room[1])
+				check(matching.size() == 1 and matching[0].name == room[1] and not matching[0].optional, "必经取样路线地图标记 " + room[1])
 		for size in SIZES:
 			root.size = size
 			await frames(10)
@@ -68,14 +64,14 @@ func run() -> void:
 		await key(KEY_M)
 		check(map.root.visible,"Map reopens after actual main progression")
 		await frames(5)
-		check(map.view.snapshot.target.name.contains(["","守门者大厅","导能回廊","折流廊"][level]),"Marker changes to the next true action location")
+		check(map.view.snapshot.target.name.contains(["","D 守门者大厅","C 导能回廊","D 折流廊"][level]),"Marker changes to the next true action location: "+str(map.view.snapshot.target))
 		await capture("level%d-next-target" % level)
 		map.close_map()
 		# Boss presentation fixture checks layout only; original combat regressions
 		# separately verify task deaths, roster ownership and physical exits.
 		host._boss_bar.begin_encounter(host._boss.boss_name,20,40)
 		root.size = Vector2i(720,720)
-		await frames(8)
+		await frames(80)
 		await click(panel.get_node("%MapButton"))
 		check(map.root.visible and panel._compact,"Compact Boss layout retains a working map entry")
 		verify("level%d/boss" % level)
@@ -85,6 +81,7 @@ func run() -> void:
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()
+	await root.get_node("MusicManager").stop_music_and_drain()
 	await frames(3)
 	print("QUEST_MAP_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -102,25 +99,24 @@ func boot(level: int) -> void:
 
 func location_checks(level: int) -> void:
 	if level == 1:
-		await go(Vector3(0,0.05,-23))
-		host._dungeon.get_node("MeleeEnemy").take_damage(999)
-		await frames(4)
+		await go(host._player,Vector3(0,0.05,-23))
+		await watch_order(host,false)
 	elif level == 2:
-		await go(host._dungeon.get_node("Regions/Hub").global_position+Vector3(0,0.05,2))
-		for id in ["Hub1","Hub2"]: host._dungeon.get_node("Enemies/"+id).take_damage(999)
-		await frames(4)
+		await go(host._player,host._dungeon.get_node("Regions/Hub").global_position+Vector3(0,0.05,2))
+		await defeat(host._dungeon,["Enemies/Hub1","Enemies/Hub2"])
 	else:
-		await go(host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2))
-		await go(host._dungeon.get_node("Rooms/C").global_position+Vector3(0,0.05,3))
+		await go(host._player,host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2))
+		await go(host._player,host._dungeon.get_node("Rooms/C").global_position+Vector3(0,0.05,3))
 		for enemy in host._dungeon.get_node("Enemies").get_children():
-			if enemy.get_meta("room",&"") == &"C": enemy.take_damage(999)
-		await go(host._dungeon.get_node("Stations/conductor").global_position+Vector3(0,0.05,1.1))
+			if enemy.get_meta("room",&"") == &"C": check(enemy.take_damage(999),"沉沙库清敌")
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
+		await go(host._player,host._dungeon.get_node("Stations/conductor").global_position+Vector3(0,0.05,1.1))
 		check(host._items.try_interact_nearest(),"Actual conductor pickup advances the displayed destination")
 		await frames(4)
 		var data: Dictionary = DATA.read(host._dungeon,panel._snapshot,3)
 		check(data.target.point == Vector2(host._dungeon.get_node("Stations/director").global_position.x,host._dungeon.get_node("Stations/director").global_position.z),"Puzzle marker points to the real device, not an invented waypoint")
 		var before: Dictionary = data.paths.filter(func(path: Dictionary) -> bool: return path.id == "BC")[0]
-		await go(host._dungeon.get_node("Stations/tide").global_position+Vector3(0,0.05,1.1))
+		await go(host._player,host._dungeon.get_node("Stations/tide").global_position+Vector3(0,0.05,1.1))
 		check(host._items.try_interact_nearest(),"Actual tide control changes route availability")
 		await frames(4)
 		var after: Dictionary = DATA.read(host._dungeon,panel._snapshot,3).paths.filter(func(path: Dictionary) -> bool: return path.id == "BC")[0]
@@ -132,8 +128,10 @@ func location_checks(level: int) -> void:
 func check_copy() -> void:
 	for task in panel._snapshot.tasks:
 		var text: String = task.title+task.detail+task.target
-		for code in [" A "," B "," C "," D "," F "," G "," I "," J ","C—I","F—B"]:
-			check(not text.contains(code),"Task uses place names instead of room code: "+task.id)
+		# 地图与任务统一使用字母加地名，避免单独显示房间编号。
+		var bare_code := RegEx.new()
+		bare_code.compile("(^|\\s)[A-L]($|\\s*[，。！？])")
+		check(bare_code.search(task.target) == null and not text.contains("C—I") and not text.contains("F—B"), "任务须说明地点或操作 "+task.id+": "+task.target)
 		for answer in ["东向 F","西向 I","转向东侧","转向西侧","升高水位","降低水位","供能可回供"]:
 			check(not text.contains(answer),"Task names observation/action without a puzzle answer: "+task.id)
 		check(not text.contains("继续探索") and not text.contains("前往深处"),"Action identifies a concrete destination or object: "+task.id)
@@ -156,10 +154,6 @@ func verify(label: String) -> void:
 
 func _has_room(data: Dictionary, id: String) -> bool:
 	return not data.rooms.filter(func(room: Dictionary) -> bool: return room.id == id).is_empty()
-func go(position: Vector3) -> void:
-	host._player.global_position = position
-	host._player.velocity = Vector3.ZERO
-	await frames(8)
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame

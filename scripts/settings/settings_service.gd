@@ -3,6 +3,8 @@ extends Node
 const Model = preload("res://scripts/settings/game_settings.gd")
 var data := Model.new()
 func _ready() -> void:
+	# Save location is configured independently in project.godot.
+	get_window().title = ProjectSettings.get_setting("application/config/name")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	data.load_settings()
 	data.apply(get_tree().root)

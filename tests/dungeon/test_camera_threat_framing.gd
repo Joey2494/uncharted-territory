@@ -34,18 +34,45 @@ func run() -> void:
 		var maximum := camera.fov
 		var minimum := maximum
 		var attack_visible := true
-		for tick in 96:
+		var warnings := 0
+		var visible_attacks := 0
+		var ticks := 18000 if size.x > size.y else 96
+		for tick in ticks:
 			enemy.active = tick % 16 >= 8
 			camera._process(STEP)
 			var point := enemy.global_position + Vector3.UP
-			attack_visible = attack_visible and (not enemy.active or camera.is_position_in_frustum(point))
+			var in_view := camera.is_position_in_frustum(point)
+			if enemy.active and in_view: visible_attacks += 1
+			var arrow := not camera._edge_markers.is_empty() and camera._edge_markers[0].visible
+			# An artificial stationary attacker 10 m away cannot fit the portrait
+			# frustum. Verify the visible warning and its immediate cancellation.
+			if arrow:
+				warnings += 1
+				var label: Label = camera._edge_markers[0]
+				all_ok = all_ok and label.text == "▶" and Rect2(Vector2.ZERO,Vector2(size)).encloses(label.get_rect())
+			all_ok = all_ok and arrow == (enemy.active and not in_view) and camera._distance == 15.0
+			attack_visible = attack_visible and (not enemy.active or in_view or arrow)
 			maximum = maxf(maximum, camera.fov)
 			minimum = minf(minimum, camera.fov)
+		# Square view pans far enough to bring the target into the frame.
+		# Check both transitions and account for every active frame once.
+		all_ok = all_ok and warnings + visible_attacks == ticks / 2
+		if size.x > size.y:
+			all_ok = all_ok and warnings == 0
+		elif size.x == size.y:
+			all_ok = all_ok and warnings > 0 and visible_attacks > 0
+		else:
+			all_ok = all_ok and warnings == 48
+		enemy.position = Vector3(4,0,-2.5)
+		enemy.active = true
+		for tick in 60:
+			camera._process(STEP)
+			all_ok = all_ok and camera.is_position_in_frustum(enemy.global_position + Vector3.UP)
 		enemy.active = false
 		for tick in 200: camera._process(STEP)
 		var drift := maximum - minimum
 		all_ok = all_ok and drift < 1.25 and attack_visible and absf(camera.fov - 60.0) < 0.15
-		print("CAMERA_THREAT %s fov_variation=%.2f cleared_fov=%.2f attack_visible=%s" % [size, drift, camera.fov, attack_visible])
+		print("CAMERA_THREAT %s frames=%d fov_variation=%.2f cleared_fov=%.2f attack_visible=%s arrows=%d in_view=%d ok=%s" % [size, ticks, drift, camera.fov, attack_visible, warnings, visible_attacks, all_ok])
 		viewport.queue_free()
 		await process_frame
 	quit(0 if all_ok else 1)

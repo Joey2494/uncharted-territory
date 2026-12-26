@@ -32,6 +32,7 @@ func run() -> void:
 		prop.free()
 	check(baseline_physics == physics_signature(map), "removing all new dressing leaves the original physics unchanged")
 	var report := {"clusters":clusters,"triangles":triangles,"mesh_batches":draw_batches,"regions":rooms}
+	DirAccess.make_dir_recursive_absolute(OUT)
 	var file := FileAccess.open(OUT.path_join("habitat-stats.json"),FileAccess.WRITE)
 	file.store_string(JSON.stringify(report,"\t"))
 	map.queue_free()

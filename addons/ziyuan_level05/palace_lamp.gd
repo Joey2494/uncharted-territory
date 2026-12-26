@@ -4,6 +4,29 @@ const Art = preload("art.gd")
 @export_range(0, 1, 0.05) var charge := 1.0
 var _flame: MeshInstance3D
 var _light: OmniLight3D
+const WARN_SECONDS := 3.0
+var lifetime := 0.
+var warning := false
+var _tone: AudioStreamPlayer
+var _age := 0.
+
+func start_timer(seconds: float) -> void:
+	lifetime = seconds
+	if _tone == null:
+		_tone = AudioStreamPlayer.new()
+		_tone.stream = preload("res://assets/audio/sfx/universfield-combat-impact-352458.mp3")
+		_tone.pitch_scale = .55
+		_tone.volume_db = -10.
+		add_child(_tone)
+	_refresh()
+
+func time_left() -> float: return charge*lifetime
+
+func tick(delta: float) -> void:
+	if lifetime <= 0. or charge <= 0.: return
+	_age += delta
+	charge = maxf(0., charge - delta/lifetime)
+	_refresh()
 
 func _ready() -> void:
 	add_to_group("l5_lights")
@@ -23,11 +46,15 @@ func _ready() -> void:
 	add_child(_light)
 	_refresh()
 
-func is_lit() -> bool: return charge > 0.01
+func is_lit() -> bool: return charge > 0.
 
 func drain_light(amount: float) -> void:
 	if not can_process() or amount <= 0: return
-	charge = maxf(0, charge - amount)
+	# 朝贡只能把宫灯抽到预警线，最后三秒始终留给玩家补灯。
+	var floor_charge := minf(charge,WARN_SECONDS/lifetime) if lifetime>0. else 0.
+	# 同一次朝贡吸走相同秒数，东西灯不会因容量不同而被同时抽空。
+	var loss := amount*10./lifetime if lifetime>0. else amount
+	charge = maxf(floor_charge, charge - loss)
 	_refresh()
 	light_changed.emit(charge)
 
@@ -39,5 +66,12 @@ func rekindle() -> bool:
 	return true
 
 func _refresh() -> void:
-	if _flame != null: _flame.visible = is_lit()
-	if _light != null: _light.light_energy = charge * 0.95
+	var near_out := lifetime>0. and is_lit() and time_left()<=WARN_SECONDS+.001
+	if near_out and not warning and _tone: _tone.play()
+	warning = near_out
+	var pulse := .42+.32*sin(12.*_age) if warning else 1.
+	if _flame != null:
+		_flame.visible = is_lit()
+		_flame.scale = Vector3.ONE*pulse
+	if _light != null:
+		_light.light_energy = (1.55*pulse if is_lit() else 0.) if lifetime>0. else charge*.95

@@ -3,6 +3,8 @@ extends Node3D
 
 signal activated
 signal feedback(message: String)
+## 每次进攻性技能实际出手时发一次。瞄准、增益和持续伤害不算新的出手。
+signal attack_released(kind: String)
 const CATALOG = preload("res://scenes/player/character_catalog.gd")
 const FIELD = preload("res://scenes/skills/gravity_field.gd")
 @onready var actor: CharacterBody3D = get_parent()
@@ -11,6 +13,8 @@ var cooldown_remaining: float = 0.0
 var blocked_hits: int = 0
 var precise: bool = false
 var _guard_direction := Vector3.FORWARD
+var _focus_outline: ShaderMaterial
+var _highlighted: Array[MeshInstance3D] = []
 var _aura: MeshInstance3D
 var _shield_visual: MeshInstance3D
 var prepared_remaining: float = 0.0
@@ -87,6 +91,8 @@ func try_activate(hold_to_aim: bool = false) -> bool:
 			actor.restore_energy(10.0)
 		"lan":
 			remaining = get_configuration().duration
+			_focus_light(true)
+			float_status("射速 ×1.5")
 		"iron":
 			remaining = get_configuration().duration
 			blocked_hits = 0
@@ -129,6 +135,7 @@ func _physics_process(delta: float) -> void:
 	if remaining > 0.0:
 		if not _field_aiming: remaining = maxf(0.0, remaining - delta)
 		if remaining <= 0.000001:
+			if is_instance_valid(_focus_outline): _focus_light(false)
 			if actor.character_id == "iron":
 				_finish_guard(true)
 			elif actor.character_id == "astra":
@@ -161,6 +168,7 @@ func _release_field() -> void:
 	field.source = actor
 	actor.get_parent().add_child(field)
 	field.global_position = target.position
+	attack_released.emit(get_configuration().kind)
 	cooldown_remaining = get_cooldown_duration()
 
 func _field_target() -> Dictionary:
@@ -220,8 +228,10 @@ func block_direct_hit(source_position: Vector3, attack_id: String = "") -> bool:
 	if not attack_id.is_empty() and _blocked_attacks.has(attack_id): return true
 	if not attack_id.is_empty(): _blocked_attacks[attack_id] = true
 	blocked_hits += 1
-	precise = precise or remaining >= 0.6
-	feedback.emit("精准格挡" if remaining >= 0.6 else "格挡成功")
+	var perfect := remaining >= float(get_configuration().duration) - 0.4
+	precise = precise or perfect
+	float_status("精准格挡" if perfect else "格挡成功")
+	feedback.emit("精准格挡" if perfect else "格挡成功")
 	return true
 
 func _finish_guard(counter: bool) -> void:
@@ -229,17 +239,32 @@ func _finish_guard(counter: bool) -> void:
 	cooldown_remaining = get_cooldown_duration()
 	if not counter or actor.is_dead():
 		return
+	attack_released.emit(get_configuration().kind)
 	# Prototype counter: 2 base + one per blocked hit, capped at 5.
 	for target in FIELD.targets_in_radius(actor, actor.global_position, 2.5):
 		var direction: Vector3 = target.global_position - actor.global_position
 		direction.y = 0.0
 		if direction.normalized().dot(_guard_direction) >= 0.5:
 			target.take_damage(actor.get_attack_damage(2 + mini(blocked_hits, 3)))
-			if precise and target.has_method("apply_control"):
-				target.apply_control(0.5)
+			if blocked_hits > 0 and target.has_method("apply_control"):
+				target.apply_control(1.0)
+	if blocked_hits > 0:
+		float_status("反击")
+		_clang()
+		# Hold only the combat pose, so a menu, cutscene or another scene never
+		# inherits a global time scale change.
+		var pose := actor.get_node("LocomotionAnimation")
+		var old: int = pose.process_mode
+		var reference := weakref(pose) as WeakRef
+		pose.process_mode = PROCESS_MODE_DISABLED
+		get_tree().create_timer(0.1,false).timeout.connect(func():
+			var animation = reference.get_ref()
+			if animation: animation.process_mode = old)
+
 	feedback.emit("反击 · %d次格挡" % blocked_hits)
 
 func cancel() -> void:
+	if is_instance_valid(_focus_outline): _focus_light(false)
 	_hide_field_preview()
 	if remaining > 0.0:
 		remaining = 0.0
@@ -293,3 +318,51 @@ func get_cooldown_duration() -> float:
 
 func get_configuration() -> Dictionary:
 	return CATALOG.ability_definition(actor.character_id)
+
+func _focus_light(enabled: bool) -> void:
+	if enabled:
+		if not _focus_outline:
+			_focus_outline = ShaderMaterial.new()
+			var shader := Shader.new()
+			shader.code = "shader_type spatial; render_mode unshaded, cull_front; void vertex(){VERTEX+=NORMAL*0.034;} void fragment(){ALBEDO=vec3(1.0,0.81,0.29);}"
+			_focus_outline.shader = shader
+		for mesh in actor.get_node("Visuals/Model").find_children("*","MeshInstance3D",true,false):
+			if mesh.material_overlay != null: continue
+			mesh.material_overlay = _focus_outline
+			_highlighted.append(mesh)
+	else:
+		for mesh in _highlighted:
+			if is_instance_valid(mesh) and mesh.material_overlay == _focus_outline: mesh.material_overlay = null
+		_highlighted.clear()
+
+func float_status(message: String) -> void:
+	var label := Label3D.new()
+	label.text = message
+	label.modulate = Color("ffdb83")
+	label.font_size = 40
+	label.outline_size = 7
+	label.position.y = 2.1
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	add_child(label)
+	var fly := label.create_tween().set_parallel()
+	fly.tween_property(label,"position:y",2.85,0.8)
+	fly.tween_property(label,"modulate:a",0.0,0.38).set_delay(0.42)
+	fly.chain().tween_callback(label.queue_free)
+
+func _clang() -> void:
+	var sfx := AudioStreamPlayer.new()
+	var wave := AudioStreamWAV.new()
+	wave.mix_rate = 22050
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	var bytes := PackedByteArray()
+	bytes.resize(11024)
+	for i in 5512:
+		var t := float(i)/wave.mix_rate
+		var pulse := (sin(t * 4660.0) + 0.55 * sin(t * 10321.0) + 0.3 * sin(t * 17224.0)) * exp(-19.0*t)
+		bytes.encode_s16(2*i,roundi(7100*pulse))
+	wave.data = bytes
+	sfx.stream = wave
+	add_child(sfx)
+	sfx.finished.connect(sfx.queue_free)
+	sfx.play()

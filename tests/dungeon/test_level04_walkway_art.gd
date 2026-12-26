@@ -29,6 +29,9 @@ func go(local: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("F")+local
 	world.player.velocity = Vector3.ZERO
 	await frames(8)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func run() -> void:
@@ -67,13 +70,15 @@ func run() -> void:
 	await go(Vector3(-3.8,0.05,0.4))
 	check(world.combat.active_room == "F" and world.combat.enemy_count() == 2,"Actual walkway encounter begins with original guards")
 	check(not world.layout.passage_open("E","F"),"Original combat entry seal remains effective")
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Walkway retains the unified player camera")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Walkway retains the unified player camera")
 	await capture("combat")
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
 	await frames(120)
 	check(world.combat._reinforced and world.combat.enemy_count() == 1,"Original announced reinforcement still enters the walkway")
 	await capture("reinforcement")
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+	await frames(2)
+	if world.after_battle.is_valid(): await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(75)
 	check(world.combat.is_clear("F") and world.layout.passage_open("F","H") and world.layout.passage_open("F","G"),"Actual clearance still opens main and optional passages")
 	await go(Vector3(4.6,0.05,-1.0))

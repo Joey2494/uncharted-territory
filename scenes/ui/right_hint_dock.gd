@@ -85,7 +85,7 @@ func refresh_layout() -> void:
 	if not is_running():
 		_hide_all()
 		return
-	if is_instance_valid(host) and host.get("_items") != null and host._items.in_combat() and hud._tutorial_message not in ["attack","spell","dodge","skill","combat"]:
+	if is_instance_valid(host) and host.get("_items") != null and host._items.in_combat():
 		_hide_all()
 		return
 	var tutorial: Control = hud.get_node("%TutorialPrompt")

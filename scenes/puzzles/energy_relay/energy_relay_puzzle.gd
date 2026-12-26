@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## G 岩芯台使用 C 的供电，H 仍通过实体闸门与正式背包发放一次性补给。
 signal feedback(message: String)
 signal reward_claimed
@@ -62,7 +63,7 @@ func get_objective() -> String:
 		State.OPENING: return "样本库闸门正在升起"
 		State.OPEN: return "进入北侧样本库，领取矿工补给"
 		State.CLAIMED: return "已领取样本库补给"
-	if _survey.aligned: return "对照贝屑所在的孔深，取出同层留样"
+	if _survey.aligned: return "对照骨纹所在的孔深，取出同层留样"
 	return "在岩芯台接回矿脉与渗水沟"
 
 func is_modal_open() -> bool:
@@ -70,10 +71,10 @@ func is_modal_open() -> bool:
 
 func get_control_prompt(id: StringName) -> String:
 	match id:
-		&"inspect": return "矿工铸牌\n[E] 辨认取样方向"
+		&"inspect": return "矿工铸牌\n[" + Keys.key("interact") + "] 辨认取样方向"
 		&"survey":
-			return "断层取样台 · 等待供电\n[E] 检查台灯" if _state == State.SUPPLY_OFF else "断层取样台\n[E] 勘验岩芯"
-		&"reward": return "生命药剂、守护符文各一份，金币 ×20\n[E] 领取样本库补给"
+			return "断层取样台 · 等待供电\n[" + Keys.key("interact") + "] 检查台灯" if _state == State.SUPPLY_OFF else "断层取样台\n[" + Keys.key("interact") + "] 勘验岩芯"
+		&"reward": return "生命药剂、守护符文各一份，金币 ×20\n[" + Keys.key("interact") + "] 领取样本库补给"
 	return ""
 
 func is_control_available(id: StringName, player: CharacterBody3D) -> bool:
@@ -125,7 +126,7 @@ func choose_drawer(index: int) -> bool:
 		_state = State.READY
 		feedback.emit("库门未能开启，可在取样台重试。")
 		return false
-	feedback.emit("贝屑样签与留样相合，北侧样本库闸门开始升起。")
+	feedback.emit("骨纹样签与留样相合，北侧样本库闸门开始升起。")
 	return true
 
 func _on_gate_opened(_id: StringName) -> void:

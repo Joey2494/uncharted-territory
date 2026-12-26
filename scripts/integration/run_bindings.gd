@@ -68,6 +68,9 @@ func _combat_action(action: StringName, pressed: bool) -> void:
 		return
 	match action:
 		&"attack":
+			# 战役停战期间，按钮与 J 键走同一个追击判定。
+			if host._dungeon.has_method("intercept_attack") and host._dungeon.intercept_attack(pressed):
+				return
 			if pressed: player.get_node("MeleeAttack").try_attack()
 		&"skill_1", &"switch_weapon":
 			if pressed: player.get_node("WeaponLoadout").try_switch()

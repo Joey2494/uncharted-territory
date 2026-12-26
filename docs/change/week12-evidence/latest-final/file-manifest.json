@@ -1,0 +1,1510 @@
+[
+  {
+    "path": "Main.gd",
+    "action": "merged",
+    "final_sha256": "68cc71b705e73d7bfdc583a9b9f2ee9ddb4b4ebe49baf5416a337f68718faed1"
+  },
+  {
+    "path": "README.md",
+    "action": "unchanged",
+    "final_sha256": "95befe4fbc83ca0f29e7fb36054250ec8a173cb50be97a4ea0d5c3c3d835a55e"
+  },
+  {
+    "path": "addons/ziyuan_level03/INTEGRATION.md",
+    "action": "unchanged",
+    "final_sha256": "66ddda90478953579b0b21551f3da6334dc80a2197520cf751c4cec80f1500aa"
+  },
+  {
+    "path": "addons/ziyuan_level03/bone_projectile.gd",
+    "action": "unchanged",
+    "final_sha256": "1e6cefd3876c71814b33770c6c3ce77336aed45950c8f6adc7ceda9380e4250f"
+  },
+  {
+    "path": "addons/ziyuan_level03/catalog.gd",
+    "action": "unchanged",
+    "final_sha256": "c3c6f1eae4bdb1c8c3730db5224529fb75105c598bf63bb2c8ad7b5181f93a5a"
+  },
+  {
+    "path": "addons/ziyuan_level03/enemy.gd",
+    "action": "merged",
+    "final_sha256": "9cfc030bd67d1632d1eb8f6ea0ca4c8e71c10c0eac6ad6bc8cc0fba87171e8eb"
+  },
+  {
+    "path": "addons/ziyuan_level03/models/model_motion.gd",
+    "action": "unchanged",
+    "final_sha256": "11351b48a924780da847dadc57a601030942c5df0b54f461ef7056a071284246"
+  },
+  {
+    "path": "addons/ziyuan_level03/tests.gd",
+    "action": "unchanged",
+    "final_sha256": "89bdc09fde3461be91ed3691a1df846e0370469b2fdd41500081c60b58ba6b7c"
+  },
+  {
+    "path": "addons/ziyuan_level04/FOUR_ROOMS.md",
+    "action": "unchanged",
+    "final_sha256": "f543f1edf3a5f6c8f875ffcc9745460bd51c6f00726c466195943a0d1518993e"
+  },
+  {
+    "path": "addons/ziyuan_level04/INTEGRATION.md",
+    "action": "unchanged",
+    "final_sha256": "7f0297ea64e9e5b055a261569bd96f32646a71c64b926e41114779f46f8cd5e9"
+  },
+  {
+    "path": "addons/ziyuan_level04/catalog.gd",
+    "action": "unchanged",
+    "final_sha256": "c04426210ccbd34843fa518e23d78169599817a93c26bae689df5311a146084f"
+  },
+  {
+    "path": "addons/ziyuan_level04/enemy_spawner.gd",
+    "action": "unchanged",
+    "final_sha256": "1324a8dee93f15000150f180c0d390de91e146b5e8cffa92a178d520896d97ac"
+  },
+  {
+    "path": "addons/ziyuan_level04/prototype.gd",
+    "action": "unchanged",
+    "final_sha256": "002ec1291243fc0f739bdbcb1ed05c2e51b9ae6f9d98aff89151714a612baf79"
+  },
+  {
+    "path": "addons/ziyuan_level04/room_catalog.gd",
+    "action": "unchanged",
+    "final_sha256": "cda204fbfec826f501864eb4424063c6fe6fec2c66bc4b9213419b6866e26200"
+  },
+  {
+    "path": "addons/ziyuan_level04/room_encounter.gd",
+    "action": "unchanged",
+    "final_sha256": "8250df5b1ce9fe2a7599486a1d7231fb7626c42c04e95800fd75d0d2a4985f30"
+  },
+  {
+    "path": "addons/ziyuan_level04/room_enemy.gd",
+    "action": "conflict",
+    "final_sha256": "72bc10474dab2f4bafab3278ebb7523555fc00532bc40c19865a62f87fee091c"
+  },
+  {
+    "path": "addons/ziyuan_level04/room_hazard.gd",
+    "action": "unchanged",
+    "final_sha256": "08d7a3cce54114864a368bcbf7c641e953c9ad6f1635c95826da6406246888f0"
+  },
+  {
+    "path": "addons/ziyuan_level04/room_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "5e0d7de5bbdea870cf72e46343ea98ec1ce4573a8d6c51d27f2b554afc551bc3"
+  },
+  {
+    "path": "addons/ziyuan_level04/room_visual.gd",
+    "action": "unchanged",
+    "final_sha256": "e554a7de71d1871bd515bf7b4e2a531a1ebf28d0dc332bfd2109deaaa98ad45a"
+  },
+  {
+    "path": "addons/ziyuan_level04/spore_guard.gd",
+    "action": "merged",
+    "final_sha256": "c245bd4fe150cc7e5376f0f9f11fa7fb8b5727b4cd225a35af37b1b321317e41"
+  },
+  {
+    "path": "addons/ziyuan_level04/spore_mark.gd",
+    "action": "unchanged",
+    "final_sha256": "0904242a1100338aa33af0c9cd20c63a86531e827cecb7e51d354e6d8fb6bdb3"
+  },
+  {
+    "path": "addons/ziyuan_level04/spore_projectile.gd",
+    "action": "unchanged",
+    "final_sha256": "b4bb76862ab60a39457f89009addec65851c0a5cfa3c57fbe019b1e349c7706f"
+  },
+  {
+    "path": "addons/ziyuan_level04/tests.gd",
+    "action": "unchanged",
+    "final_sha256": "30d9d74df5bd27fa6e5e009c942189fd7d3034225a28d03e4f95fb2088d3194f"
+  },
+  {
+    "path": "addons/ziyuan_level04/vine_sweep.gd",
+    "action": "unchanged",
+    "final_sha256": "5b1646ed66ce69324d8167316976ef43f224403d11f93f7e9337be738ce7b794"
+  },
+  {
+    "path": "addons/ziyuan_level04/visual.gd",
+    "action": "unchanged",
+    "final_sha256": "6d219c3e240be9af2d380c260e312b1c95f45d8f4b20d700a7589d6e73bee296"
+  },
+  {
+    "path": "addons/ziyuan_level04/witch.gd",
+    "action": "unchanged",
+    "final_sha256": "e50f1e3038beda2eaf8483c46e16d19ef480eb98218ebfe38347171e1dd71737"
+  },
+  {
+    "path": "addons/ziyuan_level04/witch_model.gd",
+    "action": "unchanged",
+    "final_sha256": "3146249209c1d38d6fbe1dd9e860a4f430506990af5fa15ebfb27de80dbfa7fb"
+  },
+  {
+    "path": "assets/ui/revival_card.svg",
+    "action": "unchanged",
+    "final_sha256": "390706b6ed9986569df2a1bd508209a6f77a769619f4398457d247e77be502ff"
+  },
+  {
+    "path": "assets/ui/revive_card.svg",
+    "action": "unchanged",
+    "final_sha256": "6afbd38fb12adaf21feca8f997470701386a5e947ab1e034a4485d2d7d1590e5"
+  },
+  {
+    "path": "assets/ui/revive_card.svg.import",
+    "action": "unchanged",
+    "final_sha256": "fe35057138e0af40f30d343ae734547c23697be5799074c1b42ab130fd64f6ab"
+  },
+  {
+    "path": "data/enemy_codex.gd",
+    "action": "unchanged",
+    "final_sha256": "9d16e24b26d67260fa4d8088e821a24f3aec99a838497fb5beba13888e92c912"
+  },
+  {
+    "path": "data/enemy_codex.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "bd85868676879cecd7f989ec7778af73a4b29d74d1b2136b2acabd47de4b9395"
+  },
+  {
+    "path": "data/item_catalog.gd",
+    "action": "unchanged",
+    "final_sha256": "19e56d899d6d08aa10bd4ff96711972e83e223af8216a6b75fab54d97d812c48"
+  },
+  {
+    "path": "data/reward_balance.gd",
+    "action": "unchanged",
+    "final_sha256": "11aabff834f5e65c5e2706900f08ba546e31ad0f8c1658a4432e1b54e5ffca37"
+  },
+  {
+    "path": "data/reward_balance.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "65b9e6cf0027100e0c40b884c8834825b872c8cbd5c45ac0d953887659844b9a"
+  },
+  {
+    "path": "docs/bestiary_ui.md",
+    "action": "unchanged",
+    "final_sha256": "696bacea42b9aa54ed6de361a501bf05ae3bc288e22023265db1026720def3f6"
+  },
+  {
+    "path": "docs/character_growth_ui.md",
+    "action": "manual-special",
+    "final_sha256": "1e9130813877f8f489f582d71397ef3f0d77d7a542dc5103542d0cf0dfce71bb",
+    "resolution": "preserved local production upgrade adapter and documentation"
+  },
+  {
+    "path": "docs/combat_balance.md",
+    "action": "unchanged",
+    "final_sha256": "d12a1d9750b5e3d29d8616cb88afdd30d5d664f3e8e6b0a94dcc237027632d7c"
+  },
+  {
+    "path": "docs/death_revive_ui.md",
+    "action": "unchanged",
+    "final_sha256": "46527aa8e2b0b26718d582f7665880cf2dc4b434223b2bb210af52b2250e1252"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/bone_axe.png",
+    "action": "unchanged",
+    "final_sha256": "babd412402024b0daebe9d7e310a59bb2c1c8e87b4a2e8547ba37295c61c4868"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/broodling.png",
+    "action": "unchanged",
+    "final_sha256": "df17e01a1a84be8a2d022ccbf0ddab7192413eae25666f3bb12386835dbda3c6"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/dawn_shade.png",
+    "action": "unchanged",
+    "final_sha256": "876ac37ff0c6c281dd31dd29592261c5eaf77ecf0c7ea41819d0e1145b565309"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/first-encounter.png",
+    "action": "unchanged",
+    "final_sha256": "1c374528c4b3a5c803e4a3bd98846b4fd852c6d960dffcc6ff4c157b6a1e33f4"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/locked-entry.png",
+    "action": "unchanged",
+    "final_sha256": "54aadf37ff7206c1a440379e9e0e033e34542ccaeadc23e0da62e1f032162111"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/menu-entry.png",
+    "action": "unchanged",
+    "final_sha256": "363cbec23c7cc6971ddd8baa3f9b213f149b7cd2dbc9fbd4436af971c81ab437"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/pause-entry.png",
+    "action": "unchanged",
+    "final_sha256": "62f6184a7611ac46a1f967cf6c4ba659fff3ea19967ae42a235fe884c141b3d1"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/portrait-dossier.png",
+    "action": "unchanged",
+    "final_sha256": "286e3708690c01885b62dfa924e95dcdc46262bfd44c8ec2d0679a3a991086a9"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/raven_roost.png",
+    "action": "unchanged",
+    "final_sha256": "e0fe16d43eb59f65c7e59c1938a08f1aa8b5b690ba68fbe8a92841dce671f97b"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/scorpion-dossier.png",
+    "action": "unchanged",
+    "final_sha256": "88fce97aa256a2307e985ad14481d283a2067ee05b7cbbfb87f0c14d80da7e55"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/square-dossier.png",
+    "action": "unchanged",
+    "final_sha256": "c248f243b379014a9a28c6c4cfd6d1ea60f47dc64ab06cbb388803415389357a"
+  },
+  {
+    "path": "docs/enemy-codex-evidence/witch-dossier.png",
+    "action": "unchanged",
+    "final_sha256": "07f9049d578a40d8bf48717fafeb97d36fe8a311323700352019942b0dc02a58"
+  },
+  {
+    "path": "docs/enemy_codex.md",
+    "action": "unchanged",
+    "final_sha256": "7a72ebb5b876453cfe42660183c941c525afd14256e6a721c44de0a31bb7cef7"
+  },
+  {
+    "path": "docs/review/pr23-fixes/README.md",
+    "action": "unchanged",
+    "final_sha256": "a74a5ea705b77b6b368ea0471a595863e82da307929ff5e3629544941fd0cb35"
+  },
+  {
+    "path": "docs/review/pr23-fixes/preserved-assets.png",
+    "action": "unchanged",
+    "final_sha256": "e7efea766f800881c172915c363bf6804a16609a17b8e002a14ff6ff9d17c6ac"
+  },
+  {
+    "path": "docs/review/pr23-fixes/unified-codex.png",
+    "action": "unchanged",
+    "final_sha256": "85624140f0cdf1ff4f2341a2c30bebf130307b68f3272bb934fafc9dfe0150a6"
+  },
+  {
+    "path": "docs/review/pr23-fixes/unified-revival.png",
+    "action": "unchanged",
+    "final_sha256": "3e44689e96f1f8e496574df17374004a6314bc05d32b5a6be0f4dbb2c1c80cfd"
+  },
+  {
+    "path": "docs/review/pr23-fixes/verification.json",
+    "action": "unchanged",
+    "final_sha256": "265d42525f720b825d98b4f4f9554c3a3d0d0198273e4dd1e9cdcef18f086b4c"
+  },
+  {
+    "path": "docs/review/pr23-fixes/witch-record-portrait.png",
+    "action": "unchanged",
+    "final_sha256": "35c83dbf7b72d2a79b1de57f07b943700a1fc301557c9ba3732df854806fd467"
+  },
+  {
+    "path": "docs/review/pr23-fixes/witch-record.png",
+    "action": "unchanged",
+    "final_sha256": "ddb71ca277cb611931ef00a28787b943b0793d3491d8a0b4cf72e8e592a53526"
+  },
+  {
+    "path": "docs/review/pr25-integration.md",
+    "action": "updated",
+    "final_sha256": "e9a300ed140efee7410eee31207ef3bcad5ebf3674ff40c78c3dac47304d2290"
+  },
+  {
+    "path": "docs/revival-evidence/backpack.png",
+    "action": "unchanged",
+    "final_sha256": "fc212126c49a13540a8139c5f17b3d505ec1276e4b656f4954262fd5d57065df"
+  },
+  {
+    "path": "docs/revival-evidence/fourth-mail-choice.png",
+    "action": "unchanged",
+    "final_sha256": "3de2a2b562054769182afefc7cac9e9487602fc846ebdc877f98eb2ffc603748"
+  },
+  {
+    "path": "docs/revival-evidence/fourth-switches.png",
+    "action": "unchanged",
+    "final_sha256": "6c114663ccad6ca6c48541bff6eb2d876d9b674778daf5bc90b58dcc9559d80e"
+  },
+  {
+    "path": "docs/revival-evidence/revival-choice-square.png",
+    "action": "unchanged",
+    "final_sha256": "136e5949ac6a28be33f2f633be72664ca28004afad828847076e0c8a640aa064"
+  },
+  {
+    "path": "docs/revival-evidence/revival-choice.png",
+    "action": "unchanged",
+    "final_sha256": "2c18687c2206e999ec3f31a4eba530b0fca8d69b047d96a966d930944015679c"
+  },
+  {
+    "path": "docs/revival-evidence/shop.png",
+    "action": "unchanged",
+    "final_sha256": "6cb03e540de01d3f10be9f531bb0d07c9bbd96f1ce91b9874836b0aa1b5fc400"
+  },
+  {
+    "path": "docs/revival-evidence/third-card-edge.png",
+    "action": "unchanged",
+    "final_sha256": "6278b979e9311efffff471013e9e1a69c423cb76117a84da620423694f32c5fd"
+  },
+  {
+    "path": "docs/revival-evidence/third-card.png",
+    "action": "unchanged",
+    "final_sha256": "c1367d5cbca07250c74543a2e91703f09dc365eb20f35811071c499c86a42b24"
+  },
+  {
+    "path": "docs/revival_and_rewards.md",
+    "action": "unchanged",
+    "final_sha256": "03f58d4d5337b0dd1121b033ebe8763e51164fe1d6aed3d1cba669839500eebd"
+  },
+  {
+    "path": "docs/revive_shop_ui.md",
+    "action": "unchanged",
+    "final_sha256": "a979bd8a7e0ebb8a099fa2a0707d15776c532f9d9de4e8d00ffb6ca588e1ef9c"
+  },
+  {
+    "path": "docs/team-baseline-2026-11-25.md",
+    "action": "unchanged",
+    "final_sha256": "b92df98e8f7db1b1aba9a5730312db82c5f12e871355035a0363203a973dc5b9"
+  },
+  {
+    "path": "scenes/bosses/ruin_colossus.gd",
+    "action": "unchanged",
+    "final_sha256": "c901b51e448533015db5e88c3f9290e87b0cc4f5da292746340ef1845abe345d"
+  },
+  {
+    "path": "scenes/dungeon/CastlePassage.tscn",
+    "action": "unchanged",
+    "final_sha256": "4fcc2619239928968f2f70648d14e0264b37ee051e0cf3be8f5860de1632c30d"
+  },
+  {
+    "path": "scenes/dungeon/DungeonTest.tscn",
+    "action": "unchanged",
+    "final_sha256": "5ec14aca2775888dfcb99ede8a3aa0876650f4787f5515f3d575ba6025ae11bf"
+  },
+  {
+    "path": "scenes/dungeon/castle_passage.gd",
+    "action": "unchanged",
+    "final_sha256": "b566969cf52d886e433b9a5b95dbd693c78a3a4983df18f6c0511ad87d9a6fcc"
+  },
+  {
+    "path": "scenes/dungeon/castle_passage.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "989ab9c6d2c1e4d7b516fdea9d104c91891be1ca38967ffba5761e8d07419710"
+  },
+  {
+    "path": "scenes/dungeon/castle_passage_frames.gd",
+    "action": "unchanged",
+    "final_sha256": "f0128ecbae46f3d6e7bb35613035f9ae372afc2d95b1fc641047ffb37c7d55ce"
+  },
+  {
+    "path": "scenes/dungeon/castle_passage_frames.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "cb28c42dae2a7552711b47de4158351f1dd3e017786b7e727cfcc278a65f4d59"
+  },
+  {
+    "path": "scenes/dungeon/castle_stone_finish.gd",
+    "action": "unchanged",
+    "final_sha256": "d2d53dab8da9d91971973d1d9db7291df4f46b0e035d61f28077a448b32622ea"
+  },
+  {
+    "path": "scenes/dungeon/castle_stone_finish.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "c36f951200a25527ae0c7b515308a34c9fc2c454d8030f95edbbfb6d7fc2fdec"
+  },
+  {
+    "path": "scenes/dungeon/components/combat_room_encounter.gd",
+    "action": "unchanged",
+    "final_sha256": "32df69ebe5663cefe8d4116d27dd9b8ad387b37446289d9bd92fe649b61b6148"
+  },
+  {
+    "path": "scenes/dungeon/dungeon_map.gd",
+    "action": "unchanged",
+    "final_sha256": "1b37a3718c03c51265d87ba114f6f1e37a864e8bba8ccb74b82f6db741900531"
+  },
+  {
+    "path": "scenes/dungeon/level02/level02.gd",
+    "action": "merged",
+    "final_sha256": "dbac4a2a4d77739c53e0eb88458ead08497203c1369bde0d5130d817fda0e14f"
+  },
+  {
+    "path": "scenes/dungeon/level03/Level03Preview.tscn",
+    "action": "unchanged",
+    "final_sha256": "1c941de757144d903aa6d2becb1bdf86fec87a160c9a69959a0f846cd2630067"
+  },
+  {
+    "path": "scenes/dungeon/level03/level03_preview.gd",
+    "action": "unchanged",
+    "final_sha256": "c12750cab4c3b43cae47fd5b556197bb1dfabd0bf34ed25e09cfa07e78fb172b"
+  },
+  {
+    "path": "scenes/dungeon/level03/tide_station.gd",
+    "action": "unchanged",
+    "final_sha256": "0a9d315fcf85916457372850512ffe079e1e59af1f2dea17bcdca2816ec0d297"
+  },
+  {
+    "path": "scenes/dungeon/level04/Level04Campaign.tscn",
+    "action": "unchanged",
+    "final_sha256": "a4f2ae4b6ca97c676e9da6aeb74a3bb2e1b173742c59de7559c9457f673bbbc6"
+  },
+  {
+    "path": "scenes/dungeon/level04/Level04Preview.tscn",
+    "action": "unchanged",
+    "final_sha256": "c0cc36d394cb439a3c795fac3f9953d2b30ad1497c18510d8d4e9f09e972a3cb"
+  },
+  {
+    "path": "scenes/dungeon/level04/ObservatoryRouteMap.tscn",
+    "action": "unchanged",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/dungeon/level04/campaign_level04.gd",
+    "action": "unchanged",
+    "final_sha256": "43b7e7196a760e5d3ba427a848dda02a446d21a57a4e0081b868f14eece1e11f"
+  },
+  {
+    "path": "scenes/dungeon/level04/campaign_route_map.gd",
+    "action": "unchanged",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/dungeon/level04/campaign_route_map.gd.uid",
+    "action": "unchanged",
+    "final_sha256": null
+  },
+  {
+    "path": "scenes/dungeon/level04/counterweight_deck.gdshader",
+    "action": "unchanged",
+    "final_sha256": "1d986784bea641d67e81504d1daa508a946c098a1406b4c5a818197a182f0551"
+  },
+  {
+    "path": "scenes/dungeon/level04/mirror_observatory.gd",
+    "action": "unchanged",
+    "final_sha256": "d7aaf1a4545ec9fcd9b774def915ffcfe017a57daaf52e95d87c7cf68bb6f9a5"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_architecture.gd",
+    "action": "unchanged",
+    "final_sha256": "9379fa2dfcdc968365dc7f0b7267446c882ba2f9fcafad3106ead54d487f06bd"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_arrival_art.gd",
+    "action": "unchanged",
+    "final_sha256": "30442047d34398d7260ec4d6ae4fd627fcc62061b0595d7b90e79aa8e9f7f8db"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_art_base.gd",
+    "action": "merged",
+    "final_sha256": "fcf0356cb8746f3f59b287d00849f1f70c088d58b0995464d3ebf4e5fe97bff3"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_background.gd",
+    "action": "unchanged",
+    "final_sha256": "3b9b0fbeac363f8c33ce70519bce03c059b2e009765b4f2f30cf9484ac54343e"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_background_bridge.gdshader",
+    "action": "unchanged",
+    "final_sha256": "248dd1916c1ac417eca9fc46ae27a6306c72e3c0e60ca3bd3492caa5780d8a69"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_background_floor.gdshader",
+    "action": "unchanged",
+    "final_sha256": "8f6982aebd7f5311d5ad8012271ba0bc83040867cd71b15b2ea1b459075fc1da"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_bench.gd",
+    "action": "conflict",
+    "final_sha256": "36c68240dbacd9751fab91dc296afb46df7c1169cc4ad81385ab315779161297"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_castle_art_base.gd",
+    "action": "unchanged",
+    "final_sha256": "4e7400cfa624bcacbf62fbd484b61c50e2fef9336a706cb372708c89fda04dd1"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_castle_art_base.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "ba9c3e7bd4f4feb290d750c16a54dc89856c5a1ab20675cac21b2f0c6a82a5da"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_castle_corridors.gd",
+    "action": "unchanged",
+    "final_sha256": "65f9cf363c92d721b762a2de8fba30059f19f2fdd45a0b291cdddf6aae560a51"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_castle_corridors.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "6f38fb89124cd4b19a9ef1e6a58fb8c5d2b6525ad99c4b26c4630e95f09de1bf"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_castle_finish.gd",
+    "action": "unchanged",
+    "final_sha256": "043abba7fcc8c1f1ad4944cda2973659ec03b4f7defc6dd3d6002f76f8aff4d1"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_castle_finish.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "7ce184eab2be8b3bf9bba7d89d2874f2e324d58a5b6ef19fab43f828f3bf4584"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_combat.gd",
+    "action": "unchanged",
+    "final_sha256": "0a2c31b28e7d238bf65b91794012e667f1aabb8c3f5f3e32903f81fffbf326e5"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_counterweight_art.gd",
+    "action": "unchanged",
+    "final_sha256": "0ad3bebec42f662367ec227c0c4f516cc2bb9a0b5ab29eac359e21b0d03a77e1"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_darkroom_art.gd",
+    "action": "unchanged",
+    "final_sha256": "bdfbbfb5f409e03b851171cb63d649cb7397ba048f800d8bd79a5835d112fe82"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_dome_art.gd",
+    "action": "conflict",
+    "final_sha256": "b3e4c2dfb81aa8be5cfb7c18b3e4a42eedcea0b04b9da6e9bc5a1667058cd8d1"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_exposure_art.gd",
+    "action": "merged",
+    "final_sha256": "9e9e3bc9827b193482627ef17af0846a7a7b5fea68e5ef87d01f47bc1c572655"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_hud.gd",
+    "action": "unchanged",
+    "final_sha256": "28c4a3b1667248b424a85c114856f3e290e088aa6f830900eff0940f1cdcf0c5"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_index_art.gd",
+    "action": "unchanged",
+    "final_sha256": "ceeeb1812b1ffebf4879dca6283fc97b4d0de4d0d894bdd0f85a9cfdafd4f5ea"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_layout.gd",
+    "action": "unchanged",
+    "final_sha256": "af6975ff7b38d95e2231314718cdda21ea6a97e9918fee25833a716f280ef164"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_loading_art.gd",
+    "action": "unchanged",
+    "final_sha256": "8b080b2e551b0923ed522754a752dac50dad7de0eb2f8e4219115745d782fdfa"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_mail.gd",
+    "action": "unchanged",
+    "final_sha256": "31c311d655cee4bfebab979a41cb6458aeb6abfd036b53c7d076568922e05125"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_mail_art.gd",
+    "action": "merged",
+    "final_sha256": "6e2db25769c827a0a714572e135d09d9c6a57a9f7d16d57d08f4446e6812f9d6"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_map.gd",
+    "action": "unchanged",
+    "final_sha256": "e34070eebfc646d0855855413037316008d0fbc39081720fba4b3fc12631d3e7"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_mechanical_room_art.gd",
+    "action": "unchanged",
+    "final_sha256": "c06d50025ace336b6629a4de470ceefc73d90051b7ff500cc97467bc83289ac7"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_mirror_art.gd",
+    "action": "unchanged",
+    "final_sha256": "4a77b61d3cce0a9a4d7650b60576be7c4198e911d75573623340e845debcc1db"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_puzzles.gd",
+    "action": "conflict",
+    "final_sha256": "586c92573fe2d24864a457e93c7b84de9fc1200d9fb6b94d96fee16de5163aa0"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_sample_floor.gdshaderinc",
+    "action": "unchanged",
+    "final_sha256": "edc0215c2bbe145f2bea20de7e72edc8f765000ef9309257f507a07ee5dd7442"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_sample_floor.gdshaderinc.uid",
+    "action": "unchanged",
+    "final_sha256": "5e0bee97063be97aa61703a0d39bc8e1abf8bc6323f3fa8c95cf9553437b74ed"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_sample_materials.gd",
+    "action": "unchanged",
+    "final_sha256": "fa773a1823c13eeb70e4ec91041b62d3e414d0ae5dff1df5723408568cc51b48"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_sample_materials.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "670d072ed0d0734d5804211f816426237f47ae1953cb6c9ae31a9bd3f7e33039"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_sample_room_finish.gd",
+    "action": "unchanged",
+    "final_sha256": "07044792f2d4c96126e2f3f44073c00c6e667e0dd10c50085ef8aa79224b17ff"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_sample_room_finish.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "56150c55fa78886a1e1dd1e8de9ff13a03c751c6120ec7c00ab3fcfc1e685398"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_selected_room_art.gd",
+    "action": "unchanged",
+    "final_sha256": "2288b85c9ad5fc199713625d53a6ea99fdfb70b721482aa235bdd16610afb824"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_shutter_art.gd",
+    "action": "conflict",
+    "final_sha256": "3c3034e3d78472d2a97ab604e711dd548eeb26dca08024ade0f101d676607599"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_unified_ruins.gd",
+    "action": "unchanged",
+    "final_sha256": "7fc6904e2b95c356df6e5bb4ea2ff29bf5cedebcd987e2206b20097b53555d21"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_unified_ruins.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "8a2520eee3d5fbb4244c0d4d8b687867041b1f84c51afd07b799c6b259898bc9"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_walkway_art.gd",
+    "action": "unchanged",
+    "final_sha256": "fba9341eb56a74b3eac46b14f1ed4a5200b3aee35b72e110756ef43e6c786c60"
+  },
+  {
+    "path": "scenes/dungeon/level04/prismatic_walkway.gdshader",
+    "action": "unchanged",
+    "final_sha256": "f500f2e79702ff9347e1e508bc6878478f0eb2d5c044c52fa9837d01a7643325"
+  },
+  {
+    "path": "scenes/enemies/creature_visual.gd",
+    "action": "unchanged",
+    "final_sha256": "68f60d423d8527a20be60f7bb7af378505d44c7e7c60dcf07950f56d9b85afcb"
+  },
+  {
+    "path": "scenes/enemies/spider_combat.gd",
+    "action": "unchanged",
+    "final_sha256": "d796fb5d6747435133516fe44271e362cb64e693284cc8b2c68900eb137c153e"
+  },
+  {
+    "path": "scenes/items/RevivalCard.tscn",
+    "action": "unchanged",
+    "final_sha256": "9b59e9eb6dd9e669123dfdaf885f12a60ac375a3f1e75c8920f39d87fc2b6e39"
+  },
+  {
+    "path": "scenes/items/commerce_presenter.gd",
+    "action": "unchanged",
+    "final_sha256": "3895a65f106f2824f4c093f0c6d6a6d928ec936ac0c158dd72701f0d7efe9cc5"
+  },
+  {
+    "path": "scenes/items/item_inventory.gd",
+    "action": "unchanged",
+    "final_sha256": "32d6655549d6e876f4761ed498ebb4e79d0d096902198e8c866010b627527c77"
+  },
+  {
+    "path": "scenes/items/item_pickup.gd",
+    "action": "unchanged",
+    "final_sha256": "485f000a18007224377d9877eb4ebde153588f8956e197b2b398af98949f0b02"
+  },
+  {
+    "path": "scenes/player/Player.gd",
+    "action": "merged",
+    "final_sha256": "bfa0a2893a28ac2cc821e629a76b4461beaea24a8fd3f7502ca7655c6cff9790"
+  },
+  {
+    "path": "scenes/player/player_attack_animation.gd",
+    "action": "unchanged",
+    "final_sha256": "49681798c121008851621543a1adc6bc0f8e7646ba5f3d41b6fb36b4dcb00ce5"
+  },
+  {
+    "path": "scenes/player/player_cast_animation.gd",
+    "action": "unchanged",
+    "final_sha256": "ffce9e3368c69cda5f292c4076a5c8385312dfa8e0fe47b87b13c8ef6c15a947"
+  },
+  {
+    "path": "scenes/player/player_death_animation.gd",
+    "action": "unchanged",
+    "final_sha256": "6592d950de8dddc054d63b6f43bafc006c2174a4ef3741bd98a9a26a104b6f38"
+  },
+  {
+    "path": "scenes/player/player_dodge_animation.gd",
+    "action": "conflict",
+    "final_sha256": "a1bb4356bc2dad7d039ad8e0974856c3a140bb8a92a3cd2d91e767c934edf10d"
+  },
+  {
+    "path": "scenes/player/player_hit_animation.gd",
+    "action": "unchanged",
+    "final_sha256": "f69d9162561e5089d472bc5717aa4a65cfc0956da83e0cac382c41b8d10642fa"
+  },
+  {
+    "path": "scenes/player/player_locomotion.gd",
+    "action": "unchanged",
+    "final_sha256": "8b9b91a28fec10c13255943f2cfbdc0ee9abd89f47cdc3acaaa48efb03cf9bc2"
+  },
+  {
+    "path": "scenes/puzzles/energy_relay/energy_relay_puzzle.gd",
+    "action": "conflict",
+    "final_sha256": "055cc3ecded22971c1a8a683dfb38ed24afff9931449306cdf0374db2e63faad"
+  },
+  {
+    "path": "scenes/puzzles/rune_puzzle.gd",
+    "action": "unchanged",
+    "final_sha256": "d2e447e569bae70bcb120bd2631a385dfec7a71553fc736766db0a4514ee6a97"
+  },
+  {
+    "path": "scenes/skills/creature_projectile.gd",
+    "action": "unchanged",
+    "final_sha256": "553552f140a14fb4530a4d02c678a5aa2534782582c634c62dc927bf6c899384"
+  },
+  {
+    "path": "scenes/skills/enemy_attack_collision.gd",
+    "action": "unchanged",
+    "final_sha256": "bdaa15fdd948a17c8e581352cd94ad610f28a78cfa573616d35f889e7edbfa1b"
+  },
+  {
+    "path": "scenes/skills/enemy_attack_collision.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "6361f8e51194c2bafab3cb052209f62945bca69232fab5c3d4eea1ec7217dd9c"
+  },
+  {
+    "path": "scenes/tutorial/control_reference.gd",
+    "action": "merged",
+    "final_sha256": "c4603f7c9cde5a17ceda7830639f8c352a337329040d2d11c9b971fc081c95bc"
+  },
+  {
+    "path": "scenes/ui/CastleQuest.tscn",
+    "action": "unchanged",
+    "final_sha256": "957d172b66619a0f3d2d90eebb33eba5c810940ab226a003e52650d47e7aff26"
+  },
+  {
+    "path": "scenes/ui/EnemyCodex.tscn",
+    "action": "unchanged",
+    "final_sha256": "b9bfb0b25e5c3d5c025af584be398dd76bba565bc6c1d0e8753a605d46d5cc6e"
+  },
+  {
+    "path": "scenes/ui/bestiary_card.gd",
+    "action": "unchanged",
+    "final_sha256": "84019b90e4e3d04191eb70fc91f59714d802893cc5e6b2c2b7af2e6eb58140b4"
+  },
+  {
+    "path": "scenes/ui/bestiary_card.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "84123767fac8298c1fe0a2e9ea668d9989d2b30fff289a06a67f99f669d7e160"
+  },
+  {
+    "path": "scenes/ui/bestiary_data.gd",
+    "action": "unchanged",
+    "final_sha256": "6ed7ce86c192772d8db0947c624432e3283c6f3bca0f1b430d336912606eb082"
+  },
+  {
+    "path": "scenes/ui/bestiary_data.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "d5f10167265a6407f880237bad378e3ac8c36a4368b59a3773475138931836f8"
+  },
+  {
+    "path": "scenes/ui/bestiary_model_view.gd",
+    "action": "unchanged",
+    "final_sha256": "d9ed1922b7f982aedcf94c27e091eb5dc515387706e64d46f87cd8ef21618989"
+  },
+  {
+    "path": "scenes/ui/bestiary_model_view.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "8909f0a1b88ff5750f2e97e4088f3bc8b15c7727ca1098680a508af3977035d3"
+  },
+  {
+    "path": "scenes/ui/bestiary_ornament.gd",
+    "action": "unchanged",
+    "final_sha256": "c4ddb7a9bd4a21f076f3896ba4286090259f97c224a7b4c9de5ce209e07cebf5"
+  },
+  {
+    "path": "scenes/ui/bestiary_ornament.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "87538181b399c3ef68f3db0b50980893a4359ffad6742599a20c8cf213578af1"
+  },
+  {
+    "path": "scenes/ui/bestiary_screen.gd",
+    "action": "unchanged",
+    "final_sha256": "e4ff4a005b8c55a92f9a7796aee590988127d61084a462e164de288fa2ce0850"
+  },
+  {
+    "path": "scenes/ui/bestiary_screen.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "9fdc259c8f459cf07e746c7600cb6ce3306357578e04614c3e05085f52f1cbed"
+  },
+  {
+    "path": "scenes/ui/bestiary_screen.tscn",
+    "action": "unchanged",
+    "final_sha256": "9e2d6410540d458d75eb943183365d61b0eb4612e4eac3c3d3e9879758285c68"
+  },
+  {
+    "path": "scenes/ui/character_growth_panel.gd",
+    "action": "manual-special",
+    "final_sha256": "70b6601bf5380939455dc74c7ec4d141557999da61d8d42b82aa071455f0870f",
+    "resolution": "preserved local production upgrade adapter and documentation"
+  },
+  {
+    "path": "scenes/ui/character_growth_panel.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "8f6b608572e16ebf33bc2eeb85dd8d78049a3e5c89613d9d2644839151e10486"
+  },
+  {
+    "path": "scenes/ui/character_select.gd",
+    "action": "conflict",
+    "final_sha256": "023be432016045d1f0fcdad66f02f46ef2b33006a76f33a47b0d230c6410a4f4"
+  },
+  {
+    "path": "scenes/ui/character_upgrade_data.gd",
+    "action": "unchanged",
+    "final_sha256": "e3518ef537d6b21f7ba886dc83005069927a8240f06042133d11b3c9db01282e"
+  },
+  {
+    "path": "scenes/ui/character_upgrade_data.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "8f909bbb0b59f3dcbb29425d8a1adafbce8e5df2bdf74ef43e2878c9a09f791c"
+  },
+  {
+    "path": "scenes/ui/commerce_controller.gd",
+    "action": "unchanged",
+    "final_sha256": "c0854eb6aff59ac6ec9a930b68a4f315b1ec3ae14ac7ce8c9dfde843f108e4e2"
+  },
+  {
+    "path": "scenes/ui/death_revive_controller.gd",
+    "action": "unchanged",
+    "final_sha256": "db5dacb1b58825f0e7af72adfece471d2fe85d38f9c229301c51b04ad6703efa"
+  },
+  {
+    "path": "scenes/ui/death_revive_controller.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "e01664b080d608de253ebccefed178830717df9dac6ae8d27f49774788773dd9"
+  },
+  {
+    "path": "scenes/ui/death_screen.tscn",
+    "action": "unchanged",
+    "final_sha256": "9972b8323e4e046aa0125fa776f03d7f997ca7157fe169c8faacde122884e8c4"
+  },
+  {
+    "path": "scenes/ui/enemy_codex_preview.gd",
+    "action": "unchanged",
+    "final_sha256": "a44b3dff54078b0bd0a9e0122d030fc5fe52999b68718d2353873130395a3c14"
+  },
+  {
+    "path": "scenes/ui/enemy_codex_preview.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "0119feebe6ccc77649dd2648a89c49b9607b2bf7548e5831af6357324b531704"
+  },
+  {
+    "path": "scenes/ui/enemy_codex_screen.gd",
+    "action": "unchanged",
+    "final_sha256": "f2b93b361357d93e3672607ab791545274674069c4ec81e8e1d68c9d2ead8648"
+  },
+  {
+    "path": "scenes/ui/enemy_codex_screen.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "8f988b377b801fed45beff8c23d7cdf454565f4b5d3a53e99c00a62ddbd51e67"
+  },
+  {
+    "path": "scenes/ui/enemy_health_label_3d.gd",
+    "action": "unchanged",
+    "final_sha256": "db364a610fd2314f1419dd0d1a40c13908e3a93105a8c1cdd58dba55c20986aa"
+  },
+  {
+    "path": "scenes/ui/hud.gd",
+    "action": "merged",
+    "final_sha256": "1bd8acd6b3e0a9396772d33adf7c0f34d91aca54b223721024e4772c0354e985"
+  },
+  {
+    "path": "scenes/ui/loading_screen.gd",
+    "action": "unchanged",
+    "final_sha256": "25826711182152f3acbd2c54318dc54ac7626b41eae7e941620c7a9a0c30224b"
+  },
+  {
+    "path": "scenes/ui/modal_space_input.gd",
+    "action": "unchanged",
+    "final_sha256": "ed291ca5757f7b220d0ad4cd4889e5b267c47c8f03a97c1a9058ef60271367d4"
+  },
+  {
+    "path": "scenes/ui/modal_space_input.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "f92b1f7b5efafb5c5e6678bcf7d3df60ed74833509295dea4e725f4b7659741c"
+  },
+  {
+    "path": "scenes/ui/pause_menu.tscn",
+    "action": "unchanged",
+    "final_sha256": "a16b1647ab6adc26b795f05a32469a616e272332bb1440c93e90d89260e8cca2"
+  },
+  {
+    "path": "scenes/ui/quest_map.gd",
+    "action": "unchanged",
+    "final_sha256": "0a3e0707acd06e1c123a7b6d82794ae37f736d210177f0a6cbf90f7c7fd4a3e1"
+  },
+  {
+    "path": "scenes/ui/revive_product_card.gd",
+    "action": "unchanged",
+    "final_sha256": "e0ef23d19e84c2a63089a352690faa5904ccadf26b348f44e61eafcd1487385d"
+  },
+  {
+    "path": "scenes/ui/revive_product_card.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "37b0cf5a942d9213aa687a742d691a7a35a8bc9aa4e3e388ca3807dc3b25e69d"
+  },
+  {
+    "path": "scenes/ui/shop_product_card.gd",
+    "action": "unchanged",
+    "final_sha256": "6f2d703163e86d4486cc00e9b4ab2ec6eebe3deb4f0ead69cc64201d2cd33ec6"
+  },
+  {
+    "path": "scenes/ui/shop_screen.gd",
+    "action": "unchanged",
+    "final_sha256": "b6fa1cbe5df834113d7bb9277fa74ff8d6f5a49895c906747b366deda108f045"
+  },
+  {
+    "path": "scenes/ui/start_screen.gd",
+    "action": "merged",
+    "final_sha256": "0646b38141e8781980932f1ecbc61f953b42ce643538b0abd0279da659605ec4"
+  },
+  {
+    "path": "scenes/ui/start_screen.tscn",
+    "action": "unchanged",
+    "final_sha256": "931e08e5faa128c131c890eb28cb552585c2ad47355a5004f7c1c1868a9ca48a"
+  },
+  {
+    "path": "scenes/ui/upgrade_palette.gd",
+    "action": "unchanged",
+    "final_sha256": "109495bb31f5d911edc440da52a016734fa2b195904d258da68fdbc50b81a90b"
+  },
+  {
+    "path": "scenes/ui/upgrade_palette.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "0f6e5ae0509d5b54454d9fe8a0d08632605f59fe1e0b187d7dd80d777b5f2d4b"
+  },
+  {
+    "path": "scripts/integration/enemy_codex_controller.gd",
+    "action": "unchanged",
+    "final_sha256": "97dce23caefbba8ef7712a07d6518ac4a23c82033a68332c20684df6ea3ff92f"
+  },
+  {
+    "path": "scripts/integration/enemy_codex_controller.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "15c4dc65c7fc8bd34aa6de279f1e4f9d63b51676d4b8249fc337e054a3ec7c90"
+  },
+  {
+    "path": "scripts/integration/menu_navigation.gd",
+    "action": "conflict",
+    "final_sha256": "3218ec43d1ff3e69c83daf655007fbf97d8702cf55121715d9c5abdd1f182fe0"
+  },
+  {
+    "path": "scripts/integration/player_profile.gd",
+    "action": "conflict",
+    "final_sha256": "50256e132f03540b4bcecf17b370129922baa6fd84814914a2849b4bb67b517c"
+  },
+  {
+    "path": "scripts/integration/revive_card_service.gd",
+    "action": "unchanged",
+    "final_sha256": "c9451cf893854bb919ccf66edd5d755532da3c203d0ebb4da1926e5e663f3101"
+  },
+  {
+    "path": "scripts/integration/revive_card_service.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "2f8a86c0583049a21a1d0130f9f996817598ec514de7c403a6a4cd038d4363f4"
+  },
+  {
+    "path": "scripts/integration/run_bindings.gd",
+    "action": "unchanged",
+    "final_sha256": "d8af4780150bb156c0b5a95a533b93b8b06830c08978c3ec4cf12c241c039bc0"
+  },
+  {
+    "path": "tests/dungeon/test_level02_route_walk.gd",
+    "action": "unchanged",
+    "final_sha256": "5accced228440148a7a4da9dae2c8dd5cffd588e24081ff85ef5b6ebb45a7361"
+  },
+  {
+    "path": "tests/dungeon/test_level03_campaign.gd",
+    "action": "unchanged",
+    "final_sha256": "feb4eb3eb9fcf36801c1883cb027be208c657e7baa7fc2462fc1d191cbd14473"
+  },
+  {
+    "path": "tests/dungeon/test_level03_enemy_integration.gd",
+    "action": "conflict",
+    "final_sha256": "d905ca4f1a893a2a60b763c11b3351f3f78017bf4b8666db87d98e770115c7ba"
+  },
+  {
+    "path": "tests/dungeon/test_level04_arrival_art.gd",
+    "action": "unchanged",
+    "final_sha256": "70bb86dff4f52651209a2f42559c81ab5507bb90516153cd6f2576183d5d4246"
+  },
+  {
+    "path": "tests/dungeon/test_level04_arrival_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "5972a96aec5ddfc89333733f16f5613898a1a214e7e8d61fa70a0d1c79f65b53"
+  },
+  {
+    "path": "tests/dungeon/test_level04_arrival_castle.gd",
+    "action": "unchanged",
+    "final_sha256": "c33eb70d1c1c85373e580533bc4d1130c49d1eb74c8dad0a8f9599ba60d035be"
+  },
+  {
+    "path": "tests/dungeon/test_level04_arrival_castle.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "b8d4ce231140a9d4ffe9dced8f9063ae6f2edc12ff86be4d85df9dead686e979"
+  },
+  {
+    "path": "tests/dungeon/test_level04_art_collision.gd",
+    "action": "unchanged",
+    "final_sha256": "b7dfca4b73393737e9da260b7fd3dad8d1230a83fd485bf46fc196ae29ffc784"
+  },
+  {
+    "path": "tests/dungeon/test_level04_art_collision.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "7c856921fd04f2e292afa6caa5d8b6ab854a972abfdd7d86c6cef5337b2667c6"
+  },
+  {
+    "path": "tests/dungeon/test_level04_background_art.gd",
+    "action": "unchanged",
+    "final_sha256": "e50741da664b3be5c5794649c85f5de02d194c8f05dca1ec7210d364b7f1d79a"
+  },
+  {
+    "path": "tests/dungeon/test_level04_background_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "73126480103b005c67c237a1324edec01810dcf5416c6dfbab21498df80423eb"
+  },
+  {
+    "path": "tests/dungeon/test_level04_background_migration.gd",
+    "action": "unchanged",
+    "final_sha256": "ede46daeaea1ea6fec502e25bd6f85cd346c51d487979559c0528f15cbdc88bc"
+  },
+  {
+    "path": "tests/dungeon/test_level04_camera.gd",
+    "action": "unchanged",
+    "final_sha256": "6cb5d6454b05076afa9e1eb12fc405c811b3862f05364272aacf1d4e49dfe439"
+  },
+  {
+    "path": "tests/dungeon/test_level04_camera.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "5b9ee91799873f6656f91fd63d9b54d7c5da41296b847f256eaed14ff6ddb0c1"
+  },
+  {
+    "path": "tests/dungeon/test_level04_campaign.gd",
+    "action": "unchanged",
+    "final_sha256": "4066c59aeaec8c2d84055904f28214aac195ac93239369dc0c99f3111168a5de"
+  },
+  {
+    "path": "tests/dungeon/test_level04_campaign_routes.gd",
+    "action": "unchanged",
+    "final_sha256": "dc9a505fb2e33bae4311f823586c65a2f816526ff932c640eee5a20c0c8485c1"
+  },
+  {
+    "path": "tests/dungeon/test_level04_castle_completion.gd",
+    "action": "unchanged",
+    "final_sha256": "0ba83b520490b877dfd11424b2e3fad9d3a4c40c635575aa1293b0f764dd24c9"
+  },
+  {
+    "path": "tests/dungeon/test_level04_castle_completion.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "e02a4545c99294e9dba014a15dfe247ece02323eb97a4d5d4522616fed1f04f7"
+  },
+  {
+    "path": "tests/dungeon/test_level04_combat_visibility.gd",
+    "action": "conflict",
+    "final_sha256": "5d3f4c94dec0c5380292a7c0fb94094c543fe1ba261b26a5c91ed2250e314028"
+  },
+  {
+    "path": "tests/dungeon/test_level04_counterweight_art.gd",
+    "action": "unchanged",
+    "final_sha256": "ddd68b4d1810c6a264014ced47027a911cc4201e2829d21a3b9834c7c40c5229"
+  },
+  {
+    "path": "tests/dungeon/test_level04_counterweight_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "0853b86c8bee8e7dc1d663873cc3b94f1e7e9102b32892fb77947a5ce0dff01e"
+  },
+  {
+    "path": "tests/dungeon/test_level04_darkroom_art.gd",
+    "action": "unchanged",
+    "final_sha256": "71d5d47c30e668aa2560254e9f1c9149394b979b0c186157890177dcee52a3f5"
+  },
+  {
+    "path": "tests/dungeon/test_level04_darkroom_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "d7aa2fc8ac8679f242967d8b8ec6c4e443c2d498016693f00eca08b7467ec007"
+  },
+  {
+    "path": "tests/dungeon/test_level04_dome_art.gd",
+    "action": "unchanged",
+    "final_sha256": "aabab68b6fdc9f8e73446805b43090bb7a84fce53bb5f948afe22c2a0af3bb69"
+  },
+  {
+    "path": "tests/dungeon/test_level04_dome_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "5f43b9685004799abe2a008c47319de8528ee5219117b8ceacac6bea4989ea20"
+  },
+  {
+    "path": "tests/dungeon/test_level04_enemy_integration.gd",
+    "action": "unchanged",
+    "final_sha256": "7da6cbdf6b661bb1c2381ccf167e7f1cba26df2b87954c572a1c87b80953d303"
+  },
+  {
+    "path": "tests/dungeon/test_level04_exposure_art.gd",
+    "action": "unchanged",
+    "final_sha256": "d74223385daa7bdcadf9aa111710a46fabff69b85d66efabb7a75256442c2ce4"
+  },
+  {
+    "path": "tests/dungeon/test_level04_exposure_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "1bf9d52fc395ff21d7406361c3e237a1a81294d2c0ad005eadb77ae160e4c987"
+  },
+  {
+    "path": "tests/dungeon/test_level04_exposure_room.gd",
+    "action": "unchanged",
+    "final_sha256": "4aab271771906d9d419a3b5b35e12df6fe5279cc58bf110c768f2a5f229135ae"
+  },
+  {
+    "path": "tests/dungeon/test_level04_exposure_room.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "7085b3938fa73d0d7c54aff01b7b2021c5b2fa347b90c7b51826cc9c82e791bf"
+  },
+  {
+    "path": "tests/dungeon/test_level04_fixed_camera.gd",
+    "action": "unchanged",
+    "final_sha256": "5453610985733c20ffa6d6d5c4796c90f7486b5eef6bc37e95fc42dc585477fb"
+  },
+  {
+    "path": "tests/dungeon/test_level04_index_art.gd",
+    "action": "unchanged",
+    "final_sha256": "b39542c342841a02700c1755eae79e599aeb78f1e19551fbbd85a42b75cf7a03"
+  },
+  {
+    "path": "tests/dungeon/test_level04_index_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "682693a12398d9225e88edd723dd69aecb1a65ffd2bf1bf6e2f3f6de9b28e706"
+  },
+  {
+    "path": "tests/dungeon/test_level04_index_castle.gd",
+    "action": "unchanged",
+    "final_sha256": "b2c6b6947d858f66402493a5d080311ce1377584c014c4a09faf4eea918db010"
+  },
+  {
+    "path": "tests/dungeon/test_level04_index_castle.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "797e844584590ac7f9998193e6efbeed901e96d6ba12c167c1a9cf291b84496b"
+  },
+  {
+    "path": "tests/dungeon/test_level04_instruments.gd",
+    "action": "conflict",
+    "final_sha256": "a1ad64347d363242fd0c246360d01576b21879ae3ee201ead1ca490c1eca8634"
+  },
+  {
+    "path": "tests/dungeon/test_level04_loading_art.gd",
+    "action": "unchanged",
+    "final_sha256": "c9c5f240c61bd7b462ee387d7b8d0d19e422abae033af2f58aca73dcdf8d29ee"
+  },
+  {
+    "path": "tests/dungeon/test_level04_loading_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "493517024101a128e2677f56d2f06843c2fc36e4775ece8f5e767a32f03e04bb"
+  },
+  {
+    "path": "tests/dungeon/test_level04_loading_castle.gd",
+    "action": "unchanged",
+    "final_sha256": "973cd6acfaef57cca2bd032b9370c75c8c3a2d3ad8d2a98f27d7b0237cf3c819"
+  },
+  {
+    "path": "tests/dungeon/test_level04_loading_castle.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "1f3d32ce6db8e909db40fe63cd06e7e927d9089d1dde1a8a75a49d8acb6d79dd"
+  },
+  {
+    "path": "tests/dungeon/test_level04_mail_art.gd",
+    "action": "unchanged",
+    "final_sha256": "19261f6b174c9aa85ee1865fe62b3add3001bd31eef2a849e2adb5beb24c96b5"
+  },
+  {
+    "path": "tests/dungeon/test_level04_mail_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "57146e820cc6e25eee6a717ea2c8097ea091c643939ac5a9c323928f1b232c75"
+  },
+  {
+    "path": "tests/dungeon/test_level04_map_migration.gd",
+    "action": "unchanged",
+    "final_sha256": "3ca853c2fa6285e4e8fceb4c95d9aeb3be2caf44de9ff4fae8c503dfb7a322b2"
+  },
+  {
+    "path": "tests/dungeon/test_level04_mechanical_room_art.gd",
+    "action": "unchanged",
+    "final_sha256": "0661973d61c4817d35972997e341c8b110fe2c8cafc894bf51ee880f37e68acc"
+  },
+  {
+    "path": "tests/dungeon/test_level04_menu.gd",
+    "action": "unchanged",
+    "final_sha256": "3bd66e7b145d58e335d94305c016665bb5e7140ea79b1b74ee8712e8cc0017cc"
+  },
+  {
+    "path": "tests/dungeon/test_level04_mirror_art.gd",
+    "action": "unchanged",
+    "final_sha256": "2640e6c59297ad4e814e07fff9dd0095ece558040a3f1e222933428af745db64"
+  },
+  {
+    "path": "tests/dungeon/test_level04_mirror_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "342b6c999df272acc35cced0f7bb99c5dbe8b408c64a653bb698b2296c96a500"
+  },
+  {
+    "path": "tests/dungeon/test_level04_routes.gd",
+    "action": "merged",
+    "final_sha256": "8e0e0db4c4758dd39f73eaf8f3a4b7c7142cd27ace038478c825c754962cb501"
+  },
+  {
+    "path": "tests/dungeon/test_level04_sample_finish.gd",
+    "action": "unchanged",
+    "final_sha256": "6bace2a55bf92a653cf0c45c32c29b33dd7433350300d42bbaca110c939a1565"
+  },
+  {
+    "path": "tests/dungeon/test_level04_sample_finish.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "eb19bae00eee2cc93425e57b4d4c604297cff5e3fe2a91faa7282ee52758f5d4"
+  },
+  {
+    "path": "tests/dungeon/test_level04_selected_room_art.gd",
+    "action": "conflict",
+    "final_sha256": "213f48a0ad49523f17605a87f28d86bb1f98b6c7ef7c77a7b7bff923e0538d11"
+  },
+  {
+    "path": "tests/dungeon/test_level04_shutter_art.gd",
+    "action": "unchanged",
+    "final_sha256": "eaa4211e02650658b497e8ca8ba0cf82e850fe69339bc66d2698d2b363eb06c3"
+  },
+  {
+    "path": "tests/dungeon/test_level04_shutter_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "7ce3c8c3f3419f8290c55ba35edff6bb064cca0d3c2960510d850479343d9214"
+  },
+  {
+    "path": "tests/dungeon/test_level04_unified_ruins.gd",
+    "action": "unchanged",
+    "final_sha256": "5264c24be4fcd85c010cd6e85f115366660c48d502b1b5f9346887c68cb3d356"
+  },
+  {
+    "path": "tests/dungeon/test_level04_unified_ruins.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "f912f530012732d0b4b0de570fab9e440818ee3ad15d12924364bf75eb206d9f"
+  },
+  {
+    "path": "tests/dungeon/test_level04_walkway_art.gd",
+    "action": "unchanged",
+    "final_sha256": "3d6c597604dcc6ef560423c01e97987583d4d1b29df88b5b4062501a3dc05d09"
+  },
+  {
+    "path": "tests/dungeon/test_level04_walkway_art.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "ae24869225e1d41db0d3aa6434444df341a8fadf86330085fb4508f85d543ed0"
+  },
+  {
+    "path": "tests/dungeon/test_level04_walkway_finish.gd",
+    "action": "unchanged",
+    "final_sha256": "c5df340bcb38fb00261a764937512f2601147409ab1f3535200a6b6df7f6a7cd"
+  },
+  {
+    "path": "tests/dungeon/test_level04_walkway_finish.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "155feebd7d81fd29d08872129e591dd1ca989956846ca810b58a378d5083f397"
+  },
+  {
+    "path": "tests/enemy_codex_test.gd",
+    "action": "unchanged",
+    "final_sha256": "d3d1693c72675b4d4f993a31559fd87be1a5ed39ae8a7ec38c4eb56eb4de4dbc"
+  },
+  {
+    "path": "tests/enemy_codex_test.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "71d1e77d3c410a408a9d50e01b7a3078e3d24c24cfb8cf1f010af0a91d927955"
+  },
+  {
+    "path": "tests/enemy_impact_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "31d29ab7f3bcef09d2b207b095f8c5a7b393f4fe79233440d78bbb95aff88e5d"
+  },
+  {
+    "path": "tests/enemy_impact_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "2f72690a25b8e8d71ec3557ee6b591aa9dfcdda42dec650d12956752ffe0d666"
+  },
+  {
+    "path": "tests/failure_asset_preservation_test.gd",
+    "action": "unchanged",
+    "final_sha256": "ddf6ca330b7d2418aab0b574a4c47140c69a440d47682f9bd66282513e470eb2"
+  },
+  {
+    "path": "tests/integration_modules_test.gd",
+    "action": "unchanged",
+    "final_sha256": "de8daa3c945a9097f2630361054214c9a181c05c719fe5180e37d75c2b57ec5b"
+  },
+  {
+    "path": "tests/permanent_backpack_test.gd",
+    "action": "unchanged",
+    "final_sha256": "d0baa9c70820ca51c8e11171fa98c0809304a0f82c51aa400427497a5e2b9455"
+  },
+  {
+    "path": "tests/revival_rewards_test.gd",
+    "action": "unchanged",
+    "final_sha256": "7cfd17c9ff7202544efdecb9b804ca769f685fba1f2ef69f76deab9f3b1da2d1"
+  },
+  {
+    "path": "tests/revival_rewards_test.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "d55900e97192664f7ac562e48487d325bc5bf8f5a69141b8bf16a2cda1936866"
+  },
+  {
+    "path": "tests/scenes/bestiary_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "45b40152235ed0f904e18de94fd832dd4fff9f8cce0b70ee2d11d439be329abc"
+  },
+  {
+    "path": "tests/scenes/bestiary_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "d5b4ffa0ddd2686becb8ca83d7f3264a7e1fb2b00f1ff949474f0a0fca63e333"
+  },
+  {
+    "path": "tests/scenes/capture_enemy_codex.gd",
+    "action": "unchanged",
+    "final_sha256": "53bd7a1b021707a2d6c04eb178a65dc8dda59620104ab0d4eb9e087fdff0ee5a"
+  },
+  {
+    "path": "tests/scenes/capture_enemy_codex.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "b2905ee8d8e2373b85a708a13f7631ee23cadf0836114fa6971e32cae424cacd"
+  },
+  {
+    "path": "tests/scenes/capture_review_integration.gd",
+    "action": "unchanged",
+    "final_sha256": "c928114abf18a4f8ae8719962f046667410748b42453bd95021c4b215890db77"
+  },
+  {
+    "path": "tests/scenes/capture_revival.gd",
+    "action": "unchanged",
+    "final_sha256": "704b7b3e384dacc2e5dd821babaeba4d342037ad5ac191857d419ca1453cb2a9"
+  },
+  {
+    "path": "tests/scenes/capture_revival.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "b7c43a957f3047cd74b548159305bbeb87b99cc830f5d9e7fd2e84819968745d"
+  },
+  {
+    "path": "tests/scenes/castle_hints_tests.gd",
+    "action": "updated",
+    "final_sha256": "e030ca71b0017f4ec21822db54a14650e5c2cb3eeff9936f9913d1e0eced8e01"
+  },
+  {
+    "path": "tests/scenes/character_growth_tests.gd",
+    "action": "manual-special",
+    "final_sha256": "bd1c99de39d66a80dc7194a9414e356e8c87766eacf73be023d42d5b35947196",
+    "resolution": "preserved local production upgrade adapter and documentation"
+  },
+  {
+    "path": "tests/scenes/character_growth_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "054e7a6600d1aeda012d01f8313c25ee9c14fe671d156d5941a73470d1fcfa0d"
+  },
+  {
+    "path": "tests/scenes/death_purchase_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "087444436ee6130d1aef51c8950ab4e346416bf991d6bb270eb2b5a6f1b3ab82"
+  },
+  {
+    "path": "tests/scenes/death_purchase_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "17b95df0e98d5d857e3607b3a979a29622c0f229efc770d8361551a7b1f88676"
+  },
+  {
+    "path": "tests/scenes/death_revive_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "a6514816325867f9b18ebad94e7fc733156ac73fed256185ead889db622dde3c"
+  },
+  {
+    "path": "tests/scenes/death_revive_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "d39b9a7b67510c3d7ec0c25413931b73414647e4f70192857e7a08b34e9e81ff"
+  },
+  {
+    "path": "tests/scenes/level01_passage_art_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "ecf12c9edbc0c66652c684d5b2464021065018f74721df405d2db2c721811e36"
+  },
+  {
+    "path": "tests/scenes/level01_passage_art_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "37bc252a2d1384812e4f5d1a00f258b5f2b31c5685de4d1e2d9d10d30b0af99d"
+  },
+  {
+    "path": "tests/scenes/level01_wall_depth_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "fd74fec2a278d5dad2cb3282cd45f5217b90d61b2c044de2a2a696b164f10825"
+  },
+  {
+    "path": "tests/scenes/level01_wall_depth_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "42fc6206b72d14e3244d1df8db0d2944cd5734a300aa263d66e362fde5823794"
+  },
+  {
+    "path": "tests/scenes/level02_revision_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "f8fd2b7c5b4335d8b316b02f802e7143cb801eb6abbb362b5d0c77a16efc3c79"
+  },
+  {
+    "path": "tests/scenes/revive_gameplay_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "6444d9ff28a7d9563f400b2aeee5e9442f6f4561708032d0b648fdea3c5fa315"
+  },
+  {
+    "path": "tests/scenes/revive_gameplay_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "bb1b572dafc0bb07c8a5bfd992a786a9baab645e82830e6e695373caf4192e82"
+  },
+  {
+    "path": "tests/scenes/revive_shop_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "95bb5db4c38dc97d947591c632f609a88f55ca882e9623102d91a982f4e4cdd9"
+  },
+  {
+    "path": "tests/scenes/revive_shop_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "7a67e9e227d65951b750954e50216b20af30911455d72c78ecaf8f5db479faec"
+  },
+  {
+    "path": "tests/scenes/revive_world_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "22fbf1c4deff8f0a8fd142ab02e186e70a18423a5e4e57a1e20bbed850917d5b"
+  },
+  {
+    "path": "tests/scenes/revive_world_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "5fac9c761dd337cc200667d6d49af9c168429eac37f7777d4cfbc3e2d9446cee"
+  },
+  {
+    "path": "tests/scenes/story_codex_revival_tests.gd",
+    "action": "updated",
+    "final_sha256": "f7cdecd0a90fd12542551cad55cffbc83a617207c9d729ccc43eeef660791402"
+  },
+  {
+    "path": "tests/scenes/ui_space_focus_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "10c427e7de2354774778b1792bc0d5cd20910e322b485e49dfcc49ec5ea4b1e7"
+  },
+  {
+    "path": "tests/scenes/ui_space_focus_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "de65869f59732a4902b804d2d02abfa6d6726025f48d2108b36eb356fa2692e5"
+  },
+  {
+    "path": "tests/witch_resummon_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "ed90fc77d03470434f69eec17700ff3e0d3ea94858db07bc2699a804eaafab42"
+  },
+  {
+    "path": "tests/witch_resummon_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "3163f101cd7934b8a5756cc27f61fdc735d90c4977c74cb54f91294081d66a0f"
+  },
+  {
+    "path": "tests/witch_spawn_clearance_tests.gd",
+    "action": "unchanged",
+    "final_sha256": "a6331e9b1d0778e8a930242da486fe1ec0ab69337d604d84482f25a4c4543201"
+  },
+  {
+    "path": "tests/witch_spawn_clearance_tests.gd.uid",
+    "action": "unchanged",
+    "final_sha256": "623c74fa710aca02675cec8c910e7f5a8d2acca96e19133426e6158d879a2b74"
+  }
+]

@@ -65,6 +65,10 @@ func run() -> void:
 	check(map.root.visible and paused,"Holding M cannot repeatedly toggle the map")
 	var data: Dictionary = map.view.snapshot
 	check(data.rooms.size() == 12 and data.paths.size() == 16,"All target rooms and sixteen wing passages remain")
+	check(not data.obstacles.is_empty(),"实体掩体投影仍显示在地图上")
+	for polygon: PackedVector2Array in data.obstacles:
+		var footprint: PackedVector2Array = map.view._project_polygon(polygon)
+		check(not Geometry2D.triangulate_polygon(footprint).is_empty(),"第四关掩体投影有效")
 	for entry in data.rooms+data.paths:
 		var deck: Node3D = world.layout.get_node(entry.id+"/Deck")
 		var expected := 0.0
@@ -113,12 +117,17 @@ func run() -> void:
 	await frames(6)
 	var active := DATA.read(world,tracker._snapshot,4)
 	check(active.enemies.size() == world.combat.enemy_count() and active.enemies.size() == 2,"Live enemy markers match the actual encounter")
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+	await frames(2)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(80)
 	tracker.refresh()
 	await key(KEY_M)
 	check(map.view.snapshot.target.get("markers",[]).size() == 2,"Both new wing targets survive migration")
-	check(map.view.snapshot.target.name == "曝光记录室 / 折光栈道","Wing objective names both real rooms in Chinese")
+	check(map.view.snapshot.target.name == "E 曝光记录室 / F 折光栈道","Wing objective includes both real room letters and Chinese names")
 	await capture("two-wings")
 	map.close_map()
 	check(not world.has_node("RouteMap"),"Only the shared M map remains installed")
@@ -152,8 +161,8 @@ func run() -> void:
 	await frames(3)
 	change_scene_to_file("res://scenes/dungeon/level03/Level03Preview.tscn")
 	await frames(12)
-	await key(KEY_TAB)
-	check(current_scene.get_node("HUD")._mode == "guide" and paused,"Third-level standalone preview retains its existing Tab route guide")
+	await key(KEY_M)
+	check(current_scene.get_node("HUD")._mode == "guide" and paused,"Third-level standalone preview opens its route guide with the configured map key")
 	await key(KEY_ESCAPE)
 	current_scene.queue_free()
 	await frames(3)

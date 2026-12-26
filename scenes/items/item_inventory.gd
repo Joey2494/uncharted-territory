@@ -13,6 +13,7 @@ signal weapon_changed(item_id: int, ammunition: int)
 signal purchase_completed(item_id: int, quantity: int, cost: int)
 
 const Catalog = preload("res://data/item_catalog.gd")
+const InputKeys := preload("res://scripts/integration/game_controls.gd")
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const HEALTH_POTION: int = Catalog.HEALTH_POTION
 const ATTACK_RUNE: int = Catalog.ATTACK_RUNE
@@ -164,7 +165,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 
+const POTION_DELAY := 15.0
+var health_remaining := 0.0
+var purchase_remaining := 0.0
+
+func in_combat() -> bool:
+	var world := _player.get_parent()
+	if world.has_method("is_combat_active"): return world.is_combat_active()
+	if world.has_method("in_combat"): return world.in_combat()
+	return false
+
 func _physics_process(delta: float) -> void:
+	health_remaining = maxf(0,health_remaining - delta)
+	purchase_remaining = maxf(0,purchase_remaining - delta)
+	if health_remaining < 0.00001: health_remaining = 0
+	if purchase_remaining < 0.00001: purchase_remaining = 0
 	_elapsed += delta
 	_use_remaining = maxf(0.0, _use_remaining - delta)
 	if _use_remaining < 0.000001:
@@ -191,6 +206,7 @@ func _physics_process(delta: float) -> void:
 	var prompt: String = ""
 	if nearest != null:
 		prompt = nearest.get_interaction_prompt() if nearest.has_method("get_interaction_prompt") else "[E] 拾取 " + nearest.get_display_name()
+	if not prompt.is_empty(): prompt = InputKeys.text(prompt)
 	if prompt != _last_prompt:
 		_last_prompt = prompt
 		pickup_prompt_changed.emit(prompt)
@@ -210,7 +226,7 @@ func _can_use_menu(menu: Node, purchasing: bool) -> bool:
 
 
 func get_nearest_pickup() -> Area3D:
-	if not _can_use():
+	if not _can_use() or in_combat():
 		return null
 	var nearest: Area3D = null
 	var best_distance: float = INF
@@ -233,13 +249,16 @@ func _get_nearest_interaction_target() -> Node3D:
 		return null
 	var nearest: Node3D = get_nearest_pickup()
 	var best_distance := _player.global_position.distance_squared_to(nearest.global_position) if nearest != null else INF
-	for node in get_tree().get_nodes_in_group("world_interactables"):
+	var fighting := in_combat()
+	var group := "combat_story_interaction" if fighting else "world_interactables"
+	for node in get_tree().get_nodes_in_group(group):
+		if fighting and not node.is_in_group("world_interactables"): continue
 		if not node is Node3D or not _player.get_parent().is_ancestor_of(node) or node.is_queued_for_deletion():
 			continue
 		if not node.has_method("can_interact") or not node.can_interact(_player):
 			continue
 		var distance: float = _player.global_position.distance_squared_to(node.global_position)
-		if distance < best_distance:
+		if distance < best_distance or (nearest is Area3D and str(nearest.get_meta("reward_source","")).begins_with("mana:")):
 			nearest = node
 			best_distance = distance
 	return nearest
@@ -272,18 +291,22 @@ func add_item(item_type: int, quantity: int = 1) -> bool:
 
 
 func try_use_potion(menu: Node = null) -> bool:
+	if health_remaining > 0:
+		feedback.emit("生命药剂冷却 · %d 秒" % ceili(health_remaining))
+		return false
 	if (not _can_use() and not _can_use_menu(menu, false)) or _use_remaining > 0.0:
 		return false
 	if potion_count <= 0:
 		feedback.emit("没有生命药剂")
 		return false
 	_publishing = true
-	var restored: int = _player.heal(potion_healing, menu)
+	var restored: int = _player.heal(ceili(_player.max_hp * 0.5), menu)
 	_publishing = false
 	if restored <= 0:
 		feedback.emit("生命值已满，药剂未消耗")
 		return false
 	potion_count -= 1
+	health_remaining = POTION_DELAY
 	_use_remaining = use_cooldown
 	_heal_remaining = 0.45
 	_heal_pulse.show()
@@ -445,6 +468,9 @@ func get_purchase_error(item_id: int, quantity: int = 1, menu: Node = null) -> S
 	var product := Catalog.get_item(item_id)
 	if product.is_empty() or quantity <= 0 or quantity > 99:
 		return "无效商品或数量"
+	if item_id == Catalog.ENERGY_POTION:
+		if purchase_remaining > 0.0: return "星蓝药剂限购 · %d 秒" % ceili(purchase_remaining)
+		if quantity != 1: return "星蓝药剂每次只能购买一瓶"
 	if item_id == FIREARM and (owns_firearm or quantity != 1):
 		return "已拥有手炮" if owns_firearm else "每次只能购买一把手炮"
 	if item_id == Catalog.AMMO and not owns_firearm:
@@ -472,6 +498,7 @@ func try_purchase(item_id: int, quantity: int = 1, menu: Node = null) -> bool:
 	if not paid:
 		feedback.emit(Profile.message if uses_shared_wallet else "金币不足")
 		return false
+	if item_id == Catalog.ENERGY_POTION: purchase_remaining = POTION_DELAY
 	_receive_items({item_id: int(product.quantity) * quantity})
 	_publish_state()
 	_publishing = true
@@ -594,7 +621,7 @@ func try_equip(item_id: int, menu: Node = null) -> bool:
 		return false
 	equipped_weapon = item_id
 	_publish_state()
-	feedback.emit("已切换手炮 · J 开火，I 切回近战" if item_id == FIREARM else "已切换近战 · J 攻击，I 切换手炮")
+	feedback.emit(("已切换手炮 · %s 开火，%s 切回近战" if item_id == FIREARM else "已切换近战 · %s 攻击，%s 切换手炮") % [InputKeys.key("attack"), InputKeys.key("switch_weapon")])
 	return true
 
 
@@ -609,7 +636,7 @@ func try_use_energy_potion(menu: Node = null) -> bool:
 	if (not _can_use() and not _can_use_menu(menu, false)) or _use_remaining > 0.0 or energy_potion_count <= 0:
 		return false
 	_publishing = true
-	var restored: float = _player.restore_energy(20.0, menu)
+	var restored: float = _player.restore_energy(_player.max_energy * 0.5, menu)
 	_publishing = false
 	if restored <= 0.0:
 		feedback.emit("能量已满，星蓝药剂未消耗")
@@ -633,16 +660,3 @@ func try_load_magazine(item_id: int, missing: int) -> int:
 	else: coil_ammo -= loaded
 	_publish_state()
 	return loaded
-
-## Read existing encounter state without changing room progression.
-func in_combat() -> bool:
-	var world := _player.get_parent()
-	if world.has_method("is_combat_active"): return world.is_combat_active()
-	if world.has_method("in_combat"): return world.in_combat()
-	var encounters: Variant = world.get("_encounters")
-	if encounters is Dictionary: encounters = encounters.values()
-	if encounters is Array:
-		for encounter: Node in encounters:
-			if encounter.get("_active") == true and encounter.get("_completed") != true: return true
-	var active: Variant = world.get("_active_room")
-	return active != null and not str(active).is_empty()

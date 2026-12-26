@@ -36,6 +36,20 @@ func release(actor: Node) -> void:
 func recover(actor: Node) -> void:
 	if actor._attack_phase == 2: actor._physics_process(actor._attack_remaining)
 	if actor._attack_phase == 3: actor._physics_process(actor._attack_remaining)
+func finish_flock(actor: Node) -> void:
+	actor.set_physics_process(false)
+	for i in 2:
+		actor._shared_hit_cd = 0
+		check(actor.take_damage(999) and actor.flock_stage == i+1 and actor.hp == ceili(actor.max_hp*(0.66 if i==0 else 0.33)), "lethal damage stops at formation %d" % (i+1))
+		actor._physics_process(0.49)
+		check(actor._stance.visible and actor._attack_phase == 0 and not actor.take_damage(1),"formation announces and holds for 0.5 s")
+		actor._physics_process(0.02)
+		check(actor._attack_phase == 1 and actor._attack_mode == 1-i and actor._attack_remaining >= 0.5,"formation starts its own windup")
+		for frame in 327: actor._physics_process(1.0/60)
+		check(actor.stage_elapsed < 6.0 and actor.stage_completed and not actor.take_damage(999),"full attack alone cannot shorten six-second stage")
+		for frame in 4: actor._physics_process(1.0/60)
+		check(actor.stage_elapsed >= 6.0 and actor.stage_completed and not actor._stage_locked(),"complete cycle and six seconds unlock damage")
+	check(actor.take_damage(999) and actor.is_dead(),"both mandatory attacks permit final damage")
 func verify_flock_passage_and_hits(flock: Node) -> void:
 	var original_position: Vector3 = player.global_position
 	flock._update_flock(0.0)
@@ -114,7 +128,7 @@ func run() -> void:
 	shade.reward_requested.connect(func(_id: String, coins: int): reward.append(coins))
 	shade.enemy_died.connect(func(enemy: Node3D): deaths.append(enemy))
 	check(shade.take_damage(1) and shade._echoes.size() == 2, "shade splits two decoys on nonlethal hit")
-	check(shade.hp == Catalog.ENEMIES.dawn_shade.hp - 1, "split preserves real body damage")
+	check(shade.max_hp == Catalog.ENEMIES.dawn_shade.hp + 3 and shade.hp == shade.max_hp - 1, "split preserves real body damage")
 	var echo: Node = shade._echoes[0].get_ref()
 	check(echo.is_decoy() and not echo.is_required_enemy() and echo.definition.gold == 0, "decoy has no room or reward responsibility")
 	check(shade._visual.get_child_count() == echo._visual.get_child_count(), "decoy uses the same visual structure")
@@ -175,6 +189,18 @@ func run() -> void:
 	thistle.set_physics_process(false)
 	check(thistle.definition.speed == 0 and thistle.collision_mask == 3, "thistle is rooted and physically blocks player")
 	thistle.perform_attack()
+	check(thistle._lock.visible and thistle._attack_remaining >= 0.8 and thistle._zones.size() == 7, "target marker and seven warning rays precede the lock by 0.8 seconds")
+	thistle.global_position = Vector3(0,0.05,-3)
+	player.global_position = Vector3(0,0.05,3)
+	thistle._physics_process(0.25)
+	check(thistle._lock_lost and thistle._lock.text == "丢失目标" and thistle._zones.all(func(z): return not z.visible),"a pillar severs the lock and removes every ray")
+	thistle.global_position = Vector3(-5,0.05,-3)
+	player.global_position = Vector3(-5,0.05,4)
+	release(thistle)
+	check(not thistle._lock.visible and hazards(thistle).is_empty(),"lost lock cannot re-acquire during the same cast")
+	thistle.set_encounter_active(false)
+	thistle.set_encounter_active(true)
+	thistle.perform_attack()
 	release(thistle)
 	check(hazards(thistle).size() == 7, "thistle directly fires seven solid needles")
 	await frames(65)
@@ -182,10 +208,12 @@ func run() -> void:
 	thistle._clear_owned()
 	await frames()
 	thistle.global_position = Vector3(-5, 0.05, -3)
-	recover(thistle)
-	thistle.perform_attack()
+	check(is_equal_approx(thistle._attack_remaining,0.2),"first two tenths elapse before ground warning")
+	thistle._physics_process(0.2)
+	check(thistle._attack_mode == 0 and is_equal_approx(thistle._attack_remaining,0.7) and thistle._spike_sites.size() == 6,"six ground warnings last 0.7 seconds")
+	check(not thistle.perform_attack() and hazards(thistle).is_empty(),"ground telegraphs cannot hurt or launch a third attack")
 	release(thistle)
-	check(hazards(thistle).size() == 6, "thistle alternates into six active thorn clumps")
+	check(hazards(thistle).size() == 6, "0.9 seconds after needles all six clumps become active")
 	var thorn: Node = hazards(thistle)[0]
 	thorn.set_physics_process(false)
 	player.global_position = thorn.global_position
@@ -193,6 +221,10 @@ func run() -> void:
 	player._invulnerability_remaining = 0
 	thorn._physics_process(0.2)
 	check(player.hp == 22, "active thorn clump hurts on contact")
+	thistle._physics_process(thistle._attack_remaining)
+	check(thistle._attack_phase == 3 and is_equal_approx(thistle._attack_remaining,1.2),"second attack opens a fixed 1.2 second recovery")
+	thistle._physics_process(1.19)
+	check(thistle.velocity.x == 0 and thistle.velocity.z == 0 and not thistle.perform_attack(),"rooted thistle cannot counter during recovery")
 	thistle.take_damage(999)
 	await frames()
 	check(hazards(thistle).is_empty(), "thistle death removes owned needles and thorn clumps")
@@ -200,8 +232,8 @@ func run() -> void:
 	flock.set_encounter_active(true)
 	flock.set_physics_process(false)
 	check(flock._bird_boxes.size() == 7 and flock.collision_layer == 0, "flock has seven hittable birds and no invisible center hitbox")
-	check(flock._bird_boxes[0].take_damage(1) and flock.hp == 23, "hitting one bird damages shared flock health")
-	check(not flock._bird_boxes[1].take_damage(1) and flock.hp == 23, "same swing on multiple birds does not multiply damage")
+	check(flock._bird_boxes[0].take_damage(1) and flock.hp == flock.max_hp - 1 and flock.max_hp > 24, "hitting one bird damages shared flock health")
+	check(not flock._bird_boxes[1].take_damage(1) and flock.hp == flock.max_hp - 1 and flock.max_hp > 24, "same swing on multiple birds does not multiply damage")
 	await verify_flock_passage_and_hits(flock)
 	flock.perform_attack()
 	release(flock)
@@ -221,9 +253,7 @@ func run() -> void:
 	player._invulnerability_remaining = 0
 	flock._update_flock(0.15)
 	check(player.hp == 21, "same flock attack cannot damage again after player invulnerability expires")
-	flock.take_damage(999) # 共享受击冷却仍开启，先通过物理计时推进。
-	flock._shared_hit_cd = 0
-	flock.take_damage(999)
+	finish_flock(flock)
 	check(flock._bird_boxes.all(func(node): return node.is_dead()), "all bird proxies become dead with the shared actor")
 	await frames(20)
 	# 连续四房、单次清场、暂停和重试。
@@ -239,7 +269,8 @@ func run() -> void:
 		paused = false
 		for enemy in lab.encounter.actors:
 			enemy._shared_hit_cd = 0
-			enemy.take_damage(999)
+			if enemy.enemy_id == "raven_roost": finish_flock(enemy)
+			else: enemy.take_damage(999)
 		await frames()
 		check(lab._ended and lab.encounter.living_count() == 0, "room %d clears with only required actors" % (index + 1))
 		if index < 3:

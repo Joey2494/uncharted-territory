@@ -12,14 +12,24 @@ func run() -> void:
 	var art:=world.get_node("FoundryArt")
 	check(art.get_meta("visual_only",false),"visual layer built")
 	check(art.find_children("*","CollisionObject3D",true,false).is_empty(),"no decorative colliders")
-	check(world.zones.size()==5 and world.fixtures.size()==3,"map and interactions retained")
-	check(world.actors.size()==3 and world.boss.max_hp==26,"actual encounter roster and stats retained")
+	check(world.zones.size()==10 and world.fixtures.size()==23,"ten work areas and physical interactions")
+	for id in ["shutter","carriage","slot","letter","tag0","tag1","tag2"]:
+		check(world.fixtures.has(id),"实地交互 · "+id)
+	check(world.cycle.art.rivets.size()==16 and world.cycle.art.drops.size()==5 and world.cycle.encounters.size()==2,"rivet wall, rising drops and two workshop encounters")
+	var drop:StandardMaterial3D=world.cycle.art.drops[0].material_override
+	var heart:StandardMaterial3D=world.cycle.art.pulse.material_override
+	check(drop!=null and drop.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and drop.albedo_color.b>drop.albedo_color.r+.4,"逆流水珠在场景装饰后仍为暗蓝")
+	check(heart!=null and heart.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and heart.albedo_color.r>heart.albedo_color.g+.4,"主井脉冲在场景装饰后仍为暗红")
+	check(world.actors.size()==3 and world.boss.max_hp==26,"投料台原始两名守卫，夜炉仍按原阶段血量战斗")
 	check(art.furnace_lights.size()==2 and art.sparks.amount==34,"restrained furnace light and ash")
 	check(art.wall_lights.size()==16,"warm wall lights illuminate the full route")
 	check(world.get_node("WorldEnvironment").environment.fog_density < .003,"clear normal regions without heavy fog")
 	check(world.hazard.has_node("LocalizedWoundMist"),"abnormal mist is attached only to the authored wound")
 	check(not world.hazard.get_node("LocalizedWoundMist").emitting,"no abnormal mist before wound activation")
 	world.vented=true
+	art._process(.1)
+	check(not world.hazard.get_node("LocalizedWoundMist").emitting and not art.sparks.emitting,"离开炉膛停用粒子")
+	world.current="D"
 	art._process(.1)
 	check(world.hazard.get_node("LocalizedWoundMist").emitting,"wound mist follows existing hazard activation")
 	world.vented=false
