@@ -78,14 +78,8 @@ func _ready() -> void:
 	player.died.connect(_on_death)
 	$Camera3D.reset_follow()
 
-func add_feed_support() -> void:
-	for i in 2:
-		var unit:=enemy("slag" if i else "smelter","炉渣兽" if i else "铸夜工",Vector2(16.,6.) if i else Vector2(24.,-7.),Enemy.Motion.level_hp(4,6))
-		unit.set_meta("reinforcement",true)
-		unit.cooldown=1.6+.6*i
-
 func _platform_clear() -> bool:
-	return actors.size()==5 and actors.all(func(unit): return unit.chief or unit.is_dead())
+	return actors.size()==3 and actors.all(func(unit): return unit.chief or unit.is_dead())
 
 func _on_death() -> void:
 	if escort and not received and not cycle.waiting: rail_x = 0.0 if crossed else 10.0
@@ -98,7 +92,7 @@ func protected_at(p: Vector2) -> bool:
 func advance(delta: float) -> void:
 	var p := here()
 	cycle.advance(delta,p)
-	if not feeding and cycle.core and p.x >= 14 and actors.size()==5:
+	if not feeding and cycle.core and p.x >= 14 and actors.size()==3:
 		feeding = true
 		lock_c.position.y = 0.7
 		for unit in actors:

@@ -231,7 +231,6 @@ func advance(delta: float) -> void:
 				lamps[1].show()
 				eater.lure = true
 				eater.wake()
-				conflict.activate("B")
 				progression_feedback.emit("噬光者正冲向二灯，拦住它！")
 		Step.REST: _rest(p,delta)
 		Step.SIGNAL:
@@ -408,7 +407,6 @@ func half_phase() -> void:
 
 func actor_down(actor: CharacterBody3D) -> void:
 	if actor != boss and actor != eater: return
-	if actor==eater and not conflict.rivals.is_empty(): return
 	var reel:=get_node_or_null("VictoryReel")
 	if actor==boss and reel!=null:
 		if reel.played: return

@@ -67,7 +67,7 @@ func exercise(tree: SceneTree) -> void:
 
 func clear_wave() -> void:
 	if "--weapons" not in OS.get_cmdline_user_args():
-		check(world.conflict.rivals.size()==3,"首敌倒下后还有三名无面影")
+		check(world.conflict.rivals.is_empty(),"原始独战结束后没有新增无面影")
 	for enemy in world.conflict.rivals.duplicate():
 		check(not host._story.reader.is_open(),"援军存活时不弹战后记录")
 		if "--weapons" in OS.get_cmdline_user_args():

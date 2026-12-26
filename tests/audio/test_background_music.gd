@@ -170,14 +170,14 @@ func test_game_flow() -> void:
 	var mine: Node3D = host._dungeon
 	var player: CharacterBody3D = host._player
 	await go(player, mine.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
-	await defeat(mine, ["Enemies/Hub1", "Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
+	await defeat(mine, ["Enemies/Hub1", "Enemies/Hub2"])
 	await delay(1.1)
 	await go(player, mine.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	await defeat(mine, ["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
+	await defeat(mine, ["Enemies/Relay1", "Enemies/Relay2"])
 	await reconnect(host)
 	await delay(1.1)
 	await go(player, mine.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
-	await defeat(mine, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
+	await defeat(mine, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await delay(1.1)
 	await console_at(host, mine.get_node("Devices/Shortcut"))
 	await assay(host)

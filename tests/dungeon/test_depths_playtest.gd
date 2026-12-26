@@ -56,7 +56,7 @@ func palace() -> void:
 	check(not world.stations.shelf.can_interact(player),"无法从背面取书")
 	for room in [&"B",&"C",&"K",&"O"]:
 		var units:Array=world.combat._encounters[room].actors
-		check(units.size()==4 and units.any(func(u):return u.enemy_id!=units.front().enemy_id),"王城混合守卫 "+String(room))
+		check(units.size()==world.combat.ROSTERS[room].size(),"王城原始名单 "+String(room))
 		check(units.all(func(u):return not u.can_process() and u.collision_layer==0),"未入场不阻路也不出手")
 	player.position=Vector3(0,.05,13.)
 	world.combat.update(&"B",Vector2(0.,13.))
@@ -167,7 +167,7 @@ func cover_test(world:Node3D,unit:Node,point:Vector2) -> void:
 	unit.lure=false
 	await frames(2)
 	unit._physics_process(.01)
-	check(unit.wind>=.8 and unit.warning.visible and unit.telegraph.marker.visible,"定位有预警和脚下标记 "+unit.enemy_id)
+	check(unit.wind>=.8 and not unit.warning.visible and not unit.telegraph.marker.visible,"普通敌人定位时没有攻击预警 "+unit.enemy_id)
 	var wall:StaticBody3D=world.shape_at(point+Vector2.DOWN,Vector3(1.6,2,.16),1.)
 	await frames(2)
 	unit._physics_process(.03)
@@ -178,7 +178,7 @@ func foundry() -> void:
 	var world:Node3D=await fixture(6)
 	for id in ["G","J"]:
 		var enc:Node=world.cycle.encounters[id]
-		check(enc.actors.size()==4 and enc.actors[0].enemy_id!=enc.actors[1].enemy_id,"兵工厂混编 "+id)
+		check(enc.actors.size()==1,"兵工厂原始独战 "+id)
 	world.cycle.core=true
 	world.player.position=Vector3(15,.05,-3)
 	world.advance(.01)
@@ -208,14 +208,13 @@ func foundry() -> void:
 
 func night() -> void:
 	var world:Node3D=await fixture(7)
-	check(world.conflict.reserves.F.size()==4 and world.conflict.reserves.B.size()==3,"影主和噬光者房间都已预载")
+	check(world.conflict.reserves.F.size()==1 and world.conflict.reserves.B.is_empty(),"影主独战且噬光者房不增加混编")
 	world.step=world.Step.INTERCEPT
-	world.conflict.activate("B")
 	await cover_test(world,world.eater,Vector2(0,-6.))
 	world.retry_checkpoint(world.pos(world.route.point("F",22.,5.6),.04))
 	check(not world.in_combat() and world.route.opened("FB") and world.step==world.Step.NORTH,"二灯战重试可重新进入")
 	world.player.position=world.pos(Vector2(0,-6.),.04)
 	world.advance(.01)
-	check(world.in_combat() and world.conflict.rivals.size()==3 and world.eater.awake,"重新入战仅唤醒剩余敌人")
+	check(world.in_combat() and world.conflict.rivals.is_empty() and world.eater.awake,"重新入战仅唤醒剩余敌人")
 	world.queue_free()
 	await frames(3)

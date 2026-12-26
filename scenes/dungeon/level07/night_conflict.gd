@@ -58,10 +58,6 @@ class Shell extends StaticBody3D:
 func setup(world: Node3D) -> void:
 	w=world
 	queue.append(["F","shadow_elder",Path.point("F",24.,0.),18,2])
-	for p in [Vector2(27.,-6.),Vector2(27.,6.),Vector2(27.,1.)]:
-		queue.append(["F","faceless_shade",Path.point("F",p.x,p.y),preload("res://scenes/enemies/enemy_motion.gd").level_hp(3,7),1])
-	for p in [Vector2(-5.,-10.),Vector2(4.,-11.),Vector2(7.,-6.)]:
-		queue.append(["B","faceless_shade",p,preload("res://scenes/enemies/enemy_motion.gd").level_hp(3,7),1])
 	w.player.get_node("MeleeAttack").attack_started.connect(_record.bind(Echo.SLASH))
 	w.player.get_node("WeaponLoadout").fired.connect(_shot)
 	w.player.get_node("EnergyShock").released.connect(_shot)

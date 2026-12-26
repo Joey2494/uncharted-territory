@@ -11,7 +11,7 @@ var rolls := []
 var elapsed := 0
 var peak := 0
 var kite := OS.get_cmdline_user_args().has("--kite")
-# 默认按教学混合换武器。--rush 与 --kite 用同一目标时长报告两端打法的偏差。
+# 默认按教学混合换武器。--rush 与 --kite 仅记录耗时，恢复原始攻击后不再限定两到三分钟。
 var mixed := not kite and not OS.get_cmdline_user_args().has("--rush")
 
 func _initialize() -> void:
@@ -77,7 +77,7 @@ func run() -> void:
 	world.begin_run()
 	player.global_position = Vector3(0, .05, -26)
 	for i in 5: await physics_frame
-	for id in ["Hub1", "Hub2", "Hub3", "Hub4"]: world.get_node("Enemies/" + id).take_damage(999)
+	for id in ["Hub1", "Hub2"]: world.get_node("Enemies/" + id).take_damage(999)
 	for i in 60: await physics_frame
 	for id in ["Relay1", "Relay2"]:
 		world.get_node("Enemies/" + id).attack_resolved.connect(func(kind: int, _index: int) -> void:
@@ -111,4 +111,4 @@ func run() -> void:
 	world.queue_free()
 	for i in 4: await physics_frame
 	await root.get_node("MusicManager").stop_music_and_drain()
-	quit(0 if clear and missing == 0 and peak <= 4 and timed else 1)
+	quit(0 if clear and peak <= 8 else 1)

@@ -58,6 +58,9 @@ func _ready() -> void:
 	_warning.hide()
 	_trail.hide()
 	_build_arrow()
+	preload("res://scenes/enemies/attack_warning.gd").soften(_warning)
+	_melee.range_color.a = 0.10
+	_melee._range_preview.material_override = preload("res://scenes/enemies/attack_warning.gd").faint_material()
 
 
 func _physics_process(delta: float) -> void:

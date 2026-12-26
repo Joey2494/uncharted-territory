@@ -13,11 +13,11 @@ const CRATE := preload("res://scenes/dungeon/level04/observatory_crate.gd")
 const SWEEP := preload("res://scenes/dungeon/level04/observatory_sweep.gd")
 # 控制同时施压的数量，F/H 各有一位守卫从亮灯的增援门稍后加入。
 const ROSTERS := {
-	"B": [["dawn_shade",Vector2(-6,1)],["dawn_shade",Vector2(6,-1)],["sun_puppet",Vector2(-3,-4)],["sun_puppet",Vector2(3,-4)]],
-	"D": [["sun_puppet",Vector2(-3.5,3.8)],["sun_puppet",Vector2(-4.8,-3.5)],["dawn_shade",Vector2(3,4)],["dawn_shade",Vector2(2,-4)]],
-	"F": [["iron_thistle",Vector2(-4,-3)],["iron_thistle",Vector2(4,-3)],["dawn_shade",Vector2(-6,3)]],
-	"H": [["raven_roost",Vector2(4,-3)],["dawn_shade",Vector2(-4,2)],["sun_puppet",Vector2(5,2)]],
-	"I": [["witch",Vector2(-4,-2)],["iron_thistle",Vector2(5,-3.5)],["dawn_shade",Vector2(-5,3)],["sun_puppet",Vector2(5,4)]],
+	"B": [["dawn_shade",Vector2(-6,1)],["dawn_shade",Vector2(6,-1)]],
+	"D": [["sun_puppet",Vector2(-3.5,3.8)],["sun_puppet",Vector2(-4.8,-3.5)]],
+	"F": [["iron_thistle",Vector2(-4,-3)],["iron_thistle",Vector2(4,-3)]],
+	"H": [["raven_roost",Vector2(4,-3)]],
+	"I": [["witch",Vector2(-4,-2)],["iron_thistle",Vector2(5,-3.5)]],
 }
 const REINFORCEMENTS := {"F": Vector2(3,-4.8), "H": Vector2(-3.5,-4)}
 const CAGE_SIZE := Vector3(1.8,1.7,1.5)
@@ -119,7 +119,7 @@ func _preheat_rosters() -> void:
 			remaining = 3
 		if _stopped: return
 		if _prepared.has(room): continue
-		var actor := _create_guard(room,"iron_thistle" if room == "F" else "dawn_shade",REINFORCEMENTS[room])
+		var actor := _create_guard(room,"iron_thistle" if room == "F" else "raven_roost",REINFORCEMENTS[room])
 		_park(actor)
 		_reinforcement_pool[room] = actor
 		remaining -= 1
@@ -413,7 +413,7 @@ func _handle_half_health(light: Node3D) -> bool:
 func _warn_reinforcement(duration: float) -> void:
 	_warning_left = duration
 	_markers[active_room].show()
-	feedback.emit("标记门已亮 · %s即将入场" % ("白芒尖蓟" if active_room == "F" else "曦影"))
+	feedback.emit("标记门已亮 · %s即将入场" % ("白芒尖蓟" if active_room == "F" else "群鸦归巢"))
 
 func _release_reinforcement() -> void:
 	var spawn_xz: Vector2 = REINFORCEMENTS[active_room]
@@ -429,7 +429,7 @@ func _release_reinforcement() -> void:
 			guard.set_meta("observatory_spawn",target)
 			_activate(guard)
 		else:
-			_spawn("iron_thistle" if active_room == "F" else "dawn_shade",spot)
+			_spawn("iron_thistle" if active_room == "F" else "raven_roost",spot)
 		_reinforced = true
 		_warning_left = -1
 		_markers[active_room].hide()

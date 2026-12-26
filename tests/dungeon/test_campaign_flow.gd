@@ -151,15 +151,15 @@ func run() -> void:
 	check(player.get_node("ItemInventory").potion_count == 2, "值房与第一关结算的药剂随永久背包进入第二关")
 	await checkpoint("06_second_started")
 	await go(player, map.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
-	await defeat(map, ["Enemies/Hub1", "Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
+	await defeat(map, ["Enemies/Hub1", "Enemies/Hub2"])
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
+	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
 	await reconnect(second)
 	check(map.relay_activated, "按 E 真正启动导能核心")
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
-	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
+	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await create_timer(1.1).timeout
 	check(not map.get_node("Gates/AntechamberNorth").is_open(), "清除前厅敌人后缺调度单不得入内")
 	await console_at(second,map.dispatch.terminal)
@@ -368,7 +368,7 @@ func ticket_and_switch(host: Node) -> void:
 	check(run.ticket and world.get_node("Gates/Transfer").is_open() and not world.get_node("Gates/AntechamberNorth").is_open(), "持票开 H 到 D，仍须扳岔")
 	if not world.progress.is_complete(world.ANTECHAMBER):
 		await go(host._player,Vector3(9,0.05,-45))
-		await defeat(world,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3", "Enemies/Antechamber4"])
+		await defeat(world,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3"])
 	await console_at(host,run.terminal,Vector3(0.9,0.05,0))
 	check(run.pushing and not run.checked,"错岔滑出空车")
 	check(run.get("empty_track")==-1,"全关只撞分流前拦木，不能从未开轨道滑出")

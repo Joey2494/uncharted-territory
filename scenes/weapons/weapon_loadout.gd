@@ -156,7 +156,7 @@ func try_attack() -> bool:
 		actor.feedback.emit("法力不足")
 		return false
 	# Aim only when an attack can begin; an empty search never blocks casting.
-	_aim_at_nearest_enemy(d.range)
+	_aim_at_nearest_enemy(d.range, not d.melee and d.magazine == 0)
 	if d.melee:
 		melee.attack_damage = d.damage
 		melee.attack_cooldown = d.interval
@@ -166,18 +166,16 @@ func try_attack() -> bool:
 		var projectile := BOLT.instantiate()
 		actor.get_parent().add_child(projectile)
 		var rune: bool = slots[active].id == "rune"
-		projectile.global_position = actor.global_position + Vector3.UP*(0.65 if rune else 0.95)
+		projectile.global_position = actor.global_position + Vector3.UP*0.95
 		var focus: bool = actor.get_node("CharacterAbility").is_focused()
-		if rune:
-			var sphere := SphereShape3D.new()
-			sphere.radius = 0.6
-			projectile.get_node("CollisionShape3D").shape = sphere
-			projectile.get_node("Visuals").scale = Vector3.ONE*0.52
+		projectile.scale = Vector3.ONE*0.52
+		# All magical weapons query the raised spell-only broodling hitbox.
+		# Keep the actual bolt small so ground relief cannot swallow it at spawn.
+		if d.magazine == 0:
 			projectile.collision_mask |= 512
+		if rune:
 			cast_lock = CHARGE_LOCK
-		else:
-			projectile.scale = Vector3.ONE*0.52
-			if focus: projectile.get_node("Visuals").scale = Vector3.ONE*1.8
+		if focus: projectile.get_node("Visuals").scale = Vector3.ONE*1.8
 		projectile.weapon_id = slots[active].id
 		projectile.weapon_stats = d.duplicate(true)
 		projectile.set_tint(Color("fffabb") if focus else d.color)
@@ -200,14 +198,14 @@ func try_attack() -> bool:
 	changed.emit()
 	return true
 
-func _aim_at_nearest_enemy(reach: float) -> void:
+func _aim_at_nearest_enemy(reach: float, spell_targets := false) -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = reach
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	var origin := actor.global_position + Vector3.UP * 0.95
 	query.transform = Transform3D(Basis.IDENTITY, origin)
-	query.collision_mask = 4
+	query.collision_mask = 4 | (512 if spell_targets else 0)
 	query.collide_with_areas = true
 	query.exclude = [actor.get_rid()]
 	var space := get_world_3d().direct_space_state

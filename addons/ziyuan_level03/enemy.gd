@@ -374,6 +374,7 @@ func _stagger_on_hit() -> bool:
 	return not is_boss() and enemy_id!="tomb_sword" and state in [State.IDLE,State.CHASE]
 
 func _warn_volley(step: float, speed: float) -> void:
+	if not Warning.enabled_for(self): return
 	for i in 3:
 		var aim := _direction.rotated(Vector3.UP,(i-1)*step)
 		var start := global_position + Vector3.UP * Collision.PROJECTILE_HEIGHT
@@ -386,8 +387,10 @@ func _warn_volley(step: float, speed: float) -> void:
 		Warning.show_lane(Warning.make(_warning),global_position,aim,start.distance_to(hit.get("position",query.to)),1.10)
 
 func _disc(at: Vector3, radius: float, degrees: float, inner := 0.0) -> void:
+	if not Warning.enabled_for(self): return
 	var node:=MeshInstance3D.new()
 	node.mesh=FX.sector(radius,degrees,inner)
+	node.material_override = Warning.faint_material()
 	_warning.add_child(node)
 	node.global_position=at+Vector3.UP*0.12
 	node.rotation.y=atan2(-_direction.x,-_direction.z)
