@@ -22,6 +22,34 @@ func is_static_visual(node: Node) -> bool:
 	for child in node.get_children():
 		if not is_static_visual(child): return false
 	return true
+func check_source_newlines(library: Resource) -> void:
+	var path := "user://static-art-source-%d.gd" % OS.get_process_id()
+	var text := "extends Node\n# UTF-8 场景源码\nconst VALUE := 1\n"
+	var candidate := Library.new()
+	candidate.family = library.family
+	candidate.engine_version = library.engine_version
+	candidate.materials = library.materials
+	var source := FileAccess.open(path, FileAccess.WRITE)
+	source.store_string(text)
+	source.close()
+	candidate.source_hashes = {path: Cache.source_fingerprint(path)}
+	for ending in ["\n", "\r\n"]:
+		source = FileAccess.open(path, FileAccess.WRITE)
+		source.store_string(text.replace("\n", ending))
+		source.close()
+		check(Cache.source_fingerprint(path) == candidate.source_hashes[path], "source fingerprint ignores LF/CRLF differences")
+		var accepted := Cache.activate(candidate)
+		check(accepted, "same source with either line ending activates the cache")
+		if accepted: Cache.deactivate(candidate)
+	source = FileAccess.open(path, FileAccess.WRITE)
+	source.store_string(text.replace("VALUE := 1", "VALUE := 2"))
+	source.close()
+	check(Cache.source_fingerprint(path) != candidate.source_hashes[path], "real source edits change the fingerprint")
+	check(not Cache.activate(candidate), "real source edits still invalidate the cache")
+	DirAccess.remove_absolute(path)
+	candidate.source_hashes = {}
+	candidate.generator_revision = "static-art-v1"
+	check(not Cache.activate(candidate), "pre-normalization cache revision is rejected")
 func run() -> void:
 	for family: String in Cache.PATHS:
 		var library: Resource = load(Cache.PATHS[family])
@@ -51,6 +79,7 @@ func run() -> void:
 		Cache.deactivate(library)
 	check(not Cache.activate(Resource.new()),"wrong cache resource type is rejected")
 	var library: Resource = load(Cache.PATHS.cave)
+	check_source_newlines(library)
 	var invalid := Library.new()
 	invalid.family = "cave"
 	invalid.engine_version = library.engine_version
