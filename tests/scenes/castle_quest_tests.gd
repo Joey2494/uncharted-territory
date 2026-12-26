@@ -120,7 +120,7 @@ func run() -> void:
 	verify_current("courtyard",0)
 	check(panel._completed.is_empty() and not panel._snapshot.show_optional,"A new run clears journal history and optional completion")
 	# The optional puzzle remains optional: finish a second real run without touching it.
-	await finish_castle(host)
+	await finish_castle(host,true)
 	await frames(6)
 	check(panel._snapshot.complete and not host._rune_puzzle.is_solved() and not host._rune_puzzle.is_reward_claimed(),"All main objectives complete without the optional rune puzzle or chest")
 	paused = false

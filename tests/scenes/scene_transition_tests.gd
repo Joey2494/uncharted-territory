@@ -20,8 +20,10 @@ func run() -> void:
 		await repeated_character_reload()
 		await repeated_in_place_start()
 		await repeated_pause_actions()
+		var replay := false
 		for action in ["next", "restart", "levels", "menu"]:
-			await repeated_result_actions(action)
+			await repeated_result_actions(action,replay)
+			replay = true
 		await detached_and_deleted_host()
 	paused = false
 	await root.get_node("MusicManager").stop_music_and_drain()
@@ -120,19 +122,27 @@ func repeated_pause_actions() -> void:
 		check(not paused and not host._transition_queued,"new scene releases pause and accepts future navigation")
 		one_host()
 
-func win_first_level() -> void:
+func win_first_level(replay: bool) -> void:
 	await start_lan()
 	host._player._invulnerability_remaining = 1000.0
 	await go(host._player, Vector3(0,0.05,-18))
 	await watch_order(host,false)
 	await go(host._player,Vector3(1,0.05,-47.7))
-	await defeat(host._dungeon,["RuinGatekeeper"])
+	var world: Node = host._dungeon
+	var story: Node = host._story
+	var page := "battle_1_l1_boss_force"
+	if replay:
+		await defeat_again(host,["RuinGatekeeper"],&"l1_boss",page)
+	else:
+		check(not story.evidence.get(page,{}).get("read",false) and not world.is_exit_open(),"首次接战无已读记录且出口锁定")
+		await defeat(world,["RuinGatekeeper"])
 	await create_timer(1.2).timeout
+	check(story.evidence.get(page,{}).get("read",false) and world.is_exit_open(),"战后手记已读且出口实际开放")
 	await go(host._player,Vector3(0,0.05,-72))
 	check(host.get_run_state()==host.RunState.VICTORY,"real level-one exit produces settlement")
 
-func repeated_result_actions(action: String) -> void:
-	await win_first_level()
+func repeated_result_actions(action: String, replay: bool) -> void:
+	await win_first_level(replay)
 	var before := scene_changes
 	var old: WeakRef = weakref(host)
 	var win: Control = host._hud.get_result_screen()

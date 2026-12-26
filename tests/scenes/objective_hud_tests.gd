@@ -98,7 +98,8 @@ func puzzle_checks() -> void:
 	var map: Node3D = host._dungeon
 	for room in ["Hub","Relay"]:
 		await visit(map.get_node("Regions/"+room).global_position + Vector3.UP*0.05)
-		await defeat(map,["Enemies/"+room+"1","Enemies/"+room+"2"])
+		var id: StringName = map.HUB if room == "Hub" else map.RELAY
+		await defeat_again(host,["Enemies/"+room+"1","Enemies/"+room+"2"],id,"battle_2_"+String(id))
 		await create_timer(1.1).timeout
 	await reconnect(host)
 	await visit(Vector3(-34,0.05,-26))
