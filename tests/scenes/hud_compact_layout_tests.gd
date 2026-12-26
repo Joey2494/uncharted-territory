@@ -144,16 +144,18 @@ func interaction_checks() -> void:
 	await click(host._hud.get_node("%TutorialPrompt").skip_button)
 	check(not host._hud.get_node("%TutorialPrompt").visible and host.get_node("RunBindings").tutorial.finished, "tutorial skip button still completes and hides the tutorial")
 	verify_layout("after tutorial skip")
-	var actions := {"attack":0,"spell":0,"dodge":0}
-	host._player.get_node("MeleeAttack").attack_started.connect(func() -> void: actions.attack += 1)
-	host._player.get_node("EnergyShock").released.connect(func(_bolt: Node3D) -> void: actions.spell += 1)
+	var actions := {"shots":0,"dodge":0}
+	var loadout: Node = host._player.get_node("WeaponLoadout")
+	var slot: int = loadout.active
+	var ammo: int = loadout.slots[slot].ammo
+	loadout.fired.connect(func(_shot: Node3D) -> void: actions.shots += 1)
 	host._player.dodge_started.connect(func() -> void: actions.dodge += 1)
 	await click(host._hud.melee_cooldown.get_node("%ActivateButton"))
-	check(actions.attack == 1, "relocated attack badge still triggers one real attack")
+	check(actions.shots == 1 and loadout.slots[slot].ammo == ammo-1, "Lan's attack button fires one shot and consumes one round")
 	await create_timer(0.6).timeout
-	await click(host._hud.skill_cooldown.get_node("%ActivateButton"))
+	await click(host._hud.switch_cooldown.get_node("%ActivateButton"))
 	await create_timer(0.6).timeout
-	check(actions.spell == 1, "relocated spell badge still triggers one real cast")
+	check(loadout.active != slot and actions.shots == 1, "switch button changes Lan's equipped weapon without firing")
 	await click(host._hud.dodge_cooldown.get_node("%ActivateButton"))
 	check(actions.dodge == 1, "relocated dodge badge still triggers one real dodge")
 	await create_timer(0.6).timeout

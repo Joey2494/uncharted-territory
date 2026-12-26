@@ -1,12 +1,8 @@
-extends SceneTree
-## Actual encounter deaths, device interactions and physical exits; no task writes.
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
+extends "res://tests/dungeon/test_campaign_flow.gd"
+const Reader = preload("res://tests/dungeon/battle_reader_check.gd")
 const SIZES = [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(1180,720),Vector2i(1179,720),Vector2i(1024,768),Vector2i(800,600),Vector2i(720,720),Vector2i(640,360),Vector2i(480,800)]
 var host: Node
 var panel: Control
-var checks := 0
-var failures := 0
 var capture_enabled := false
 var out := "user://campaign-quest"
 
@@ -43,48 +39,40 @@ func boot(level: int) -> void:
 func second() -> void:
 	await boot(2)
 	var map: Node = host._dungeon
-	expect("hub_arrival",0,1)
+	expect("l2_hub",0,2)
 	check(panel.get_node("%QuestHeader").text == "主线任务" and panel.get_node("%ActiveMarker").text == "○","Level two shares the castle header and hollow active marker")
 	await matrix("second-arrival")
 	await room2("Hub")
-	expect("hub",0,2)
-	map.get_node("Enemies/Hub1").take_damage(999)
+	expect("l2_hub",0,2)
+	check(map.get_node("Enemies/Hub1").take_damage(999),"Hub guard accepts damage")
 	await frames(2)
-	expect("hub",1,2)
-	check(panel.get_node("%QuestProgress").value == 50,"Live enemy count drives the visible progress bar")
-	map.get_node("Enemies/Hub2").take_damage(999)
-	await frames(2)
-	expect("relay_arrival",0,1)
-	check(panel._history_rows[1].visible and panel._history_rows[1].get_child(0).text == "✓","Encounter completion immediately retains a gold history checkmark")
-	await go(Vector3(-34,0.05,-26))
-	check(panel.get_node("%OptionalContext").visible and panel._snapshot.tasks[panel._snapshot.current].id == "relay_arrival","Optional archive instructions do not replace or add mandatory main tasks")
-	check(not panel._snapshot.complete,"Optional room access never completes the main quest")
+	expect("l2_hub",1,2)
+	check(panel.get_node("%QuestProgress").value == 50,"Live enemy count drives the progress bar")
+	await defeat(map,["Enemies/Hub2"])
+	expect("l2_relay",0,2)
+	check(panel._history_rows[0].visible and panel._history_rows[0].get_child(0).text == "✓","Encounter completion retains a history checkmark")
+	await visit_point(Vector3(-34,0.05,-26))
+	check(panel.get_node("%ObjectiveTask").text.contains("接通主电") and panel._snapshot.tasks[panel._snapshot.current].id == "l2_relay","Unpowered survey does not replace the outstanding combat task")
 	await room2("Relay")
-	expect("relay_guards",0,2)
-	for id in ["Relay1","Relay2"]: map.get_node("Enemies/"+id).take_damage(999)
-	await frames(2)
-	expect("relay",0,1)
-	await go(map.get_node("Devices/Relay").global_position+Vector3(0,0.05,1.35))
-	check(host._items.try_interact_nearest(),"Existing E interaction powers the actual relay")
+	expect("l2_relay",0,2)
+	await defeat(map,["Enemies/Relay1","Enemies/Relay2"])
+	expect("nest",2,3)
+	await reconnect(host)
 	await frames(3)
-	expect("ante_arrival",0,1)
-	await room2("Antechamber")
-	expect("ante",0,3)
-	for id in ["Antechamber1","Antechamber2","Antechamber3"]: map.get_node("Enemies/"+id).take_damage(999)
-	await frames(2)
-	expect("boss_arrival",0,1)
+	expect("survey",0,1)
+	await assay(host)
+	expect("dispatch",0,1)
+	await ticket_and_switch(host)
+	expect("l2_boss",0,1)
 	await room2("Boss")
-	expect("boss",0,1)
 	check(panel.get_node("%QuestTask").text.contains(host._boss.boss_name),"Second-level objective names the actual Boss")
 	await matrix("second-real-boss")
-	map.get_node("Boss").take_damage(999)
-	await frames(2)
-	expect("gate",0,1)
+	await defeat(map,["Boss"])
 	await create_timer(1.1).timeout
 	expect("exit",0,1)
 	await matrix("second-history")
-	check(panel._completed.size() == 10 and map.puzzle.get_state() != map.puzzle.State.CLAIMED,"All main pre-exit milestones retain history without requiring optional vault reward")
-	await go(map.get_node("ExitArea").global_position*Vector3(1,0,1)+Vector3.UP*0.05)
+	check(panel._completed.size() == 9 and map.puzzle.get_state() != map.puzzle.State.CLAIMED,"All pre-exit milestones retain history without requiring the optional vault reward")
+	await visit_point(map.get_node("ExitArea").global_position*Vector3(1,0,1)+Vector3.UP*0.05)
 	await frames(3)
 	check(panel._snapshot.complete and panel.get_node("%QuestTask").text == "关卡目标已完成" and panel.get_node("%ActiveMarker").text == "✓","Second-level physical exit completes the journal and gold marker")
 	check(host.get_run_state() == host.RunState.VICTORY,"Original second-level exit still owns victory")
@@ -94,7 +82,7 @@ func third() -> void:
 	var map: Node = host._dungeon
 	expect("control",0,1)
 	await matrix("third-arrival")
-	await go(map.get_node("Rooms/B").global_position+Vector3(0,0.05,2))
+	await visit_point(map.get_node("Rooms/B").global_position+Vector3(0,0.05,2))
 	expect("c_guards",0,2)
 	await use_station("tide")
 	check(panel.get_node("%QuestTask").text == "检查中央潮井的潮位总控" and panel.get_node("%QuestQuantity").text == "0/1","Wrong water level displays the actual prerequisite action with its own quantity")
@@ -110,8 +98,9 @@ func third() -> void:
 	await clear3("E")
 	expect("f_guards",0,2)
 	await clear3("F")
-	expect("charge",0,1)
-	await use_station("charge")
+	expect("charge",0,4)
+	for pulse in 3: await use_station("charge")
+	await frames(90)
 	expect("highwalk",0,1)
 	await use_station("highwalk")
 	expect("low",0,1)
@@ -120,12 +109,13 @@ func third() -> void:
 	await use_station("director")
 	expect("i_guards",0,1)
 	check_maintenance_map("i_guards","干涸维修井")
-	await go(map.get_node("Rooms/I").global_position+Vector3(0,0.05,3))
+	await visit_point(map.get_node("Rooms/I").global_position+Vector3(0,0.05,3))
 	expect("i_guards",0,1)
 	check(panel.get_node("%QuestQuantity").text == "0/1" and panel.get_node("%QuestProgress").value == 0,"Maintenance-well journal shows actual remaining combat progress")
 	check_maintenance_map("i_guards","干涸维修井")
 	check(panel.get_node("%QuestTask").text.contains("双链执刑官"),"Visible journal requires the actual maintenance-well enemy before release")
-	await use_station("release")
+	await visit_point(map.get_node("Stations/release").global_position+Vector3(0,0.05,1.1))
+	check(host._items._get_nearest_interaction_target()!=map.get_node("Stations/release"),"Release is not offered during battle")
 	check(map.get_storage_state() == map.Storage.STORED,"Release remains blocked while the maintenance-well enemy is alive")
 	await clear3("I")
 	expect("release",0,1)
@@ -146,15 +136,26 @@ func third() -> void:
 	await use_station("conductor")
 	await use_station("director")
 	await use_station("tide")
-	await use_station("charge")
+	for pulse in 3: await use_station("charge")
+	await frames(90)
 	await use_station("highwalk")
 	await use_station("tide")
 	await use_station("director")
 	check(panel._snapshot.tasks.filter(func(task): return task.id == "i_guards")[0].done,"Puzzle reset preserves the completed maintenance-well battle")
 	await use_station("release")
+	expect("well",0,1)
+	await visit_point(Vector3(-5.50,0.05,-24.25))
+	check(host._items.try_interact_nearest() and map.devices.brick_open,"Open the ninth brick after pressure release")
+	await frames(36)
+	expect("lamp",0,1)
+	await visit_point(map.get_node("lamp_machine").global_position+Vector3(0,0.05,1.1))
+	check(host._items.try_interact_nearest(),"Lift the lamp machine")
+	await frames(100)
+	check(host._story.reader.required_read and not map.is_exit_open(),"Alarm is mandatory before the last encounter")
+	await Reader.finish_pages(self,host._story.reader)
+	await frames(20)
 	expect("g_guards",0,1)
 	check_maintenance_map("g_guards","中心闸庭")
-	await go(map.get_node("Rooms/G").global_position+Vector3(0,0.05,3))
 	check(host._boss_bar.visible and panel.get_node("%QuestTask").text.contains(host._boss.boss_name),"Third-level real Boss and named quest remain visible together")
 	await matrix("third-real-boss")
 	host._boss.take_damage(host._boss.max_hp/2)
@@ -163,16 +164,17 @@ func third() -> void:
 	check(host._boss._phase_two and map._summons.is_empty(),"Half-health Boss changes cadence without adding a second species")
 	check(not panel.get_node("%QuestTask").text.contains("执刑官"),"Center-court journal names only its actual Boss")
 	host._boss.take_damage(999)
+	await Reader.confirm(self,host)
 	await frames(2)
 	check(not panel._snapshot.complete and map._progress.is_complete(&"G"),"Single Boss death clears its room but does not replace gate and physical exit steps")
-	expect("gate",0,1)
+	check(map.devices.battle_read, "Gate requires completed battle reading")
 	await create_timer(0.6).timeout
 	expect("exit",0,1)
 	await matrix("third-history")
-	check(panel._completed.size() == 15 and not map._inventory.has_claimed(map.REWARD_ID),"Garden reward is optional; all fifteen pre-exit milestones have actual history")
-	await go(map.get_node("Rooms/J").global_position+Vector3.UP*0.05)
+	check(panel._completed.size() == 17 and not map._inventory.has_claimed(map.REWARD_ID),"Garden reward is optional; all seventeen pre-exit milestones have actual history")
+	await visit_point(map.get_node("Rooms/J").global_position+Vector3.UP*0.05)
 	await frames(3)
-	check(panel._snapshot.complete and panel.get_node("%QuestQuantity").text == "16/16","Real J exit finishes every main step including maintenance-well combat")
+	check(panel._snapshot.complete and panel.get_node("%QuestQuantity").text == "18/18","Real J exit finishes every main step including maintenance-well combat")
 	check(host.get_run_state() == host.RunState.VICTORY,"Original tide, final-guard and exit conditions still control victory")
 
 func expect(id: String, count: int, total: int) -> void:
@@ -186,7 +188,7 @@ func expect(id: String, count: int, total: int) -> void:
 func check_maintenance_map(id: String, location: String) -> void:
 	var quest_map: CanvasLayer = panel.quest_map
 	check(quest_map.open_map(),"Actual journal map opens for "+id)
-	check(quest_map.view.snapshot.target.id == id and quest_map.view.snapshot.target.name.contains(location),"Actual map marker names the current action: "+id)
+	check(quest_map.view.snapshot.target.id == id and quest_map.view.snapshot.target.place.contains(location),"Actual map marker names the current action: "+id)
 	check(quest_map.objective.text.contains(panel.get_node("%QuestTask").text),"Visible map objective agrees with visible journal action: "+id)
 	quest_map.close_map()
 
@@ -228,19 +230,20 @@ func matrix(label: String) -> void:
 	await frames(8)
 
 func room2(id: String) -> void:
-	await go(host._dungeon.get_node("Regions/"+id).global_position+Vector3(0,0.05,2))
+	await visit_point(host._dungeon.get_node("Regions/"+id).global_position+Vector3(0,0.05,2))
 func clear3(id: String) -> void:
-	await go(host._dungeon.get_node("Rooms/"+id).global_position+Vector3(0,0.05,3))
+	await visit_point(host._dungeon.get_node("Rooms/"+id).global_position+Vector3(0,0.05,3))
 	var killed := 0
 	for enemy in host._dungeon.get_node("Enemies").get_children():
 		if is_instance_valid(enemy) and enemy.get_meta("room",&"") == StringName(id) and not enemy.is_dead():
-			enemy.take_damage(999)
+			check(enemy.take_damage(999),"Active enemy takes damage in "+id)
 			killed += 1
 			await frames(2)
 			if killed == 1 and host._dungeon._progress.get_total_enemies(StringName(id)) == 2: check(panel.get_node("%QuestQuantity").text == "1/2","Actual first kill immediately updates "+id+" quantity")
-	await frames(3)
+	await Reader.confirm(self,host)
+	await create_timer(0.45).timeout
 func use_station(id: String) -> void:
-	await go(host._dungeon.get_node("Stations/"+id).global_position+Vector3(0,0.05,1.1))
+	await visit_point(host._dungeon.get_node("Stations/"+id).global_position+Vector3(0,0.05,1.1))
 	# 掉落金币/地图补给可能比机关更近；按真实E优先级先拾取，再操作指定机关。
 	var station: Node3D = host._dungeon.get_node("Stations/"+id)
 	for i in 6:
@@ -251,10 +254,10 @@ func use_station(id: String) -> void:
 	check(host._items._get_nearest_interaction_target() == station,"Nearest E target is the actual device: "+id)
 	check(host._items.try_interact_nearest(),"Existing nearest-target E interaction: "+id)
 	await frames(3)
-func go(point: Vector3) -> void:
-	host._player.global_position = point
+func visit_point(point: Vector3) -> void:
 	host._player.velocity = Vector3.ZERO
-	await frames(6)
+	await go(host._player,point)
+	await frames(3)
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame

@@ -1,12 +1,8 @@
-extends SceneTree
-## Real map progression drives the compact tracker; no mocked completion flags.
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
-const OUT := "D:/My File/Game/Team Game/output/hud-shop-objectives-2026-11-14"
+extends "res://tests/dungeon/test_campaign_flow.gd"
+## Real map progression drives the compact tracker.
+const OUT := "user://objective-captures"
 var host: Node
 var panel: Control
-var checks := 0
-var failures := 0
 
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
@@ -17,20 +13,22 @@ func run() -> void:
 	PROFILE.set_selected_character("lan")
 	if "--capture" in OS.get_cmdline_user_args(): await shop_captures()
 	await boot()
-	verify("前往分流中庭","探索 1/8")
+	verify("清理分流中庭","0/2")
+	check(panel.get_node("%ObjectiveDetail").text == "探索 1/8","entry records one visited room")
 	check(panel.get_node("%ObjectiveCategory").text == "当前任务", "fresh scene does not celebrate historical or automatic arrival completion")
 	if "--capture" in OS.get_cmdline_user_args(): await capture("objective-arrival")
 	var map: Node3D = host._dungeon
-	await go(Vector3(0,0.05,-26))
-	verify("肃清中庭守卫","0/2")
+	await visit(Vector3(0,0.05,-26))
+	verify("清理分流中庭","0/2")
 	check(map.get_node("Enemies/Hub1").take_damage(999), "first actual guard accepts fatal damage")
 	await frames(2)
-	verify("肃清中庭守卫","1/2")
+	verify("清理分流中庭","1/2")
 	check(panel.get_node("%ObjectiveCategory").text != "目标完成", "one defeated guard does not falsely complete the encounter")
 	if "--capture" in OS.get_cmdline_user_args(): await capture("objective-combat")
 	check(map.get_node("Enemies/Hub2").take_damage(999), "last actual guard accepts fatal damage")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(2)
-	verify("前往导能回廊","探索 2/8")
+	verify("击退回廊母蛛","0/2")
 	check(panel.get_node("%ObjectiveCategory").text == "目标完成", "encounter completion shows an inline acknowledgement while advancing to the next task")
 	var remaining: float = panel._feedback_remaining
 	await frames(3)
@@ -42,43 +40,44 @@ func run() -> void:
 	host.set_paused(false)
 	await create_timer(1.7).timeout
 	check(panel.get_node("%ObjectiveCategory").text == "当前任务", "completion acknowledgement expires without adding a persistent text row")
-	await go(Vector3(0,0.05,2))
-	await go(Vector3(0,0.05,-26))
+	await visit(Vector3(0,0.05,2))
+	await visit(Vector3(0,0.05,-26))
 	check(panel.get_node("%ObjectiveCategory").text != "目标完成", "revisiting a cleared room does not celebrate it twice")
-	await go(map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	verify("肃清导能守卫","0/2")
-	for enemy in ["Relay1","Relay2"]: map.get_node("Enemies/"+enemy).take_damage(999)
-	await frames(2)
-	verify("启动导能核心","待激活")
-	await go(map.get_node("Devices/Relay").global_position + Vector3(0,0.05,1.35))
-	check(host._items.try_interact_nearest() and map.relay_activated, "real nearest-device interaction activates the relay")
-	await frames(2)
-	verify("进入共鸣前厅","探索 3/8")
-	await go(map.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
-	verify("肃清前厅守卫","0/3")
-	for enemy in ["Antechamber1","Antechamber2","Antechamber3"]: map.get_node("Enemies/"+enemy).take_damage(999)
-	await frames(2)
-	verify("前往灾厄大厅","探索 4/8")
-	await go(map.get_node("Regions/Boss").global_position + Vector3(0,0.05,4))
+	await visit(map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
+	verify("击退回廊母蛛","0/2")
+	await defeat(map,["Enemies/Relay1","Enemies/Relay2"])
+	verify("取回三块线路残片","2/3")
+	await reconnect(host)
+	await frames(3)
+	verify("去 G 勘验岩芯","0/1")
+	await visit(map.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
+	verify("清理共鸣前厅","0/3")
+	await defeat(map,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3"])
+	await assay(host)
+	verify("在 H 核准末班出库量","0/1")
+	await ticket_and_switch(host)
+	await visit(map.get_node("Regions/Boss").global_position + Vector3(0,0.05,4))
 	verify("击败灾厄巨蝎","0/1")
 	root.size = Vector2i(720,720)
 	await frames(5)
 	check(panel.visible and panel._compact and host._boss_bar.visible, "compact combat retains both the current quest and Boss health bar")
 	check(map.get_node("Boss").take_damage(999), "actual Boss defeat advances the real room state")
 	check(not host._boss_bar.visible and host._boss_bar.is_defeated(), "Boss death immediately hides the defeated health bar")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(2)
 	check(panel.visible and panel.get_node("%ObjectiveCategory").text == "目标完成", "tracker returns with completion acknowledgement immediately after Boss death")
-	verify("前往遗迹出口","通路开启中")
+	verify("通过北侧出口","0/1")
 	remaining = panel._feedback_remaining
 	await create_timer(0.25).timeout
 	check(panel.visible and panel._feedback_remaining > 0 and panel._feedback_remaining < remaining, "visible post-Boss tracker advances its completion acknowledgement normally")
 	await create_timer(1.9).timeout
 	check(panel.visible and not host._boss_bar.visible and panel.get_node("%ObjectiveCategory").text == "当前任务", "completion acknowledgement expires while the exit task stays visible and the Boss bar stays hidden")
-	verify("前往遗迹出口","出口已开启")
+	verify("通过北侧出口","0/1")
+	check(map.get_node("Gates/BossNorth").is_open(),"exit opens after the final page")
 	root.size = Vector2i(1280,720)
 	await frames(4)
 	if "--capture" in OS.get_cmdline_user_args(): await capture("objective-complete")
-	await go(map.get_node("ExitArea").global_position * Vector3(1,0,1) + Vector3.UP * 0.05)
+	await visit(map.get_node("ExitArea").global_position * Vector3(1,0,1) + Vector3.UP * 0.05)
 	await frames(10)
 	check(host.get_run_state() == host.RunState.VICTORY, "tracking objectives preserves the physical-exit victory flow")
 	await boot()
@@ -92,61 +91,60 @@ func run() -> void:
 	quit(1 if failures else 0)
 
 func puzzle_checks() -> void:
-	await go(Vector3(-34,0.05,-26))
-	verify("去东侧接通取样灯","未供电")
-	check(panel.get_node("%ObjectiveCategory").text in ["支线任务","任务更新"], "optional room is presented as a side objective")
+	await visit(Vector3(-34,0.05,-26))
+	verify("清理分流中庭","0/2")
+	check(panel.get_node("%ObjectiveTask").text.contains("接通主电"), "unpowered bench points to the relay without replacing the main objective")
 	check(await interact("SurveyBench") and not host._dungeon.is_modal_open(), "断电时可检查台灯")
-	verify("去东侧接通取样灯","未供电")
 	var map: Node3D = host._dungeon
-	await go(map.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
-	for enemy in ["Hub1","Hub2"]: map.get_node("Enemies/"+enemy).take_damage(999)
-	await go(map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	for enemy in ["Relay1","Relay2"]: map.get_node("Enemies/"+enemy).take_damage(999)
-	await go(map.get_node("Devices/Relay").global_position + Vector3(0,0.05,1.35))
-	check(host._items.try_interact_nearest(), "main relay supplies the upgraded archive")
-	# 重读 C 的供电状态不改变主路或西侧取样灯。
-	check(host._items.try_interact_nearest() and map.relay_activated, "C 供电台保持开启")
-	await go(Vector3(-34,0.05,-26))
-	verify("在取样台拼合三段岩芯","待勘验")
+	for room in ["Hub","Relay"]:
+		await visit(map.get_node("Regions/"+room).global_position + Vector3.UP*0.05)
+		await defeat(map,["Enemies/"+room+"1","Enemies/"+room+"2"])
+		await create_timer(1.1).timeout
+	await reconnect(host)
+	await visit(Vector3(-34,0.05,-26))
+	verify("去 G 勘验岩芯","0/1")
+	check(panel.get_node("%ObjectiveTask").text.contains("矿脉与渗水沟"), "display both paths to reconnect")
 	check(await interact("SurveyBench") and map.is_modal_open(), "正式 E 交互打开取样台")
 	var puzzle: Node = map.puzzle
 	var board: Node = puzzle.get_node("SurveyBoard")
 	check(not puzzle.test_fit(), "初始岩芯接缝未贯通")
 	board.close_board()
 	await frames(3)
-	verify("对照断口，调整岩芯后再试接","待复核")
+	check(puzzle.get_survey_status().tested and not puzzle.get_survey_status().aligned, "断口反馈不会完成当前任务")
+	verify("去 G 勘验岩芯","0/1")
 	check(not map.get_node("Gates/Vault").is_open(), "试接失败时保留关闭的库门")
 	check(await interact("SurveyBench"), "返回勘验保留断口状态")
 	check(preload("res://tests/dungeon/archive_survey_steps.gd").align(puzzle), "接回两条踪迹")
 	board.close_board()
 	await frames(3)
-	verify("按贝屑所在的孔深选择样本抽屉","已试接")
-	check(panel.get_node("%ObjectiveCategory").text == "步骤完成", "勘验步骤完成，支线仍待取样")
+	check(panel.get_node("%ObjectiveTask").text.contains("骨纹所在的孔深"),"试接完成，提示比对孔深")
+	verify("去 G 勘验岩芯","0/1")
 	if "--capture" in OS.get_cmdline_user_args(): await capture("objective-survey-drawer")
 	check(await interact("SurveyBench"), "从取样台继续核对留样")
 	check(not puzzle.choose_drawer(0) and map.is_modal_open(), "选错孔深可以重试")
 	check(puzzle.choose_drawer(1) and not map.is_modal_open(), "实物匹配后开启样本库")
 	await frames(2)
-	verify("等待样本库闸门开启","开启中")
+	check(panel.get_node("%ObjectiveTask").text.contains("闸门正在升起"),"opening precedes dispatch")
 	await create_timer(1.05).timeout
-	verify("进入样本库领取补给","待领取")
+	verify("在 H 核准末班出库量","0/1")
+	var guards: int = host._items.guard_count
 	check(await interact("Reward"), "actual inventory accepts the unique reward")
-	verify("样本库补给已领取","支线完成")
-	check(host._items.rune_count == 1 and panel.get_node("%ObjectiveCategory").text == "目标完成", "tracker celebrates only the successful reward delivery")
+	verify("在 H 核准末班出库量","0/1")
+	check(host._items.guard_count == guards+1 and puzzle.get_state() == puzzle.State.CLAIMED,"unique reward is separate from the dispatch order")
 	await create_timer(1.65).timeout
-	await go(Vector3(0,0.05,2))
-	await go(Vector3(-34,0.05,-52))
-	check(panel.get_node("%ObjectiveCategory").text != "目标完成" and host._items.rune_count == 1, "returning to the completed side room neither repeats completion nor grants another reward")
+	await visit(Vector3(0,0.05,2))
+	await visit(Vector3(-34,0.05,-52))
+	check(panel.get_node("%ObjectiveCategory").text != "目标完成" and host._items.guard_count == guards+1, "returning to the completed side room neither repeats completion nor grants another reward")
 	for dimensions in [Vector2i(1280,720),Vector2i(720,720),Vector2i(480,800),Vector2i(640,360)]:
 		root.size = dimensions
 		await frames(5)
-		verify("样本库补给已领取","支线完成")
+		verify("在 H 核准末班出库量","0/1")
 		if "--capture" in OS.get_cmdline_user_args(): await capture("objective-compact")
 
 func verify(title: String, progress: String) -> void:
-	check(panel.get_node("%ObjectiveTask").text == title and panel.get_node("%ObjectiveDetail").text == progress, "actual objective and relevant progress: "+title+" / "+progress)
+	check(panel.get_node("%QuestTask").text == title and panel.get_node("%QuestQuantity").text == progress, "actual objective and relevant progress: "+title+" / "+progress)
 	check(root.get_visible_rect().grow(1).encloses(panel.get_global_rect()), "unified quest, optional context and resource rows remain inside the viewport")
-	var label: Label = panel.get_node("%ObjectiveTask")
+	var label: Label = panel.get_node("%QuestTask")
 	if label.is_visible_in_tree():
 		check(label.get_visible_line_count() == label.get_line_count() and label.size.y >= label.get_minimum_size().y, "optional task title wraps fully without truncation")
 
@@ -165,12 +163,12 @@ func boot(level: int = 2) -> void:
 
 func interact(name: String, offset := Vector3(0,0.05,1.35)) -> bool:
 	var control: Node3D = host._dungeon.get_node("EnergyRelayPuzzle/"+name)
-	await go(control.global_position+offset)
+	await visit(control.global_position+offset)
 	var accepted: bool = host._items.try_interact_nearest()
 	await frames(2)
 	return accepted
-func go(position: Vector3) -> void:
-	host._player.global_position = position
+func visit(position: Vector3) -> void:
+	await go(host._player,position)
 	await frames(6)
 func frames(count: int) -> void:
 	for i in count:

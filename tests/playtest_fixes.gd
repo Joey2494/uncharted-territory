@@ -143,7 +143,7 @@ func interface_checks() -> void:
 	var panel: Control = hud.get_node("LevelObjective")
 	for length in range(4,104,5):
 		check(is_equal_approx(hud.message_duration("例".repeat(length)),clampf(length*0.12,2.5,8.0)),"message duration")
-	check(panel.scale.x > 1,"quest pulse")
+	check(is_equal_approx(panel.scale.x,panel._layout_scale*1.15),"task pulse respects viewport scale")
 	guidance._messages.clear()
 	guidance._aux_time = 0.0
 	var previous_hint := ""

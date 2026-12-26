@@ -1,23 +1,12 @@
-extends SceneTree
+extends "res://tests/dungeon/test_campaign_flow.gd"
 ## Shared UI entry points, live objectives, compact layouts and result copy.
 const SurveySteps = preload("res://tests/dungeon/archive_survey_steps.gd")
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
-var checks := 0
-var failures := 0
-
 func _initialize() -> void:
 	PROFILE.override_path = "user://level02-ui-profile-%d.cfg" % Time.get_ticks_usec()
 	PROGRESS.override_path = "user://level02-ui-progress-%d.cfg" % Time.get_ticks_usec()
 	preload("res://scenes/player/character_catalog.gd").selected_id = "knight"
 	PROGRESS.new().complete(1)
 	run.call_deferred()
-
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		print("FAIL ", label)
 
 func frames(count: int = 8) -> void:
 	for i in count: await process_frame
@@ -26,11 +15,6 @@ func capture(label: String) -> void:
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://.godot/level02_ui_%s.png" % label)
-
-func go(world: Node, point: Vector3) -> void:
-	world.player.global_position = Vector3(point.x, 0.05, point.z)
-	for step in 5: await physics_frame
-	await frames()
 
 func run() -> void:
 	for path in ["res://scenes/dungeon/Level02Run.tscn", "res://tests/scenes/Level02Preview.tscn"]:
@@ -54,7 +38,7 @@ func run() -> void:
 		nav.level_select.get_level_button(&"level2").pressed.emit()
 		await frames()
 		check(objective.is_visible_in_tree(), "persistent objective shown after starting")
-		check(objective.get_node("%QuestTask").text.contains("北门"), "arrival objective from map")
+		check(objective.get_node("%QuestTask").text.contains("分流中庭"), "arrival objective from map")
 		check(objective.get_node("%ObjectiveDetail").text.contains("1/8"), "actual exploration displayed")
 		check(not objective.get_rect().intersects(hud.get_node("Panel").get_rect()), "objective clears health panel")
 		await capture("wide")
@@ -75,7 +59,7 @@ func run() -> void:
 		check(not objective.get_global_rect().intersects(hud.get_node("ResourcesPanel").get_global_rect()), "compact objective clears resource panel")
 		check(not host._commerce.shop_button.get_global_rect().intersects(hud.get_node("ResourcesPanel").get_global_rect()), "compact shop shortcut clears ammo and gold")
 		await capture("compact")
-		boss_bar.begin_encounter("灾厄巨蝎", 36, 36)
+		boss_bar.begin_encounter(world.boss.boss_name,world.boss.hp,world.boss.max_hp)
 		await frames()
 		check(objective.visible and not objective.get_global_rect().intersects(boss_bar.get_global_rect()), "compact Boss and current objective occupy separate space")
 		check(not boss_bar.get_global_rect().intersects(hud.get_node("Panel").get_global_rect()), "compact Boss clears player health panel")
@@ -86,24 +70,22 @@ func run() -> void:
 		var puzzle: Node = world.puzzle
 		world.player._invulnerability_remaining = 10000
 		for room in ["Hub", "Relay"]:
-			await go(world, world.get_node("Regions/" + room).global_position)
-			for index in [1,2]:
-				check(world.get_node("Enemies/%s%d" % [room,index]).take_damage(999), "guard defeat for supply: %s%d" % [room,index])
-		await go(world, world.get_node("Devices/Relay").global_position + Vector3.BACK*1.35)
-		check(host._items.try_interact_nearest() and world.relay_activated, "actual relay powers survey and northern gate")
-		await go(world, puzzle.get_node("SurveyBench").global_position + Vector3.BACK*1.35)
-		check(objective.get_node("%ObjectiveTask").text.contains("拼合三段岩芯") and objective.get_node("%QuestTask").text.contains("前厅"), "survey task displayed separately from main route")
+			await go(world.player, world.get_node("Regions/" + room).global_position + Vector3.UP*0.05)
+			await defeat(world, ["Enemies/"+room+"1","Enemies/"+room+"2"])
+			await create_timer(1.1).timeout
+		await reconnect(host)
+		check(world.relay_activated, "actual relay powers survey and northern gate")
+		await go(world.player, puzzle.get_node("SurveyBench").global_position + Vector3(0,0.05,1.58))
+		check(objective.get_node("%ObjectiveTask").text.contains("岩芯台") and objective.get_node("%QuestTask").text.contains("勘验"), "inspection instruction matches the main objective")
 		check(host._items.try_interact_nearest() and puzzle.is_modal_open(), "E interaction opens survey board")
 		check(SurveySteps.unlock(puzzle) and not puzzle.is_modal_open(), "fitted cores and matching sample start opening vault")
 		await create_timer(1.1).timeout
-		await go(world, puzzle.get_node("Reward").global_position + Vector3.BACK*1.35)
+		await go(world.player, puzzle.get_node("Reward").global_position + Vector3(0,0.05,1.35))
 		check(host._items.try_interact_nearest() and puzzle.get_state() == puzzle.State.CLAIMED, "real branch reward claimed")
 		await frames()
-		check(objective.get_node("%ObjectiveTask").text.contains("已领取") and objective.get_node("%ObjectiveDetail").text.contains("支线完成"), "objective reflects claimed reward")
-		await go(world, world.get_node("Regions/Antechamber").global_position)
-		for index in [1,2,3]:
-			check(world.get_node("Enemies/Antechamber%d" % index).take_damage(999), "antechamber guard defeat")
-		await go(world, world.get_node("Regions/Boss").global_position)
+		check(world.dispatch.sample and objective.get_node("%QuestTask").text.contains("出库量"), "taking supplies does not bypass the dispatch order")
+		await ticket_and_switch(host)
+		await go(world.player,world.get_node("Regions/Boss").global_position+Vector3(0,0.05,4))
 		check(objective.get_node("%QuestTask").text.contains(world.boss.boss_name), "Boss objective names actual second Boss")
 		paused = true
 		host._commerce.finish_run()

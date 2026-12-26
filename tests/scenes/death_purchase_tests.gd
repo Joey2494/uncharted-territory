@@ -49,7 +49,7 @@ func run() -> void:
 	var elapsed: float = host._elapsed_seconds
 	await click(choice.buy_button)
 	check(host._run_state == host.RunState.PLAYING and host._player.hp == host._player.max_hp and host._player.is_invulnerable(),"Paid revival restores HP, protection and the playing state")
-	check(host._items.gold == 0 and PROFILE.coins == 0 and host._items.get_revive_card_count() == 0,"Exactly 80 is durably charged without leaving a purchased card")
+	check(host._items.gold == 0 and PROFILE.coins == 0 and host._items.get_revive_card_count() == 0,"The listed card price is durably charged without leaving a purchased card")
 	check(host._player.global_position.distance_to(position) < 1 and host._elapsed_seconds >= elapsed,"Paid revival preserves the room, position and run clock")
 	choice.request_purchase()
 	check(PROFILE.coins == 0,"Repeat click after success cannot charge twice")
@@ -61,7 +61,7 @@ func run() -> void:
 	await fixture(PRICE+20,2,30)
 	choice = host._revive
 	choice.request_purchase()
-	check(host._items.gold == 50 and PROFILE.coins == 50 and host._items.pending_gold() == 0 and host._items.get_revive_card_count() == 2,"Payment spends 30 pending coins and 50 saved coins, preserving owned cards")
+	check(host._items.gold == 50 and PROFILE.coins == 50 and host._items.pending_gold() == 0 and host._items.get_revive_card_count() == 2,"Payment spends 30 pending coins before saved coins, preserving owned cards")
 	await fixture(PRICE+20,0,-10)
 	host._revive.request_purchase()
 	check(host._items.gold == 10 and PROFILE.coins == 20 and host._items.pending_gold() == -10,"Payment respects existing run spending without double charging")

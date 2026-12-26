@@ -69,9 +69,10 @@ func run() -> void:
 	world = h.get_node("DungeonTest")
 	player = world.player
 	player.set_physics_process(false)
+	# Freeze AI before entering the room so the sample starts on the first windup frame.
+	for enemy in world.get_node("Enemies").get_children(): enemy.set_physics_process(false)
 	player.global_position = Vector3(0, 0.05, -28)
 	await frames(80)
-	for enemy in world.get_node("Enemies").get_children(): enemy.set_physics_process(false)
 	var spider: Node = world.get_node("Enemies/Hub1")
 	spider.set_physics_process(false)
 	spider.global_position = Vector3(0, 0.05, -32)
@@ -86,7 +87,7 @@ func run() -> void:
 	var before := world.get_tree().get_nodes_in_group("creature_hazards").size()
 	spider._cooldown = 0
 	spider._update_pursuit(1.0 / 60.0)
-	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before and spider._charging and not spider._warning.visible and spider._remaining >= 0.5, "ordinary silk spider winds up without a ground warning or early damage")
+	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before and spider._charging and not spider._warning.visible and is_equal_approx(spider._remaining,0.55), "ordinary silk spider winds up without a ground warning or early damage")
 	spider._physics_process(spider._remaining)
 	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before + 1 and spider._recovering >= 0.8, "silk releases after windup then recovers")
 	check(spider._cooldown >= 1.5 and spider.move_speed == 3.8 and spider.max_hp == 8, "silk hunter retains bounded cadence and upgraded health")

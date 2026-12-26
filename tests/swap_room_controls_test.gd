@@ -1,15 +1,7 @@
-extends SceneTree
-var checks := 0
-var failures := 0
-func _initialize() -> void: run.call_deferred()
+extends "res://tests/dungeon/test_campaign_flow.gd"
 func frames(n: int = 6) -> void:
 	for i in n: await physics_frame
 	await process_frame
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		print("FAIL ", label)
 func key(code: Key, echo: bool = false) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
@@ -31,6 +23,7 @@ func run() -> void:
 	profile.ensure_loaded()
 	profile.set_coins(150)
 	profile.unlock_character("iron")
+	profile.set_selected_character("iron")
 	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/swap_room_campaign.cfg"
 	preload("res://scenes/player/character_catalog.gd").selected_id = "iron"
 	change_scene_to_file("res://Main.tscn")
@@ -48,7 +41,7 @@ func run() -> void:
 	check(boss_model.find_child("IronHelm", true, false) != null, "first Boss receives bronze helmet body")
 	check(boss_model.find_children("Barbarian_*", "MeshInstance3D", true, false).is_empty(), "first Boss no longer uses old human body")
 	check(boss_model.find_child("BossAxe", true, false) != null, "new Boss body supports two-handed weapon socket")
-	check(player.max_hp == 6 and boss.max_hp == 24, "swap preserves combat health scales")
+	check(player.max_hp == 12 and boss.max_hp == 40, "swap preserves combat health scales")
 	check(world.get_node("EntrancePotion").item_type == inventory.HEALTH_POTION, "opening room contains actual potion")
 	check(world.get_region_at(world.get_node("EntrancePotion").global_position) == world.get_node("Regions/EntranceHall"), "new potion is in opening room")
 	check(world.has_node("SupplyPotion"), "branch potion retained")
@@ -57,30 +50,32 @@ func run() -> void:
 	check(event.is_action("switch_weapon"), "I binds switch_weapon")
 	main._on_run_started()
 	await frames(10)
+	var loadout := player.get_node("WeaponLoadout")
+	check(loadout.slots[loadout.active].id == "guard", "Iron starts with his guard weapon")
 	await key(KEY_I)
-	check(inventory.equipped_weapon == inventory.Catalog.MELEE and not inventory.owns_firearm, "I without a gun cannot fabricate equipment")
-	check(inventory.grant_reward("test_gun", {inventory.FIREARM: 1}), "actual firearm reward received")
-	var initial_ammo: int = inventory.ammo
-	await key(KEY_I)
-	check(inventory.equipped_weapon == inventory.FIREARM, "physical I equips firearm")
+	check(loadout.slots[loadout.active].id == "frost", "physical I equips the frost staff")
+	await frames(15)
+	var magic: float = player.energy
 	await key(KEY_J)
-	check(inventory.ammo == initial_ammo - 1, "J fires after I and spends exactly one bullet")
+	check(player.energy == magic-5 and loadout.slots[1].cooldown > 0, "J casts frost and spends exactly five mana")
+	await frames(35)
 	await key(KEY_I, true)
-	check(inventory.equipped_weapon == inventory.FIREARM, "key repeat does not toggle weapon")
+	check(loadout.active == 1, "key repeat does not toggle weapon")
 	await key(KEY_I)
-	check(inventory.equipped_weapon == inventory.Catalog.MELEE, "second I returns to melee")
+	check(loadout.active == 0, "second I returns to melee")
+	await frames(15)
 	main.set_paused(true)
 	await key(KEY_I)
-	check(inventory.equipped_weapon == inventory.Catalog.MELEE, "paused I cannot change equipment")
+	check(loadout.active == 0, "paused I cannot change equipment")
 	main.set_paused(false)
 	check(player.try_dodge(), "dodge starts")
 	await key(KEY_I)
-	check(inventory.equipped_weapon == inventory.Catalog.MELEE, "dodge blocks weapon changes")
+	check(loadout.active == 0, "dodge blocks weapon changes")
 	await frames(60)
 	var ability := player.get_node("CharacterAbility")
 	check(ability.try_activate(), "swapped human guard raises shield")
 	await key(KEY_I)
-	check(inventory.equipped_weapon == inventory.Catalog.MELEE, "guard stance blocks weapon changes")
+	check(loadout.active == 0, "guard stance blocks weapon changes")
 	ability.cancel()
 	var tutorial := main.get_node("RunBindings/TutorialController")
 	tutorial.index = 5
@@ -108,12 +103,9 @@ func run() -> void:
 	await key(KEY_F)
 	check(tutorial.finished and inventory.rune_count == 0 and inventory.get_buff_remaining() > 0, "real F use completes rune lesson and applies buff")
 	check(not main._hud.get_node("%TutorialPrompt").visible, "final lesson overlay clears")
-	player.global_position = Vector3(0, 0.05, -23)
-	await frames(8)
-	world.get_node("MeleeEnemy").take_damage(1000)
-	await frames(72)
-	player.global_position = Vector3(22, 0.05, -23)
-	await frames(8)
+	player._invulnerability_remaining = 10000
+	await watch_order(main,true)
+	await go(player,Vector3(0,0.05,-45))
 	check(boss.can_process(), "normal room progression activates bronze Boss")
 	check(boss.get_node("MeleeAttack").try_attack(), "bronze Boss can perform original heavy attack")
 	await frames(3)
@@ -126,7 +118,7 @@ func run() -> void:
 	player._invulnerability_remaining = 0
 	player.take_damage(100)
 	await frames(75)
-	check(main._run_state == main.RunState.DEAD, "swapped guard death animation completes")
+	check(main._run_state == main.RunState.REVIVE and main._revive.can_choose(), "swapped guard death animation completes")
 	current_scene = null
 	main.free()
 	await frames()

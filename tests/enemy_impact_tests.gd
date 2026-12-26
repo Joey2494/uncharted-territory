@@ -177,13 +177,17 @@ func run() -> void:
 	small._process(0.0)
 	large._process(0.0)
 	check(small.position.y < 1.2 and large.position.y > 3.0, "health anchors match small guard and tall boss models")
-	check(small._bar.size.x < large._bar.size.x and small._bar.size.x <= 48, "small guard receives shorter HP bar")
+	check(not small._caption.is_empty() and small._bar.size.x >= 60 + small._caption.length()*11, "small guard bar reserves room for its name and current health")
+	check(not large._caption.is_empty() and large._bar.size.x >= 60 + large._caption.length()*11, "boss bar fits its caption")
 	check(small._bar.visible and large._bar.visible, "size-fitted bars remain visible")
-	var width: float = large._bar.size.x
-	camera.position *= 1.6
+	camera.position *= 0.55
 	camera.look_at(Vector3.ZERO)
 	large._process(0.0)
-	check(large._bar.size.x < width, "bar width follows projected model size with camera distance")
+	var width: float = large._bar.size.x
+	camera.position *= 3.0
+	camera.look_at(Vector3.ZERO)
+	large._process(0.0)
+	check(large._bar.size.x < width and is_equal_approx(large._bar.size.x,large.minimum_width), "distant bar stops shrinking at the nameplate width")
 	var anchor: Vector3 = small.position
 	guard._visual.pose(2, 1.0, 0.0, 0.0)
 	small._process(0.0)
