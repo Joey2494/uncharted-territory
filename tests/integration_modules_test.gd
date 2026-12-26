@@ -31,6 +31,9 @@ func run() -> void:
 	check(Progress.new().is_unlocked(&"level2"), "completion persists unlock")
 	for level in [1, 2]:
 		for id in ["knight", "lan", "iron", "astra"]:
+			if level == 1:
+				# The previous role's opt-out is now persistent. Start an independent lesson for each role.
+				check(preload("res://scripts/integration/player_profile.gd").save_tutorial([],false), "reset isolated guidance for "+id)
 			Characters.selected_id = id
 			preload("res://scripts/integration/player_profile.gd").set_selected_character(id)
 			var main := load("res://Main.tscn" if level == 1 else "res://scenes/dungeon/Level02Run.tscn").instantiate() as Node3D
@@ -83,8 +86,7 @@ func run() -> void:
 			if level == 1:
 				var tutorial := main.get_node("RunBindings/TutorialController")
 				check(tutorial.active, "Tang lesson prompt active")
-				tutorial.complete("spell")
-				check(tutorial.index == 0, "out of order lesson ignored")
+				check("spell" in tutorial.completed and "move" not in tutorial.completed, "secondary fire records learning without requiring earlier lessons")
 				tutorial.skip()
 				check(tutorial.finished and not hud.get_node("%TutorialPrompt").visible, "skip clears lesson prompt")
 			else:

@@ -21,43 +21,11 @@ func run() -> void:
 	check(not hints.card.visible and hints._seen.is_empty(),"Menus do not display or consume proximity hints")
 	await start()
 	await go(Vector3(-2.4,0.05,-0.8))
-	await wait_hint("supply:EntrancePotion")
-	check(hints.get_node("%HintCategory").text == "可选补给" and hints.get_node("%HintBody").text.contains("生命药剂"),"Supply hint identifies a real nearby potion as optional")
-	verify_card()
+	check(shown.is_empty() and not hints.card.visible and not hints.guide.visible, "接近补给不再弹说明卡或箭头")
 	await capture("01-optional-supply")
-	var remaining: float = hints._remaining
-	await create_timer(0.12).timeout
-	check(hints._remaining < remaining,"Standing nearby does not restart the lifetime every frame")
-	host.set_paused(true)
-	remaining = hints._remaining
-	await create_timer(0.12).timeout
-	check(not hints.card.visible and is_equal_approx(remaining,hints._remaining),"Pause hides local hints and freezes their remaining time")
-	host.set_paused(false)
-	var supply_deadline := Time.get_ticks_msec()+10000
-	while hints._active.get("key","") == "supply:EntrancePotion" and Time.get_ticks_msec() < supply_deadline: await frames(2)
-	check(not hints.card.visible and shown.count("supply:EntrancePotion") == 1,"Supply hint expires without repeating while the player stays nearby")
-	await go(Vector3(5,0.05,4))
-	await go(Vector3(-2.4,0.05,-0.8))
-	await create_timer(0.2).timeout
-	check(shown.count("supply:EntrancePotion") == 1,"Re-entering the same supply does not repeat its hint in this run")
 	await verify_collected_anchor()
 	await boot()
 	await start()
-	# A temporary wall fixture verifies the same layer-1 sightline rule as real walls.
-	var wall := StaticBody3D.new()
-	wall.position = Vector3(-2.4,1.0,0.5)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(3,3,0.25)
-	shape.shape = box
-	wall.add_child(shape)
-	host._dungeon.add_child(wall)
-	await go(Vector3(-2.4,0.05,-0.8))
-	await frames(8)
-	check(not hints.card.visible and not hints.guide.visible and not hints._seen.has("supply:EntrancePotion"),"A blocking wall prevents a supply hint without consuming its one-time opportunity")
-	wall.queue_free()
-	await frames(3)
-	await wait_hint("supply:EntrancePotion")
 	await go(Vector3(-2.4,0.05,0.5))
 	var bubbles: Node = host._hud.hint_dock.bubbles
 	check(not hints.card.visible and bubbles.interaction.visible and bubbles.target == host._dungeon.get_node("EntrancePotion"),"At collection range, the E bubble marks the actual potion")
@@ -65,38 +33,39 @@ func run() -> void:
 	check(host._items.try_interact_nearest(),"The real potion pickup still uses its original interaction")
 	await frames(3)
 	check(not host._dungeon.has_node("EntrancePotion") and not hints.card.visible,"Collected supplies cannot leave stale floating hints")
+	await go(host._dungeon.watch.station.global_position + Vector3(0,0.05,1.1))
+	host._dungeon.watch._answer(3)
 	await go(Vector3(0,0.05,-23))
-	await clear_patrol()
-	await go(Vector3(-26,0.05,-23))
-	await wait_hint("puzzle:observe")
-	check(hints.get_node("%HintBody").text.contains("交接簿") and hints.get_node("%HintBody").text.contains("图案"),"The local puzzle hint directs observation of the actual handover record and rune patterns")
-	check(not host._hud.get_node("LevelObjective").has_node("%QuestOptional"),"Mandatory objectives remain separate from optional puzzle and supply hints")
-	verify_no_spoiler()
-	verify_card()
-	await capture("02-observe-runes")
+	for tick in 120:
+		if host._dungeon.get_node("MeleeEnemy").can_process(): break
+		await physics_frame
+	check(host._dungeon.watch.patrol and host._dungeon.get_node("MeleeEnemy").can_process() and not hints.guide.visible, "巡守战斗期间不显示补给指引")
+	check(host._dungeon.get_node("MeleeEnemy").take_damage(999), "巡守激活后可清场")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
+	for point in [Vector3(-3,0.05,-23),Vector3(-12,0.05,-23),Vector3(-19.7,0.05,-18.5),Vector3(-26,0.05,-23)]:
+		await go(point)
+		check(not hints.guide.visible and not hints.card.visible and shown.is_empty(), "沿西侧通路进入机关室不重复弹卡片")
 	var puzzle: Node3D = host._rune_puzzle
-	check(puzzle.progress == 0 and puzzle.state == puzzle.State.READY,"Reading a hint never activates a rune or changes the puzzle")
-	# Extend only this presentation clock while native windows resize; gameplay is untouched.
-	var original_lifetime: float = hints._remaining
-	hints._remaining = 30.0
+	check(puzzle.progress == 0 and puzzle.state == puzzle.State.READY, "接近机关不改变进度")
+	check(not host._hud.get_node("LevelObjective").has_node("%QuestOptional"),"可选机关与主线目标分开")
+	await go(puzzle.get_node("SunRune").global_position+Vector3(0,0.05,1.2))
+	check(puzzle.activate_rune(0,host._player),"Actual wrong rune interaction triggers the original reset")
+	host._hud.show_item_message("")
+	await wait_hint("puzzle:retry")
+	await frames(15)
+	check(hints.card.visible and hints._active.get("key","") == "puzzle:retry" and hints.get_node("%HintBody").text.contains("交接簿"), "邻近符文不能挤掉输错后的纠正提示")
+	var remaining: float = hints._remaining
+	host.set_paused(true)
+	await create_timer(0.12).timeout
+	check(not hints.card.visible and is_equal_approx(remaining,hints._remaining), "暂停隐藏提示并冻结计时")
+	host.set_paused(false)
 	for dimensions in [Vector2i(720,720),Vector2i(480,800),Vector2i(640,360),Vector2i(1280,720)]:
 		root.size = dimensions
 		await frames(6)
 		if hints.card.visible:
 			verify_card()
 			await capture("03-local-hint-%dx%d" % [dimensions.x,dimensions.y])
-		else:
-			check(not hints.card.visible,"Crowded viewports defer the local card instead of covering HUD or actors")
-	hints._remaining = minf(original_lifetime,1.0)
-	await create_timer(5.2).timeout
-	check(shown.count("puzzle:observe") == 1,"Observing the same mechanism cannot continuously repeat its hint")
-	await go(puzzle.get_node("SunRune").global_position+Vector3(0,0.05,1.2))
-	check(puzzle.activate_rune(0,host._player),"Actual wrong rune interaction triggers the original reset")
-	host._hud.show_item_message("")
-	await wait_hint("puzzle:retry")
-	await frames(15)
-	check(hints.card.visible and hints._active.get("key","") == "puzzle:retry" and hints.get_node("%HintBody").text.contains("交接簿"),
-		"Nearby AttackRune cannot replace the retry guidance after a single frame")
+	check(hints.card.visible and shown.count("puzzle:retry") == 1 and hints._remaining < remaining, "恢复后继续倒计时且只显示一次")
 	verify_no_spoiler()
 	check(puzzle.progress == 0,"Retry guidance never reveals or applies a correct step")
 	await capture("04-retry-observation")
@@ -124,101 +93,27 @@ func run() -> void:
 	print("CASTLE_HINTS_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
 
-## 提示有效期间直接拾取；HUD 的反馈会让旧提示比补给本身多活几帧。
+## 验证交互气泡不会继续引用已拾取的对象。
 func verify_collected_anchor() -> void:
 	await boot()
 	await start()
 	await go(Vector3(-2.4,0.05,-0.8))
-	await wait_hint("supply:EntrancePotion")
+	await go(Vector3(-2.4,0.05,0.5))
+	check(host._hud.hint_dock.bubbles.interaction.visible, "拾取前显示对象交互气泡")
 	var pickup: Node3D = host._dungeon.get_node("EntrancePotion")
 	host._player.global_position = pickup.global_position + Vector3.FORWARD
 	check(pickup.try_collect(host._player) and pickup.is_queued_for_deletion(), "在提示仍有效的同一帧拾取入口药剂")
 	check(hints.get_active_anchor() == null, "帧末释放前 HUD 已停止定位被拾取的补给")
 	await frames(3)
-	check(not is_instance_valid(pickup), "补给已释放")
+	check(not is_instance_valid(pickup) and not is_instance_valid(host._hud.hint_dock.bubbles.target), "补给已释放")
 	check(hints.get_active_anchor() == null, "帧末释放后布局仍能安全查询锚点")
 	host._hud.show_item_message("")
 	await frames(4)
 	check(hints._active.is_empty() and not hints.card.visible, "反馈结束后清除失效提示并继续运行")
 
-func clear_patrol() -> void:
-	host._dungeon.watch._answer(3)
-	await frames(60)
-	check(host._dungeon.watch.patrol and not hints.guide.visible,"Active courtyard combat suppresses supply route guidance")
-	check(host._dungeon.get_node("MeleeEnemy").take_damage(999),"Active patrol accepts real damage")
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
-	await frames(5)
-
 func verify_supply_discovery() -> void:
-	await boot()
-	await start()
-	await go(Vector3(0,0.05,10))
-	await wait_guide("guide:entrance:arrival")
-	check(hints.get_node("%GuideText").text.contains("大厅内有补给"),"The entrance approach proactively points into the actual supply room")
-	verify_guide()
-	await capture("05-entrance-supply-direction")
-	await go(Vector3(0,0.05,-23))
-	await clear_patrol()
-	await go(Vector3(-3,0.05,-23))
-	await wait_guide("guide:west:junction")
-	check(hints.get_node("%GuideText").text == "← 西侧通道有补给","The courtyard points left before entering the west passage")
-	check(host._player.global_position.distance_to(host._dungeon.get_node("SupplyPotion").global_position) > hints.NEAR,"The supply route is announced before proximity discovery")
-	verify_guide()
-	await capture("06-before-west-passage")
-	var original_guide_time: float = hints._guide_seconds["guide:west:junction"]
-	hints._guide_seconds["guide:west:junction"] = 30.0
-	for dimensions in [Vector2i(720,720),Vector2i(480,800),Vector2i(640,360),Vector2i(1280,720)]:
-		root.size = dimensions
-		await frames(6)
-		if hints.guide.visible:
-			verify_guide()
-			await capture("06-supply-direction-%dx%d" % [dimensions.x,dimensions.y])
-		else:
-			check(not hints.guide.visible,"Crowded screens safely defer supply directions")
-	hints._guide_seconds["guide:west:junction"] = original_guide_time
-	var remaining: float = hints._guide_seconds[hints._guide_key]
-	host.set_paused(true)
-	await create_timer(0.12).timeout
-	check(not hints.guide.visible and is_equal_approx(remaining,hints._guide_seconds["guide:west:junction"]),"Pause hides and freezes the short directional message")
-	host.set_paused(false)
-	await create_timer(3.4).timeout
-	check(hints.guide.visible and hints.get_node("%GuideText").text == "← 补给","A brief direction collapses into a quiet cache icon and arrow")
-	check(shown.count("guide:west:junction") == 1,"The same junction direction is announced only once")
-	await capture("07-quiet-supply-marker")
-	var wall := StaticBody3D.new()
-	wall.position = Vector3(-6,1,-23)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(0.25,3,6)
-	shape.shape = box
-	wall.add_child(shape)
-	host._dungeon.add_child(wall)
-	await frames(5)
-	check(not hints.guide.visible,"Directional guidance cannot point through a blocked approach")
-	wall.queue_free()
-	await frames(5)
-	await go(Vector3(-2,0.05,-23))
-	check(hints.guide.visible and hints.get_node("%GuideText").text == "← 补给" and shown.count("guide:west:junction") == 1,"Returning to a doorway retains only its small marker rather than replaying the announcement")
-	await go(Vector3(-12,0.05,-23))
-	await wait_guide("guide:west:passage")
-	check(hints.get_node("%GuideText").text == "← 通道尽头有补给","The adjacent passage guides toward the actual room entrance")
-	verify_guide()
-	await capture("08-passage-to-supply-room")
-	await go(Vector3(-19.7,0.05,-18.5))
-	await wait_guide("guide:west:chamber")
-	check(hints.get_node("%GuideText").text.contains("石室内有补给"),"Room entry guides toward the remaining real supplies")
-	verify_guide()
-	await capture("09-supply-room-entry")
 	host._dungeon.get_node("SupplyPotion").quantity = 3
 	host._dungeon.get_node("AttackRune").quantity = 2
-	await go(Vector3(-23,0.05,-23))
-	await wait_hint("supply:SupplyPotion")
-	check(not hints.guide.visible and hints.get_node("%HintBody").text.contains("生命药剂 ×3"),"Near the actual potion, the route marker yields to its live name and quantity")
-	verify_card()
-	await capture("10-near-potion-details")
-	await wait_hint("supply:AttackRune")
-	check(hints.get_node("%HintBody").text.contains("强化符文 ×2"),"The second supply has its own real quantity rather than sharing the room's consumed hint")
-	await capture("11-near-rune-details")
 	await go(Vector3(-24,0.05,-24.8))
 	check(host._hud.pickup_prompt.text.contains("生命药剂 ×3"),"At interaction range the E prompt keeps the actual potion quantity")
 	check(host._items.try_interact_nearest(),"The potion keeps its original pickup behavior")
@@ -233,20 +128,6 @@ func verify_supply_discovery() -> void:
 	var default_pickup: Area3D = load("res://scenes/items/item_pickup.gd").new()
 	check(not default_pickup.show_prompt_quantity and default_pickup.get_interaction_prompt() == "[E] 拾取 生命药剂","Other levels retain their default pickup prompt wording")
 	default_pickup.free()
-
-func wait_guide(key: String) -> void:
-	var deadline := Time.get_ticks_msec()+12000
-	while (not hints.guide.visible or hints._guide_key != key) and Time.get_ticks_msec() < deadline: await frames(2)
-	check(hints.guide.visible and hints._guide_key == key,"Expected proactive supply guide appears: "+key)
-
-func verify_guide() -> void:
-	var rect: Rect2 = hints.guide.get_global_rect()
-	check(root.get_visible_rect().grow(1).encloses(rect),"Supply direction marker fits inside the viewport")
-	var clear := true
-	for obstacle in host._hud.hint_dock.obstacles():
-		if rect.intersects(obstacle): clear = false
-	check(clear and not hints.card.visible,"Supply direction marker avoids HUD, player, key labels and other local cards")
-	check(hints.guide.mouse_filter == Control.MOUSE_FILTER_IGNORE and hints.guide.get_node("Icon").texture != null,"The cache icon is visible and never captures player input")
 
 func boot() -> void:
 	paused = false
@@ -267,7 +148,15 @@ func start() -> void:
 	host._hud.show_item_message("")
 func go(point: Vector3) -> void:
 	host._player.global_position = point
-	await frames(4)
+	host._player.velocity = Vector3.ZERO
+	await frames(8)
+	for tick in 90:
+		if not host._player.has_meta("arrival_protection"): break
+		await physics_frame
+	var codex: Node = host.get_node("EnemyCodexController")
+	if codex.is_open():
+		codex.screen.back_requested.emit()
+		await frames(3)
 	host._hud.show_item_message("")
 	host._dungeon.get_node("Camera3D").reset_follow()
 	await frames(4)
