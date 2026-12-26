@@ -41,7 +41,7 @@ func run() -> void:
 	var actor: Node = page.get_node("%PreviewStage")._avatar
 	for stat: String in ["hp","attack","shield","energy"]: editor().rows[stat].plus.pressed.emit()
 	check(editor().total_cost()==165,"basket sums all four attribute costs")
-	check(editor().rows.hp.value.text=="10 → 11" and editor().rows.attack.value.text=="1 → 2","live before/after values")
+	check(editor().rows.hp.value.text=="10 → 11" and editor().rows.attack.value.text=="+0% → +10%","live before/after values")
 	editor().rows.hp.minus.pressed.emit()
 	check(editor().total_cost()==135 and editor().draft.hp==0,"minus cancels only pending selection")
 	editor().rows.hp.plus.pressed.emit()
@@ -54,7 +54,9 @@ func run() -> void:
 	check(page.growth.snapshot.level_text=="角色等级  Lv.5","level reflects actual owned upgrades")
 	check(editor().total_cost()==0 and editor().confirm.disabled,"success resets basket and blocks duplicate confirmation")
 	check(page.get_node("%PreviewStage")._avatar==actor,"purchase preserves animated actor")
-	check(host._player.get_attack_damage(1)==2,"attack purchase affects real combat damage")
+	var total_damage := 0
+	for i in 10: total_damage += host._player.get_attack_damage(1)
+	check(total_damage==11,"一级攻击加成分摊到十次基础伤害，共十一点")
 	var disk := ConfigFile.new()
 	check(disk.load(PROFILE.override_path)==OK and disk.get_value("profile","coins")==335,"wallet saved")
 	check(disk.get_value("profile","upgrades").character.knight.attack==1,"attack level saved in existing upgrade schema")
@@ -131,6 +133,6 @@ func run() -> void:
 	check(editor().rows.hp.plus.disabled,"maxed row disables plus in refreshed UI")
 	current_scene.queue_free()
 	await frames()
-	root.get_node("MusicManager").stop_music()
+	await root.get_node("MusicManager").stop_music_and_drain()
 	print("ATTRIBUTE_PLAN_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)

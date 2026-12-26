@@ -32,11 +32,17 @@ func run() -> void:
 		presentation.set_process(false)
 		lines.clear()
 		presentation.line_started.connect(func(_speaker: String, text: String) -> void: lines.append(text))
+		var watch: Node3D = host._dungeon.watch
+		await go(watch.station.global_position + Vector3(0, 0.05, 1.1))
+		watch._answer(3)
 		await go(Vector3(0, 0.05, -23))
-		check(host._dungeon.get_node("MeleeEnemy").take_damage(999), "original guard can be defeated")
+		for id in ["MeleeEnemy", "Patrol2", "Patrol3", "Patrol4"]:
+			check(host._dungeon.get_node(id).take_damage(999), id + " can be defeated")
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 		await create_timer(1.0).timeout
-		await go(Vector3(28, 0.05, -23))
+		await go(watch.seal.global_position + Vector3(0, 0.05, 1.1))
+		watch._take_order()
+		await go(Vector3(0, 0.05, -45))
 		check(lines == [presentation.CHALLENGE], role + " hears the entry challenge once")
 		check(presentation.subtitle.size.x <= 490.0 and presentation.subtitle.get_theme_font_size("font_size") == 17, "Boss subtitle matches the compact traveler speech size")
 		presentation._challenge()
@@ -67,16 +73,16 @@ func run() -> void:
 			and is_equal_approx(corpse_animation.current_animation_position, corpse_animation.get_animation(&"death/Death_A").length), "corpse retains the original final fallen pose")
 		presentation._on_defeated()
 		await advance(presentation, 0.1)
-		check(lines.count(presentation.DEFEAT) == 1, "defeat dialogue only starts once")
+		check(lines.count(presentation.DEFEAT) == 0, "强攻分支不播放交令台词")
 		var remaining: float = presentation._remaining
 		host.set_paused(true)
 		presentation._process(1.0)
 		check(presentation._remaining == remaining and not presentation.subtitle.visible, "pause suspends the dialogue clock")
 		host.set_paused(false)
 		await advance(presentation, 12.0 if role == "iron" else 3.5)
-		var expected: Array = [presentation.CHALLENGE, presentation.DEFEAT]
+		var expected: Array = [presentation.CHALLENGE]
 		if role == "iron":
-			expected.append_array([presentation.IRON_RELEASE, presentation.IRON_REPLY])
+			expected.append("教官，我还是慢了一步。")
 		check(lines == expected, role + " uses the correct complete dialogue branch")
 		await advance(presentation, 6.0)
 		check(is_instance_valid(remains) and not host._dungeon.has_node("GatekeeperFarewell"), "corpse stays fallen after all dialogue")
@@ -85,6 +91,20 @@ func run() -> void:
 		presentation._on_defeated()
 		await advance(presentation, 0.2)
 		check(lines == expected, "repeated callbacks do not restart the dialogue or departure")
+		# 独立检查签名交令的对白。交令成功时没有尸体，不能与上面的强攻结局混为一次。
+		var signed_story := preload("res://scripts/integration/gatekeeper_story.gd").new()
+		signed_story.story = host._story
+		signed_story.host = host
+		var signed_lines: Array[String] = []
+		signed_story.line_started.connect(func(_speaker: String, text: String) -> void: signed_lines.append(text))
+		watch.handed_over = true
+		signed_story._on_defeated()
+		signed_story._on_defeated()
+		watch.handed_over = false
+		var expected_signed := [presentation.DEFEAT]
+		if role == "iron": expected_signed.append_array([presentation.IRON_RELEASE, presentation.IRON_REPLY])
+		check(signed_lines == expected_signed and signed_lines.count(presentation.DEFEAT) == 1, role + " 交令分支对白仅触发一次")
+		signed_story.free()
 		if captures:
 			await capture("fallen", remains)
 		var count := lines.size()
@@ -108,6 +128,9 @@ func go(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	for i in 12:
+		await physics_frame
+	for frame in 90:
+		if not host._player.has_meta("arrival_protection"): break
 		await physics_frame
 	await frames(3)
 	var codex: Node = host.get_node("EnemyCodexController")

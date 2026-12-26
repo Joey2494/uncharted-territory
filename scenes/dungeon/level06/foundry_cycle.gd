@@ -1,6 +1,7 @@
 extends Node
 ## 状态只属于本次下井。手记可回看，重开关卡不会跳过交接。
 const Signals = preload("res://scenes/dungeon/level06/foundry_signals.gd")
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Encounter = preload("res://addons/ziyuan_level06/encounter.gd")
 const ORDER := ["314","205","108","412"]
 const CREW := ["108  ·  阿灯","205  ·  石青","314  ·  周伯","412  ·  许岚","509  ·  林砚  ×"]
@@ -56,16 +57,31 @@ func build(world:Node) -> void:
 		w.get_node("Combat").add_child(enc)
 		encounters[key] = enc
 		var def := {"id":"slag_beast","position":Vector3(0,.04,-12.45),"hp":9,"damage":1} if g else {"id":"charred_knight","position":Vector3(21,.04,18),"hp":29,"damage":3}
-		enc.spawn_roster(w.player,[def],"forge_"+key)
-		var unit:Node3D = enc.actors[0]
-		unit.hide()
-		if g:
-			unit.armored_roll = true
-			unit.armor_cracked.connect(_cracked)
+		var roster:=[def]
+		var positions:=[Vector2(-5,-15),Vector2(5,-15),Vector2(-5,-8)] if g else [Vector2(16,20),Vector2(26,20),Vector2(26,14)]
+		for i in positions.size():
+			roster.append({"id":"slag_beast" if not g and i==1 else "night_smith","position":w.pos(positions[i],.04),"hp":3,"damage":1,"support":true})
+		enc.prepare(roster,"forge_"+key)
 		enc.encounter_cleared.connect(_finish.bind(key))
 		enc.reward_requested.connect(func(id:String,gold:int): w.player.get_node("ItemInventory").add_gold(gold,id))
 	doors["I"] = w.slab(Vector2(21,-10.5),Vector2(4.48,.46),1.7,w.BRASS)
 	escort_sign = w.station("recall",Vector2(0,0),"隔栅呼唤",2.65)
+
+# 第一批已在建场时摆好，后续每帧最多装入三名休眠敌人。
+func _process(_delta:float) -> void:
+	var budget:=3
+	for room in ["G","J"]:
+		var enc:Encounter=encounters[room]
+		while not enc.reserves.is_empty():
+			var unit:=enc.warm(w.player,6)
+			if room=="G" and enc.actors.size()==1:
+				unit.armored_roll=true
+				unit.armor_cracked.connect(_cracked)
+			budget-=1
+			if budget==0: return
+	if budget<2: return
+	w.add_feed_support()
+	set_process(false)
 
 func _cracked() -> void:
 	art.sound("rust")
@@ -83,16 +99,16 @@ func _release(room:String) -> void:
 		w.player.get_node("ItemInventory").grant_reward("forge:knight",{w.Items.ATTACK_RUNE:1,w.Items.HEALTH_POTION:2},25)
 		w.progression_feedback.emit("焦铁甲里藏着强化符文与两瓶药。")
 	else:
-		w.progression_feedback.emit("靠近北墙按 E，听清响声和停顿。")
+		w.progression_feedback.emit("靠近北墙按 " + Keys.key("interact") + "，听清响声和停顿。")
 
 func advance(delta:float,p:Vector2) -> void:
 	var ready_room:bool = w.current=="G" or (w.current=="J" and w.cleared)
 	if ready_room and not cleared.has(w.current) and battle.is_empty() and w.zones[w.current].grow(-1.65).has_point(p):
+		if not encounters[w.current].reserves.is_empty(): return
 		battle=w.current
 		doors[battle].position.y=.85
 		var enc:Node=encounters[battle]
-		enc.actors[0].show()
-		enc.set_encounter_active(true)
+		enc.activate()
 		if battle=="G": w.progression_feedback.emit("等炉渣兽蓄势再横移。让它撞柱或撞墙，硬壳才会破。")
 	var playing := art.play_segment>=0
 	art.advance(delta)
@@ -173,7 +189,7 @@ func replay(msg: String="") -> void:
 func submit_echo(reply:String) -> void:
 	if not heard or segment>=3: return
 	if reply!=Signals.CODES[segment]:
-		replay("铁壁没有回应。听清每一组，遇到长鸣就按住 E。")
+		replay("铁壁没有回应。听清每一组，遇到长鸣就按住 " + Keys.key("interact") + "。")
 		return
 	heard=false
 	segment+=1
@@ -231,7 +247,7 @@ func _feed(id:String) -> void:
 	w.progression_feedback.emit("压模升起。沿北门去设计图室，先看批注，再对照实管贴签。")
 
 func _label(slot:int) -> void:
-	w.story.choose("引管 "+["甲","乙","丙"][slot]+" · 贴签","给眼前的管子挂上铭牌。依据管壁、水声和脉动辨认，Tab 可查停炉批注。",["◆ 夜层主井管","↑ 回流管","◇ 检修出口"],_label_answer.bind(slot))
+	w.story.choose("引管 "+["甲","乙","丙"][slot]+" · 贴签","给眼前的管子挂上铭牌。依据管壁、水声和脉动辨认，按 %s 可查停炉批注。"%Keys.key("open_journal"),["◆ 夜层主井管","↑ 回流管","◇ 检修出口"],_label_answer.bind(slot))
 
 func _label_answer(i:int,slot:int) -> void:
 	if i<0 or tagged.has(slot): return
@@ -279,7 +295,7 @@ func _call() -> void:
 				recalled=true
 				menu.introduce("矿工　「还有一个人，一直在井口等我们。」",preload("res://assets/audio/voice/forge_waiting.wav"))
 		return
-	w.story.choose("检修灯 · 唤回矿工","照开闸顺序喊出名字，已救出 %d / 4。Tab 可查手记。" % saved,CREW,_rescue)
+	w.story.choose("检修灯 · 唤回矿工","照开闸顺序喊出名字，已救出 %d / 4。按 %s 可查手记。" % [saved,Keys.key("open_journal")],CREW,_rescue)
 
 func _rescue(i:int) -> void:
 	if i<0: return

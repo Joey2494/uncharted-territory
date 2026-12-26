@@ -43,8 +43,8 @@ func run() -> void:
 	check(art._reflections.size() == 3,"Ancient mirror and both working mirrors have reflections")
 	check(art.find_children("*","CollisionObject3D",true,false).all(func(body): return body is StaticBody3D and body.is_in_group("observatory_art_colliders") and body.collision_layer == 1 and body.collision_mask == 0),"Solid decor uses world collision without adding interaction or enemy bodies")
 	for head: Node3D in world.puzzles.heads:
-		check(head.has_node("CarvedMirrorFrame"),"Original rotating head owns its decorated glass and frame")
-		check(not head.get_node("CarvedMirrorFrame").find_children("*","CollisionShape3D",true,false).is_empty(),"Rotating mirror face retains a matching physical shell")
+		check(head.has_node("CarvedMirrorFrame"),"Fixed mirror stand owns its decorated glass and frame")
+		check(not head.get_node("CarvedMirrorFrame").find_children("*","CollisionShape3D",true,false).is_empty(),"Fixed mirror face retains a matching physical shell")
 	for mirror: Dictionary in art._reflections:
 		check(mirror.camera.cull_mask == 1 and mirror.mesh.layers == art.MIRROR_LAYER,"Reflection excludes all mirror faces to avoid recursive rendering")
 		check(mirror.viewport.size.x <= 256 and mirror.viewport.size.y <= 320,"Reflection uses a bounded low-resolution target")
@@ -65,12 +65,13 @@ func run() -> void:
 		world.player.global_position = world.layout.room_center("K")+spec[1]
 		world.player.velocity = Vector3.ZERO
 		await frames(35)
+		if world.puzzles.modal_open(): world.puzzles.operate(&"close")
 		camera.reset_follow()
 		await frames(16)
 		check(is_equal_approx(camera._distance,15.0),"Mirror room preserves unified camera scale")
 		await capture(spec[0])
-	for action: StringName in [&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_beta"]: await use(action)
-	check(world.puzzles.inscription_lit and world.puzzles.mirror_solved and world.puzzles.chart.visible,"Original turns still reveal inscription and unlock the star chart")
+	check(not world.has_node("Stations/p_alpha") and not world.has_node("Stations/p_beta"), "No interactive mirror angles")
+	check(world.puzzles.mirror_read and world.puzzles.chart.visible,"Room entry reveals inscription and star chart")
 	await use(&"p_chart")
 	check(world.puzzles.mirror_claimed and world.optional_done("K"),"Star-chart reward and optional completion still work")
 	world.puzzles.operate(&"close")

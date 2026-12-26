@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 寝殿与王座厅共用地印造型。传火、查书、举杯均复用移动和交互键。
 signal completed
 const Art = preload("res://addons/ziyuan_level05/art.gd")
@@ -61,7 +62,7 @@ func build(level: Node) -> void:
 		var row := floori((n-1)/3.0)-1
 		_pad(n,Vector2(col*3.65,-71.6+row*3.8),false)
 		_pad(n,Vector2(col*3.6,-93.5+row*2.86),true)
-	count = LabelMaker.make_label(self,"按谱守住两侧 · E 刻印",Vector3(0,1.15,-78),GOLD)
+	count = LabelMaker.make_label(self,"按谱守住两侧 · " + Keys.key("interact") + " 刻印",Vector3(0,1.15,-78),GOLD)
 	count.pixel_size=.0105
 	crown_status = LabelMaker.make_label(self,"",Vector3(0,2.32,-97.8),GOLD)
 	ghost = Node3D.new()
@@ -95,6 +96,17 @@ func _shelf() -> void:
 	world._add_station(&"shelf",[Vector2(-15.4,-11.6),"倒悬书架 · 从上往下数",&"imprint"])
 	inscription = LabelMaker.make_label(self,"取 □ 为 □",Vector3(-23.6,1.65,-11.3),GOLD)
 	var start := Vector3(-15.4,3.55,-14.16)
+	# 柜侧金属立柱在中心左右 2 米。背板、书册和立柱共用一具静态碰撞。
+	var cabinet := StaticBody3D.new()
+	cabinet.name = "InvertedBookshelf"
+	cabinet.position = start - Vector3.UP * 1.48
+	cabinet.collision_mask = 0
+	var collider := CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = Vector3(4.11, 3.42, .85)
+	cabinet.add_child(collider)
+	world.architecture.add_child(cabinet)
+	Art.box(cabinet, Vector3(0, 0, -.36), Vector3(4, 3.25, .08), wood)
 	for i in 12:
 		var p := start-Vector3.UP*.268*i
 		Art.box(self,p,Vector3(3.84,.048,.7),wood)
@@ -138,7 +150,7 @@ func activate(id:StringName) -> bool:
 	if not available(id): return false
 	if id == &"toast":
 		if not feast.ready_to_sit:
-			world.progression_feedback.emit("群臣尚未落座。等杯子落下、金环亮起，再按 E 放灯。")
+			world.progression_feedback.emit("群臣尚未落座。等杯子落下、金环亮起，再按 " + Keys.key("interact") + " 放灯。")
 			return true
 		banquet = true
 		feast.place()

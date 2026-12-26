@@ -1,4 +1,5 @@
 extends CanvasLayer
+const ControlKeys = preload("res://scripts/integration/game_controls.gd")
 ## 世界交互和暂停归关卡管理。这里仅保存读物、纸背以及返回位置。
 
 signal closed
@@ -142,7 +143,7 @@ func open_journal(entries: Array, initial_id: String = "") -> void:
 func require_confirmation() -> void:
 	required_read = true
 	_confirm_delay = 0.4
-	_footer.text = "读完继续   E"
+	_footer.text = "读完继续   " + ControlKeys.key("interact")
 	set_process(true)
 
 func _more_below() -> bool:
@@ -154,7 +155,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_confirm_delay = maxf(0.0, _confirm_delay - delta)
-	_footer.text = "下一页   E" if _more_below() else "读完继续   E"
+	_footer.text = "下一页   " + ControlKeys.key("interact") if _more_below() else "读完继续   " + ControlKeys.key("interact")
 
 func close() -> void:
 	if not is_open():
@@ -265,6 +266,7 @@ func _prepare(stock: int, title: String, tag: String) -> void:
 func _display(kind: String, title: String, body: String, show_material_label := true, visual: Dictionary = {}) -> void:
 	_on_index = false
 	_has_sketch = false
+	body = ControlKeys.text(body)
 	_page_text = body
 	_resize()
 	var stock := _stock_for(kind)
@@ -283,7 +285,7 @@ func _display(kind: String, title: String, body: String, show_material_label := 
 		_erasure.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		prose.resized.connect(_erasure.queue_redraw)
 		_scroll.get_v_scroll_bar().value_changed.connect(_erasure.queue_redraw)
-	_footer.text = "返回纸背   Esc" if _in_journal else "收起   E / Esc"
+	_footer.text = "返回纸背   Esc" if _in_journal else "收起   %s / Esc" % ControlKeys.key("interact")
 	if _from_victory:
 		_footer.text = "返回结算   Esc"
 	_footer.grab_focus()
@@ -409,7 +411,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.keycode in [KEY_ESCAPE, KEY_E] or key.physical_keycode in [KEY_ESCAPE, KEY_E]:
+		if key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE or ControlKeys.matches(key,"interact") or (not required_read and ControlKeys.matches(key,"open_journal")):
 			get_viewport().set_input_as_handled()
 			if required_read and (key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE): return
 			if key.pressed and not key.echo:

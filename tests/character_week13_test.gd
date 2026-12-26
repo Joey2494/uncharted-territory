@@ -18,7 +18,7 @@ func run() -> void:
 	for id in ranges:
 		for level in 4:
 			P.weapon_upgrades[id] = {"level":level}
-			var expected: float = ranges[id]+(1.0 if level == 3 and id in ["pistol","practice"] else 0.0)
+			var expected: float = ranges[id]+(1.0 if level == 3 and id in ["pistol","practice","coil"] else 0.0)
 			check(W.definition(id).range == expected,id+" reduced range at level "+str(level))
 			if id in ["pistol","coil"]: check(W.energy_cost(id,"lan") == 0,id+" costs no mana at every level")
 		P.weapon_upgrades[id] = {"level":0}

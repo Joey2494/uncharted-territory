@@ -24,6 +24,9 @@ static func authorize(tree: SceneTree, world: Node3D) -> bool:
 	for target in [world.puzzle.get_node("SurveyBench"),world.dispatch.cabinet,world.dispatch.switch_points[1],world.dispatch.terminal]:
 		world.player.global_position = target.global_position+Vector3(0,0.05,1.31)
 		for frame in 6: await tree.physics_frame
+		for frame in 90:
+			if not world.player.has_meta("arrival_protection"): break
+			await tree.physics_frame
 		if not inventory.try_interact_nearest(): return false
 		if target == world.puzzle.get_node("SurveyBench"):
 			if not preload("res://tests/dungeon/archive_survey_steps.gd").unlock(world.puzzle): return false

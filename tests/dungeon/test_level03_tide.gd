@@ -301,7 +301,7 @@ func _check_restart() -> void:
 	await _settle()
 	_check(level.get_node("Supplies").get_child_count() == 5 and not level.get_node("Supplies/ServiceRevivalCard").visible and not level.get_node("Supplies/HighwalkPotion").visible, "新局恢复三个常驻补给及两份随捷径开启的补给")
 	_check(level.get_storage_state() == 0 and _blocked(&"BG") and not _blocked(&"BC"), "新局恢复低水位和闸门初态")
-	_check(level.get_node("Enemies").get_child_count() == 8 and not level.get_node("Progress").is_complete(&"C"), "新局刷新四个战斗房的八名字远敌人")
+	_check(level.get_node("Enemies").get_child_count() == 20 and not level.get_node("Progress").is_complete(&"C"), "新局刷新五个战斗房的二十名守卫")
 	_check(player.get_node("ItemInventory").guard_count == 0 and not level.is_victorious(), "新局没有保留奖励或结算状态")
 
 

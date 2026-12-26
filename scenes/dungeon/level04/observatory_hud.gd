@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const NAV := preload("res://scripts/integration/menu_navigation.gd")
 const MAP := preload("res://scenes/dungeon/level04/observatory_map.gd")
 @onready var level := get_parent()
@@ -11,6 +12,7 @@ var map: Control
 
 func _ready() -> void:
 	level.feedback.connect(_notice)
+	$Keys.text = Keys.caps("W A S D 移动   E 操作   J 攻击   K 充能   L 技能   SPACE 闪避")
 	level.completed.connect(_finish)
 	level.failed.connect(func(): _show_overlay("观测中断","角色已倒下。重新进入可从到达台再次出发。",false))
 	level.get_node("Player/ItemInventory").pickup_prompt_changed.connect(func(s: String):
@@ -31,7 +33,7 @@ func _ready() -> void:
 func _notice(s: String) -> void:
 	message.text = s
 	message.show()
-	remaining = 4.5
+	remaining = clampf(s.length() * 0.12, 2.5, 8.0)
 
 func _process(delta: float) -> void:
 	if not level.is_node_ready(): return
@@ -63,12 +65,12 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if level.finished or event.is_echo() or level.puzzles.modal_open() or level.commerce.view != level.commerce.View.NONE: return
-	var map_key: bool = event is InputEventKey and event.pressed and (event.physical_keycode == KEY_M or event.keycode == KEY_M)
+	var map_key: bool = Keys.pressed(event, "open_map")
 	if not event.is_action_pressed("pause") and not map_key: return
 	get_viewport().set_input_as_handled()
 	if overlay.visible: _resume()
 	elif map_key: _open_map()
-	else: _show_overlay("观测暂停","J 攻击   K 换弹 / 补蓝   L 角色技能   空格闪避\nR 回血   F 强化   G 守护   I 换武器   P 商店",true)
+	else: _show_overlay("观测暂停",Keys.caps("J 攻击   K 换弹 / 补蓝   L 角色技能   SPACE 闪避") + "\n" + Keys.caps("R 回血   F 强化   G 守护   I 换武器   P 商店"),true)
 
 func _open_map() -> void:
 	if level.finished or get_tree().paused: return

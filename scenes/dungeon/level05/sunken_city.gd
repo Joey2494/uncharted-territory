@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 沉没王城的留影机关、战斗和冠后对话共同决定通路。
 
 signal room_changed(room_name: String, visited_count: int)
@@ -62,6 +63,7 @@ var _store_light: MeshInstance3D
 var side_lamps := {}
 var lit_side := -1
 var ritual := preload("res://scenes/dungeon/level05/royal_ritual.gd").new()
+var throne := preload("res://scenes/dungeon/level05/throne_lighting.gd").new()
 var story: Node
 
 func _ready() -> void:
@@ -97,6 +99,8 @@ func _ready() -> void:
 	add_child(ritual)
 	ritual.build(self)
 	combat.setup(self)
+	add_child(throne)
+	throne.world = self
 	combat.boss.phase_changed.connect(ritual.split_crown)
 	var atmosphere := preload("res://scenes/dungeon/level05/palace_atmosphere.gd").new()
 	atmosphere.name = "PalaceAtmosphere"
@@ -160,8 +164,9 @@ func _physics_process(delta: float) -> void:
 	_record_location()
 	_refresh_gates()
 	combat.update(_current_room, _player_point())
+	if combat.active_room == &"G" and not player.has_meta("arrival_protection"): throne.advance(delta)
 	gallery.active = lamp_lit and _current_room in [&"E", &"F"]
-	gallery.tick(delta, player)
+	if not player.has_meta("arrival_protection"): gallery.tick(delta,player)
 	if is_exit_open() and is_player_in_exit_area():
 		finished = true
 		exit_reached.emit()
@@ -204,6 +209,7 @@ func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 
 ## 地图在暂停时也能显示已经走到的机关和剩余操作。
 func has_station_action(id: StringName) -> bool:
+	if in_combat() and (not stations.has(id) or not stations[id].is_in_group("combat_story_interaction")): return false
 	if ritual.handles(id): return ritual.available(id)
 	if id == &"verdict": return is_completion_ready() and not revelation_confirmed and inspect_verdict.is_valid()
 	if id == &"lamp": return not lamp_lit
@@ -214,11 +220,12 @@ func has_station_action(id: StringName) -> bool:
 		return not board.attempt_complete() and board.remaining() != 0
 	if id == &"west_latch": return not west_link_opened and not combat.is_clear(&"C")
 	if id == &"watch_lamp": return trial.opened and combat.active_room == &"K" and not lamps[id].is_lit()
-	if lamps.has(id): return lamps[id].charge < 0.99
+	if lamps.has(id): return combat.active_room == &"G" and lamps[id].charge < .94
 	if CACHES.has(id): return not claimed.has(id)
 	return false
 
 func perform_control(id: StringName) -> bool:
+	if not has_station_action(id): return false
 	if ritual.handles(id): return ritual.activate(id)
 	if _board_by_station.has(id): return _play_rehearsal(id)
 	match id:
@@ -237,10 +244,11 @@ func perform_control(id: StringName) -> bool:
 			for unit in combat.get_encounter_enemies():
 				if unit.enemy_id=="crown_shadow":
 					unit.take_damage(unit.max_hp)
-					progression_feedback.emit("礼火烧穿了冠影，只剩宫卫。")
+					progression_feedback.emit("礼火烧穿了冠影。清除剩余的宫卫与侍女。")
 					break
 		if lit and combat.active_room == &"G" and throne_lamps_lit():
-			progression_feedback.emit("双灯同亮。现在攻击王冠可造成双倍伤害。")
+			throne.protect()
+			progression_feedback.emit("双灯同亮，王冠承受双倍伤害，八秒内停止吸光。")
 		return lit
 	if CACHES.has(id):
 		if player_inventory.grant_reward("l5:" + String(id), CACHES[id], 0):
@@ -290,10 +298,22 @@ func begin_run() -> bool:
 
 func stop_run() -> void:
 	active = false
+	throne.finish()
 	combat.stop()
 	for gate in gates.values(): gate.freeze_gate()
 
 func is_run_active() -> bool: return active and not finished
+func in_combat() -> bool: return combat.active_room != &""
+func retry_checkpoint(point: Vector3) -> Vector3:
+	combat.withdraw()
+	gallery.active=false
+	gallery.tick(0.,player)
+	match Layout.room_at(Vector2(point.x,point.z)):
+		&"N": return Vector3(0,.06,-65.)
+		&"D": return Vector3(0,.06,-14.5)
+		&"B":
+			if lamp_lit: return Vector3(0,.06,14.)
+	return Vector3(0,.06,25.25)
 func get_campaign_boss() -> CharacterBody3D: return combat.boss
 func is_completion_ready() -> bool: return combat.is_clear(&"G")
 func unlock_exit() -> bool: return is_completion_ready() and revelation_confirmed
@@ -308,7 +328,7 @@ func confirm_revelation() -> void:
 		if story: story.grant_token("crown_piece")
 
 func throne_lamps_lit() -> bool:
-	return lamps[&"king_left"].charge >= 0.55 and lamps[&"king_right"].charge >= 0.55
+	return lamps[&"king_left"].is_lit() and lamps[&"king_right"].is_lit()
 
 func get_room_count() -> int: return Layout.ROOMS.size()
 func get_visited_count() -> int: return visited.size()
@@ -329,7 +349,7 @@ func get_hud_objective() -> Dictionary: return ProgressView.context(self)
 func get_map_snapshot(status: Dictionary) -> Dictionary: return ProgressView.map_snapshot(self, status)
 
 func get_route_reference() -> Dictionary:
-	return {"title": "沉没王城 · 路线", "body": "前庭点灯后走东路，沿帷影去救援龛读侍从日记。西路寻找凿井令牌与御印拓片。\n\n站上地印按 E 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。让残影留在宴案，自己登上王阶。把一岸的火送到对岸，送达时王阶上不能空。鸣铃可以重试首次送火奖励。\n\n寝殿按谱接力点灯，再压下四个暗栓。王冠开裂后修复被篡改的灯位。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
+	return {"title": "沉没王城 · 路线", "body": "前庭点灯后走东路，沿帷影去救援龛读侍从日记。西路寻找凿井令牌与御印拓片。\n\n站上地印按 " + Keys.key("interact") + " 刻下一拍，只能接铜纹连着的相邻印。残影落在两拍之前。让残影留在宴案，自己登上王阶。把一岸的火送到对岸，送达时王阶上不能空。鸣铃可以重试首次送火奖励。\n\n寝殿按谱接力点灯，再压下四个暗栓。王冠开裂后修复被篡改的灯位。王座两灯齐亮时，王冠受到双倍伤害。调查碎冠后前往地缝。"}
 
 func _player_point() -> Vector2:
 	return Vector2(player.global_position.x, player.global_position.z)

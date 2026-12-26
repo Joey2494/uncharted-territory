@@ -77,7 +77,7 @@ func get_completion_snapshot() -> Dictionary:
 		"puzzle_name": "潮汐机关", "reward_name": "溢流花园奖励",
 		"puzzle_solved": _storage == Storage.RELEASED, "reward_claimed": _inventory.has_claimed(REWARD_ID)}
 
-## 正式关卡把路线放入共享暂停指南，独立预览仍由原 HUD 提供 Tab 路线图。
+## 正式关卡把路线放入共享暂停指南，独立预览仍由原 HUD 提供 路线图。
 func get_route_reference() -> Dictionary:
 	return {"title": "潮汐工坊 · 路线与回流", "body":
 		"A 入口：东侧拾取生命药剂；向北到 B，只有中央潮井可以切换潮位。\n"
@@ -108,7 +108,7 @@ func get_hud_objective() -> Dictionary:
 	elif _storage == Storage.RELEASED and _high:
 		title = "回中央潮井退潮，露出井壁"
 	elif _storage == Storage.RELEASED and _last_room == &"G":
-		title = "沿西侧井壁找暗格" if not devices.brick_open else "按 E 取灯机并读完警报"
+		title = "沿西侧井壁找暗格" if not devices.brick_open else Keys.text("按 E 取灯机并读完警报")
 		category = "解谜"
 	elif _storage == Storage.RELEASED:
 		title = "经 C 回 B，穿过北闸到 G" if _last_room in [&"C", &"I", &"D"] else "穿过 B 北闸，进入 G 闸庭"
@@ -132,7 +132,7 @@ func get_hud_objective() -> Dictionary:
 		else: title = "F 压力表 · 三涨一停"
 		category = "解谜"
 	elif _last_room == &"C" and _progress.is_complete(&"C") and not _high:
-		title = "在 C 西侧托架按 E 取导体"
+		title = Keys.text("在 C 沉沙库西侧托架按 E 取导体")
 	elif _last_room != &"A":
 		title = "返回 B，降低水位后前往 C" if _high else "低潮进入 C，清敌后取用导体"
 	var direction: String = ["导体在 C", "导体手持", "导体东向 F", "导体西向 I"][_conductor]

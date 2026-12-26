@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 所有矿区设施通过背包的最近目标交互。勘验台、取样铸牌与补给箱各保留单一实体碰撞。
 
 const REACH := 1.8
@@ -116,4 +117,4 @@ func try_interact(player: CharacterBody3D) -> bool:
 func get_interaction_prompt() -> String:
 	if is_instance_valid(_receiver) and _receiver.has_method("get_control_prompt"):
 		return _receiver.get_control_prompt(control_id)
-	return "[E] " + caption
+	return "[" + Keys.key("interact") + "] " + caption

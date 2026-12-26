@@ -46,7 +46,7 @@ func run() -> void:
 	check(world.layout.get_node("A/Deck").get_child(0).polygon == PLAN.outline("A"),"Arrival retains its original tapered floor footprint")
 	check(world.current_room == "A" and world.player.global_position.distance_to(Vector3(0,0,2)) < 0.12,"Actual run still spawns at the original safe arrival point")
 	check(world.combat.active_room.is_empty() and world.combat.enemy_count() == 0,"Arrival stays a safe non-combat room")
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Spawn uses the unified camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Spawn uses the unified camera scale")
 	await capture("arrival-spawn")
 	var crates := get_nodes_in_group("breakable_cover").filter(func(c): return world.layout.room_at(c.global_position) == "A")
 	check(crates.size() == 1,"Original arrival practice crate is retained")
@@ -82,7 +82,7 @@ func run() -> void:
 	map.close_map()
 	await go(Vector3(0,0.05,-18.0))
 	check(world.current_room == "B" and world.combat.active_room.is_empty(),"Arrival still leads into the original loading yard safe approach")
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Leaving arrival does not change camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Leaving arrival does not change camera scale")
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()

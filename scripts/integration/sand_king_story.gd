@@ -4,6 +4,7 @@ signal line_started(speaker: String, line: String)
 
 const CHALLENGE := "你也来取灯机？王的人要拿它烧夜。"
 const DEFEAT := "不是王的人……好。灯机拿去。黎说要去拦下灯芯。去找她，问问她，能不能让火歇一歇。"
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const FONT := preload("res://scenes/ui/hand_paper_font.tres")
 var story: Node
 var host: Node
@@ -84,7 +85,7 @@ func _process(delta: float) -> void:
 	if _challenged and not _defeated and is_instance_valid(boss):
 		if boss._phase_two and not _asked:
 			_asked = true
-			_say("你，又要烧什么？" + ("　[E] 出示工牌" if story.world.devices.brick_open else ""))
+			_say("你，又要烧什么？" + ("　[%s] 出示工牌" % Keys.key("interact") if story.world.devices.brick_open else ""))
 		if boss.reminded and not _answered:
 			_answered = true
 			_say("这是我的名字。你看，还有人记得。那就……让我再看看。")

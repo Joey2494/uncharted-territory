@@ -9,6 +9,7 @@ var _shutter: Node3D
 var _lamp: OmniLight3D
 var _core_material: StandardMaterial3D
 var _motion: Tween
+var _keeper := preload("res://addons/ziyuan_level04/witch_model.gd").new()
 
 func build(layout: Node3D, console: Node3D) -> void:
 	position = layout.room_center("J") + Vector3(0, 0, -1.8)
@@ -29,6 +30,16 @@ func build(layout: Node3D, console: Node3D) -> void:
 	_lamp.light_energy = 0.0
 	_lamp.omni_range = 10.0
 	add_child(_lamp)
+	# 与主穹顶、夜心共用同一套黎的服饰、描边和待机动作。
+	_keeper.name = "Keeper"
+	_keeper.position = Vector3(2.72,0.02,-1.35)
+	_keeper.rotation.y = 2.03
+	_keeper.scale = Vector3.ONE * 0.68
+	add_child(_keeper)
+
+func _process(delta: float) -> void:
+	if _keeper.is_visible_in_tree() and get_parent().current_room == "J":
+		_keeper.pose(0,0.0,0.0,delta)
 
 func fold() -> void:
 	if is_folded:

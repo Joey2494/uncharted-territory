@@ -1,7 +1,7 @@
 extends RefCounted
 ## Stable IDs: saved/scene references must use IDs, never translated display names.
 const ENEMIES := {
-	"bone_axe": {"name":"骨斧斥候", "role":"近战压迫", "hp":10, "damage":2, "speed":3.8, "reach":2.1, "windup":0.45, "active":0.28, "recovery":0.75, "gold":14, "rank":1, "color":Color("c5b58e")},
+	"bone_axe": {"name":"骨斧斥候", "role":"近战压迫", "hp":10, "damage":2, "speed":3.8, "reach":2.1, "windup":0.55, "active":0.28, "recovery":0.75, "gold":14, "rank":1, "color":Color("c5b58e")},
 	"bone_spike": {"name":"枯筋腐尸", "role":"远程封路", "hp":12, "damage":2, "speed":3.1, "reach":11.0, "windup":0.55, "active":0.26, "recovery":0.95, "gold":18, "rank":2, "color":Color("6b6046")},
 	"tomb_sword": {"name":"长剑墓卫", "role":"直线突刺", "hp":18, "damage":3, "speed":3.5, "reach":7.0, "windup":0.65, "active":0.36, "recovery":1.10, "gold":26, "rank":3, "color":Color("6d756f")},
 	"chain_jailer": {"name":"双链执刑官", "role":"环形扫场", "hp":26, "damage":3, "speed":3.0, "reach":4.8, "windup":0.70, "active":0.36, "recovery":1.20, "gold":36, "rank":4, "color":Color("9a653b")},

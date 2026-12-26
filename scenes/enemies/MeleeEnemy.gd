@@ -5,6 +5,7 @@ signal damage_received(amount: int)
 signal died
 
 enum State { IDLE, CHASE, ATTACK, HURT, DEAD }
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
 const Balance = preload("res://data/enemy_balance.gd")
 
 @export var target_path: NodePath = NodePath("../Player")
@@ -48,6 +49,7 @@ var _hurt_remaining: float = 0.0
 
 
 func _ready() -> void:
+	Motion.setup(self, get_meta("chapter", _chapter()))
 	hp = max_hp
 	_attack.attack_damage = Balance.ENEMIES.ruin_guard.damage
 	_attack.attack_cooldown = Balance.ENEMIES.ruin_guard.cooldown
@@ -76,8 +78,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		state = State.IDLE
 		_aggro = false
+	if state == State.CHASE: Motion.steer(self, _target.global_position, delta)
 	move_and_slide()
 
+func reset_pursuit() -> void:
+	_attack.cancel_attack()
+	velocity = Vector3.ZERO
+	_aggro = false
+	state = State.IDLE
+	_control_remaining = 0
+	_hurt_remaining = 0
+	if has_method("cancel_combat"): call("cancel_combat")
+
+func _chapter() -> int:
+	return 1
 
 func _has_live_target() -> bool:
 	return is_instance_valid(_target) and (not _target.has_method("is_dead") or not _target.is_dead())

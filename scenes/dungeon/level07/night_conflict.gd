@@ -21,8 +21,21 @@ var aim := Vector2.ZERO
 var windup := -1.
 var skip := 0.
 var blocked := false
-var wave := 0
+var reserves:Dictionary={"F":[],"B":[]}
+var queue:Array=[]
 var hidden_shadows := {}
+var suspended: Array[CharacterBody3D]=[]
+
+func suspend_echo() -> void:
+	mirror.clear()
+	echo=0.
+	windup_strike=""
+	for unit in rivals:
+		unit.set_encounter_active(false)
+		unit.position=unit.get_meta("home",unit.position)
+		unit.hide()
+		suspended.append(unit)
+	rivals.clear()
 
 class Shell extends StaticBody3D:
 	signal cracked
@@ -31,7 +44,7 @@ class Shell extends StaticBody3D:
 	func take_damage(amount: int) -> bool:
 		if hp<=0 or amount<=0: return false
 		hp=maxi(0,hp-amount)
-		label.text="薄壳　%d"%hp
+		label.text="薄壳　♥ %d / 3"%hp
 		if hp==0:
 			set_deferred("collision_layer",0)
 			label.hide()
@@ -44,6 +57,11 @@ class Shell extends StaticBody3D:
 
 func setup(world: Node3D) -> void:
 	w=world
+	queue.append(["F","shadow_elder",Path.point("F",24.,0.),18,2])
+	for p in [Vector2(27.,-6.),Vector2(27.,6.),Vector2(27.,1.)]:
+		queue.append(["F","faceless_shade",Path.point("F",p.x,p.y),preload("res://scenes/enemies/enemy_motion.gd").level_hp(3,7),1])
+	for p in [Vector2(-5.,-10.),Vector2(4.,-11.),Vector2(7.,-6.)]:
+		queue.append(["B","faceless_shade",p,preload("res://scenes/enemies/enemy_motion.gd").level_hp(3,7),1])
 	w.player.get_node("MeleeAttack").attack_started.connect(_record.bind(Echo.SLASH))
 	w.player.get_node("WeaponLoadout").fired.connect(_shot)
 	w.player.get_node("EnergyShock").released.connect(_shot)
@@ -66,19 +84,26 @@ func _shot(_projectile: Node3D) -> void:
 func _record(id: String) -> void:
 	last_strike=id
 
-func shades(center: Vector2) -> void:
-	if not rivals.is_empty(): return
-	var first:=center.x<0
-	if not first:
-		w.route.toggle("CG",false)
-		w.route.toggle("EC",false)
-	wave+=1
-	var points: Array=[Vector2(-10,8.2),Vector2(-5,6.6)] if first else [Vector2(11.7,4.8),Vector2(5.6,7.8)]
-	for p: Vector2 in points: _spawn("faceless_shade",p,5,1)
+func prepare() -> void:
+	for i in mini(3,queue.size()):
+		var spec:Array=queue.pop_front()
+		_spawn(spec[0],spec[1],spec[2],spec[3],spec[4])
+
+func activate(room:String) -> void:
+	var units:Array=reserves[room] if suspended.is_empty() else suspended
+	for unit in units:
+		if not is_instance_valid(unit) or unit.is_dead(): continue
+		unit.show()
+		unit.set_encounter_active(true)
+		rivals.append(unit)
+	suspended.clear()
 
 func steal() -> void:
 	w.step=w.Step.ECHO
 	w.route.toggle("AF",false)
+	if not suspended.is_empty():
+		activate("F")
+		return
 	var env: Environment=w.get_node("WorldEnvironment").environment
 	var sun: DirectionalLight3D=w.get_node("Sun")
 	saved_light=Vector2(env.ambient_light_energy,sun.light_energy)
@@ -87,23 +112,25 @@ func steal() -> void:
 	for mesh: GeometryInstance3D in w.player.get_node("Visuals").find_children("*","GeometryInstance3D",true,false):
 		hidden_shadows[mesh]=mesh.cast_shadow
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_spawn("shadow_elder",Path.point("F",24.,0.),18,2)
+	activate("F")
 	w.hint("影主偷走了你的影子。它会模仿你刚才的攻击，利用石柱躲避。")
 
-func _spawn(id: String,p: Vector2,hp: int,harm: int) -> void:
+func _spawn(room:String,id: String,p: Vector2,hp: int,harm: int) -> void:
 	var unit:=Catalog.create(id,w.player)
 	unit.health_override=hp
 	unit.damage_override=harm
-	unit.reward_source_id="night:%s:%d:%d"%[id,wave,rivals.size()]
+	unit.reward_source_id="night:%s:%s:%d"%[id,room,reserves[room].size()]
 	unit.position=w.pos(p,.04)
+	unit.set_meta("home",unit.position)
+	unit.hide()
 	unit.enemy_died.connect(_down)
 	if id=="shadow_elder":
 		unit.reward_requested.connect(_reward)
 		unit.attack_telegraphed.connect(_prepare_copy)
 		unit.attack_started.connect(_copy)
 	w.get_node("Combat").add_child(unit)
-	rivals.append(unit)
-	unit.set_encounter_active(true)
+	unit.definition.reaction+=.5*reserves[room].size()
+	reserves[room].append(unit)
 
 func _reward(source: String,coins: int) -> void:
 	w.player.get_node("ItemInventory").add_gold(coins,source)
@@ -119,11 +146,12 @@ func _down(unit: Node3D) -> void:
 		for mesh: GeometryInstance3D in hidden_shadows:
 			if is_instance_valid(mesh): mesh.cast_shadow=hidden_shadows[mesh]
 		hidden_shadows.clear()
+	if not rivals.is_empty(): return
+	if w.step==w.Step.ECHO:
 		if w.story!=null: w.story.after_battle("F",_free_echo)
 		else: _free_echo()
-	elif rivals.is_empty() and w.step==w.Step.TUNE:
-		w.route.toggle("CG",true)
-		w.route.toggle("EC",true)
+	elif w.step==w.Step.INTERCEPT and w.eater.is_dead():
+		w.actor_down(w.eater)
 
 func _free_echo() -> void:
 	w.step=w.Step.NORTH
@@ -157,6 +185,7 @@ func _echo_tick(p: Vector2, dt: float) -> void:
 	if hit: w.player.take_direct_damage(1,origin)
 
 func advance(p: Vector2,dt: float) -> void:
+	if w.player.has_meta("arrival_protection"): return
 	match w.step:
 		w.Step.SHADOW:
 			var at:=Path.local("F",p)
@@ -179,7 +208,7 @@ func _crescent(p: Vector2,dt: float) -> void:
 		slash.rotation.y=PI/2.-aim.angle()
 		w.boss.state_changed.emit("弦月 · 向侧面闪避")
 	windup+=dt
-	var charge:=.72 if furious else 1.12
+	var charge:=.84 if furious else 1.12
 	var distance:=maxf(0.,windup-charge)*(10.5 if furious else 8.5)
 	slash.position=w.pos(aim*distance,.34+.15*sin(windup*6.))
 	slash.scale=Vector3.ONE*minf(1.,.42+windup)
@@ -255,7 +284,7 @@ func _arm_shell() -> void:
 		var v:=Vector3.BACK.rotated(Vector3.UP,i*TAU/12.)*1.38
 		Art.rod(shell,v*.75,v+Vector3.UP*1.52,.19,w.route.obsidian)
 		Art.rod(shell,v+Vector3.UP*1.52,v*.32+Vector3.UP*2.67,.13,w.route.wound,.21)
-	shell.label=w.sign_at("薄壳　3",Vector2.ZERO,3.17,w.WOUND)
+	shell.label=w.sign_at("薄壳　♥ 3 / 3",Vector2.ZERO,3.17,w.WOUND)
 	shell.cracked.connect(_cracked)
 	w.get_node("Combat").add_child(shell)
 	w.hint("晦　你们从前就是这么做的。")

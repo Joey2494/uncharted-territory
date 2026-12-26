@@ -60,8 +60,7 @@ func _launch() -> void:
 			add_child(_trail)
 			_trail.lay(global_position)
 		"breath":
-			var half := 2 if boss_phase == 2 else 1
-			for i in range(-half, half + 1): _fire(i * 0.275)
+			for i in [-1,0,1]: _fire(i * 0.275)
 		"reflux": _fire(0, true)
 		"gaze": _fire(-0.66)
 
@@ -72,6 +71,9 @@ func _fire(angle: float, returning := false) -> void:
 
 func _active_tick(before: float, after: float) -> void:
 	match _move:
+		"breath":
+			if before==0. and after>0. and boss_phase==2:
+				for i in [-2,2]: _fire(i * 0.275)
 		"lunge", "roll", "ram":
 			if _stopped: return
 			var speed := 12.0 if _move == "lunge" else 10.8

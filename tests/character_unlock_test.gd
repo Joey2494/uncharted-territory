@@ -14,16 +14,16 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		print("FAIL ", label)
 func run() -> void:
-	Profile.override_path = "res://.godot/unlock_test.cfg"
+	Profile.override_path = "user://unlock_test.cfg"
 	if FileAccess.file_exists(Profile.override_path): DirAccess.remove_absolute(Profile.override_path)
-	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/unlock_campaign.cfg"
+	preload("res://scripts/integration/campaign_progress.gd").override_path = "user://unlock_campaign.cfg"
 	Profile.ensure_loaded()
 	check(Profile.coins == 0 and Profile.unlocked == ["knight"], "fresh profile has only free original")
 	Catalog.selected_id = "astra"
 	change_scene_to_file("res://Main.tscn")
 	await frames()
 	var main := current_scene
-	check(main._player.character_id == "knight" and main._player.max_hp == 5 and main._player.shield == 2, "free Knight uses the approved starting attributes")
+	check(main._player.character_id == "knight" and main._player.max_hp == 10 and main._player.shield == 2, "free Knight uses the approved starting attributes")
 	var selector: Control = main.get_node("MenuNavigation").character_select
 	main._start_screen.start_button.pressed.emit()
 	for id in ["lan", "iron", "astra"]:
@@ -43,20 +43,20 @@ func run() -> void:
 	await frames(15)
 	main = current_scene
 	selector = main.get_node("MenuNavigation").character_select
-	check(main._items.gold == 0 and Profile.coins == 500, "menu reload keeps permanent wallet and resets run gold")
+	check(main._items.pending_gold() == 0 and main._items.gold == Profile.coins and Profile.coins == 500, "menu reload keeps permanent wallet and resets run gold")
 	main._start_screen.start_button.pressed.emit()
 	for id in ["lan", "iron", "astra"]:
 		var before := Profile.coins
 		selector.show_selection(id)
 		selector.get_node("%UnlockButton").pressed.emit()
 		check(Profile.owns(id) and Profile.coins == before - Profile.PRICES[id], "menu unlock charges exactly once")
-		check(not selector.get_node("%ConfirmButton").disabled and main._items.gold == 0, "unlock refreshes confirmation without changing run gold")
+		check(not selector.get_node("%ConfirmButton").disabled and main._items.pending_gold() == 0 and main._items.gold == Profile.coins, "unlock refreshes confirmation without changing run gold")
 		selector._purchase()
 		check(Profile.coins == before - Profile.PRICES[id], "duplicate purchase does not spend again")
-	check(Profile.coins == 70, "all prices reconcile")
+	check(Profile.coins == 320, "all prices reconcile")
 	Profile._loaded_path = ""
 	Profile.ensure_loaded()
-	check(Profile.coins == 70 and Profile.unlocked.size() == 4, "ownership and wallet survive reload")
+	check(Profile.coins == 320 and Profile.unlocked.size() == 4, "ownership and wallet survive reload")
 	selector.get_node("%ConfirmButton").pressed.emit()
 	main.get_node("MenuNavigation").level_select.get_level_button(&"level1").pressed.emit()
 	await frames(15)

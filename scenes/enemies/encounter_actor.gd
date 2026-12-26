@@ -14,6 +14,8 @@ signal phase_changed(phase: int)
 signal dialogue_requested(speaker: String, text: String)
 
 const Sweep = preload("res://scenes/skills/enemy_attack_collision.gd")
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
+var telegraph := preload("res://scenes/dungeon/depths/strike_warning.gd").new()
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 
 @export var enemy_id: String
@@ -76,6 +78,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
+	Motion.setup(self,6 if _chapter=="l6" else 7,is_boss())
 	_visual.name = "Visuals"
 	_visual.enemy_id = enemy_id
 	add_child(_visual)
@@ -91,6 +94,7 @@ func _ready() -> void:
 	health.fill_height = 8
 	add_child(health)
 	health.bind_health_source(self, hp, max_hp)
+	telegraph.setup(self)
 	if is_boss(): health.position.y += _bar_offset
 	if _target == null: bind_target(get_node_or_null(target_path))
 	if reward_source_id.is_empty(): reward_source_id = _chapter + ":" + str(get_instance_id())
@@ -126,6 +130,7 @@ func set_encounter_active(active: bool) -> void:
 		start_active = active
 		return
 	_enabled = active
+	collision_layer=4 if active else 0
 	_aggro = active and _starts_alert
 	_control = 0
 	_slow = 0
@@ -139,6 +144,7 @@ func set_encounter_active(active: bool) -> void:
 		dialogue_requested.emit(_catalog.DIALOGUE.speaker, _catalog.DIALOGUE.intro)
 
 func _reset_attack() -> void:
+	telegraph.clear()
 	_clear_attacks()
 	phase = Phase.IDLE
 	_remaining = 0
@@ -170,6 +176,7 @@ func _physics_process(delta: float) -> void:
 		if phase != Phase.IDLE or not _move.is_empty(): _reset_attack()
 		_visual.pose(0, 0, 0, delta)
 		return
+	if _target.has_meta("arrival_protection"): return
 	_slow = maxf(0, _slow - delta)
 	_weapon_slow = maxf(0, _weapon_slow - delta)
 	velocity = Vector3.ZERO
@@ -183,7 +190,12 @@ func _physics_process(delta: float) -> void:
 		_remaining = maxf(0, _remaining - delta)
 		match phase:
 			Phase.WINDUP:
-				if _remaining > _timing.windup * 0.45: _aim()
+				if not telegraph.update():
+					phase=Phase.RECOVERY
+					_remaining=_timing.recovery
+					attack_resolved.emit(enemy_id,_move)
+					state_changed.emit("丢失目标")
+					return
 				if _remaining <= 0: _release()
 			Phase.ACTIVE:
 				_active_tick(_timing.active - before, _timing.active - _remaining)
@@ -197,6 +209,8 @@ func _physics_process(delta: float) -> void:
 					_cooldown = definition.cooldown * (0.65 if boss_phase == 2 else 1.0)
 	if not _enabled: return
 	if not is_boss():
+		if phase==Phase.IDLE:
+			Motion.steer(self,global_position+_direction*_distance,delta)
 		if not is_on_floor(): velocity.y = -4
 		move_and_slide()
 	var duration := 1.0
@@ -207,19 +221,13 @@ func _physics_process(delta: float) -> void:
 	_visual.pose(phase, 1.0 - _remaining / duration, Vector2(velocity.x, velocity.z).length(), delta, _move)
 
 func _steer(visible_target: bool) -> void:
-	var desired := _direction
+	var desired:=_direction
+	# 灯和玩家可能重合。网格只包含地形，近身还需绕开玩家本身。
 	if not visible_target:
-		# Steer around obstacles without moving through them.
-		for angle: float in [0.75, -0.75, 1.4, -1.4]:
-			if not test_move(global_transform, desired * 0.85): break
-			desired = _direction.rotated(Vector3.UP, angle)
-	for other in get_tree().get_nodes_in_group(_chapter + "_enemies"):
-		if other == self or not other.is_encounter_active(): continue
-		var gap: Vector3 = global_position - other.global_position
-		gap.y = 0
-		if gap.length() < definition.radius + other.definition.radius + 0.3:
-			desired += gap.normalized() * 0.85
-	velocity = desired.normalized() * move_speed * weapon_speed_factor(0.7 if _slow > 0 else 1.0)
+		for angle: float in [.75,-.75,1.4,-1.4]:
+			if not test_move(global_transform,desired*.85): break
+			desired=_direction.rotated(Vector3.UP,angle)
+	velocity = desired * move_speed * weapon_speed_factor(0.7 if _slow > 0 else 1.0)
 
 func perform_attack(move_id := "") -> bool:
 	if not is_encounter_active() or not has_live_target() or phase != Phase.IDLE or _control > 0 or _cooldown > 0: return false
@@ -234,10 +242,12 @@ func perform_attack(move_id := "") -> bool:
 	_remaining = _timing.windup
 	velocity = Vector3.ZERO
 	state_changed.emit(_timing.name)
+	telegraph.begin(_target,_move,_direction,boss_phase==2)
 	attack_telegraphed.emit(enemy_id, _move, _remaining)
 	return true
 
 func _release() -> void:
+	telegraph.clear()
 	phase = Phase.ACTIVE
 	_remaining = _timing.active
 	_launch()
@@ -283,6 +293,7 @@ func take_damage(amount: int) -> bool:
 
 func apply_control(duration: float) -> void:
 	if not is_encounter_active() or duration <= 0: return
+	telegraph.clear()
 	_control = maxf(_control, minf(duration, 0.3 if is_boss() else 2.0))
 	_clear_attacks()
 	velocity = Vector3.ZERO
@@ -303,6 +314,7 @@ func weapon_speed_factor(base: float) -> float:
 	return minf(base, _weapon_factor) if _weapon_slow > 0 else base
 
 func _die() -> void:
+	telegraph.clear()
 	_enabled = false
 	_aggro = false
 	_clear_attacks()

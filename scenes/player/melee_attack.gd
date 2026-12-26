@@ -167,7 +167,11 @@ func _detect_hits() -> void:
 		_hit_targets[receiver_id] = true
 		hit_detected.emit(receiver, _current_damage)
 		var accepted: bool = false
-		if is_instance_valid(receiver) and receiver.has_method("take_direct_damage"):
+		if is_instance_valid(collider) and collider.has_method("take_hit_at"):
+			accepted = collider.take_hit_at(_current_damage,attacker.global_position) == true
+		elif is_instance_valid(receiver) and receiver.has_method("take_blade_damage"):
+			accepted = receiver.take_blade_damage(_current_damage)
+		elif is_instance_valid(receiver) and receiver.has_method("take_direct_damage") :
 			if receiver.has_method("get_spell_cost"):
 				accepted = receiver.call("take_direct_damage", _current_damage, attacker.global_position, "%s:%s" % [get_instance_id(), _attack_serial]) == true
 			else:

@@ -13,8 +13,8 @@ func orb(parent: Node3D, at: Vector3, scale_by: Vector3, color: Color, glow := f
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1
-	mesh.radial_segments = 16
-	mesh.rings = 10
+	mesh.radial_segments = 12 if scale_by.length() > 0.6 else 8
+	mesh.rings = 7 if scale_by.length() > 0.6 else 4
 	mesh.material = FX.mat(color, glow)
 	node.mesh = mesh
 	parent.add_child(node)
@@ -49,6 +49,7 @@ func build(id: String) -> void:
 			orb(body, Vector3(0, 1.35, 0), Vector3(0.95, 1.15, 0.65), Color("543728"))
 			orb(body, Vector3(0, 2.18, 0), Vector3(0.62, 0.68, 0.55), Color("392b23"))
 			# 熔光沿椭圆木躯表面流动，交错断口保留烧裂木纹感。
+			var cracks := PackedVector3Array()
 			for i in 9:
 				var x := -0.36 + i * 0.09
 				for j in 12:
@@ -58,7 +59,9 @@ func build(id: String) -> void:
 					var qx := x * sqrt(maxf(0.03, 1 - pow((yy - 1.35) / 0.58, 2)))
 					var z := -0.335 * sqrt(maxf(0.01, 1 - pow(px / 0.48, 2) - pow((y - 1.35) / 0.58, 2))) - 0.01
 					var zz := -0.335 * sqrt(maxf(0.01, 1 - pow(qx / 0.48, 2) - pow((yy - 1.35) / 0.58, 2))) - 0.01
-					FX.line(body, Vector3(px, y, z), Vector3(qx + sin(j * 1.5 + i) * 0.012, yy, zz), FX.mat(Color("ff8b32"), true), 0.012)
+					cracks.append(Vector3(px, y, z))
+					cracks.append(Vector3(qx + sin(j * 1.5 + i) * 0.012, yy, zz))
+			FX.lines(body,cracks,FX.mat(Color("ff8b32"), true),0.012)
 			for side in [-1.0, 1.0]:
 				var limb := Node3D.new()
 				body.add_child(limb)
@@ -92,9 +95,12 @@ func build(id: String) -> void:
 				var bird := make_bird(body)
 				bird.position = Vector3(sin(i * TAU / 7) * 0.9, 1.0 + (i % 3) * 0.3, cos(i * TAU / 7) * 0.9)
 				birds.append(bird)
+static var _mist_shader: Shader
+
 func _mist_material(color: Color) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	if _mist_shader == null:
+		_mist_shader = Shader.new()
+		_mist_shader.code = """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 uniform vec4 mist_color : source_color;
 void fragment() {
@@ -105,7 +111,7 @@ void fragment() {
 }
 """
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = _mist_shader
 	material.set_shader_parameter("mist_color", color)
 	return material
 func make_bird(parent: Node3D) -> Node3D:

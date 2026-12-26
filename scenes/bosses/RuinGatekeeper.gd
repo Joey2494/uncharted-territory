@@ -8,6 +8,8 @@ signal charge_contact(target: Node, amount: int)
 signal died
 
 enum State { DORMANT, CHASE, SWING, CHARGE_WINDUP, CHARGE, RECOVER, DEAD }
+const Keys = preload("res://scripts/integration/game_controls.gd")
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
 const Balance = preload("res://data/enemy_balance.gd")
 
 @export var boss_name: String = "遗迹守门者"
@@ -47,6 +49,7 @@ var _warning_length: float = 0.0
 
 
 func _ready() -> void:
+	Motion.setup(self, 1, true)
 	hp = max_hp
 	_melee.attack_damage = Balance.ENEMIES.gatekeeper.damage
 	_melee.attack_cooldown = Balance.ENEMIES.gatekeeper.cooldown
@@ -113,9 +116,19 @@ func _physics_process(delta: float) -> void:
 		direction = direction.normalized()
 		velocity.x = direction.x * move_speed
 		velocity.z = direction.z * move_speed
+		Motion.steer(self, _target.global_position, delta)
 		_visuals.rotation.y = lerp_angle(_visuals.rotation.y, atan2(-direction.x, -direction.z), 1.0 - exp(-8.0 * delta))
 	move_and_slide()
 
+
+func reset_pursuit() -> void:
+	_melee.cancel_attack()
+	_warning.hide()
+	_trail.hide()
+	velocity = Vector3.ZERO
+	_charge_remaining = 0
+	_battle_active = false
+	_set_state(State.DORMANT)
 
 func _activate_battle() -> void:
 	if not _battle_active:
@@ -206,7 +219,7 @@ func _set_state(next_state: State) -> void:
 		State.SWING: "近战挥击 · 注意扇形预警",
 		State.CHARGE_WINDUP: "冲锋蓄力 · 离开红色直线",
 		State.CHARGE: "冲锋",
-		State.RECOVER: "敬礼 · 靠近按 E 交令，或反击" if allow_salute else "破绽 · 可以反击",
+		State.RECOVER: "敬礼 · 靠近按 %s 交令，或反击" % Keys.key("interact") if allow_salute else "破绽 · 可以反击",
 		State.DEAD: "奉令撤岗" if recalled else "已击败"
 	}
 	state_changed.emit(messages[state])

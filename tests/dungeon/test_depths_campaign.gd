@@ -126,6 +126,8 @@ func foundry(first_pass: bool) -> void:
 	check(not beast.armored_roll,"横移诱导翻滚撞上闸门")
 	if failures: return
 	check(beast.take_damage(999),"破甲后可以击杀")
+	check(cycle.encounters.G.living_count()==3 and not host._story.reader.is_open(),"炉渣兽击败后仍需清理铸夜工")
+	for unit in cycle.encounters.G.get_encounter_enemies(): check(unit.take_damage(999),"清理敲击室守卫")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await walk(0,-7.5)
 	await walk(0,-15.35)
@@ -188,7 +190,10 @@ func foundry(first_pass: bool) -> void:
 		_release()
 		check(world.here().y<10.5 and cycle.battle.is_empty(),"避开投料台的怪直冲渣池仍无法触发第二场封门")
 	if failures: return
-	for unit in world.actors.slice(0,2): check(unit.take_damage(999),"清理"+unit.enemy_id)
+	for unit in world.actors:
+		if unit.chief: continue
+		check(not host._story.reader.is_open(),"最后一名守卫倒下前无战后手记")
+		check(unit.take_damage(999),"清理"+unit.enemy_id)
 	await frames(3)
 	check(host._story.reader.is_open() and _slag_blocked() and not world.cleared,"战后阅读期间渣池保持封锁")
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
@@ -198,7 +203,7 @@ func foundry(first_pass: bool) -> void:
 	if not first_pass:
 		await walk(21,14)
 		check(cycle.battle=="J", "选择渣池支线")
-		cycle.encounters.J.actors[0].take_damage(999)
+		for unit in cycle.encounters.J.get_encounter_enemies(): check(unit.take_damage(999),"清理渣池守卫")
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 		await walk(21,0)
 	await walk(27,0)
@@ -254,6 +259,9 @@ func foundry(first_pass: bool) -> void:
 	check(world.boss.phase==2 and not world.boss.is_dead(),"第二根断开自动进入二阶段")
 	if failures:return
 	await revival()
+	if "--retry" in OS.get_cmdline_user_args():
+		await preload("res://tests/dungeon/depths_retry_check.gd").repeat(self)
+		if failures: return
 	await walk(42,4.5)
 	await use()
 	await answer([2,1,0,3])
@@ -341,6 +349,9 @@ func night() -> void:
 	await preload("res://tests/dungeon/night_route.gd").new().exercise(self)
 
 func revival() -> void:
+	for i in 90:
+		if not player.has_meta("arrival_protection"): break
+		await frames(1)
 	player._invulnerability_remaining = 0.0
 	check(player.take_damage(999),"触发死亡选择")
 	await frames(160)

@@ -103,9 +103,9 @@ def main() -> None:
         f"拾火者 · 七关精修试玩版   {version}\nWindows x64    {commit}\n\n"
         "完整解压后打开 Firekeeper.exe，保留同目录的 Firekeeper.pck。\n"
         "启动进入原行旅图。任选一关，或返回主菜单后开始游戏更换旅人。试玩存档独立。\n"
-        "WASD 或方向键移动，Shift 奔跑，空格闪避，J 攻击，E 交互，I 换武器，K 换弹，L 技能，R 喝药。\n"
-        "按 M 打开任务地图。战斗结束后按 E 翻至末页确认。机关选项可用鼠标或方向键和 Enter，按 Tab 翻看手记。\n"
-        "炉壁回敲用 E，停顿换位，长按为零，Q 重听。机关中可按 Tab 对照手记。\n",
+        "WASD 或方向键移动，Shift 奔跑，空格闪避，J 攻击，E 交互，I 换武器，K 充能或换弹，L 技能，R 使用生命药剂。\n"
+        "按 M 打开地图，N 翻看手记，P 打开商店。战斗结束后按 E 翻至末页确认，房门才会解锁。\n"
+        "机关选项可用鼠标或方向键和 Enter，机关中可按 N 对照手记。炉壁回敲用 E，停顿换位，长按为零，Q 重听。\n",
         encoding="utf-8-sig")
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(package.iterdir()) if p.is_file()}
     (package / "SHA256.json").write_text(json.dumps(hashes, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -6,29 +6,29 @@ const ENEMIES := {
 		"name": "无面影", "hp": 19, "damage": 5, "speed": 4.15, "gold": 36,
 		"radius": 0.39, "height": 2.12, "reaction": 0.28, "cooldown": 0.39,
 		"moves": {
-			"bite": {"name": "裂颈噬咬", "windup": 0.46, "active": 0.24, "recovery": 0.69},
-			"rend": {"name": "错步撕咬", "windup": 0.58, "active": 0.38, "recovery": 0.86}
+			"bite": {"name": "裂颈噬咬", "windup": 0.5, "active": 0.24, "recovery": 0.69},
+			"rend": {"name": "错步撕咬", "windup": 0.8, "active": 0.38, "recovery": 0.86}
 		}},
 	"light_devourer": {
 		"name": "噬光者", "hp": 24, "damage": 5, "speed": 4.45, "gold": 46,
 		"radius": 0.54, "height": 1.92, "reaction": 0.46, "cooldown": 0.85,
 		"moves": {
 			"eclipse": {"name": "抱灯蚀光", "windup": 1.35, "active": 0.36, "recovery": 1.15},
-			"dive": {"name": "逐火俯冲", "windup": 0.63, "active": 0.55, "recovery": 0.92}
+			"dive": {"name": "逐火俯冲", "windup": 0.8, "active": 0.55, "recovery": 0.92}
 		}},
 	"shadow_elder": {
 		"name": "影主", "hp": 44, "damage": 6, "speed": 2.85, "gold": 68,
 		"radius": 0.56, "height": 2.85, "reaction": 0.4, "cooldown": 0.53,
 		"moves": {
 			"steal": {"name": "借影还身", "windup": 0.86, "active": 1.45, "recovery": 1.08},
-			"fold": {"name": "双袖合夜", "windup": 0.78, "active": 0.48, "recovery": 0.94}
+			"fold": {"name": "双袖合夜", "windup": 0.8, "active": 0.48, "recovery": 0.94}
 		}},
 	"hui": {
 		"name": "晦", "hp": 152, "damage": 7, "speed": 0.0, "gold": 300,
 		"radius": 1.18, "height": 3.75, "reaction": 1.25, "cooldown": 0.58,
 		"moves": {
 			"constellation": {"name": "星河垂落", "windup": 0.94, "active": 0.64, "recovery": 1.14},
-			"crescent": {"name": "弦月横渡", "windup": 0.79, "active": 0.78, "recovery": 1.26},
+			"crescent": {"name": "弦月横渡", "windup": 0.8, "active": 0.78, "recovery": 1.26},
 			"undertow": {"name": "千影归潮", "windup": 1.05, "active": 1.45, "recovery": 1.32}
 		}},
 }

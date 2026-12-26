@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 勘验台保留上一次排布。纸样只呈现控制器计算的纹路与试接结果，不在界面复制解法。
 signal closed
 
@@ -88,7 +89,7 @@ func bind_journal(story: Node) -> void:
 	_story = story
 	if button_nodes.has("Journal"): return
 	var header: Control = button_nodes.Close.get_parent()
-	var journal := _button(header,"Journal","手记 · Tab",_journal)
+	var journal := _button(header,"Journal","手记 · " + Keys.key("open_journal"),_journal)
 	header.move_child(journal,button_nodes.Close.get_index())
 
 func _journal() -> void:
@@ -231,9 +232,9 @@ func _take(index: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_open() or not visible: return
-	if _story and event is InputEventKey and event.pressed and (event.keycode==KEY_TAB or event.physical_keycode==KEY_TAB):
+	if _story and Keys.pressed(event, "open_journal"):
 		get_viewport().set_input_as_handled()
-		if not event.echo: _journal()
+		if not event.is_echo(): _journal()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

@@ -19,6 +19,8 @@ const LEVEL_PATHS := {1: "res://Main.tscn", 2: LEVEL02_PATH, 3: LEVEL03_PATH, 4:
 const CHARACTERS = preload("res://scenes/player/character_catalog.gd")
 const PROFILE = preload("res://scripts/integration/player_profile.gd")
 
+var _safety: CanvasLayer
+
 func _enter_tree() -> void:
 	PROFILE.ensure_loaded()
 	# Campaign deaths remain recoverable until the death-choice UI settles the run.
@@ -151,6 +153,9 @@ func _ready() -> void:
 	_story.name = "CampaignStory"
 	add_child(_story)
 	_story.bind(self)
+	_safety = preload("res://scripts/integration/run_safety.gd").new()
+	_safety.name = "RunSafety"
+	add_child(_safety)
 	var victory_presentation := preload("res://scenes/ui/victory_battlefield.gd").new()
 	victory_presentation.name = "VictoryPresentation"
 	add_child(victory_presentation)
@@ -199,6 +204,14 @@ func _on_run_started() -> void:
 	_hud.show()
 	_dungeon.begin_run()
 	_story.begin()
+	var activity := preload("res://scripts/rendering/room_activity.gd").new()
+	activity.name = "RoomActivity"
+	_dungeon.add_child(activity)
+	activity.bind(_dungeon)
+	_safety.begin()
+	var guidance := preload("res://scenes/ui/quest_guidance.gd").new()
+	guidance.name = "QuestGuidance"
+	add_child(guidance)
 	if not practice_run:
 		get_node("MenuNavigation").progress.mark_played(level_id)
 	_commerce.set_run_active(true)
@@ -213,6 +226,9 @@ func _on_world_feedback(message: String) -> void:
 func _on_room_changed(room_name: String, visited_count: int) -> void:
 	_hud.total_rooms = _dungeon.get_room_count()
 	_hud.update_room_label(visited_count - 1)
+	if _safety != null and _run_state == RunState.PLAYING:
+		_safety.visit()
+		room_name = _safety.room_label
 	_hud.show_item_message("%s · 已探索 %d/%d" % [room_name, visited_count, _dungeon.get_room_count()])
 
 
@@ -337,6 +353,7 @@ func _on_player_died() -> void:
 	_dungeon.process_mode = Node.PROCESS_MODE_DISABLED
 	# Keep rewards and wallet intact until the player chooses revival or restart.
 	_revive_eligible = true
+	_commerce.set_run_active(false)
 	_commerce.close_all()
 	_restore_boss_bar = _boss_bar.visible
 	_boss_bar.hide()
@@ -465,9 +482,11 @@ func _on_restart_requested() -> void:
 
 
 func restart_run() -> bool:
+	if _run_state == RunState.REVIVE and not _transition_queued:
+		return _safety.retry()
 	if _transition_queued or _run_state not in [RunState.PAUSED, RunState.DEAD, RunState.VICTORY]:
 		return false
-	if _run_state == RunState.VICTORY or practice_run:
+	if _run_state in [RunState.VICTORY,RunState.DEAD] or practice_run:
 		return request_scene_change("", {"character_id": _player.character_id, "start_run": true})
 	return request_scene_change("")
 

@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## Runs in the actual night layer. No replacement scenery or player teleport.
 signal finished
 const FIRST_DURATION := 24.0
@@ -375,7 +376,7 @@ func _act(delta: float) -> void:
 			_caption=line[2]+"：「"+line[3]+"」"
 			_subtitle.text=_caption
 			if _answer_at<0. and elapsed>=10.5 and elapsed<11.9:
-				_subtitle.text+="  [E] 收回手"
+				_subtitle.text+="  [" + Keys.key("interact") + "] 收回手"
 			_subtitle.modulate.a=smoothstep(line[0],line[0]+.35,local_time)*(1.-smoothstep(line[1]-.35,line[1],local_time))
 			break
 

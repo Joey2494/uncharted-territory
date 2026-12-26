@@ -192,7 +192,8 @@ func pose(phase: int, progress: float, moving: float, delta: float, move := "") 
 			right_arm.rotation.y = -prep * 1.3
 			if phase == 2:
 				if move == "sabre":
-					var swing := sin(progress * TAU - PI / 2)
+					var t := progress*1.04
+					var swing := -cos(PI*clampf(t/.24,0.,1.)) if t<.74 else cos(PI*clampf((t-.74)/.24,0.,1.))
 					right_arm.rotation.y = swing * 1.3
 					right_arm.rotation.x = 0.1
 				else:
@@ -204,7 +205,7 @@ func pose(phase: int, progress: float, moving: float, delta: float, move := "") 
 			if phase == 2:
 				left_arm.rotation.x = 1.55 - progress * 0.55
 				if move == "sceptre": right_arm.rotation.x = 1.4 - progress * 1.6
-			crown.visible = not (phase == 2 and move == "eclipse")
+			if crown.get_parent() == body: crown.visible = not (phase == 2 and move == "eclipse")
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): pose(0, 0, 0, delta)

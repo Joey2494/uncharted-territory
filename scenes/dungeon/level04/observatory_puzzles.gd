@@ -1,6 +1,7 @@
 extends Node3D
-## 曝光盘、双镜和暗房共享本局状态。面板只发操作，世界中的读数与光路取自同一份数据。
+## 曝光盘、镜文和暗房共享本局状态。面板只发操作，世界中的读数与铭文取自同一份数据。
 signal progress_changed
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const PANEL := preload("res://scenes/dungeon/level04/observatory_bench.gd")
 const PHOTO := preload("res://scenes/dungeon/level04/night_shift_plates.png")
 const REWARD := "level04_starlight_register"
@@ -15,10 +16,7 @@ const HANDOVERS := ["晨交午", "午交暮", "暮交晨"]
 const STAR_CELLS := [[1, 2, 5, 8], [2, 4, 5, 9], [5, 6, 8, 9]]
 const TRAIL := [2, 9, 8]
 const MIRRORS := [Vector2(-1.8, 2.35), Vector2(-1.8, -2.6)]
-const SOURCE := Vector2(-6.5, 2.35)
 const TABLET := Vector2(-1.8, 5.6)
-const RECEIVER := Vector2(6.1, -2.6)
-const BOUNDS := Rect2(-7.1, -6.1, 14.2, 12.2)
 
 var level
 var layout
@@ -32,11 +30,13 @@ var archive_delivered := false
 const LI_NOTES := "下潜队最后的灯停在工坊检修井外。白鸦折回去三次，带回了一只空灯。第十二年到今天，再没有一盏灯从井下升起。"
 const LEDGER := "第 1 年送粮　　第 12 年下潜队失联\n第 40 年重铺北矿轨　　第 99 年运入最后一批铁件"
 const LEDGER_CLUE := "黎的批注「账上记的不是哪一年，是熬过的年头。从下潜队失联到今年（第 99 年），从重铺矿轨到今年，各等了多少年？」"
-var mirror_solved := false
+const MIRROR_FRAGMENT := "北星折向日出 →\n暮入于……，……复明"
+const MIRROR_FULL := "北星折向日出 →\n暮入于夜，息而复明"
+const ASTRA_LINE := "Astra：「原来工坊和观测站，守的是同一段黑夜。」"
+var mirror_read := false
 var mirror_claimed := false
 var film_developed := false
 var film_claimed := false
-var inscription_lit := false
 var exposure := 0
 var comparison_powered := false
 var dusk_aligned := false
@@ -63,11 +63,8 @@ var display := &""
 var status := ""
 var bench
 var phase_displays: Array[Node3D] = []
-var turns := [2, 0]
 var heads: Array[Node3D] = []
-var beams := Node3D.new()
 var tablet_label: Label3D
-var iris: Node3D
 var chart: Node3D
 var print_sprite: Sprite3D
 var window_photo: Sprite3D
@@ -85,7 +82,6 @@ func setup(host: Node3D) -> void:
 	bench.instrument = self
 	bench.name = "InstrumentView"
 	add_child(bench)
-	_refresh_optics()
 
 func _center(room: StringName) -> Vector3:
 	return layout.room_center(room)
@@ -174,28 +170,32 @@ func wall_cell(cell: int) -> Vector3:
 	return Vector3(((cell - 1) % 3 - 1) * 0.43, (1 - floori((cell - 1) / 3.0)) * 0.29, 0.11)
 
 func _build_mirrors() -> void:
-	add_child(beams)
-	beams.position = _center(&"K")
+	var center := _center(&"K")
+	# 固定镜框只承担布景和反射，不注册为交互装置。
 	for i in 2:
-		var station := _station(&"p_alpha" if i == 0 else &"p_beta", &"K", MIRRORS[i].x, MIRRORS[i].y, "转动甲镜" if i == 0 else "转动乙镜")
+		var station := Node3D.new()
+		add_child(station)
+		station.position = center + Vector3(MIRRORS[i].x, 0, MIRRORS[i].y)
 		var head := Node3D.new()
 		station.add_child(head)
 		head.position.y = 1.16
+		head.rotation.y = -PI / 4.0 if i == 0 else PI / 4.0
 		layout.block(head, Vector3.ZERO, Vector3(1.2, 0.85, 0.16), BRASS)
 		layout.block(head, Vector3(0, 0, 0.1), Vector3(1.03, 0.65, 0.04), CYAN, true)
 		heads.append(head)
-	var center := _center(&"K")
-	layout.solid(self, center + Vector3(SOURCE.x, 1.15, SOURCE.y), Vector3(0.55, 0.7, 0.6), GOLD, true)
 	layout.solid(self, center + Vector3(TABLET.x, 0.8, TABLET.y), Vector3(2, 1.5, 0.22), BLUE)
-	tablet_label = layout.caption(self, "南壁 · 无字星盘", center + Vector3(TABLET.x, 1.72, TABLET.y))
-	var slot := _station(&"p_tablet", &"K", TABLET.x, TABLET.y-0.45, "把旧图残页嵌入南壁")
+	tablet_label = layout.caption(self, MIRROR_FRAGMENT, center + Vector3(TABLET.x, 1.72, TABLET.y))
+	# 保留两座原有的实心侧柱和碰撞，去掉光路、铜罩和操纵部件。
+	layout.solid(self, center + Vector3(-6.5, 1.15, 2.35), Vector3(0.55, 0.7, 0.6), BRASS)
+	layout.solid(self, center + Vector3(6.1, 1.05, -2.6), Vector3(0.64, 0.85, 0.9), BRASS)
+	var slot := Node3D.new()
+	add_child(slot)
+	slot.position = center + Vector3(TABLET.x, 0, TABLET.y-0.45)
 	layout.block(slot,Vector3(0,0.66,0.21),Vector3(1.62,0.11,0.36),BRASS)
 	_paper = layout.block(slot,Vector3(0,0.72,0.22),Vector3(1.32,0.017,0.30),Color("#f0d6a0"))
 	for i in 6:
 		layout.block(_paper, Vector3(-0.52+i*0.20,0.014,0),Vector3(0.074,0.01,0.16),BLUE)
 	_paper.hide()
-	layout.solid(self, center + Vector3(RECEIVER.x, 1.05, RECEIVER.y), Vector3(0.64, 0.85, 0.9), CYAN, true)
-	iris = layout.block(self, center + Vector3(RECEIVER.x - 0.35, 1.05, RECEIVER.y), Vector3(0.16, 1, 1.02), BRASS)
 	var rack := _station(&"p_chart", &"K", 4.4, 2.9, "观测星图架")
 	chart = Node3D.new()
 	rack.add_child(chart)
@@ -316,35 +316,16 @@ func available(id: StringName) -> bool:
 		&"p_dial", &"p_photo", &"p_lightbox", &"p_negative", &"p_window": return true
 		&"p_safe": return not calibrated
 		&"p_ledger": return calibrated
-		&"p_alpha", &"p_beta": return ledger_open and not mirror_solved
-		&"p_tablet": return inscription_lit and not restored_plan and story != null and story.has_token("old_plan")
-		&"p_chart": return mirror_solved
+		&"p_chart": return mirror_read
 		&"p_print": return film_developed and not film_claimed
 	return false
 
 func interact(id: StringName) -> bool:
 	if not available(id): return false
 	match id:
-		&"p_alpha", &"p_beta":
-			var i := 0 if id == &"p_alpha" else 1
-			turns[i] = (turns[i]+1)%4
-			_refresh_optics()
 		&"p_chart":
-			if not _claim_chart_reward():
-				return false
+			_claim_chart_reward()
 			_open_display(id)
-		&"p_tablet":
-			restored_plan = true
-			_paper.show()
-			_paper.position.z = -0.42
-			_paper.create_tween().tween_property(_paper,"position:z",0.22,0.52).set_trans(Tween.TRANS_SINE)
-			tablet_label.text = "北星折向日出 →\n暮入于夜，息而复明"
-			var line := "旧图补完「暮入于夜，息而复明」。"
-			if level.player.character_id == "astra":
-				line += "\nAstra：「原来工坊和观测站，守的是同一段黑夜。」"
-				story.speech.offer("restored_plan","原来工坊和观测站，守的是同一段黑夜。")
-			story.note("restored_plan","南壁镜文",line)
-			level.note(line)
 		&"p_photo":
 			if story != null: story.discover("mirror_log")
 			_open_display(id)
@@ -363,7 +344,7 @@ func interact(id: StringName) -> bool:
 			progress_changed.emit()
 			# 成片先更新结局；留下的值班补给可分别拾取，满包也能完成显影。
 			Rewards.spawn_task(self, "observatory_film", "l4_film", _center(&"L") + Vector3(0, 0.05, 3.7))
-			level.note("取得值班成片，带往重燃台左侧档案窗。显影盘旁的星蓝药剂 ×1 与金币可按 E 拾取。")
+			level.note(Keys.text("取得值班成片，带往重燃台左侧档案窗。显影盘旁的星蓝药剂 ×1 与金币可按 E 拾取。"))
 		_:
 			_open_display(id)
 	return true
@@ -433,7 +414,6 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 						calibrated_trail.show()
 						operate(&"close")
 						hood.create_tween().tween_property(hood, "rotation:y", -1.1, 0.42)
-						_refresh_optics()
 						progress_changed.emit()
 						level.note("取得交接星片，东侧白鸦账本亮起。两翼就绪，可前往 H。" if comparison_powered else "取得交接星片，东侧白鸦账本亮起。横桥已开，先过 F 清场。")
 						return
@@ -477,57 +457,20 @@ func operate(action: StringName, index := 0, delta := 1) -> void:
 				return
 	bench.refresh()
 
-## 单面镜反射。可见光束、铭文显影和解锁共用最近交点。
-func _refresh_optics() -> void:
-	for child in beams.get_children():
-		beams.remove_child(child)
-		child.queue_free()
-	var normals: Array[Vector2] = []
-	for i in 2:
-		var basis_normal := Vector2(1, 1) if i == 0 else Vector2(1, -1)
-		var normal := basis_normal.normalized().rotated(turns[i]*PI/2)
-		normals.append(normal)
-		heads[i].rotation.y = atan2(normal.x, normal.y)
-	if not calibrated: return
-	var origin := SOURCE
-	var direction := Vector2.RIGHT
-	var targets := [MIRRORS[0], MIRRORS[1], TABLET, RECEIVER]
-	for bounce in 3:
-		var edge := BOUNDS.end if direction.x+direction.y > 0 else BOUNDS.position
-		var nearest := absf(edge.x-origin.x) if absf(direction.x)>0.5 else absf(edge.y-origin.y)
-		var hit := -1
-		for i in targets.size():
-			var diff: Vector2 = targets[i]-origin
-			var distance := diff.dot(direction)
-			if distance > 0.01 and distance < nearest and absf(diff.cross(direction)) < 0.01:
-				nearest = distance
-				hit = i
-		var end := origin + direction*nearest
-		layout.beam(beams, origin, end, GOLD if bounce == 0 else CYAN)
-		match hit:
-			0, 1:
-				if direction.dot(normals[hit]) >= 0: break
-				direction = direction.bounce(normals[hit]).round()
-				origin = end
-			2:
-				if not inscription_lit:
-					inscription_lit = true
-					tablet_label.text = "北星折向日出 →"
-					iris.create_tween().tween_property(iris, "position:y", 0.16, 0.4)
-					var line := "南壁显影「北星折向日出」。东侧铜罩已开。"
-					if story != null and story.has_token("old_plan"):
-						tablet_label.text += "\n缺字 · 放入旧图残页"
-						line += "南墙留有缺口，靠近后按 E 放入工坊旧图。"
-					level.note(line)
-				break
-			3:
-				if inscription_lit and not mirror_solved:
-					mirror_solved = true
-					chart.show()
-					chart.scale.z = 0.08
-					chart.create_tween().tween_property(chart, "scale:z", 1, 0.55)
-					level.note("星图展开。室内星图架上可领取强化与守护两枚符文。")
-				elif not inscription_lit:
-					level.note("光落在遮罩上。南壁空白的星盘仍待显影。")
-				break
-			_: break
+## 旧镜室只在进门时读一次，满包也能读完。符文可稍后回星图架领取。
+func read_mirror() -> void:
+	if mirror_read or not ledger_open or modal_open(): return
+	mirror_read = true
+	restored_plan = story != null and story.has_token("old_plan")
+	chart.show()
+	_paper.visible = restored_plan
+	tablet_label.text = MIRROR_FULL if restored_plan else MIRROR_FRAGMENT
+	if story != null:
+		story.note("restored_plan" if restored_plan else "mirror_fragment", "旧镜室 · 南壁镜文", mirror_text())
+	_claim_chart_reward()
+	_open_display(&"p_chart")
+
+func mirror_text() -> String:
+	var text := CHART_HINT + "\n" + tablet_label.text
+	if restored_plan: text += "\n" + ASTRA_LINE
+	return text

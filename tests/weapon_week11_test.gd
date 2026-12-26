@@ -115,16 +115,23 @@ func run() -> void:
 			player.energy = player.max_energy-20
 			items._use_remaining = 0
 			if weapons.current().melee:
-				check(not weapons.try_replenish(),"K on sword does not consume mana potion")
+				if player.character_id == "knight":
+					check(not weapons.try_replenish() and weapons.cast_lock > 0,"switching to sword cannot bypass cast lock")
+					await frames(67)
+					check(weapons.try_replenish() and items.energy_potion_count == 2,"K charges on either weapon without spending stock")
+					weapons._physics_process(12.1)
+					player.energy = player.max_energy-20
+				else: check(not weapons.try_replenish(),"K on sword does not consume mana potion")
 				check(weapons.try_switch(),"switch to staff")
 				await frames(14)
 			var before_mana: float = player.energy
-			check(weapons.try_replenish(),"staff K consumes mana potion")
+			check(weapons.try_replenish(),"staff K restores energy")
 			check(is_equal_approx(player.energy,minf(player.max_energy,before_mana+20)),"K restores the same blue bar")
-			check(items.energy_potion_count == 1,"one mana potion consumed")
+			var expected_count := 2 if player.character_id == "knight" else 1
+			check(items.energy_potion_count == expected_count,"only potion users spend one dose")
 			items._use_remaining = 0
 			player.energy = player.max_energy
-			check(not weapons.try_replenish() and items.energy_potion_count == 1,"full mana preserves potion")
+			check(not weapons.try_replenish() and items.energy_potion_count == expected_count,"full mana preserves potion")
 		var health_items := player.get_node("ItemInventory")
 		health_items._use_remaining = 0
 		health_items.potion_count = 1

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const InputKeys = preload("res://scripts/integration/game_controls.gd")
 ## 暂停期间可核对本关手记。面板只返回本次操作，所有机关状态归关卡。
 const FACE = preload("res://scenes/ui/hand_ledger_font.tres")
 var answer: Callable
@@ -17,7 +18,7 @@ func label(parent: Control, line: String, size_px: int, color: Color) -> Label:
 	l.add_theme_font_size_override("font_size",size_px)
 	l.add_theme_color_override("font_color",color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.text = line
+	l.text = InputKeys.text(line)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(l)
 	return l
@@ -54,7 +55,7 @@ func show_options(title:String, body:String, options:Array, pages:Array, callbac
 	col.add_child(header)
 	label(header,title,23,Color("ffd78a"))
 	index_button = Button.new()
-	index_button.text = "查阅手记  Tab"
+	index_button.text = "查阅手记  " + InputKeys.key("open_journal")
 	index_button.pressed.connect(_switch)
 	header.add_child(index_button)
 	index_button.disabled = notes.is_empty()
@@ -106,7 +107,7 @@ func _switch() -> void:
 	if notes.is_empty(): return
 	book.visible = not book.visible
 	controls.visible = not book.visible
-	index_button.text = "返回机关  Tab" if book.visible else "查阅手记  Tab"
+	index_button.text = "返回机关  " + InputKeys.key("open_journal") if book.visible else "查阅手记  " + InputKeys.key("open_journal")
 	scroll.scroll_vertical = 0
 	if controls.visible and not buttons.is_empty(): buttons[current].grab_focus()
 
@@ -153,7 +154,7 @@ func _input(event: InputEvent) -> void:
 	var k: Key = event.keycode if event.keycode != 0 else event.physical_keycode
 	get_viewport().set_input_as_handled()
 	if introducing: return
-	if k == KEY_TAB or (book.visible and k == KEY_ESCAPE): _switch()
+	if InputKeys.pressed(event,"open_journal") or k == KEY_TAB or (book.visible and k == KEY_ESCAPE): _switch()
 	elif k == KEY_ESCAPE: decide(-1)
 	elif book.visible:
 		if k in [KEY_UP,KEY_DOWN]: scroll.scroll_vertical += 74 if k == KEY_DOWN else -74
@@ -161,5 +162,5 @@ func _input(event: InputEvent) -> void:
 		if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S,KEY_LEFT,KEY_RIGHT]:
 			current = posmod(current + (1 if k in [KEY_DOWN,KEY_S,KEY_RIGHT] else -1),buttons.size())
 			buttons[current].grab_focus()
-		elif k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_E]: decide(current)
+		elif k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or InputKeys.pressed(event,"interact"): decide(current)
 		elif k >= KEY_1 and k <= KEY_9 and k-KEY_1 < buttons.size(): decide(k-KEY_1)

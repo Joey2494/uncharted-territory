@@ -1,15 +1,23 @@
 extends "res://scenes/dungeon/level03/tide_camera.gd"
 ## Art-only visibility for tall walls above the original low whitebox colliders.
-func _update_occluders(actors: Array[Node3D], delta: float) -> void:
-	super._update_occluders(actors,delta)
-	var points := _actor_visibility_points(actors)
+func _visual_obstacles(points: PackedVector3Array, hidden: Dictionary) -> void:
+	# All camera-to-actor segments lie inside this AABB. Skip the distant
+	# architecture before testing individual chest, head and side points.
+	var eye := global_position
+	var rays := AABB(eye, Vector3.ZERO)
+	for point in points: rays = rays.expand(point)
+	rays = rays.grow(0.02)
 	for visual in get_tree().get_nodes_in_group("tomb_visual_occluders"):
 		if not get_parent().is_ancestor_of(visual) or not visual.is_visible_in_tree(): continue
-		var inverse: Transform3D = visual.global_transform.affine_inverse()
 		var bounds: AABB = visual.get_meta("tomb_bounds")
+		var pose: Transform3D = visual.global_transform
+		var world_bounds: AABB = pose * bounds
+		if not world_bounds.intersects(rays): continue
+		var inverse := pose.affine_inverse()
+		var from := inverse * eye
 		var blocked := false
 		for point in points:
-			if bounds.intersects_segment(inverse*global_position,inverse*point) != null:
+			if bounds.intersects_segment(from,inverse*point) != null:
 				blocked = true
 				break
 		if not blocked: continue
@@ -17,10 +25,4 @@ func _update_occluders(actors: Array[Node3D], delta: float) -> void:
 			if not mesh.is_visible_in_tree(): continue
 			var id: int = mesh.get_instance_id()
 			if not _faded_meshes.has(id): _remember_occluder(mesh)
-			if not _faded_meshes.has(id): continue
-			var entry: Dictionary = _faded_meshes[id]
-			entry.fade = occluder_transparency
-			var material: BaseMaterial3D = entry.material
-			var color := material.albedo_color
-			color.a = entry.alpha*(1.0-occluder_transparency)
-			material.albedo_color = color
+			hidden[id] = 0.7

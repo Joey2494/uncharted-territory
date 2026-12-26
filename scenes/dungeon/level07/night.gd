@@ -1,4 +1,5 @@
 extends "res://scenes/dungeon/depths/depths.gd"
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Ice = preload("res://scenes/dungeon/level07/ice_ring.gd")
 const LAMPS := [Vector2(-8,4),Vector2(0,-8),Vector2(8,4)]
 const XIAOMAN_START := Vector2(10.,6.45)
@@ -92,7 +93,7 @@ func _ready() -> void:
 	escort.setup(self)
 	refuge.setup(self)
 	conflict.setup(self)
-	eater = enemy("eater","噬光者",Vector2(6,-9),5)
+	eater = enemy("eater","噬光者",Vector2(6,-9),Enemy.Motion.level_hp(5,7))
 	enemy("hollow","晦 · 吞光外壳",Vector2.ZERO,30,true)
 	gale.stream=preload("res://assets/audio/sfx/mixkit-magic-sparkle-whoosh-2350.wav")
 	gale.volume_db=-13.
@@ -104,11 +105,44 @@ func _ready() -> void:
 	boss.state_changed.connect(_warn_quake)
 	$Camera3D.reset_follow()
 
+func _process(_delta:float) -> void:
+	conflict.prepare()
+	if conflict.queue.is_empty(): set_process(false)
+
 func zone_at(p: Vector2) -> String:
 	return route.zone(p)
 
 func in_combat() -> bool:
 	return super() or not conflict.rivals.is_empty() or (step==Step.THIN and is_instance_valid(conflict.shell) and not conflict.shell.is_dead())
+
+var _resume_step: int = -1
+
+func retry_checkpoint(point: Vector3) -> Vector3:
+	if step==Step.ECHO:
+		conflict.suspend_echo()
+		route.toggle("AF",true)
+		step=Step.SHADOW
+	elif step==Step.INTERCEPT:
+		eater.rest()
+		conflict.suspend_echo()
+		route.toggle("FB",true)
+		step=Step.NORTH
+	elif step in [Step.FIGHT,Step.LAST,Step.RESCUE]:
+		_resume_step=step
+		boss.rest()
+		conflict.cancel()
+		step=Step.SIGNAL
+	elif step==Step.THIN and is_instance_valid(conflict.shell):
+		conflict.shell.queue_free()
+		conflict.shell.label.hide()
+		conflict.armed=false
+		step=Step.PIPE
+	match zone_at(Vector2(point.x,point.z)):
+		"G": return pos(route.point("G",21.,0.),.06)
+		"F":
+			if step>=Step.NORTH: return pos(route.point("F",21.,5.6),.06)
+		"C": return pos(Vector2(8.,5.3),.06)
+	return pos(ORIGIN,.06)
 
 func is_camera_target_relevant(actor: Node3D,target: Node3D) -> bool:
 	return super(actor,target) or actor in conflict.rivals
@@ -197,23 +231,25 @@ func advance(delta: float) -> void:
 				lamps[1].show()
 				eater.lure = true
 				eater.wake()
+				conflict.activate("B")
 				progression_feedback.emit("噬光者正冲向二灯，拦住它！")
 		Step.REST: _rest(p,delta)
 		Step.SIGNAL:
 			if p.length() < 3.:
-				step = Step.FIGHT
+				step = _resume_step if _resume_step>=0 else Step.FIGHT
+				_resume_step=-1
 				route.link_lamps()
 				escort.return_to_lamps()
 				boss.wake()
 				conflict.skip=2.8
-				hint("三条灯路已接通。躲开弦月与红印，亮灯能避震。")
+				hint("沿三条直道继续重燃古灯。" if step==Step.RESCUE else "三条灯路已接通。躲开弦月与红印，亮灯能避震。")
 		Step.FIGHT:
 			drain_time += delta
 			# 蓄力已经亮出的金圈必须安全到震击结算，避免抵达时脚下忽然熄灯。
 			if drain_time > 7.0 and not drained and boss.wind<=0. and boss.cooldown<1.2:
 				drained = true
 				lamps[2].hide()
-				progression_feedback.emit("第三灯被晦压暗。在灯座按 E 恢复庇护。")
+				progression_feedback.emit("第三灯被晦压暗。在灯座按 " + Keys.key("interact") + " 恢复庇护。")
 		Step.RESCUE:
 			shield_time = maxf(0,shield_time-delta)
 			ward.visible = shield_time > 0
@@ -272,6 +308,7 @@ func _rest(p: Vector2,delta: float) -> void:
 
 func can_use(id: String) -> bool:
 	if _victory_playing() or not conflict.rivals.is_empty(): return false
+	if in_combat() and id not in ["heart","wick"] and not id.begins_with("relight"): return false
 	match id:
 		"first": return step == Step.FIRST
 		"second": return step == Step.SECOND
@@ -371,6 +408,7 @@ func half_phase() -> void:
 
 func actor_down(actor: CharacterBody3D) -> void:
 	if actor != boss and actor != eater: return
+	if actor==eater and not conflict.rivals.is_empty(): return
 	var reel:=get_node_or_null("VictoryReel")
 	if actor==boss and reel!=null:
 		if reel.played: return
@@ -410,7 +448,7 @@ func get_campaign_objectives() -> Dictionary:
 		rest_target=Vector2(4,7.2)
 		rest_hint="保持距离，等满两秒让光环合拢。" if away else "碎火想回到你身上，退到布条外。"
 	var first_point: Vector2=LAMPS[0]
-	var first_hint:="在一灯按 E，读刻有凹点的字。"
+	var first_hint:="在一灯按 " + Keys.key("interact") + "，读刻有凹点的字。"
 	if step==Step.CATCH:
 		first_hint="按铭文拆除五个卡榫。已拆 %d / 5。"%rings.taken
 		if not conflict.rivals.is_empty(): first_hint="先清除裂冰中钻出的无面影。"
@@ -421,10 +459,10 @@ func get_campaign_objectives() -> Dictionary:
 	var dark: int=rings.relit.find(false)
 	var boss_point: Vector2=LAMPS[dark] if dark>=0 and step==Step.RESCUE else Vector2.ZERO
 	var boss_hint:="看清红印，侧移躲开弦月，亮灯下可避震。"
-	if step==Step.RESCUE: boss_hint="沿三条直道去灯座按 E。已重燃 %d / 3。"%count
+	if step==Step.RESCUE: boss_hint=("沿三条直道去灯座按 " + Keys.key("interact") + "。已重燃 %d / 3。")%count
 	if step==Step.RESCUE and rings.wick_found:
 		boss_point=rings.WICK
-		boss_hint="跟着借来的影子找到二灯真芯，在金焰旁按 E 接回灯绳。"
+		boss_hint="跟着借来的影子找到二灯真芯，在金焰旁按 " + Keys.key("interact") + " 接回灯绳。"
 	if step==Step.THIN: boss_hint="只需击破薄壳一次。别再追击了。"
 	var tasks: Array[Dictionary] = [
 		task("guide","带微光回到第一灯","靠近西南微光，与它一起往北走。",step>Step.GUIDE,Vector2(memory.position.x,memory.position.z),"微光"),
@@ -433,16 +471,16 @@ func get_campaign_objectives() -> Dictionary:
 		task("north","在第二灯拦截噬光者","离开洞的另一端，拦住奔向灯座的黑影。",step>Step.INTERCEPT,b_point,"第二灯"),
 		task("second","拼出「约」，接回第二灯","装上散光环，转动两侧石像，到南侧借影补笔。",step>Step.CAST,rings.CAST if step==Step.CAST else LAMPS[1],"第二灯"),
 		task("bridge","和两位守灯者渡过骨川",escort.prompt(),step>Step.BRIDGE,escort.goal(),"骨川断桥"),
-		task("meet","去东南第三灯见小满","在灯座按 E。",step>Step.MEET,c_point,"小满"),
-		task("screen","让月帘挡住裂口","观察灯线与紫红流向。在帘旁按 E 移帘。",step>Step.SCREEN,PANEL,"月帘"),
+		task("meet","去东南第三灯见小满","在灯座按 " + Keys.key("interact") + "。",step>Step.MEET,c_point,"小满"),
+		task("screen","让月帘挡住裂口","观察灯线与紫红流向。在帘旁按 " + Keys.key("interact") + " 移帘。",step>Step.SCREEN,PANEL,"月帘"),
 		task("rest","让碎火在静夜休息",rest_hint,step>Step.REST,rest_target,"静夜"),
-		task("signal","取回碎火，向黎传信","回到光环中心按 E。",step>Step.TAKE,NEST,"碎火"),
+		task("signal","取回碎火，向黎传信","回到光环中心按 " + Keys.key("interact") + "。",step>Step.TAKE,NEST,"碎火"),
 		task("refuge","在庇护所安置四团月牙","靠近辨认记号。月牙 %d / 4，圆点可送别。"%refuge.saved.size(),step>Step.REFUGE,refuge.target(),"静夜庇护所"),
 		task("tune","回第三灯，配平三灯","在联调台调档，回到金台确认。规则记在守名册中。",step>Step.TUNE,rings.TABLE,"联调台"),
 		task("summit","走进夜心","从第三灯走向岛心。",step>Step.SIGNAL,Vector2.ZERO,"夜心"),
 		task("hollow","重燃三灯" if step==Step.RESCUE else "破开吞光外壳",boss_hint,step>Step.LAST and step!=Step.THIN,boss_point,"古灯" if step==Step.RESCUE else "夜心"),
-		task("proof","向晦出示断管与守名册","停手，到夜心按 E。",step>Step.THIN,Vector2.ZERO,"夜心"),
-		task("pact","把半颗火种交给夜心","读完晦的回应，再到夜心按 E。",soothed,Vector2.ZERO,"夜心")]
+		task("proof","向晦出示断管与守名册","停手，到夜心按 " + Keys.key("interact") + "。",step>Step.THIN,Vector2.ZERO,"夜心"),
+		task("pact","把半颗火种交给夜心","读完晦的回应，再到夜心按 " + Keys.key("interact") + "。",soothed,Vector2.ZERO,"夜心")]
 	return {"tasks":tasks,"chapter":"火也需要睡觉","ending":"第二天清晨"}
 
 func resolved(id: String) -> bool:
@@ -466,4 +504,4 @@ func get_completion_snapshot() -> Dictionary:
 	return {"puzzle_name":"三灯配平","puzzle_solved":route.summit,"reward_name":"日夜新约","reward_claimed":soothed}
 
 func get_route_reference() -> Dictionary:
-	return {"title":"夜之层 · 三灯","body":"西南引光，照凹点拆环。沿西北灯路穿过回音洞，让两边石像相向。站到对面，用自己的影子补笔。\n\n骨川要横移手提灯，两次对正金圈与蓝环。过桥后移帘，靠近碎火再退开，让它休息。庇护所的月牙归龛，圆点可到告别台送别。\n\n取回守名册，在第三灯联调台调档，另按确认。夜心抢光时循三条直道重燃古灯。破壳后停手，分两次按 E 出示信物、归还火种。"}
+	return {"title":"夜之层 · 三灯","body":"西南引光，照凹点拆环。沿西北灯路穿过回音洞，让两边石像相向。站到对面，用自己的影子补笔。\n\n骨川要横移手提灯，两次对正金圈与蓝环。过桥后移帘，靠近碎火再退开，让它休息。庇护所的月牙归龛，圆点可到告别台送别。\n\n取回守名册，在第三灯联调台调档，另按确认。夜心抢光时循三条直道重燃古灯。破壳后停手，分两次按 " + Keys.key("interact") + " 出示信物、归还火种。"}

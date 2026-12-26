@@ -249,7 +249,7 @@ func get_dodge_cooldown_remaining() -> float:
 
 
 func is_invulnerable() -> bool:
-	return _invulnerability_remaining > 0.0 or _dodge_invulnerability_remaining > 0.0
+	return has_meta("arrival_protection") or _invulnerability_remaining > 0.0 or _dodge_invulnerability_remaining > 0.0
 
 func is_dodge_invulnerable() -> bool:
 	return is_dodging() and _dodge_invulnerability_remaining > 0.0
@@ -307,8 +307,15 @@ func heal(amount: int, menu: Node = null) -> int:
 	return restored
 
 
+# Carry fractional points between attacks instead of doubling a 1 HP hit.
+var _bonus_hundredths := 0
+
 func get_attack_damage(base_damage: int) -> int:
-	var bonus: int = CATALOG.Profile.character_level(character_id,"attack") * CATALOG.Profile.UpgradeRules.GAINS.attack
+	var weapon: Dictionary = $WeaponLoadout.current()
+	var percent := mini(30, CATALOG.Profile.character_level(character_id,"attack") * 10 + int(weapon.get("damage_percent",0)))
+	_bonus_hundredths += base_damage * percent
+	var bonus := floori(_bonus_hundredths / 100.0)
+	_bonus_hundredths %= 100
 	return _items.get_attack_damage(base_damage + bonus)
 
 func get_spell_cost() -> float:

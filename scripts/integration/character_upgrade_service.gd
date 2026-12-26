@@ -55,6 +55,9 @@ func snapshot(id: String) -> Dictionary:
 		var price: int = Rules.COSTS[stat][level] if level < maximum else 0
 		var next := "已满级" if level >= maximum else "下一级 %d → %d" % [data[stat],data[stat]+Rules.GAINS[stat]]
 		attributes.append({"id":stat,"title":Rules.LABELS[stat],"current":data[stat],"level":level,"gain":Rules.GAINS[stat],"costs":Rules.COSTS[stat],"value_text":"Lv%d / %d · 当前 %d" % [level,maximum,data[stat]],"description":next,"cost_text":"已满级" if level >= maximum else "%d 金币" % price,"enabled":level < maximum and Profile.coins >= price,"disabled_reason":"已满级" if level >= maximum else "金币不足"})
+		if stat == "attack":
+			attributes.back().value_text = "Lv%d / %d · 伤害 +%d%%" % [level,maximum,level*10]
+			attributes.back().description = "每级 +10%，与武器合计最高 +30%"
 	for weapon_id in Weapons.LOADOUTS[id]:
 		var level := Profile.weapon_level(weapon_id)
 		weapon_levels[weapon_id] = level

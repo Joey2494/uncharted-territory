@@ -15,22 +15,38 @@ func launch(source: Node3D, target: Node3D, direction: Vector3, amount: int) -> 
 	_target = weakref(target)
 	_direction = direction.normalized()
 	damage = amount
+	if get_child_count() == 0: prepare("pulse")
 	collision_layer = 0
 	collision_mask = 3
 	add_collision_exception_with(source)
+	rotation.y = atan2(-_direction.x,-_direction.z)
+
+func prepare(kind: String) -> void:
+	collision_layer = 0
+	collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var capsule := SphereShape3D.new()
 	capsule.radius = 0.15
 	shape.shape = capsule
 	add_child(shape)
 	var seed := MeshInstance3D.new()
-	var blob := SphereMesh.new()
-	blob.radius = 0.13
-	blob.height = 0.22
-	blob.radial_segments = 12
-	blob.rings = 7
-	seed.mesh = blob
-	seed.material_override = FX.mat(Color("c8f08a"), true)
+	if kind == "needle":
+		var needle := CylinderMesh.new()
+		needle.top_radius = 0
+		needle.bottom_radius = 0.05
+		needle.height = 0.6
+		needle.radial_segments = 6
+		seed.mesh = needle
+		seed.material_override = FX.mat(Color("eff3d4"), true)
+		seed.rotation.x = PI * 0.5
+	else:
+		var blob := SphereMesh.new()
+		blob.radius = 0.13
+		blob.height = 0.22
+		blob.radial_segments = 10
+		blob.rings = 5
+		seed.mesh = blob
+		seed.material_override = FX.mat(Color("c8f08a"), true)
 	add_child(seed)
 func _physics_process(delta: float) -> void:
 	if _done: return

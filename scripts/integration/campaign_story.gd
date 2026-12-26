@@ -222,14 +222,16 @@ func after_battle(room: String, release: Callable) -> void:
 	read_before_release(id, release)
 
 func read_before_release(id: String, release: Callable) -> void:
+	if _battle_page == id: return
 	assert(_battle_page.is_empty())
 	_battle_page = id
 	_release = release
-	add_page(id, "paper")
+	if can_inspect(): add_page(id,"paper")
 
 func _process(_delta: float) -> void:
 	# 等本轮死亡信号分发完毕。复活、暂停、其他读物结束后仍能接回这一页。
-	if not _battle_page.is_empty() and _reading_site.is_empty():
+	if not _battle_page.is_empty() and _reading_site.is_empty() and can_inspect():
+		if not records.has(_battle_page): add_page(_battle_page,"paper")
 		inspect(_battle_page)
 
 func inspect(id: String) -> bool:

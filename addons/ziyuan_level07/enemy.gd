@@ -141,7 +141,7 @@ func _launch() -> void:
 			_star(0,1.85)
 			_star(0,-1.85)
 		"constellation":
-			for i in range(-2,3): _star(i*0.28, i*0.32)
+			for i in [-1,0,1]: _star(i*0.28, i*0.32)
 		"crescent":
 			_star(-0.83 * _side)
 		"undertow":
@@ -150,6 +150,9 @@ func _launch() -> void:
 
 func _active_tick(before: float, after: float) -> void:
 	match _move:
+		"constellation":
+			if before==0. and after>0.:
+				for i in [-2,2]: _star(i*0.28, i*0.32)
 		"bite":
 			if after >= 0.06 and before <= 0.2: _contact(1.22,0.32,0)
 		"rend","dive":
@@ -170,6 +173,7 @@ func _active_tick(before: float, after: float) -> void:
 
 func _incoming_damage(amount: int) -> int:
 	if _move == "eclipse" and phase != Phase.IDLE and amount < hp:
+		telegraph.clear()
 		# Cancel only the lamp action. Further hits cannot restart the counter.
 		var interrupted := phase == Phase.WINDUP
 		var resolving := phase != Phase.RECOVERY
@@ -188,6 +192,7 @@ func _incoming_damage(amount: int) -> int:
 	return amount
 
 func _enter_second_phase() -> void:
+	telegraph.clear()
 	_clear_attacks()
 	phase = Phase.IDLE
 	_cooldown = 2.8

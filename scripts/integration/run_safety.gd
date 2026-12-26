@@ -1,0 +1,224 @@
+extends CanvasLayer
+## A checkpoint belongs to this live expedition. Don't replay rewards or restore an
+## old wallet. Revival cards remain the only way to stand up on the spot.
+const BLACK := 0.4
+const GRACE := 0.8
+const STOPS := {1:"ABCH", 2:"ABCD", 3:"ABDI", 4:"ACEH", 5:"ABDN", 6:"AHCI", 7:"AFCG"}
+const CASTLE := {"EntranceHall":"A","Crossroads":"B","DutyRoom":"C","BossArena":"D","ExitChamber":"E","SupplyChamber":"F","HiddenRewardRoom":"G","CourtPassage":"H"}
+const MINES := {"l2_arrival":"A","l2_hub":"B","l2_relay":"C","l2_antechamber":"D","l2_boss":"E","l2_exit":"F","l2_archive":"G","l2_vault":"H"}
+const Keys = preload("res://scripts/integration/game_controls.gd")
+var host: Node
+var world: Node3D
+var player: CharacterBody3D
+var curtain := ColorRect.new()
+var checkpoint := Vector3.ZERO
+var checkpoint_name := "关卡入口"
+var room := ""
+var room_label := ""
+var remaining := 0.0
+var _frozen := {}
+var _pending := ""
+var _was_fighting := false
+var _player_mode: int
+var _lessons: Array[String] = []
+var _seen := {}
+var _gold := 0
+var _prompt := Label.new()
+var _location := Label.new()
+
+func _ready() -> void:
+	host = get_parent()
+	world = host._dungeon
+	player = host._player
+	# Keep the physics body registered for gate checks and floor contacts during blackout.
+	player.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	process_mode = PROCESS_MODE_PAUSABLE
+	layer = 8
+	process_physics_priority = -90
+	curtain.color = Color.BLACK
+	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	curtain.hide()
+	add_child(curtain)
+	for label in [_prompt,_location]:
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_color",Color("ffe4a6"))
+		label.add_theme_color_override("font_outline_color",Color.BLACK)
+		label.add_theme_constant_override("outline_size",6)
+		label.add_theme_font_size_override("font_size",20 if label == _prompt else 16)
+		add_child(label)
+		label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		label.offset_left = -310
+		label.offset_right = 310
+		label.offset_top = 176 if label == _prompt else 8
+		label.hide()
+
+func begin() -> void:
+	checkpoint = player.global_position
+	_gold = host._items.gold
+	visit()
+	if room.is_empty():
+		room = "A"
+		if host.level_id in [6,7]: room_label = "A " + str(world.names["A"])
+		elif host.level_id == 5: room_label = "A " + str(world.Layout.NAMES[&"A"])
+		_location.text = room_label
+	_save()
+	get_tree().node_added.connect(_on_node_added)
+
+func is_combat() -> bool:
+	if world.has_method("is_combat_active"): return world.is_combat_active()
+	if world.has_method("in_combat"): return world.in_combat()
+	return false
+
+func visit() -> void:
+	var id: String
+	var title: String
+	if host.level_id <= 2:
+		var region: Node3D = world.get_region_at(player.global_position)
+		if not region: return
+		id = CASTLE.get(String(region.name),"") if host.level_id == 1 else MINES.get(String(world.get_current_room_id()),"")
+		title = region.display_name.trim_prefix(id + " · ").trim_prefix("支线 · ")
+	else:
+		id = str(world.get_current_room_id())
+		if id.length() != 1: return
+		match host.level_id:
+			3: title = world.Layout.ROOM_NAMES.get(id,"")
+			4: title = world.NAMES.get(id,"")
+			5: title = world.Layout.NAMES.get(id,"")
+			6,7: title = world.names.get(id,"")
+	if id.is_empty() or id == room or title.is_empty(): return
+	var first := room.is_empty()
+	room = id
+	room_label = id + " " + title
+	_location.text = room_label
+	_pending = id if STOPS[host.level_id].contains(id) else ""
+	if host.level_id == 7 and world.step >= world.Step.FIGHT:
+		_pending = ""
+		return
+	if not first: protect()
+
+func _save() -> void:
+	checkpoint = player.global_position
+	checkpoint_name = room_label if not room_label.is_empty() else "关卡入口"
+	_pending = ""
+
+func retry() -> bool:
+	if not host._revive._request.is_empty() or not player.can_revive(): return false
+	var point := checkpoint
+	if world.has_method("retry_checkpoint"): point = world.retry_checkpoint(checkpoint)
+	player.global_position = point
+	if not player.revive(-1,0.0): return false
+	player.energy = player.max_energy
+	player.energy_changed.emit(player.energy,player.max_energy)
+	host._revive.panel.hide()
+	host._restore_boss_bar = false
+	host._on_revival_confirmed()
+	_was_fighting = false
+	room = ""
+	_pending = ""
+	if host.level_id == 4 and world.layout.room_at(point) == "":
+		# 桥面没有房号。沿用来路，下一次进入战斗房仍要触发入场保护。
+		room = checkpoint_name.left(1)
+		room_label = room + " " + str(world.NAMES[room])
+		_location.text = checkpoint_name
+	else:
+		visit()
+	protect()
+	return true
+
+func protect() -> void:
+	player.set_meta("arrival_protection",true)
+	if not curtain.visible: _player_mode = player.process_mode
+	player.process_mode = PROCESS_MODE_DISABLED
+	player.velocity = Vector3.ZERO
+	remaining = BLACK + GRACE
+	curtain.show()
+	for enemy in get_tree().get_nodes_in_group("enemies"): _freeze(enemy)
+
+func _on_node_added(node: Node) -> void:
+	if remaining > 0 and node is CharacterBody3D: _freeze.call_deferred(node)
+
+func _freeze(enemy: Node) -> void:
+	if remaining <= 0 or not is_instance_valid(enemy) or enemy in _frozen: return
+	if not enemy.is_in_group("enemies") or not world.is_ancestor_of(enemy): return
+	if enemy.process_mode == PROCESS_MODE_DISABLED or not enemy is CollisionObject3D: return
+	_frozen[enemy] = [enemy.process_mode,enemy.disable_mode]
+	enemy.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	enemy.process_mode = PROCESS_MODE_DISABLED
+
+func _input(event: InputEvent) -> void:
+	if curtain.visible:
+		get_viewport().set_input_as_handled()
+	elif not _lessons.is_empty() and Keys.pressed(event,_lessons.front()):
+		acknowledge(_lessons.front())
+
+func acknowledge(action: String) -> void:
+	if action in _lessons:
+		_lessons.erase(action)
+		_prompt.hide()
+
+func _teach(action: String) -> void:
+	if action not in _seen:
+		_lessons.append(action)
+		_seen[action] = true
+
+func _lessons_tick() -> void:
+	var pages: Dictionary = host._story.evidence
+	if pages.has("watch_badge") and world.get_node("RoomProgress").is_complete(&"l1_badge"): _teach("open_map")
+	if world.watch.reached and pages.get("courtyard",{}).get("read",false): _teach("open_journal")
+	if host._items.gold > _gold: _teach("open_shop")
+	_gold = host._items.gold
+	if _lessons.is_empty(): return
+	var action: String = _lessons.front()
+	var copy := {"open_map":"按 %s 查看地图，菱形标记下一处目标。","open_journal":"线索会自动记进手记，按 %s 回看。","open_shop":"按 %s 打开商店，用金币购买补给。"}
+	_prompt.text = copy[action] % Keys.key(action)
+	_prompt.show()
+
+func _physics_process(delta: float) -> void:
+	var playing: bool = host.get_run_state() == host.RunState.PLAYING
+	_location.visible = playing and not curtain.visible and not host._boss_bar.visible
+	if not playing:
+		_prompt.hide()
+		return
+	if host.level_id <= 2: visit()
+	if remaining > 0.0:
+		remaining = maxf(0.0,remaining - delta)
+		if remaining <= GRACE and curtain.visible:
+			player.process_mode = _player_mode
+			curtain.hide()
+		if remaining <= 0.0:
+			for enemy in _frozen:
+				if is_instance_valid(enemy) and enemy.process_mode == PROCESS_MODE_DISABLED:
+					enemy.process_mode = _frozen[enemy][0]
+					enemy.disable_mode = _frozen[enemy][1]
+			_frozen.clear()
+			player.remove_meta("arrival_protection")
+		else: return
+	if host.level_id == 1: _lessons_tick()
+	# 同一房间的休整间共用一个存档位，只有真正走入安全区才移动重试点。
+	if host.level_id == 4 and world.current_room == "" and not is_combat() and host._story._battle_page.is_empty():
+		_location.text = room_label
+		var here := Vector2(player.position.x,player.position.z)
+		for link: String in world.REST_LANDINGS:
+			if not world._rested.has(link): continue
+			var stop: Array = world.REST_LANDINGS[link]
+			var offset: Vector2 = (here - stop[0]).abs()
+			if offset.x > 1.8 or offset.y > 1.9: continue
+			var label := link.left(1) + " " + str(world.NAMES[link.left(1)]) + " · " + str(stop[1])
+			if checkpoint_name != label:
+				_save()
+				checkpoint_name = label
+			_location.text = label
+			break
+	var combat := is_combat()
+	if _was_fighting and not combat:
+		host._hud.show_item_message("战斗胜利 · " + room_label,90,"战斗结算")
+	_was_fighting = combat
+	if not combat and _pending == room and not room.is_empty() and host._story._battle_page.is_empty():
+		if host.level_id == 2 and room != "A" and not world.progress.is_complete(world.get_current_room_id()): return
+		if host.level_id == 3 and room == "I" and not world._progress.is_complete(&"I"): return
+		if host.level_id == 4 and room == "H" and not world.combat.is_clear("H"): return
+		if host.level_id == 6 and room == "C" and not world.cleared: return
+		if host.level_id == 7 and room == "F" and world.step < world.Step.NORTH: return
+		if host.level_id == 5 and room == "B" and not world.lamp_lit: return
+		_save()

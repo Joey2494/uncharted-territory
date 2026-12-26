@@ -1,4 +1,5 @@
 extends RefCounted
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 以投影的落点为准。人站在岸上横移，透过手提灯将影子送至桥心。
 const Art = preload("res://addons/ziyuan_level05/art.gd")
 const Path = preload("res://scenes/dungeon/level07/night_walkways.gd")
@@ -105,7 +106,7 @@ func _start() -> void:
 	keeper.show()
 	spot.show()
 	crescent.show()
-	w.field("one_shadow","骨川 · 一道影子","乙　冰下有几节空了。借你的影子补上路，我先过去。你陪着甲，在岸上横移手提灯，等金圈落进桥心的蓝环再按 E。\n\n甲　桥一次只压得住一道影子。等他站稳，咱俩也得把影子合成一道。")
+	w.field("one_shadow","骨川 · 一道影子","乙　冰下有几节空了。借你的影子补上路，我先过去。你陪着甲，在岸上横移手提灯，等金圈落进桥心的蓝环再按 " + Keys.key("interact") + "。\n\n甲　桥一次只压得住一道影子。等他站稳，咱俩也得把影子合成一道。")
 
 func _aim(loc: Vector2) -> void:
 	var x:=clampf(loc.x,X-2.25,X+2.25)
@@ -228,7 +229,7 @@ func goal() -> Vector2:
 func prompt() -> String:
 	match stage:
 		Stage.APPROACH: return "走东北灯路到骨川北岸。"
-		Stage.PROJECT: return "横移到金圈对准蓝环，按 E 让乙先过。"
+		Stage.PROJECT: return "横移到金圈对准蓝环，按 " + Keys.key("interact") + " 让乙先过。"
 		Stage.CROSSING: return "留在岸边陪着甲，等乙站稳。"
-		Stage.MATCH: return "横移让两道影子重合，按 E 背起甲。" if w.rings.wounded else "横移让两道影子重合，按 E 与甲并肩。"
+		Stage.MATCH: return "横移让两道影子重合，按 " + Keys.key("interact") + " 背起甲。" if w.rings.wounded else "横移让两道影子重合，按 " + Keys.key("interact") + " 与甲并肩。"
 		_: return "沿显形的桥面，走到对岸。"

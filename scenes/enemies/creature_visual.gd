@@ -22,6 +22,8 @@ func _ready() -> void:
 	for child in get_children():
 		if child is Node3D and child.name.begins_with("Leg"):
 			_legs.append(child)
+	if creature_kind < 2 and is_instance_valid(_actor):
+		preload("res://scenes/enemies/spider_meshes.gd").prepare(creature_kind, _body, _legs)
 	if is_instance_valid(_actor) and _actor.has_signal("died"):
 		_actor.died.connect(_on_death)
 	if is_instance_valid(_actor) and _actor.has_signal("attack_resolved"):

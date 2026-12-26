@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 
 signal feedback(message: String)
 signal door_opening_started
@@ -59,8 +60,8 @@ func is_interaction_available(kind: int) -> bool:
 
 func get_interaction_prompt(kind: int) -> String:
 	if kind == 3:
-		return "[E] 翻开温灰下的暗格"
-	return "[E] 激活%s符文 · %d/3" % [SYMBOLS[kind], progress]
+		return "[" + Keys.key("interact") + "] 翻开温灰下的暗格"
+	return "[" + Keys.key("interact") + "] 激活%s符文 · %d/3" % [SYMBOLS[kind], progress]
 
 
 func activate_rune(kind: int, player: CharacterBody3D) -> bool:

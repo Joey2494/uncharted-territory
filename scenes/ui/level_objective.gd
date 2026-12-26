@@ -1,4 +1,5 @@
 extends "res://scenes/ui/castle_quest.gd"
+const InputKeys = preload("res://scripts/integration/game_controls.gd")
 ## Reuse the castle's rendering vocabulary; only map snapshots differ.
 const CAMPAIGN = preload("res://scenes/ui/campaign_objective_presenter.gd")
 var _flow: HFlowContainer
@@ -87,12 +88,12 @@ func refresh() -> void:
 		if task.done: _completed[task.id] = task.duplicate()
 		var active: bool = i == status.current or (status.get("focus",{}).get("id","") == "wings" and task.id == "combat_F")
 		_set_marker(_marks[i].get_child(1),task.done,active)
-		_marks[i].tooltip_text = task.title + (" · 已完成" if task.done else " · 未完成")
+		_marks[i].tooltip_text = InputKeys.text(task.title) + (" · 已完成" if task.done else " · 未完成")
 		_history_rows[i].visible = _completed.has(task.id)
 		if _completed.has(task.id):
 			var past: Dictionary = _completed[task.id]
 			_set_marker(_history_rows[i].get_child(0),true)
-			_history_rows[i].get_child(1).text = "%s  %d/%d%s" % [past.title,past.count,past.total,"" if task.done else " · 当前需重做"]
+			_history_rows[i].get_child(1).text = "%s  %d/%d%s" % [InputKeys.text(past.title),past.count,past.total,"" if task.done else " · 当前需重做"]
 	if status.complete:
 		%QuestTask.text = "关卡目标已完成"
 		%QuestDetail.text = status.ending
@@ -101,8 +102,8 @@ func refresh() -> void:
 		%QuestProgress.value = 100
 	else:
 		var task: Dictionary = status.get("focus",status.tasks[status.current])
-		%QuestTask.text = task.title
-		%QuestDetail.text = task.detail
+		%QuestTask.text = InputKeys.text(task.title)
+		%QuestDetail.text = InputKeys.text(task.detail)
 		%QuestTarget.text = task.target
 		%QuestQuantity.text = "%d/%d" % [task.count,task.total]
 		%QuestProgress.value = float(task.count)*100.0/maxi(1,task.total)
@@ -120,7 +121,7 @@ func refresh() -> void:
 		_feedback_text = "步骤完成" if context.category == "支线任务" else "目标完成"
 		_feedback_remaining = 1.6
 	%ObjectiveTask.text = context.title
-	%ObjectiveDetail.text = context.progress
+	%ObjectiveDetail.text = InputKeys.text(context.progress)
 	%ObjectiveResources.text = context.get("resource_summary","")
 	%ObjectiveResources.visible = not %ObjectiveResources.text.is_empty()
 	if context.has("is_optional"):

@@ -45,7 +45,13 @@ func run() -> void:
 				DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 				RenderingServer.force_draw()
 				root.get_texture().get_image().save_png(out.path_join("B-fixed.png"))
+		for frame in 90:
+			if not host._player.has_meta("arrival_protection"): break
+			await physics_frame
 		for enemy in host._dungeon.combat._enemies.duplicate(): enemy.take_damage(999)
+		await frames(2)
+		if host._dungeon.after_battle.is_valid():
+			await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 		await frames(70)
 		camera.reset_follow()
 		check(host._dungeon.combat.is_clear("B") and host._dungeon.layout.passage_open("B","C"),"Clearing B still opens the onward passage")
@@ -82,7 +88,9 @@ func all_rooms(host: Node, camera: Camera3D) -> void:
 			check(is_equal_approx(camera._distance,camera.minimum_distance),"Unified live camera scale "+id+" "+str(dimensions))
 			check(is_equal_approx(camera.fov,initial_fov) and camera.global_basis.is_equal_approx(initial_basis),"Fixed angle and FOV "+id)
 			camera.reset_follow()
-			check(camera._focus.is_equal_approx(host._player.global_position+Vector3.UP),"Camera follows the player rather than the room centre "+id)
+			var focus: Vector3 = host._player.global_position
+			focus.y = host._dungeon.global_position.y + 1.0
+			check(camera._focus.is_equal_approx(focus),"Camera follows the player on the shared fixed ground plane "+id)
 			check(is_equal_approx(camera._distance,camera.minimum_distance),"Reset also preserves the common scale "+id)
 			if "--capture" in OS.get_cmdline_user_args() and dimensions == Vector2i(1280,720) and plan.CENTERS.has(id):
 				var out := OS.get_environment("GODOT_TEST_OUTPUT_DIR")

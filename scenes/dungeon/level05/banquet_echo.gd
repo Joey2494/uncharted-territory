@@ -1,4 +1,5 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 每人双手捧杯，先向空席举杯再落座。判定和动画共用同一拍。
 const Art = preload("res://addons/ziyuan_level05/art.gd")
 const Labels = preload("res://scenes/dungeon/level05/palace_rehearsal_view.gd")
@@ -90,5 +91,5 @@ func tick(dt:float,inside:bool) -> void:
 		rays[i].position.y = .23+lift*.94
 	ring.material_override = gold if ready_to_sit else aqua
 	ring.scale = Vector3.ONE*(1.23 if ready_to_sit else 1.+lift*.13)
-	caption.text = "落座 · E 放灯" if ready_to_sit else ("举杯" if lift>.3 else "第十三席")
+	caption.text = "落座 · " + Keys.key("interact") + " 放灯" if ready_to_sit else ("举杯" if lift>.3 else "第十三席")
 	station.title = "放下宫灯" if ready_to_sit else "等待群臣落座"

@@ -5,6 +5,8 @@ signal relay_powered
 signal exit_reached
 signal feedback(message: String)
 
+const Guard = preload("res://scenes/dungeon/early/guard_detail.gd")
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const Encounter = preload("res://scenes/dungeon/components/combat_room_encounter.gd")
 const Gate = preload("res://scenes/dungeon/components/progression_gate.gd")
 const Progress = preload("res://scenes/dungeon/components/room_progress_controller.gd")
@@ -41,6 +43,7 @@ var _active := false
 var death_is_recoverable := false
 var _stopped := false
 var _exit_recorded := false
+var _recovery := preload("res://scenes/dungeon/level02/rock_recovery.gd").new()
 
 func _ready() -> void:
 	# 运行时以到达平台确定出生点，避免导出场景中的旧 Player 变换落在平台外。
@@ -48,12 +51,19 @@ func _ready() -> void:
 	player.velocity = Vector3.ZERO
 	progress.room_completed.connect(_on_room_completed)
 	_configured = progress.define_room(ARRIVAL)
-	_configured = _configure(HUB, $Regions/Hub, ARRIVAL, [$Enemies/Hub1, $Enemies/Hub2],
+	_configured = _configure(HUB, $Regions/Hub, ARRIVAL, [
+		$Enemies/Hub1, $Enemies/Hub2,
+		Guard.place($Enemies, "Hub3", Vector3(-4, 0.05, -23), 2),
+		Guard.place($Enemies, "Hub4", Vector3(6, 0.05, -24), 2)],
 		[$Gates/HubSouth, $Gates/HubEast, $Gates/HubWest, $Gates/HubNorth]) and _configured
-	_configured = _configure(RELAY, $Regions/Relay, HUB, [$Enemies/Relay1, $Enemies/Relay2],
+	_configured = _configure(RELAY, $Regions/Relay, HUB, [
+		$Enemies/Relay1, $Enemies/Relay2,
+		Guard.place($Enemies, "Relay3", Vector3(25, 0.05, -20), 2),
+		Guard.place($Enemies, "Relay4", Vector3(35, 0.05, -31), 2)],
 		[$Gates/RelayWest, $Gates/RelayNorth]) and _configured
 	_configured = _configure(ANTECHAMBER, $Regions/Antechamber, RELAY,
-		[$Enemies/Antechamber1, $Enemies/Antechamber2, $Enemies/Antechamber3],
+		[$Enemies/Antechamber1, $Enemies/Antechamber2, $Enemies/Antechamber3,
+		Guard.place($Enemies, "Antechamber4", Vector3(20, 0.05, -49.5), 2)],
 		[$Gates/AntechamberSouth, $Gates/AntechamberNorth, $Gates/AntechamberWest]) and _configured
 	_configured = _configure(BOSS, $Regions/Boss, ANTECHAMBER, [boss],
 		[$Gates/BossSouth, $Gates/BossNorth]) and _configured
@@ -109,6 +119,21 @@ func stop_run() -> void:
 			gate.freeze_gate()
 	process_mode = Node.PROCESS_MODE_DISABLED
 
+func is_combat_active() -> bool:
+	for encounter in _encounters.values():
+		if encounter.in_combat(): return true
+	return false
+
+func retry_checkpoint(point: Vector3) -> Vector3:
+	for encounter in _encounters.values():
+		if not encounter.in_combat(): continue
+		encounter.reset_for_retry()
+		if encounter._room_id == BOSS: dispatch.reset_cart()
+	for group in ["creature_hazards", "player_projectiles", "gravity_fields"]:
+		for shot in get_tree().get_nodes_in_group(group):
+			if is_ancestor_of(shot): shot.queue_free()
+	return point
+
 func is_run_active() -> bool:
 	return _active
 
@@ -139,15 +164,16 @@ func is_room_complete(id: StringName) -> bool:
 func is_camera_target_relevant(actor: Node3D, target: Node3D) -> bool:
 	return actor.can_process() and get_region_at(actor.global_position) == get_region_at(target.global_position)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _active or player.is_dead():
 		return
+	_recovery.step(self, player, delta)
 	var id := get_current_room_id()
 	if id != &"":
 		if not _visited.has(id) and id in [RELAY, ARCHIVE, ANTECHAMBER]:
 			Rewards.scatter(self, "l2_random:" + String(id), 2, get_region_at(player.global_position).global_position + Vector3(2, 0.34, 2))
 		_visited[id] = true
-	if _encounters.has(id) and (id not in [ANTECHAMBER, BOSS] or relay_activated):
+	if not player.has_meta("arrival_protection") and _encounters.has(id) and (id not in [ANTECHAMBER, BOSS] or relay_activated):
 		if id != BOSS or (dispatch.checked and dispatch.ticket): _encounters[id].try_activate()
 	# 真实物理重叠与门开态同时成立才结算；抢先触发或重复进入无效。
 	if not _exit_recorded and progress.is_complete(BOSS) and $Gates/BossNorth.is_open() and _exit.overlaps_body(player):
@@ -174,7 +200,7 @@ func _on_room_completed(id: StringName) -> void:
 
 ## 导能需要 C 清敌，回环需要 D 清敌；两个按钮只认玩家本人。
 func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
-	if not _active or not can_process() or actor != player or actor.is_dead():
+	if not _active or not can_process() or actor != player or actor.is_dead() or is_combat_active():
 		return false
 	if id == &"west_panel":
 		return true
@@ -183,13 +209,14 @@ func is_control_available(id: StringName, actor: CharacterBody3D) -> bool:
 	return id == &"shortcut" and not shortcut_unlocked and progress.is_complete(ANTECHAMBER)
 
 func get_control_prompt(id: StringName) -> String:
+	var prompt := "[%s] " % Keys.key("interact")
 	match id:
 		&"relay":
-			return "[E] 查看供电状态" if relay_activated else "[E] 拼接导能核心"
+			return prompt + ("查看供电状态" if relay_activated else "拼接导能核心")
 		&"west_panel":
-			return "[E] 翻看西口供电牌"
+			return prompt + "翻看西口供电牌"
 		&"shortcut":
-			return "[E] 开启回环通道"
+			return prompt + "开启回环通道"
 	return ""
 
 func perform_control(id: StringName, actor: CharacterBody3D) -> bool:
@@ -248,13 +275,13 @@ func _refresh_controls() -> void:
 	if relay_activated:
 		relay_status = "已供电"
 	elif progress.is_complete(RELAY):
-		relay_status = "E 启动"
+		relay_status = Keys.key("interact") + " 启动"
 	$Devices/Relay.set_display("导能核心 · " + relay_status, relay_activated or progress.is_complete(RELAY))
 	var shortcut_status := "清敌后可用"
 	if shortcut_unlocked:
 		shortcut_status = "已开启"
 	elif progress.is_complete(ANTECHAMBER):
-		shortcut_status = "E 开启"
+		shortcut_status = Keys.key("interact") + " 开启"
 	$Devices/Shortcut.set_display("回环 · " + shortcut_status, shortcut_unlocked or progress.is_complete(ANTECHAMBER))
 
 func get_campaign_objectives() -> Dictionary:

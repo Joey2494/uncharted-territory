@@ -31,6 +31,9 @@ func go(at: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("B")+at
 	world.player.velocity = Vector3.ZERO
 	await frames(8)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func ray(a: Vector3, b: Vector3) -> Dictionary:
@@ -56,10 +59,10 @@ func run() -> void:
 	check(not world.layout.passage_open("B","C"),"North gate stays locked before the encounter")
 	await capture("loading-entrance")
 	await go(Vector3(0,0.05,3.3))
-	check(world.combat.active_room == "B" and world.combat.enemy_count() == 2,"Crossing the original line still starts the two-guard encounter")
-	check(world.combat._enemies.all(func(e): return e.enemy_id == "dawn_shade"),"Original dawn shade roster is unchanged")
+	check(world.combat.active_room == "B" and world.combat.enemy_count() == 4,"Crossing the original line still starts the four-guard encounter")
+	check(world.combat._enemies.filter(func(e): return e.enemy_id == "dawn_shade").size() == 2,"Both original dawn shades remain in the mixed roster")
 	check(not world.layout.passage_open("A","B") and not world.layout.passage_open("B","C"),"Both real room exits seal during the encounter")
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Combat retains the unified camera scale")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Combat retains the unified camera scale")
 	await capture("loading-workshop")
 	var crates := get_nodes_in_group("breakable_cover").filter(func(c): return is_instance_valid(c) and world.layout.room_at(c.global_position) == "B")
 	check(crates.size() == 2,"Both original central breakable crates remain present")
@@ -74,6 +77,8 @@ func run() -> void:
 	check(map.open_map() and paused,"Existing M map remains available during the encounter")
 	map.close_map()
 	for enemy in world.combat._enemies.duplicate(): enemy.take_damage(999)
+	await frames(2)
+	if world.after_battle.is_valid(): await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames(80)
 	check(world.combat.is_clear("B") and world.layout.passage_open("B","C"),"Clearing the real guards still opens the north progression gate")
 	for point in [Vector3(-6,0.8,1),Vector3(6,0.8,-1)]:
@@ -82,7 +87,7 @@ func run() -> void:
 	await capture("loading-cleared")
 	await go(Vector3(-3.3,0.05,-2.3))
 	await capture("measurement-area")
-	check(is_equal_approx(world.get_node("Camera3D")._distance,18.5),"Moving to the measurement station does not zoom the camera")
+	check(is_equal_approx(world.get_node("Camera3D")._distance,15.0),"Moving to the measurement station does not zoom the camera")
 	paused = false
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()

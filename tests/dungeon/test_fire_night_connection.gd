@@ -168,6 +168,21 @@ func run() -> void:
 		var waist: Vector2=movie.camera.unproject_position(player_at+Vector3.UP*.85)
 		clear_pair=clear_pair and head.distance_to(waist)>85. and head.distance_to(waist)<230.
 	check(clear_pair,"camera leaves lateral clearance through the pact approach")
+	var head_gap := INF
+	var feet_in_frame := true
+	var top_in_frame := true
+	# 从台词开始前两秒到收尾后两秒，按实际演出时钟逐帧取样。
+	movie.elapsed=33.
+	for frame in range(1980,2437):
+		movie._advance(frame/60.-movie.elapsed)
+		var core: Node3D=movie.half_ember.relic
+		var low: float=core.global_position.y-1.02*core.global_basis.get_scale().y
+		head_gap=minf(head_gap,low-maxf(movie._bone("head").origin.y+.36,player_at.y+2.1))
+		feet_in_frame=feet_in_frame and movie.camera.is_position_in_frustum(player_at)
+		top_in_frame=top_in_frame and movie.camera.is_position_in_frustum(core.global_position+Vector3.UP*1.02*core.global_basis.get_scale().y)
+	print("PACT sampled_frames=457 minimum_clearance=",head_gap)
+	check(head_gap>=.30 and feet_in_frame,"晶体与外环高于头顶至少 0.3 米，脚部在画面内")
+	check(top_in_frame,"回应台词期间晶体尖端也在画幅内")
 	movie.elapsed=28.1
 	movie._advance(5.45)
 	check(movie._eyes.size()==2 and movie._eyes[0].scale.y<.2,"Hui closes his eyes during the bow")

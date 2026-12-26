@@ -79,7 +79,7 @@ func _ready() -> void:
 		label.add_theme_color_override("font_color", Color("d4bc84"))
 		words.add_child(label)
 		var detail := Label.new()
-		detail.text = entry[2]
+		detail.text = REFERENCE.Keys.text(entry[2])
 		detail.add_theme_font_size_override("font_size", 13)
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(detail)
@@ -108,7 +108,7 @@ func open_guide(back_label: String = "返回设置") -> void:
 ## 只配置额外说明，不操纵游戏状态或新增独立输入处理器。
 func set_level_reference(reference: Dictionary) -> void:
 	_route_title.text = reference.get("title", "")
-	_route_body.text = reference.get("body", "")
+	_route_body.text = REFERENCE.Keys.text(reference.get("body", ""))
 	_level_reference.visible = not _route_body.text.is_empty()
 
 func close_guide() -> void:

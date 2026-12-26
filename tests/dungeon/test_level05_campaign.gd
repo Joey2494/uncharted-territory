@@ -136,7 +136,7 @@ func route(east: bool,right: bool) -> void:
 		check(world.claimed.has(&"collection") and host._items.guard_count == guards+1, "藏品室提供可选奖励")
 		await walk(-21, -9)
 		await walk(-21, -13.5)
-		await walk(-15.4, -13.5)
+		await walk(-15.4, -13.0)
 		await walk(-15.4, -11.6)
 		await use()
 		check(paused and is_instance_valid(host._story.panel),"倒悬书架实景可用")
@@ -144,7 +144,7 @@ func route(east: bool,right: bool) -> void:
 		var key := preload("res://tests/dungeon/battle_reader_check.gd")
 		key.press(self,KEY_E)
 		check(world.ritual.volumes.is_empty(),"取错则书脊缩回")
-		key.press(self,KEY_TAB)
+		key.press(self,KEY_N)
 		check(host._story.reader.is_open() and not host._story.panel.visible,"书架查令牌")
 		host._story.reader.close()
 		await frames(2)
@@ -159,7 +159,7 @@ func route(east: bool,right: bool) -> void:
 				await use()
 			if n==7: await capture("04-倒悬书架")
 		check(world.ritual.seal and "取晦为薪" in host._story.evidence.palace_order.body,"倒悬书架从上往下抽取四册并复原刻石")
-		await walk(-15.4, -13.5)
+		await walk(-15.4, -13.0)
 		await walk(-7, -13.5)
 		check(world.combat.is_clear(&"C"), "宴厅清场解锁王令廊")
 	check(not world.gates[&"DM"].is_open(), "传灯前室入场时门仍闭合")
@@ -205,7 +205,7 @@ func route(east: bool,right: bool) -> void:
 	if east:
 		await walk(-2.34,-47.2)
 		await use()
-		check(world.combat.remaining(&"K")==1 and world.lamps.watch_lamp.is_lit(),"礼火能直接驱散冠影")
+		check(world.combat.remaining(&"K")==3 and world.lamps.watch_lamp.is_lit() and not world.combat.get_encounter_enemies().any(func(e):return e.enemy_id=="crown_shadow"),"礼火能直接驱散冠影，其余守卫还在")
 		await walk(0,-48)
 	await clear_room(&"K")
 	check(world.gates[&"KL"].is_open() == east, "可选储烬间由本轮首次送火决定")
@@ -241,15 +241,22 @@ func route(east: bool,right: bool) -> void:
 	if east: await capture("06-王座战")
 	var boss: Node = host._boss
 	var hp: int = boss.hp
-	boss.take_damage(3)
+	check(not boss.take_damage(3) and boss.hp==hp and boss.crown_target.invalid.visible,"本体攻击无效且飘字")
+	check(world.throne._body_hp.value==1. and world.throne._timers.size()==2,"王冠、本体、双灯计时分栏")
+	boss.crown_target.take_damage(3)
 	check(boss.hp <= hp - 6, "双灯同亮确实放大对王冠的伤害")
-	boss.take_damage(ceili((boss.hp - boss.max_hp * 0.5) / 2.0))
+	boss.crown_target.take_damage(ceili((boss.hp - boss.max_hp * 0.5) / 2.0))
 	check(boss.boss_phase == 2, "过半血进入无光之王第二阶段")
 	if east:
 		await frames(490)
-		check(not world.throne_lamps_lit(), "王的真实朝贡招式能吸弱宫灯")
+		var left:Node=world.lamps.king_left
+		var before_light:float=left.charge
+		boss._siphon_lamps()
+		check(left.charge < before_light and left.time_left()>=2.99, "八秒后朝贡能吸弱宫灯，保留三秒预警")
+		await frames(185)
+		check(not world.throne_lamps_lit(),"预警结束后失去双灯加成")
 		var hp_after_tribute: int = boss.hp
-		boss.take_damage(2)
+		boss.crown_target.take_damage(2)
 		check(boss.hp == hp_after_tribute, "灯阵受损时王冠挡伤")
 		await walk(-4.05, -86.9)
 		await use()
@@ -258,6 +265,9 @@ func route(east: bool,right: bool) -> void:
 		check(world.throne_lamps_lit(), "战斗中可从真实宫灯重新取得加成")
 		await walk(0,-88)
 		await verify_revival()
+		if right and "--retry" in OS.get_cmdline_user_args():
+			await preload("res://tests/dungeon/depths_retry_check.gd").repeat(self)
+			if failures: return
 	await walk(0,-92.9)
 	await use()
 	check(world.ritual.grace > 0, "修复灯阵后王冠无法吸光")
@@ -273,7 +283,7 @@ func route(east: bool,right: bool) -> void:
 				await use()
 				check(n not in world.ritual.faults,"修复 %d 号灯" % n)
 			check(world.ritual.grace>7.8,"双侧修复后重新打开八秒窗口")
-	boss.take_damage(999)
+	boss.crown_target.take_damage(999)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(3)
 	check(world.is_completion_ready() and not world.is_exit_open(), "国王倒下后仍要调查碎冠")

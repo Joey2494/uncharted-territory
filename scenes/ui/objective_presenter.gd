@@ -28,7 +28,7 @@ static func mine(world: Node3D) -> Dictionary:
 	var run: Node3D = world.dispatch
 	var tasks: Array[Dictionary] = [
 		_combat(world,world.HUB,"清理分流中庭","由到达平台向北进入中庭。清场后沿铜线去东侧回廊。",Vector2(0,-26)),
-		_combat(world,world.RELAY,"击退回廊母蛛","两只母蛛身上各有一片铜线。",Vector2(28,-26)),
+		_combat(world,world.RELAY,"击退回廊母蛛","短杖连中四次可过载。母蛛召唤幼蛛后露出破绽，此时挥剑可直接伤到本体。",Vector2(28,-26)),
 		_step("nest","取回三块线路残片","清场后，按 E 搜查回廊西南角的幼蛛巢。",run.pieces == 3,Vector2(24,-22)),
 		_step("relay","拼接导能核心","靠近导能核心，转动铜边的三块导线，接通西口和核心。",world.relay_activated,Vector2(29.25,-28.6)),
 		_step("survey","去 G 勘验岩芯","从中庭向西到勘验室。接好两条纹路，按骨纹所在深度取样。",run.sample,Vector2(-34,-26.8)),

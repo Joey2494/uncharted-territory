@@ -115,8 +115,8 @@ func refresh() -> void:
 		%QuestProgress.value = 100.0
 	else:
 		var task: Dictionary = status.tasks[status.current]
-		%QuestTask.text = task.title
-		%QuestDetail.text = task.detail
+		%QuestTask.text = preload("res://scripts/integration/game_controls.gd").text(task.title)
+		%QuestDetail.text = preload("res://scripts/integration/game_controls.gd").text(task.detail)
 		%QuestTarget.text = task.target
 		%QuestQuantity.text = "%d/%d" % [task.count,task.total]
 		%QuestProgress.value = float(task.count)*100.0/maxi(1,task.total)
@@ -161,7 +161,12 @@ func _apply_density() -> void:
 	%QuestTask.add_theme_font_size_override("font_size",16)
 	%QuestQuantity.add_theme_font_size_override("font_size",14 if _compact else 16)
 	%QuestDetail.show()
-	%QuestDetail.add_theme_font_size_override("font_size",12)
+	%QuestDetail.add_theme_font_size_override("font_size",14)
+	%QuestDetail.add_theme_color_override("font_color",Color("a7edfa"))
+	%QuestDetail.add_theme_color_override("font_outline_color",Color("173032"))
+	%QuestDetail.add_theme_constant_override("outline_size",2)
+	%QuestDetail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	%QuestDetail.clip_text = false
 	$Content.add_theme_constant_override("separation",3)
 	_frame.content_margin_left = 10.0
 	_frame.content_margin_right = 10.0

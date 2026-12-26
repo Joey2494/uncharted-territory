@@ -11,6 +11,8 @@ signal attack_resolved(enemy_id: String, mode: int)
 signal reward_requested(source_id: String, coins: int)
 signal summon_requested(enemy_id: String, position: Vector3)
 signal status_requested(target: Node3D, status_id: String, duration: float, strength: float)
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
+const Warning = preload("res://scenes/enemies/attack_warning.gd")
 const Catalog=preload("catalog.gd")
 const FX=preload("effects.gd")
 const Visual=preload("visual.gd")
@@ -52,7 +54,7 @@ var _health: Node3D
 func _ready() -> void:
 	definition=Catalog.definition(enemy_id)
 	assert(not definition.is_empty(),"Unknown level03 enemy_id")
-	max_hp=definition.hp
+	max_hp=definition.hp if is_boss() else Motion.level_hp(definition.hp,3)
 	hp=max_hp
 	boss_name=definition.name
 	collision_layer=4
@@ -70,6 +72,7 @@ func _ready() -> void:
 	shape.shape=capsule
 	shape.position.y=capsule.height*0.5
 	add_child(shape)
+	Motion.setup(self,3,is_boss())
 	_visual=get_node_or_null("Visuals")
 	if _visual==null:
 		_visual=Visual.new()
@@ -82,13 +85,12 @@ func _ready() -> void:
 	_flash=preload("res://scenes/ui/hit_flash_3d.gd").new()
 	_flash.visual_root=NodePath("../Visuals")
 	add_child(_flash)
-	if not is_boss():
-		_health=preload("res://scenes/ui/enemy_health_label_3d.tscn").instantiate()
-		_health.name="HealthLabel"
-		_health.position.y=3.05
-		_health.elite=enemy_id in ["tomb_sword","chain_jailer"]
-		add_child(_health)
-		_health.bind_health_source(self,hp,max_hp)
+	_health=preload("res://scenes/ui/enemy_health_label_3d.tscn").instantiate()
+	_health.name="HealthLabel"
+	_health.position.y=4.35 if is_boss() else 3.05
+	_health.elite=is_boss() or enemy_id in ["tomb_sword","chain_jailer"]
+	add_child(_health)
+	_health.bind_health_source(self,hp,max_hp)
 	if _target==null: _target=get_node_or_null(target_path) as Node3D
 	if reward_source_id.is_empty(): reward_source_id="l3:"+str(get_instance_id())
 	set_encounter_active(start_active)
@@ -102,6 +104,7 @@ func bind_target(target: Node3D) -> bool:
 func set_encounter_active(active: bool) -> void:
 	if is_dead(): return
 	_enabled=active and not is_dead()
+	if _enabled: show()
 	_aggro=false
 	if not active:
 		_clear_warning()
@@ -112,7 +115,9 @@ func set_encounter_active(active: bool) -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE if _enabled else Node.PROCESS_MODE_DISABLED
 func _clear_warning() -> void:
 	if not is_instance_valid(_warning): return
-	for child in _warning.get_children(): child.queue_free()
+	for child in _warning.get_children():
+		_warning.remove_child(child)
+		child.queue_free()
 func _clear_hazards() -> void:
 	if not is_inside_tree(): return
 	for hazard in get_tree().get_nodes_in_group("l3_hazards"):
@@ -121,8 +126,12 @@ func _live_target() -> bool:
 	return is_instance_valid(_target) and not _target.is_dead()
 func _can_see(point: Vector3) -> bool:
 	var a:=global_position+Vector3.UP
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,Vector3(point.x,a.y,point.z),1,[get_rid()])).is_empty()
+	var excluded: Array[RID] = [get_rid()]
+	for body in get_collision_exceptions():
+		if body is StaticBody3D: excluded.append(body.get_rid())
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,Vector3(point.x,a.y,point.z),1,excluded)).is_empty()
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_target) and _target.has_meta("arrival_protection"): return
 	_weapon_slow_remaining = maxf(0.0,_weapon_slow_remaining-delta)
 	if _weapon_slow_remaining <= 0: _weapon_slow_factor = 1.0
 	if not _enabled or is_dead(): return
@@ -147,12 +156,13 @@ func _physics_process(delta: float) -> void:
 		_tick_strike(delta)
 	elif state in [State.RECOVER,State.HURT]:
 		_remaining=maxf(0,_remaining-delta)
-		if state==State.RECOVER: _reposition()
+		if state==State.RECOVER and _duration - _remaining >= 0.6: _reposition()
 		if _remaining<=0: state=State.CHASE
 	else:
 		_pursue(delta)
 	var progress:=clampf(1.0-_remaining/maxf(_duration,0.01),0,1)
 	_visual.pose(state,progress,Vector2(velocity.x,velocity.z).length(),delta,_strike_index)
+	if state == State.CHASE: Motion.steer(self,_target.global_position,delta)
 	if enemy_id!="tomb_sword" or state!=State.STRIKE: move_and_slide()
 func _reposition() -> void:
 	# 远程敌人在收招时保持距离并横移；其他单位收招仍留反击窗口。
@@ -168,7 +178,7 @@ func _pursue(_delta: float) -> void:
 	var offset:=_target.global_position-global_position
 	offset.y=0
 	var distance:=offset.length()
-	if not _aggro and distance<18 and _can_see(_target.global_position):
+	if not _aggro and (has_meta("combat_room_key") or (distance<18 and _can_see(_target.global_position))):
 		_aggro=true
 		if not _battle: _battle=true; battle_started.emit()
 	if not _aggro: state=State.IDLE; return
@@ -178,8 +188,6 @@ func _pursue(_delta: float) -> void:
 	if is_boss() and _next_mode==1: reach=14
 	elif is_boss() and _next_mode==2: reach=5.3
 	if distance<=reach and _can_see(_target.global_position):
-		if enemy_id=="bone_spike" and distance<4:
-			velocity=-_direction*1.2
 		begin_attack()
 	else:
 		state=State.CHASE
@@ -194,7 +202,7 @@ func begin_attack(mode: int=-1) -> bool:
 	_start_attack()
 	return true
 func _start_attack() -> void:
-	# 模型蓄力提供反应时间；不绘制地面预警或攻击范围。
+	# 出手方向和范围在预警时锁定；追踪敌人的移动不会改变已标出的落点。
 	_clear_warning()
 	var offset:=_target.global_position-global_position
 	offset.y=0
@@ -202,15 +210,26 @@ func _start_attack() -> void:
 	_visual.rotation.y=atan2(-_direction.x,-_direction.z)
 	_marks.clear()
 	state=State.WINDUP
-	_duration=maxf(0.35,definition.windup*(0.85 if _phase_two else 1.0))
-	if enemy_id=="chain_jailer" and _strike_index>0: _duration=0.4
+	_duration=maxf(0.5,definition.windup*(0.85 if _phase_two else 1.0))
+	if enemy_id=="chain_jailer" and _strike_index>0: _duration=0.5
 	_remaining=_duration
+	match enemy_id:
+		"bone_axe": _disc(global_position,2.4,100)
+		"tomb_sword": Warning.show_lane(Warning.make(_warning),global_position,_direction,6.5,1.52)
+		"chain_jailer": _disc(global_position,5.1,270,0.95)
+		"bone_spike": _warn_volley(0.22,12.0)
+		"sand_king":
+			match _mode:
+				0: _disc(global_position,7.3,70)
+				1: _warn_volley(0.20,8.5)
+				2: _disc(global_position,5.6,360)
 	attack_telegraphed.emit(enemy_id,_mode,_duration)
 	var message: String=definition.name+" 蓄力"
 	if is_boss(): message=["绷带撕扯","飞行沙咒","沙王重踏"][_mode]
 	state_changed.emit(("狂暴 " if _phase_two else "")+message)
 func _begin_strike() -> void:
 	state=State.STRIKE
+	_clear_warning()
 	_duration=definition.active*(0.8 if _phase_two else 1.0)
 	_remaining=_duration
 	_strike_fired=false
@@ -342,7 +361,7 @@ func take_damage(amount: int) -> bool:
 		t.tween_callback(queue_free)
 	elif is_boss() and not _phase_two and hp<=max_hp/2:
 		_phase_two=true
-		# Phase two changes attack cadence only; every room keeps a single species.
+		# Phase two changes attack cadence only; other guards keep their existing turn order.
 		state_changed.emit("沙王狂暴 · 攻击与收招加速")
 	elif _stagger_on_hit():
 		state=State.HURT
@@ -354,11 +373,21 @@ func take_damage(amount: int) -> bool:
 func _stagger_on_hit() -> bool:
 	return not is_boss() and enemy_id!="tomb_sword" and state in [State.IDLE,State.CHASE]
 
-## 主分支第四关观测站的机关行进标记仍调用此方法。
-## 第三关普通攻击不调用它，不会生成预警或攻击范围。
+func _warn_volley(step: float, speed: float) -> void:
+	for i in 3:
+		var aim := _direction.rotated(Vector3.UP,(i-1)*step)
+		var start := global_position + Vector3.UP * Collision.PROJECTILE_HEIGHT
+		var query := PhysicsRayQueryParameters3D.create(start,start + aim*speed*1.7,1)
+		var exclude: Array[RID] = [get_rid()]
+		for body in get_collision_exceptions():
+			if body is StaticBody3D: exclude.append(body.get_rid())
+		query.exclude = exclude
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		Warning.show_lane(Warning.make(_warning),global_position,aim,start.distance_to(hit.get("position",query.to)),1.10)
+
 func _disc(at: Vector3, radius: float, degrees: float, inner := 0.0) -> void:
 	var node:=MeshInstance3D.new()
 	node.mesh=FX.sector(radius,degrees,inner)
 	_warning.add_child(node)
-	node.global_position=at+Vector3.UP*0.05
+	node.global_position=at+Vector3.UP*0.12
 	node.rotation.y=atan2(-_direction.x,-_direction.z)

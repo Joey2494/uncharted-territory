@@ -179,10 +179,12 @@ func _candelabrum(at: Vector3) -> void:
 func _process(delta: float) -> void:
 	clock += delta
 	for i in candles.size():
+		candles[i].visible = candles[i].global_position.distance_squared_to(world.player.global_position)<20.*20.
+		if not candles[i].visible: continue
 		var target := 1.35 + .065*sin(clock*3.1+i*2.7) + .025*sin(clock*8.3+i)
 		if _absorbing and candles[i].position.z < -85: target *= .48
 		candles[i].light_energy = lerpf(candles[i].light_energy,target,1-exp(-delta*4))
-	if not is_instance_valid(crown_fx): return
+	if not is_instance_valid(crown_fx) or not crown_fx.is_visible_in_tree(): return
 	# Expand the dark core inside the coronet only during its existing draw phase.
 	var size := 0.68 if _absorbing else 0.42
 	umbra.scale = umbra.scale.lerp(Vector3(size,size*0.82,size),1.0-exp(-delta*5.5))

@@ -33,6 +33,7 @@ func enter_cave(id: String) -> void:
 	if not await arrive(LEVEL): return
 	current_scene._on_run_started()
 	bind_run()
+	await frames(5)
 	player._invulnerability_remaining = 0.
 	check(player.character_id==id and not player.is_invulnerable(),"关闭流程测试保护 "+id)
 	conflict=world.conflict
@@ -44,7 +45,12 @@ func enter_cave(id: String) -> void:
 	conflict.steal()
 	elder=conflict.rivals.front()
 	elder.set_physics_process(false)
+	for unit in conflict.rivals.duplicate():
+		if unit!=elder: check(unit.take_damage(999),"回放测试单独保留影主")
 	await frames(4)
+	for i in 90:
+		if not player.has_meta("arrival_protection"): break
+		await frames(1)
 	check(elder.is_encounter_active() and elder.hp==18 and world.current=="F","正式 F 影主回音洞")
 	check(conflict.last_strike.is_empty(),"开场没有攻击记录")
 
@@ -63,7 +69,9 @@ func borrow(expected: String, shoot_during_windup := false) -> void:
 		check(weapon.try_attack() and conflict.last_strike==Echo.BOLT,"蓄势中改用普攻")
 	elder._physics_process(elder._remaining)
 	check(conflict.echo>0. and conflict.mirror.visible and conflict.mirror.kind==expected,"回放锁定 "+expected)
-	check(host._hud.item_message.text.begins_with("借影"),"借影预警立即显示")
+	var warning:Label=host.get_node("QuestGuidance")._aux
+	var title:String={Echo.GRAVITY:"借影还印",Echo.COUNTER:"借影反击",Echo.BOLT:"借影还弹",Echo.SLASH:"借影还斩"}[expected]
+	check(warning.is_visible_in_tree() and warning.text.begins_with(title),"战斗提示栏立即显示本次预警 "+title)
 
 func imprint() -> void:
 	check(skill.try_activate(true),"按住 L 瞄准")
@@ -166,7 +174,7 @@ func counter() -> void:
 	stand(Vector2.DOWN*1.86)
 	skill.cooldown_remaining=0.
 	check(skill.try_activate(),"等待举盾自然结束")
-	await frames(76)
+	await frames(246)
 	check(conflict.last_strike==Echo.COUNTER and released.size()==2,"举盾到期只反击一次")
 	borrow(Echo.COUNTER)
 	await frames(6)

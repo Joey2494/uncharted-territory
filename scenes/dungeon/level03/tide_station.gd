@@ -1,6 +1,7 @@
 extends Node3D
 ## 通过共享背包的最近交互选择接入 E 键，沿途碰撞同时阻断隔墙操作。
 
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const REACH := 1.85
 
 var action: StringName
@@ -10,6 +11,7 @@ var level: Node3D
 
 func _ready() -> void:
 	add_to_group("world_interactables")
+	if action in [&"badge", &"shutter"]: add_to_group("combat_story_interaction")
 
 
 func can_interact(player: CharacterBody3D) -> bool:
@@ -34,7 +36,7 @@ func can_interact(player: CharacterBody3D) -> bool:
 func get_interaction_prompt() -> String:
 	if action == &"reset":
 		return level.get_reset_prompt()
-	return "[E] " + caption
+	return "[" + Keys.key("interact") + "] " + caption
 
 
 func try_interact(player: CharacterBody3D) -> bool:

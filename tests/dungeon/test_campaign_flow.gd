@@ -47,8 +47,11 @@ func pause_host(host: Node) -> bool:
 
 func go(player: CharacterBody3D, point: Vector3) -> void:
 	player.global_position = point
-	for i in 6:
+	for i in 6: await physics_frame
+	for i in 90:
+		if not player.has_meta("arrival_protection"): break
 		await physics_frame
+	await physics_frame
 
 func defeat(map: Node, paths: Array) -> void:
 	for path in paths:
@@ -148,15 +151,15 @@ func run() -> void:
 	check(player.get_node("ItemInventory").potion_count == 2, "值房与第一关结算的药剂随永久背包进入第二关")
 	await checkpoint("06_second_started")
 	await go(player, map.get_node("Regions/Hub").global_position + Vector3.UP * 0.05)
-	await defeat(map, ["Enemies/Hub1", "Enemies/Hub2"])
+	await defeat(map, ["Enemies/Hub1", "Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Relay").global_position + Vector3.UP * 0.05)
-	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2"])
+	await defeat(map, ["Enemies/Relay1", "Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
 	await reconnect(second)
 	check(map.relay_activated, "按 E 真正启动导能核心")
 	await create_timer(1.1).timeout
 	await go(player, map.get_node("Regions/Antechamber").global_position + Vector3.UP * 0.05)
-	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
+	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3", "Enemies/Antechamber4"])
 	await create_timer(1.1).timeout
 	check(not map.get_node("Gates/AntechamberNorth").is_open(), "清除前厅敌人后缺调度单不得入内")
 	await console_at(second,map.dispatch.terminal)
@@ -259,12 +262,12 @@ func journal_roundtrip(host: Node,desk: CanvasLayer,id: String) -> void:
 	var tab: Button
 	var bounds:=Rect2(Vector2.ZERO,desk.desk.size)
 	for widget in desk.desk.get_children():
-		if widget is Button and widget.text.contains("Tab"): tab=widget
+		if widget is Button and widget.text.contains("手记"): tab=widget
 		if widget is Label or widget is Button:
 			check(bounds.encloses(widget.get_rect()),"机关面板内完整显示 "+widget.text)
-	preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_TAB)
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_N)
 	await process_frame
-	check(host._story.reader.is_open() and paused,"工作台 Tab 翻手记 "+id)
+	check(host._story.reader.is_open() and paused,"工作台 N 翻手记 "+id)
 	if host._story.reader.is_open(): host._story.reader.close()
 	await process_frame
 	check(paused and desk.visible and draft==desk.settings,"手记返回机关保持草稿并暂停 "+id)
@@ -288,9 +291,12 @@ func watch_order(host: Node, mistake: bool) -> void:
 		await console_at(host,watch.station)
 	await choice(host,1 if mistake else 0)
 	if mistake:
+		check(not watch.patrol and watch.station.enabled, "答错口令不刷怪，可再次核对")
+		await console_at(host,watch.station)
+		await choice(host,3)
 		await go(host._player,Vector3(0,0.05,-21))
-		check(watch.patrol and world.get_node("MeleeEnemy").can_process(),"先说灯安触发巡守战")
-		await defeat(world,["MeleeEnemy"])
+		check(watch.patrol and world.get_node("MeleeEnemy").can_process(),"主动挑战触发巡守战")
+		await defeat(world,["MeleeEnemy", "Patrol2", "Patrol3", "Patrol4"])
 	check(world._progress.is_complete(&"l1_badge"),"腰牌已取得")
 	await create_timer(1.1).timeout
 	check(world.get_node("Gates/CourtyardGate").is_open() and not world.get_node("Gates/OrderGate").is_open(),"腰牌仅开东门")
@@ -362,7 +368,7 @@ func ticket_and_switch(host: Node) -> void:
 	check(run.ticket and world.get_node("Gates/Transfer").is_open() and not world.get_node("Gates/AntechamberNorth").is_open(), "持票开 H 到 D，仍须扳岔")
 	if not world.progress.is_complete(world.ANTECHAMBER):
 		await go(host._player,Vector3(9,0.05,-45))
-		await defeat(world,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3"])
+		await defeat(world,["Enemies/Antechamber1","Enemies/Antechamber2","Enemies/Antechamber3", "Enemies/Antechamber4"])
 	await console_at(host,run.terminal,Vector3(0.9,0.05,0))
 	check(run.pushing and not run.checked,"错岔滑出空车")
 	check(run.get("empty_track")==-1,"全关只撞分流前拦木，不能从未开轨道滑出")

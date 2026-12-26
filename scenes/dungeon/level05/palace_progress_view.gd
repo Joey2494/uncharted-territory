@@ -1,4 +1,5 @@
 extends RefCounted
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 只读第五关状态。与共享任务栏、地图和结算同步，不在 UI 中解锁机关。
 
 const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
@@ -6,13 +7,13 @@ const Layout = preload("res://scenes/dungeon/level05/sunken_city_layout.gd")
 static func objectives(world: Node3D) -> Dictionary:
 	var tasks: Array[Dictionary] = [
 		_battle(world, &"B", "清除前庭的宫灯侍女", "从搜救碑向北进入前庭，留意她举灯夺能。"),
-		_task("lamp", "点亮前庭宫灯", "走近宫灯按 E，清场并点灯后开放东西两路。", world.lamp_lit, world.STATIONS[&"lamp"][0], "沉城前庭"),
+		_task("lamp", "点亮前庭宫灯", "走近宫灯按 " + Keys.key("interact") + "，清场并点灯后开放东西两路。", world.lamp_lit, world.STATIONS[&"lamp"][0], "沉城前庭"),
 		_task("score","去东侧救援龛翻看侍从日记","沿东侍从廊的帷影找到救援龛，读完日记即收录灯谱。西路宴厅可选。",world.ritual.score,Vector2(27.9,-.12),"救援龛"),
 		_rehearse(world.lesson, "echo_lesson", "让残影和你一起传烛"),
 		_rehearse(world.trial, "echo_ritual", "开宴，让残影留在宴案"),
 		_battle(world, &"K", "清除祭灯所的宫卫和冠影", "%s侧已传来礼火。用它补亮入口西侧的灯可驱散冠影。" % world.trial.lit_side()),
 		_task("royal_score","寝殿 · 压下四盏暗灯" if world.ritual.board.locked() else "寝殿 · 两拍残影接力点灯","对照手记中的侍从日记，真人和残影须各守一侧。五灯锁定后压下暗灯熄火栓。",world.ritual.done(),Vector2(0,-71.6),"寝殿"),
-		_battle(world, &"G", "击败无光之王", "国王会吸走两侧宫灯的光。双灯同亮时，攻击王冠可造成双倍伤害。"),
+		_battle(world, &"G", "击碎王座前的日蚀王冠", "只打金框内的王冠。到南侧两盏宫灯旁按 " + Keys.key("interact") + " 补灯，双灯同亮时伤害翻倍。"),
 		_task("verdict", "调查碎裂的日蚀冠", "走近王座右侧的碎冠，听国王和白鸦说完。", world.revelation_confirmed, world.STATIONS[&"verdict"][0], "王座厅"),
 		_task("exit", "沿引管进入夜炉地缝", "王座北门开启后，循着仍在流动的光离开。", world.finished, Rect2(Layout.ROOMS[&"H"]).get_center(), "夜炉地缝"),
 	]
@@ -91,7 +92,7 @@ static func _task(id: String, title: String, detail: String, done: bool, point: 
 
 static func _rehearse(board: RefCounted, id: String, title: String) -> Dictionary:
 	var plan: Dictionary = board.plan
-	var detail: String = "从「%s」起步。沿铜纹行走，站上地印按 E。" % plan.names[0]
+	var detail: String = "从「%s」起步。沿铜纹行走，站上地印按 %s。" % [plan.names[0],Keys.key("interact")]
 	var point: Vector2 = plan.points[0]
 	if not board.history.is_empty():
 		detail = board.status_text()

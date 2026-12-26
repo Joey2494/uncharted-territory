@@ -22,7 +22,10 @@ func run() -> void:
 	track(player,Vector2(0,0),Vector2(0,-26))
 	track(player,Vector2(0,-23),Vector2(15,-23),true)
 	track(player,Vector2(0,-23),Vector2(0,-40),true)
-	await watch_order(first,false)
+	if "--retry" in OS.get_cmdline_user_args():
+		await watch_order(first,true)
+	else:
+		await watch_order(first,false)
 	track(player,Vector2(0,-23),Vector2(21,-23))
 	track(player,Vector2(0,-23),Vector2(0,-41))
 	track(player,Vector2(0,-23),Vector2(-22,-23))
@@ -51,16 +54,18 @@ func run() -> void:
 	world = host._dungeon
 	player = host._player
 	await go(player,Vector3(0,0.05,-26))
-	await defeat(world,["Enemies/Hub1","Enemies/Hub2"])
+	await defeat(world,["Enemies/Hub1","Enemies/Hub2", "Enemies/Hub3", "Enemies/Hub4"])
 	await create_timer(1.1).timeout
 	await console_at(host,world.get_node("Devices/WestPanel"))
 	check(world.dispatch.sign_read and host._story.has_evidence("cave_plate"),"翻开供电牌并收录留言")
 	await go(player,Vector3(28,0.05,-26))
-	await defeat(world,["Enemies/Relay1","Enemies/Relay2"])
+	await defeat(world,["Enemies/Relay1","Enemies/Relay2", "Enemies/Relay3", "Enemies/Relay4"])
 	await reconnect(host)
 	await create_timer(1.1).timeout
 	track(player,Vector2(28,-30),Vector2(28,-45))
 	track(player,Vector2(28,-45),Vector2(18,-45))
+	# 从西侧回环进入前厅时，最近的存档点应为刚经过的 B。
+	if "--retry" in OS.get_cmdline_user_args(): await go(player,Vector3(0,0.05,-26))
 	await assay(host)
 	track(player,Vector2(-34,-29),Vector2(-34,-50))
 	track(player,Vector2(-32,-52),Vector2(-23,-52),true)
@@ -124,3 +129,31 @@ func snapshot(which: String) -> void:
 	for frame in 5: await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	image.save_png(OS.get_environment("APPDATA")+"/"+which+".png")
+
+# 在激活真实遭遇后阵亡，核对按钮承诺的房名、重生坐标和缓冲结束后的存档。
+func defeat(map: Node, paths: Array) -> void:
+	if "--retry" in OS.get_cmdline_user_args() and paths[0] in ["MeleeEnemy","Enemies/Relay1","Enemies/Antechamber1"]:
+		var host: Node = map.get_parent()
+		var player: CharacterBody3D = host._player
+		var safety: Node = host._safety
+		var fighting_at := player.global_position
+		var point: Vector3 = safety.checkpoint
+		var label: String = safety.checkpoint_name
+		check(label.begins_with("B ") and safety.is_combat(),"从 B 存档点进入战斗 " + paths[0])
+		for attempt in 2:
+			player._invulnerability_remaining = 0.0
+			player.take_damage(9999)
+			for frame in 300:
+				if host.get_run_state() == host.RunState.REVIVE: break
+				await physics_frame
+			check(host.get_run_state() == host.RunState.REVIVE,"真实阵亡后可重试")
+			if host.get_run_state() != host.RunState.REVIVE: return
+			var choice_text: Label = host._revive.panel.get_node("Center/Card/Padding/Content/Description")
+			check(choice_text.text.contains(label),"重试提示显示最近的存档名")
+			host._revive.abandon_button.pressed.emit()
+			check(player.global_position.distance_to(point) < 0.1,"回到已记录的坐标 "+label)
+			for frame in 85: await physics_frame
+			check(safety.room_label == label and safety.checkpoint_name == label,"过门保护结束仍在原存档房")
+			await go(player,fighting_at)
+			check(safety.is_combat(),"可重新进入遭遇")
+	await super.defeat(map,paths)

@@ -11,8 +11,8 @@ func check(ok: bool, label: String) -> void:
 func frames(n := 8) -> void:
 	for i in n: await physics_frame
 func _initialize() -> void:
-	P.override_path = "res://.review/upgrade-campaign.cfg"
-	Progress.override_path = "res://.review/upgrade-campaign-progress.cfg"
+	P.override_path = "res://.godot/upgrade-campaign.cfg"
+	Progress.override_path = "res://.godot/upgrade-campaign-progress.cfg"
 	run.call_deferred()
 func capture(label: String) -> void:
 	if "--capture" not in OS.get_cmdline_user_args(): return
@@ -42,14 +42,14 @@ func run() -> void:
 	await frames()
 	ui._jump_to(growth)
 	check(ui.visible and not host._start_screen.visible,"real menu upgrade entry")
-	check(growth.tabs.get_tab_count() == 2 and growth.buttons.size() == 5,"Tang cards show real attribute and weapon tabs")
+	check(growth.tabs.get_tab_count() == 2 and growth.attribute_editor.rows.size() == 4 and growth.buttons.size()==2,"four attributes and two equipped weapons")
 	await capture("upgrade-characters")
-	check(growth.request_upgrade("attributes","hp"),"real attribute card requests confirmation")
-	check(service.confirmation.visible and P.coins == 1000,"confirmation before charge")
-	check(not growth.request_upgrade("attributes","hp"),"duplicate click blocked")
+	var editor := growth.attribute_editor as Node
+	editor.rows.hp.plus.pressed.emit()
+	check(editor.total_cost()==30 and not editor.confirm.disabled and P.coins==1000,"确认之前只更新草稿")
 	await capture("upgrade-confirm")
-	service.confirmation.hide()
-	service._confirm()
+	editor.confirm.pressed.emit()
+	check(editor.confirm.disabled,"提交后禁止重复确认")
 	await frames()
 	check(P.coins == 970 and host._player.hp == 11 and host._hud.hp_text.text.contains("11"),"menu transaction updates HUD")
 	check(growth.snapshot.attributes[0].value_text.contains("Lv1"),"real snapshot refreshed")
@@ -76,7 +76,7 @@ func run() -> void:
 	# Full upgrades then launch each actual campaign with a different character.
 	P.character_upgrades = P._clean_upgrades({},true)
 	P.weapon_upgrades = P._clean_upgrades({},false)
-	for id in P.character_upgrades: P.character_upgrades[id] = {"hp":5,"energy":5,"shield":3}
+	for id in P.character_upgrades: P.character_upgrades[id] = {"hp":5,"energy":5,"shield":3,"attack":3}
 	for id in P.weapon_upgrades: P.weapon_upgrades[id] = {"level":3}
 	P.save()
 	var paths := ["res://Main.tscn","res://scenes/dungeon/Level02Run.tscn","res://scenes/dungeon/Level03Run.tscn","res://scenes/dungeon/Level04Run.tscn"]
@@ -92,7 +92,7 @@ func run() -> void:
 		var weapons = player.get_node("WeaponLoadout")
 		check(player.character_id == ids[index] and player.max_hp == [15,15,17,13][index],"campaign upgraded hp "+ids[index])
 		check(player.max_energy == [75,75,65,85][index] and player.max_shield == [5,4,5,4][index],"campaign upgraded resources")
-		check(weapons.slots[0].definition.damage == 2 and weapons.slots[1].definition.damage == 3,"both upgraded slots")
+		check(weapons.slots[0].definition.damage_percent == 10 and weapons.slots[1].definition.damage_percent == 10,"both upgraded slots")
 		check(weapons.slots[0].ammo == weapons.slots[0].definition.magazine,"starting magazine")
 		var before := P.coins
 		host._start_screen.start_requested.emit()
@@ -100,5 +100,6 @@ func run() -> void:
 		print("UPGRADE_CAMPAIGN_OK ",paths[index])
 	current_scene.queue_free()
 	await frames(2)
+	await root.get_node("MusicManager").stop_music_and_drain()
 	print("UPGRADE_CAMPAIGN: ",checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

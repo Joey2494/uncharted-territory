@@ -40,6 +40,9 @@ func enter() -> void:
 func go(point: Vector3) -> void:
 	host._player.global_position = point
 	await frames()
+	for frame in 80:
+		if not host._player.has_meta("arrival_protection") or paused: break
+		await physics_frame
 
 func use_station(id: StringName) -> void:
 	await go(world.get_node("Stations/" + String(id)).global_position + Vector3(0, 0.05, 1.1))
@@ -96,7 +99,7 @@ func run() -> void:
 	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_E)
 	await frames(3)
 	check(not world.devices._sample_high and not world._high, "沙盘可切换低潮，真实潮位不变")
-	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_TAB)
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_N)
 	await frames(3)
 	check(story.reader.is_open() and paused and not model.visible, "沙盘内可直接翻阅遗书")
 	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
@@ -146,25 +149,11 @@ func run() -> void:
 		check(host._items.try_interact_nearest(), "误撬未搜层")
 		check(world.devices._warning.playing and world.devices._warning.stream.get_length() > 0.9, "误撬伴随井下低吼")
 		await frames(8)
-	check(world.devices.misses == 3 and not world.devices.brick_open,"三次误撬提前惊醒，尚无工牌")
-	# 沙缚王对白必须来自真实战斗信号，死亡动画不得被替换。
-	await go(world.get_node("Rooms/G").global_position + Vector3(0, 0.05, 3))
-	await frames(10)
-	var boss: CharacterBody3D = world.get_campaign_boss()
-	check(boss.is_encounter_active() and boss.is_boss(), "沙缚王进入真实战斗")
-	check(lines.has("沙缚王：" + String(sand_story.CHALLENGE)), "战前对白按文档触发")
-	check(sand_story.subtitle.size.x <= 490.0 and sand_story.subtitle.get_theme_font_size("font_size") == 17, "沙缚王字幕与玩家自语同样紧凑")
-	check(boss.take_damage(999), "沙缚王真实死亡")
-	check(is_instance_valid(boss) and boss._visual.rotation.z < 0.1, "死亡当帧仍保留倒地动画起点")
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
-	await create_timer(0.28).timeout
-	check(is_instance_valid(boss) and boss._visual.rotation.z > 0.1, "倒地动画继续执行")
-	check(not world.get_node("lamp_machine").visible, "灯机不会在原有倒地动画结束前出现")
-	await create_timer(7.0).timeout
-	check(lines.has("沙缚王：" + String(sand_story.DEFEAT)), "战败对白按文档触发")
-	check(not world.get_node("lamp_machine").visible and not world.is_exit_open(), "提前击败仍需补砖，门保持关闭")
+	check(world.devices.misses == 3 and not world.devices.brick_open and not world.is_combat_active(),"三次误撬仍能安全解谜，尚无工牌")
+	check(not world.get_campaign_boss().is_encounter_active() and world.devices._tide_mark.text.contains("往上数三层"),"沙王继续休眠，水线出现刻度提示")
+	check(not world.get_node("lamp_machine").visible and not world.is_exit_open(), "误撬没有交出灯机或开放出口")
 	await go(Vector3(-5.6,0.05,-24.25))
-	check(host._items.try_interact_nearest() and world.devices.brick_open, "战后补撬第九层")
+	check(host._items.try_interact_nearest() and world.devices.brick_open, "误撬后仍能撬开第九层")
 	await frames(40)
 	check(story.inspect("half_list") and story.reader.is_open(), "搜查清单可读")
 	story.reader.close()
@@ -172,7 +161,6 @@ func run() -> void:
 
 	var site: Node3D = world.get_node("lamp_machine")
 	check(site._revealed and site.prop.has_node("AmberCore") and site.prop.has_node("LeftGrip") and site.prop.has_node("RightGrip"), "散沙后露出有双握柄与微弱金光的真实灯机")
-	check(world.has_node("BossRemains") and world.get_node("BossRemains").process_mode == Node.PROCESS_MODE_DISABLED, "沙缚王遗体保持原有倒地状态")
 	var saved_camera: Camera3D = world.get_node("Camera3D")
 	var camera_pose := saved_camera.global_transform
 	var camera_fov := saved_camera.fov
@@ -228,7 +216,7 @@ func run() -> void:
 	await create_timer(0.6).timeout
 	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self,story.reader)
 	await frames(6)
-	check(host._player.is_physics_processing() and world.get_node("Camera3D").is_processing() and story.can_inspect(), "动画结束后恢复操作与正常视角")
+	check(host._player.is_physics_processing() and world.get_node("Camera3D").is_processing(), "动画结束后恢复操作与正常视角")
 	var feedback: Array[String] = []
 	if not host._hud._feedback_active.is_empty(): feedback.append(String(host._hud._feedback_active.text))
 	for entry: Dictionary in host._hud._feedback_queue: feedback.append(String(entry.text))
@@ -237,6 +225,25 @@ func run() -> void:
 	check(story.evidence.workshop_alarm.read and story.evidence.workshop_alarm.body.contains("白鸦") and story.evidence.workshop_alarm.body.contains("黎"), "警报与白鸦的线索读完才放行")
 	check(not story.speech.spoken.has("lamp_machine"), "记忆残响不伪装成玩家自语")
 
+	# 沙缚王对白必须来自真实战斗信号，死亡动画不得被替换。
+	await go(world.get_node("Rooms/G").global_position + Vector3(0, 0.05, 3))
+	await frames(10)
+	var boss: CharacterBody3D = world.get_campaign_boss()
+	check(boss.is_encounter_active() and boss.is_boss(), "沙缚王进入真实战斗")
+	check(lines.has("沙缚王：" + String(sand_story.CHALLENGE)), "战前对白按文档触发")
+	check(sand_story.subtitle.size.x <= 490.0 and sand_story.subtitle.get_theme_font_size("font_size") == 17, "沙缚王字幕与玩家自语同样紧凑")
+	for i in [2,3,4]:
+		check(world.get_node("Enemies/G_Guard%d" % i).take_damage(999), "清除沙王的混编守卫")
+	check(boss.take_damage(999), "沙缚王真实死亡")
+	check(is_instance_valid(boss) and boss._visual.rotation.z < 0.1, "死亡当帧仍保留倒地动画起点")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	await create_timer(0.28).timeout
+	check(is_instance_valid(boss) and boss._visual.rotation.z > 0.1, "倒地动画继续执行")
+	check(not world.get_node("lamp_machine").visible, "倒地动画不重复生成已交付的灯机")
+	await create_timer(7.0).timeout
+	check(lines.has("沙缚王：" + String(sand_story.DEFEAT)), "战败对白按文档触发")
+	check(world.has_node("BossRemains") and world.get_node("BossRemains").process_mode == Node.PROCESS_MODE_DISABLED, "沙缚王遗体保持原有倒地状态")
+	check(story.can_inspect(), "战后恢复手记与调查操作")
 	await frames(65)
 	await go(world.get_node("Rooms/J").global_position)
 	await frames(12)

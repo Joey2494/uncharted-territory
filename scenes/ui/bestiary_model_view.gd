@@ -77,7 +77,10 @@ func show_model(key: String, silhouette: bool) -> bool:
 		pivot.remove_child(old)
 		old.queue_free()
 	model = null
-	_front_yaw = DATA.FRONT_YAWS.get(key, PI)
+	var id := key.trim_prefix("campaign:")
+	# KayKit rigs face +Z. Native creatures and dungeon models face -Z.
+	var front := 0.0 if id in ["ruin_guard","gatekeeper"] else float(DATA.FRONT_YAWS.get(id, PI))
+	_front_yaw = front + deg_to_rad(18)
 	_reset_pose()
 	if key.begins_with("campaign:"):
 		model = CATALOG.create_model(key.trim_prefix("campaign:"))
@@ -89,11 +92,12 @@ func show_model(key: String, silhouette: bool) -> bool:
 	pivot.add_child(model)
 	if portrait: model.process_mode = Node.PROCESS_MODE_DISABLED
 	# Fit the complete authored geometry, including weapons and limbs, to the stage.
-	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	var meshes := model.find_children("*", "GeometryInstance3D", true, false)
 	var bounds := AABB()
 	var first := true
-	for mesh: MeshInstance3D in meshes:
-		if mesh.mesh == null: continue
+	for mesh: GeometryInstance3D in meshes:
+		if mesh is MeshInstance3D and mesh.mesh == null: continue
+		if not (mesh is MeshInstance3D or mesh is MultiMeshInstance3D): continue
 		var box: AABB = (pivot.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
 		bounds = box if first else bounds.merge(box)
 		first = false
@@ -109,7 +113,7 @@ func show_model(key: String, silhouette: bool) -> bool:
 		var ink := StandardMaterial3D.new()
 		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		ink.albedo_color = Color.BLACK
-		for mesh: MeshInstance3D in meshes:
+		for mesh: GeometryInstance3D in meshes:
 			mesh.material_override = ink
 			mesh.material_overlay = null
 	_set_active()
