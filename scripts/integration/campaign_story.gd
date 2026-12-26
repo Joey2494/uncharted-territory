@@ -16,6 +16,10 @@ var speech: Label
 var _reading_site := ""
 const REQUIRED_STORY := ["palace_verdict", "broken_pipe", "new_pact", "sunrise"]
 var _battle_page := ""
+var _pending_battle_room := ""
+var _pending_battle_release: Callable
+var _published_battles: Dictionary = {}
+var _battle_queued_frame := -1
 var _release: Callable
 var _cinematic := false
 var chapter: RefCounted
@@ -89,7 +93,7 @@ func _trace_room(_label: String, _count: int) -> void:
 	_last_room = room
 
 func add_page(id: String, kind: String) -> void:
-	assert(not records.has(id), "Duplicate expedition record: "+id)
+	if records.has(id): return
 	records[id] = _entry(id,kind,COPY.PAGES[id][0],COPY.body(id),COPY.visual(id))
 
 func _entry(id: String, kind: String, title: String, body: String, visual: Dictionary = {}) -> Dictionary:
@@ -163,20 +167,68 @@ func can_inspect() -> bool:
 
 ## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
 func after_battle(room: String, release: Callable) -> void:
+	# Queue first. Death listeners, secondary deaths and reinforcement callbacks
+	# must finish before a page can become available.
+	if _published_battles.has(room) or not _pending_battle_room.is_empty() or not _battle_page.is_empty(): return
+	_pending_battle_room = room
+	_battle_queued_frame = Engine.get_process_frames()
+	_pending_battle_release = release
+
+func _battle_room_is_clear(room: String) -> bool:
+	match host.level_id:
+		1,2,3:
+			var encounters: Array = world._encounters.values() if host.level_id == 2 else world._encounters
+			for encounter: Node in encounters:
+				if String(encounter._room_id) != room: continue
+				if not encounter._completed or not encounter._controller.is_complete(encounter._room_id): return false
+				if encounter._controller.get_remaining_enemies(encounter._room_id) != 0: return false
+				return encounter.get_encounter_enemies().is_empty()
+			return false
+		4:
+			return world.combat.is_clear(room) and world.combat.get_encounter_enemies().is_empty()
+		5:
+			var encounter: Node = world.combat._encounters.get(StringName(room))
+			return encounter != null and encounter._cleared and encounter.living_count() == 0
+		6:
+			if world.get("cycle") != null and world.cycle.encounters.has(room):
+				var encounter: Node = world.cycle.encounters[room]
+				return encounter._cleared and encounter.living_count() == 0
+			return world.boss.is_dead() if room == "D" else ((world._platform_clear() if world.has_method("_platform_clear") else world.actors.slice(0,2).all(func(enemy): return enemy.is_dead())) if room == "C" else false)
+		7:
+			if room == "shell": return not world.in_combat()
+			if world.get("conflict") != null and not world.conflict.rivals.is_empty(): return false
+			if room == "F": return true
+			return world.boss.is_dead() if room == "D" else (world.eater.is_dead() if room == "B" else false)
+	return false
+
+func _publish_battle(room: String, release: Callable) -> void:
+	_published_battles[room] = true
 	var id := "battle_%d_%s" % [host.level_id, room]
-	if room == "l1_boss" and host._player.character_id == "iron":
-		id += "_iron"
+	if room == "l1_boss" and world.get("watch") != null:
+		if not world.watch.get("handed_over"): id += "_force"
+		if host._player.character_id == "iron": id += "_iron"
+	if evidence.get(id, {}).get("read", false):
+		if release.is_valid(): release.call()
+		return
 	read_before_release(id, release)
 
 func read_before_release(id: String, release: Callable) -> void:
+	if _battle_page == id: return
 	assert(_battle_page.is_empty())
 	_battle_page = id
 	_release = release
-	add_page(id, "paper")
+	if can_inspect(): add_page(id,"paper")
 
 func _process(_delta: float) -> void:
+	if not _pending_battle_room.is_empty() and Engine.get_process_frames() > _battle_queued_frame and _battle_room_is_clear(_pending_battle_room) and can_inspect():
+		var room := _pending_battle_room
+		var release := _pending_battle_release
+		_pending_battle_room = ""
+		_pending_battle_release = Callable()
+		_publish_battle(room, release)
 	# 等本轮死亡信号分发完毕。复活、暂停、其他读物结束后仍能接回这一页。
-	if not _battle_page.is_empty() and _reading_site.is_empty():
+	if not _battle_page.is_empty() and _reading_site.is_empty() and can_inspect():
+		if not records.has(_battle_page): add_page(_battle_page,"paper")
 		inspect(_battle_page)
 
 func inspect(id: String) -> bool:

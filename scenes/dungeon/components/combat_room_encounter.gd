@@ -115,6 +115,7 @@ var after_battle: Callable
 func _on_room_completed(room_id: StringName) -> void:
 	if room_id != _room_id or _stopped or _completed:
 		return
+	if not _controller.is_complete(room_id) or _controller.get_remaining_enemies(room_id) != 0 or not get_encounter_enemies().is_empty(): return
 	_completed = true
 	var ability := _player.get_node_or_null("CharacterAbility")
 	if ability != null:

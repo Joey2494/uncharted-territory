@@ -64,7 +64,7 @@ func get_encounter_enemies() -> Array[Node3D]:
 func living_count() -> int: return get_encounter_enemies().size()
 
 func _on_enemy_died(enemy: Node3D, generation: int) -> void:
-	if generation != _generation: return
+	if generation != _generation or not is_instance_valid(enemy) or not enemy.is_dead(): return
 	enemy_died.emit(enemy)
 	if _active and not _cleared and living_count() == 0:
 		_cleared = true
