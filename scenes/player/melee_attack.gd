@@ -160,6 +160,7 @@ func _detect_hits() -> void:
 		var ray := PhysicsRayQueryParameters3D.create(
 			ray_start, ray_end, obstruction_collision_mask, [attacker.get_rid()]
 		)
+		ray.hit_from_inside = true
 		var obstruction := space.intersect_ray(ray)
 		# 可碎掩体既是世界遮挡也是可攻击目标。剑可击中先碰到的箱面。
 		if not obstruction.is_empty() and obstruction.collider != receiver:

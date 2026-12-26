@@ -58,7 +58,7 @@ func build(world:Node) -> void:
 		encounters[key] = enc
 		var def := {"id":"slag_beast","position":Vector3(0,.04,-12.45),"hp":9,"damage":1} if g else {"id":"charred_knight","position":Vector3(21,.04,18),"hp":29,"damage":3}
 		var roster:=[def]
-		var positions:=[Vector2(-5,-15),Vector2(5,-15),Vector2(-5,-8)] if g else [Vector2(16,20),Vector2(26,20),Vector2(26,14)]
+		var positions:=[Vector2(-5,-15),Vector2(5,-15),Vector2(-5,-8)] if g else [Vector2(16,20),Vector2(24,20),Vector2(26,14)]
 		for i in positions.size():
 			roster.append({"id":"slag_beast" if not g and i==1 else "night_smith","position":w.pos(positions[i],.04),"hp":3,"damage":1,"support":true})
 		enc.prepare(roster,"forge_"+key)

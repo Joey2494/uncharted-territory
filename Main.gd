@@ -482,13 +482,13 @@ func _on_restart_requested() -> void:
 
 
 func restart_run() -> bool:
-	if _run_state == RunState.REVIVE and not _transition_queued:
-		return _safety.retry()
-	if _transition_queued or _run_state not in [RunState.PAUSED, RunState.DEAD, RunState.VICTORY]:
+	if _transition_queued or _run_state not in [RunState.PAUSED, RunState.DEAD, RunState.VICTORY, RunState.REVIVE]:
 		return false
-	if _run_state in [RunState.VICTORY,RunState.DEAD] or practice_run:
-		return request_scene_change("", {"character_id": _player.character_id, "start_run": true})
-	return request_scene_change("")
+	if _run_state == RunState.REVIVE:
+		if not _revive._request.is_empty(): return false
+		_revive.abandon()
+		if _run_state != RunState.DEAD: return false
+	return request_scene_change("", {"character_id": _player.character_id, "start_run": true})
 
 
 ## Settlement starts a fresh run with the live character; progress stays in the session.

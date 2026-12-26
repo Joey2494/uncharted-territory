@@ -298,7 +298,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -1
 	if _attack_phase == 0 and _control <= 0: Motion.steer(self,_target.global_position,delta)
 	move_and_slide()
-	global_position = _clamp(global_position)
+	# Actual room walls delimit movement. The smaller attack-placement rectangle
+	# used to pull guards back every frame, leaving players safe along wide walls.
+	global_position.y = arena_center.y + 0.05
 	if enemy_id != "raven_roost" and direction.length() > 0.01 and _attack_phase == 0: _visual.rotation.y = atan2(-direction.x, -direction.z)
 	var pose_state: int = [0, 2, 3, 4][_attack_phase]
 	var duration: float = [1.0, definition.windup, definition.active, definition.recovery][_attack_phase]

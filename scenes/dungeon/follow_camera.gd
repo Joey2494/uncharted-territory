@@ -240,7 +240,7 @@ func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 			var id: int = mesh.get_instance_id()
 			if not _faded_meshes.has(id): _remember_occluder(mesh)
 			quick[id] = true
-			blocked[id] = 0.7
+			blocked[id] = 1.0
 	var start := get_camera_transform().origin
 	var space := get_world_3d().direct_space_state
 	for point in points:
@@ -256,7 +256,7 @@ func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 			excluded.append(body.get_rid())
 			for mesh in body.find_children("*", "MeshInstance3D", true, false):
 				var id: int = mesh.get_instance_id()
-				blocked[id] = 0.7
+				blocked[id] = maxf(blocked.get(id,0.0),0.7)
 				if not _faded_meshes.has(id):
 					_remember_occluder(mesh)
 	_visual_obstacles(points,blocked)
@@ -267,7 +267,8 @@ func _fade_occluders(points: PackedVector3Array, delta: float) -> void:
 			continue
 		var entry: Dictionary = _faded_meshes[id]
 		var duration := 0.2 if quick.has(id) else 0.3
-		entry.fade = move_toward(entry.fade,blocked.get(id,0.0),delta*0.7/duration)
+		var amount := 1.0 if quick.has(id) else 0.7
+		entry.fade = move_toward(entry.fade,blocked.get(id,0.0),delta*amount/duration)
 		if entry.fade < 0.001:
 			mesh.material_override = entry.original_material
 			_faded_meshes.erase(id)

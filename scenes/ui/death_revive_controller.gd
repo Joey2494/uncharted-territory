@@ -56,7 +56,7 @@ func get_card_count() -> int:
 func show_choice() -> void:
 	_request = ""
 	feedback.text = ""
-	panel.get_node("Center/Card/Padding/Content/Description").text = "重新开始将返回存档点「%s」。使用复活卡可原地继续。" % host._safety.checkpoint_name
+	panel.get_node("Center/Card/Padding/Content/Description").text = "重新开始将从本关入口重新挑战，重置本关探索和机关进度。使用复活卡可原地继续。"
 	_update_buttons()
 	panel.total_rooms = host._hud.total_rooms
 	panel.set_room_index(host._death_room_index)

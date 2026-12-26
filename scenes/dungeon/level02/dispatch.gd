@@ -7,6 +7,9 @@ const VAULT := Vector3(-34,0,-55)
 const TICKET := Vector3(14,0,-51.5)
 const BRAKE := Vector3(16.65,0,-65)
 const RAIL_X := [9.8,14.0,18.2]
+const SWITCH_Z := -42.4
+const SWITCH_VIEW_ENTER := 5.0
+const SWITCH_VIEW_EXIT := 6.2
 const GUIDE := "← 西侧回环返回 B 中庭，前往 G 岩芯勘验室，再到 H 档案区取 103 号调度单。"
 var world: Node3D
 var story: Node
@@ -25,8 +28,10 @@ var switch_points: Array[Node3D] = []
 var rods: Array[Node3D] = []
 var signals: Array[Label3D] = []
 var outlines: Array[StandardMaterial3D] = []
-var switch_prompt: Label3D
+var switch_bases: Array[MeshInstance3D] = []
 var _wall: StaticBody3D
+var _foreground_walls: Array[Node3D] = []
+var _switch_view_active := false
 var switches := [false,false,false]
 var checked := false
 var terminal: Node3D
@@ -211,9 +216,11 @@ func _rail(cx: float, z: float, length: float, tint: Color) -> void:
 
 func _setup_switches() -> void:
 	_wall = world.get_node("Regions/Antechamber/Geometry/Walls/SouthWall")
-	switch_prompt = Fit.tag(self, Vector3.ZERO, "")
-	switch_prompt.no_depth_test = true
-	switch_prompt.hide()
+	_foreground_walls.append(_wall)
+	# Neighbouring cave roofs extend beyond their collision boxes and cover these switches.
+	for region in ["Hub","Relay"]:
+		for wall: Node3D in world.get_node("Regions/"+region+"/Geometry/Walls").get_children():
+			if String(wall.name).begins_with("North"): _foreground_walls.append(wall)
 	for i in 3:
 		var cx: float = RAIL_X[i]
 		_rail(cx,-45,9.7,Color("a48e71") if i == 0 else Color("859091"))
@@ -233,10 +240,13 @@ func _setup_switches() -> void:
 					if k%3 == 1:
 						var arrow := Fit.bar(self,Vector3(cx+dx*0.42,0.28,z),Vector3(0.085,0.045,0.76),Fit.GOLD if i == 1 else Color("ae8468"),0.5)
 						arrow.rotation.y = signf(dx)*(0.76 if i==1 else -0.76)
-		var post := Fit.post(self,Vector3(cx,0,-40.1),"扳动 %d 号岔"%(i+1),_toggle.bind(i),1.9)
+		var post := Fit.post(self,Vector3(cx,0,SWITCH_Z),"扳动 %d 号岔\n当前：关闭 → 接通"%(i+1),_toggle.bind(i),2.15)
+		post.set_meta(&"interaction_anchor",Vector3(0,4.5,0))
 		post.enabled = false
 		switch_points.append(post)
+		switch_bases.append(Fit.disc(post,Vector3(0,0.08,0),0.64,0.055,Fit.GOLD,0.35))
 		var rod := _lever(post)
+		rod.scale = Vector3.ONE*1.25
 		rods.append(rod)
 		var rim := StandardMaterial3D.new()
 		rim.cull_mode = BaseMaterial3D.CULL_FRONT
@@ -246,7 +256,8 @@ func _setup_switches() -> void:
 		rim.albedo_color = Fit.GOLD
 		outlines.append(rim)
 		for part: MeshInstance3D in rod.get_children(): part.material_override.next_pass = rim
-		signals.append(Fit.tag(post,Vector3(0,1.65,0),"%d 号 · 关"%(i+1)))
+		signals.append(Fit.tag(post,Vector3(0,2.9,0),"%d 号岔\n已关闭"%(i+1)))
+		signals[i].font_size = 36
 		signals[i].no_depth_test = true
 		signals[i].modulate = Fit.GOLD
 		Fit.tag(self,Vector3(cx,1.53,-48.6),["厚灰未动","深刹痕 ↑","拖痕 ↓"][i])
@@ -287,9 +298,13 @@ func _toggle(index: int) -> void:
 	switches[index] = not switches[index]
 	var on: bool = switches[index]
 	rods[index].create_tween().tween_property(rods[index],"rotation:z",-0.54 if on else 0.54,0.24)
-	signals[index].text = "%d 号 · %s"%[index+1,"开" if on else "关"]
+	signals[index].text = "%d 号岔\n%s"%[index+1,"已接通" if on else "已关闭"]
 	signals[index].modulate = Fit.GREEN if on else Fit.GOLD
 	outlines[index].albedo_color = signals[index].modulate
+	switch_points[index].label = "扳动 %d 号岔\n当前：%s → %s"%[index+1,"接通" if on else "关闭","关闭" if on else "接通"]
+	var base := switch_bases[index].material_override as StandardMaterial3D
+	base.albedo_color = signals[index].modulate
+	base.emission = signals[index].modulate
 	world.feedback.emit("在北门前按 %s 核验。出库轨道上应该留着向外的深刹痕。" % Keys.key("interact"))
 
 func _verify() -> void:
@@ -386,19 +401,25 @@ func _update_switch_view() -> void:
 	var near := false
 	var selected := -1
 	var at: Vector3 = world.player.global_position
+	var radius := SWITCH_VIEW_EXIT if _switch_view_active else SWITCH_VIEW_ENTER
 	for i in switch_points.size():
 		var post := switch_points[i]
-		if post.global_position.distance_squared_to(at) > 9.0: continue
+		if post.global_position.distance_squared_to(at) > radius*radius: continue
 		near = true
 		if post.can_interact(world.player): selected = i
-	if near and not _wall.is_in_group("mine_switch_foreground"):
-		_wall.add_to_group("mine_switch_foreground")
-	elif not near and _wall.is_in_group("mine_switch_foreground"):
-		_wall.remove_from_group("mine_switch_foreground")
-	switch_prompt.visible = selected >= 0
-	if selected >= 0:
-		switch_prompt.global_position = at + Vector3.UP * 3.0
-		switch_prompt.text = switch_points[selected].get_interaction_prompt()
+	_switch_view_active = near
+	for wall in _foreground_walls:
+		if near and not wall.is_in_group("mine_switch_foreground"):
+			wall.add_to_group("mine_switch_foreground")
+		elif not near and wall.is_in_group("mine_switch_foreground"):
+			wall.remove_from_group("mine_switch_foreground")
+	var camera := get_viewport().get_camera_3d()
+	if camera == null: return
+	var viewport_height := maxf(get_viewport().get_visible_rect().size.y,1.0)
+	for i in signals.size():
+		var depth: float = -(camera.get_camera_transform().affine_inverse()*signals[i].global_position).z
+		var pixels := 20.0 if i==selected else 18.0
+		signals[i].pixel_size = pixels*2.0*maxf(depth,camera.near)*tan(deg_to_rad(camera.fov)*0.5)/(viewport_height*signals[i].font_size)
 
 func _launch() -> void:
 	if not checked or not brake.enabled or not is_instance_valid(world.boss) or world.boss.is_dead(): return

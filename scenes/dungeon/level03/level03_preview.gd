@@ -394,12 +394,13 @@ func _create_barriers() -> void:
 		barrier.rotation.y = PI / 2.0 if entry[1] else 0.0
 		barrier.collision_mask = 0
 		$Barriers.add_child(barrier)
-		_layout.add_shape(barrier, Vector3(5, 2.8, 0.35), Vector3.UP * 1.4)
+		# Overlap each jamb by 8 cm: coincident edges can leak rays at rotated joints.
+		_layout.add_shape(barrier, Vector3(5.16, 2.8, 0.35), Vector3.UP * 1.4)
 		var view := Node3D.new()
 		view.name = "View"
 		barrier.add_child(view)
 		var color := Color("267394") if id in Layout.LOW_ROUTES + Layout.HIGH_ROUTES else Color("835646")
-		_layout.box(view, Vector3(0, 1.1, 0), Vector3(5, 0.23, 0.24), color)
+		_layout.box(view, Vector3(0, 1.1, 0), Vector3(5.16, 0.23, 0.24), color)
 		for x in [-2.4, -1.2, 0.0, 1.2, 2.4]:
 			_layout.box(view, Vector3(x, 0.75, 0), Vector3(0.14, 1.5, 0.28), color)
 		_layout.label(view, entry[2], Vector3(0, 1.85, 0), Color("fff1c7"))

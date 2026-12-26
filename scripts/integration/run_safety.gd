@@ -1,7 +1,6 @@
 extends CanvasLayer
-## A checkpoint belongs to this live expedition. Don't replay rewards or restore an
-## old wallet. Revival cards remain the only way to stand up on the spot.
-const BLACK := 0.4
+## Room entry grants a brief grace period without obscuring play or stopping movement.
+## Restarting reloads the level; revival cards restore the actor in place.
 const GRACE := 0.8
 const STOPS := {1:"ABCH", 2:"ABCD", 3:"ABDI", 4:"ACEH", 5:"ABDN", 6:"AHCI", 7:"AFCG"}
 const CASTLE := {"EntranceHall":"A","Crossroads":"B","DutyRoom":"C","BossArena":"D","ExitChamber":"E","SupplyChamber":"F","HiddenRewardRoom":"G","CourtPassage":"H"}
@@ -19,7 +18,6 @@ var remaining := 0.0
 var _frozen := {}
 var _pending := ""
 var _was_fighting := false
-var _player_mode: int
 var _lessons: Array[String] = []
 var _seen := {}
 var _gold := 0
@@ -102,37 +100,9 @@ func _save() -> void:
 	checkpoint_name = room_label if not room_label.is_empty() else "关卡入口"
 	_pending = ""
 
-func retry() -> bool:
-	if not host._revive._request.is_empty() or not player.can_revive(): return false
-	var point := checkpoint
-	if world.has_method("retry_checkpoint"): point = world.retry_checkpoint(checkpoint)
-	player.global_position = point
-	if not player.revive(-1,0.0): return false
-	player.energy = player.max_energy
-	player.energy_changed.emit(player.energy,player.max_energy)
-	host._revive.panel.hide()
-	host._restore_boss_bar = false
-	host._on_revival_confirmed()
-	_was_fighting = false
-	room = ""
-	_pending = ""
-	if host.level_id == 4 and world.layout.room_at(point) == "":
-		# 桥面没有房号。沿用来路，下一次进入战斗房仍要触发入场保护。
-		room = checkpoint_name.left(1)
-		room_label = room + " " + str(world.NAMES[room])
-		_location.text = checkpoint_name
-	else:
-		visit()
-	protect()
-	return true
-
 func protect() -> void:
 	player.set_meta("arrival_protection",true)
-	if not curtain.visible: _player_mode = player.process_mode
-	player.process_mode = PROCESS_MODE_DISABLED
-	player.velocity = Vector3.ZERO
-	remaining = BLACK + GRACE
-	curtain.show()
+	remaining = GRACE
 	for enemy in get_tree().get_nodes_in_group("enemies"): _freeze(enemy)
 
 func _on_node_added(node: Node) -> void:
@@ -147,9 +117,7 @@ func _freeze(enemy: Node) -> void:
 	enemy.process_mode = PROCESS_MODE_DISABLED
 
 func _input(event: InputEvent) -> void:
-	if curtain.visible:
-		get_viewport().set_input_as_handled()
-	elif not _lessons.is_empty() and Keys.pressed(event,_lessons.front()):
+	if not _lessons.is_empty() and Keys.pressed(event,_lessons.front()):
 		acknowledge(_lessons.front())
 
 func acknowledge(action: String) -> void:
@@ -183,9 +151,6 @@ func _physics_process(delta: float) -> void:
 	if host.level_id <= 2: visit()
 	if remaining > 0.0:
 		remaining = maxf(0.0,remaining - delta)
-		if remaining <= GRACE and curtain.visible:
-			player.process_mode = _player_mode
-			curtain.hide()
 		if remaining <= 0.0:
 			for enemy in _frozen:
 				if is_instance_valid(enemy) and enemy.process_mode == PROCESS_MODE_DISABLED:

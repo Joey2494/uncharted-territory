@@ -131,7 +131,10 @@ func _process(_delta: float) -> void:
 		var special := target.is_in_group("combat_story_interaction")
 		interaction.get_theme_stylebox("panel").border_color = Color("ffda55") if special else Color("98a699")
 		_copy(interaction,[Keys.key("interact")],Keys.text(text))
-		interaction.visible = place_world(interaction,host._player.global_position+Vector3.UP*2.65 if items.in_combat() or host.level_id == 2 else target.global_position+Vector3.UP*1.5)
+		var anchor: Vector3 = host._player.global_position+Vector3.UP*2.65 if items.in_combat() or host.level_id == 2 else target.global_position+Vector3.UP*1.5
+		if target.has_meta(&"interaction_anchor"):
+			anchor = target.to_global(target.get_meta(&"interaction_anchor"))
+		interaction.visible = place_world(interaction,anchor)
 	# 只有明确的闪避预警使用行动气泡。其余反馈保留原文，
 	# 例如说明取样后可按 E 拾取补给，或路线里包含 Tab。
 	var feedback: String = hud._feedback_active.get("text","")
