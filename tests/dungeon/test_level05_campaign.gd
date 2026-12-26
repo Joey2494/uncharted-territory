@@ -11,6 +11,7 @@ var player: CharacterBody3D
 var checks := 0
 var failures := 0
 var saw_unlock_card := false
+var maid_already_known := false
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -30,7 +31,7 @@ func run() -> void:
 	if not await arrive(MAIN): return
 	print("LEVEL05_CAMPAIGN 菜单已载入")
 	for index in (1 if OS.get_cmdline_user_args().has("--one") else 4):
-		var east := index%2 == 0
+		var east := index%2 == 0 and not OS.get_cmdline_user_args().has("--west")
 		var right := index in [0,3]
 		await open_preview()
 		if failures: break
@@ -58,8 +59,8 @@ func open_preview() -> void:
 	if not menu.level_select.visible:
 		current_scene._start_screen.start_button.pressed.emit()
 		menu.character_select.get_node("%ConfirmButton").pressed.emit()
-	var button: Button = menu.level_select.get_level_button(&"level5")
-	check(button != null and button.is_visible_in_tree(), "从原选关页看得到第五关体验按钮")
+	var button := menu.level_select.get_level_button(&"level5") as Button
+	check(button != null and button.is_visible_in_tree(), "从原选关页看得到第五关正式入口")
 	if failures: return
 	await capture("01-关卡选择")
 	button.pressed.emit()
@@ -68,9 +69,10 @@ func open_preview() -> void:
 	world = host._dungeon
 	player = host._player
 	saw_unlock_card = false
+	maid_already_known = "palace_maid" in host.get_node("EnemyCodexController").get_known()
 	await frames(3)
 	print("LEVEL05_CAMPAIGN 体验已载入")
-	check(not host.practice_run and world.get_room_count() == 13 and host._hud.visible, "同一战役 HUD 显示十三个区域")
+	check(not host.practice_run and world.get_room_count() == 15 and host._hud.visible, "同一战役 HUD 显示十五个区域")
 	check(host._story.reader.is_open() and host._story.has_evidence("field_note_5"), "下潜时使用游戏共用读物界面")
 	check(host._story.evidence.field_note_5.body.contains("七天"), "幕间交代圣灯期限")
 	await capture("02-下潜剧情")
@@ -82,8 +84,8 @@ func route(east: bool,right: bool) -> void:
 	await walk(0, 16.3)
 	await clear_room(&"B")
 	check("palace_maid" in host.get_node("EnemyCodexController").get_known(), "第一次击败侍女后解锁王城图鉴")
-	if east and right and not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
-		check(saw_unlock_card and not paused, "首次击败显示侧边小卡片，战斗保持进行")
+	if not OS.get_cmdline_user_args().has("--no-bestiary-popup"):
+		check((maid_already_known or saw_unlock_card) and not paused, "首次击败显示侧边卡片，已知种类不重复提示且不暂停战斗")
 	await walk(2.2, 16.9)
 	await use()
 	check(world.lamp_lit, "在前庭使用 E 点火")
@@ -100,6 +102,7 @@ func route(east: bool,right: bool) -> void:
 		await use()
 		await use()
 		check(world.claimed.has(&"cache") and host._items.potion_count == potions + 1, "救援龛的实体箱子只给一次补给")
+		await take_score()
 		await walk(25.8, 3.7)
 		await walk(20, 3.7)
 		await walk(15, 3.7)
@@ -108,7 +111,21 @@ func route(east: bool,right: bool) -> void:
 		check(not world.combat.is_clear(&"C"), "走东路无需打西宴厅")
 	else:
 		await walk(-17.5, 13.5)
-		await capture("03-翻覆宴厅")
+		await walk(-18,6.8)
+		var feast:Node = world.ritual.feast
+		for i in 320:
+			if feast.beat>.75 and feast.beat<1.6: break
+			await frames(1)
+		await capture("03-宴厅举杯")
+		await use()
+		check(not world.ritual.banquet and feast.guests.size()==12,"十二臣举杯时尚不能放灯")
+		for i in 300:
+			if feast.ready_to_sit: break
+			await frames(1)
+		await capture("03-宴厅落座")
+		await use()
+		check(world.ritual.banquet and feast.lamp.visible,"落座那一拍放灯迎战")
+		if failures: return
 		await clear_room(&"C")
 		await walk(-17.5, 3.1)
 		await walk(-21, 3.1)
@@ -119,6 +136,30 @@ func route(east: bool,right: bool) -> void:
 		check(world.claimed.has(&"collection") and host._items.guard_count == guards+1, "藏品室提供可选奖励")
 		await walk(-21, -9)
 		await walk(-21, -13.5)
+		await walk(-15.4, -13.0)
+		await walk(-15.4, -11.6)
+		await use()
+		check(paused and is_instance_valid(host._story.panel),"倒悬书架实景可用")
+		if failures: return
+		var key := preload("res://tests/dungeon/battle_reader_check.gd")
+		key.press(self,KEY_E)
+		check(world.ritual.volumes.is_empty(),"取错则书脊缩回")
+		key.press(self,KEY_N)
+		check(host._story.reader.is_open() and not host._story.panel.visible,"书架查令牌")
+		host._story.reader.close()
+		await frames(2)
+		for n in [3,7,9,12]:
+			for j in posmod(n-1-host._story.panel.current,12): key.press(self,KEY_DOWN)
+			key.press(self,KEY_E)
+			await frames(2)
+			if n==3:
+				key.press(self,KEY_ESCAPE)
+				check(not paused and world.ritual.volumes==[3],"离开保留取书进度")
+				await frames(2)
+				await use()
+			if n==7: await capture("04-倒悬书架")
+		check(world.ritual.seal and "取晦为薪" in host._story.evidence.palace_order.body,"倒悬书架从上往下抽取四册并复原刻石")
+		await walk(-15.4, -13.0)
 		await walk(-7, -13.5)
 		check(world.combat.is_clear(&"C"), "宴厅清场解锁王令廊")
 	check(not world.gates[&"DM"].is_open(), "传灯前室入场时门仍闭合")
@@ -133,11 +174,23 @@ func route(east: bool,right: bool) -> void:
 	await visit_mark(world.lesson, 0, 1)
 	await visit_mark(world.lesson, 1, 2)
 	await frames(50)
+	if not east:
+		check(not world.gates[&"DM"].is_open(),"缺灯谱时不能进大礼厅")
+		await walk(0,-15)
+		await walk(15,-15)
+		check(world.gallery.active,"先做教学再回东廊也保留抽光和帷影")
+		await walk(15,3.7)
+		await walk(25.8,3.7)
+		await take_score()
+		await walk(25.8,3.7)
+		await walk(15,3.7)
+		await walk(15,-15)
+		await walk(0,-15)
 	check(world.lesson.opened and world.gates[&"DM"].is_open(), "按三枚印后开启真实礼厅门")
 	var map: Node = host._hud.get_node("LevelObjective").quest_map
 	check(map.open_map(), "共享 M 地图可以打开")
-	check(map.view.snapshot.rooms.size() == 13 and map.view.snapshot.target.id == "echo_ritual", "地图显示十三房和礼厅目标")
-	if east: await capture("05-十三房礼厅地图")
+	check(map.view.snapshot.rooms.size() == 15 and map.view.snapshot.target.id == "echo_ritual", "地图显示十五房和礼厅目标")
+	if east: await capture("05-十五房礼厅地图")
 	map.close_map()
 	await walk(0, -25.5)
 	await walk(-1.0, -26.8)
@@ -149,44 +202,92 @@ func route(east: bool,right: bool) -> void:
 	if not await walk_rehearsal(east,right): return
 	await walk(0, -48)
 	await capture("05-传灯"+world.trial.lit_side())
+	if east:
+		await walk(-2.34,-47.2)
+		await use()
+		check(world.combat.remaining(&"K")==1 and world.lamps.watch_lamp.is_lit() and world.combat.get_encounter_enemies().all(func(e):return e.enemy_id=="headless_guard"),"礼火直接驱散冠影，只剩宫卫")
+		await walk(0,-48)
 	await clear_room(&"K")
 	check(world.gates[&"KL"].is_open() == east, "可选储烬间由本轮首次送火决定")
 	if east:
-		await walk(0, -49.6)
-		await walk(14.2, -49.6)
-		await walk(14.2, -51.1)
+		await walk(0, -51.2)
+		await walk(-18.7, -51.4)
 		await use()
 		check(not world.has_station_action(&"store"),"储烬奖励不能重复领取")
-		check(world.visited.has(&"L") and world.claimed.has(&"store"), "额外供光以后可以步行进入储烬间并领奖")
-		await walk(14.2, -49.6)
-		await walk(0, -49.6)
-	await walk(0, -68)
+		check(world.visited.has(&"L") and world.claimed.has(&"store"), "首次送火成功后步行进入储烬间并领奖")
+		await walk(0, -51.2)
+		await walk(15.5, -50)
+		await clear_room(&"O")
+		await walk(0, -50)
+	await walk(0, -65)
+	check(not world.gates[&"NG"].is_open(),"缺寝殿灯阵时王座厅关闭")
+	await walk(5.04,-76.3)
+	await use()
+	check(host._story.reader.is_open() and host._story.has_evidence("palace_casket"),"开函前可读国王的刻字")
+	if failures: return
+	host._story.reader.close()
+	await frames(2)
+	await walk(0,-75.4)
+	for n in ([1,4,3,9,7,5,2,6,8] if east else [1,4,6,9,7,1,3,5,8,6,2]):
+		var at:Vector3 = world.stations["seal"+str(n)].position
+		await walk(at.x,at.z)
+		await use()
+		if (n==7 and east) or (n==3 and not east): check(world.ritual.board.locked() and not world.ritual.done(),"五亮锁定后还要压暗灯")
+	if failures: return
+	await frames(50)
+	check(world.ritual.done() and world.gates[&"NG"].is_open(),"九灯机关开门")
+	await walk(0, -88)
 	check(host._boss_bar.visible and world.get_campaign_boss().is_encounter_active(), "正式 Boss 血条由王座战斗触发")
 	if east: await capture("06-王座战")
 	var boss: Node = host._boss
 	var hp: int = boss.hp
-	boss.take_damage(3)
+	check(not boss.take_damage(3) and boss.hp==hp and boss.crown_target.invalid.visible,"本体攻击无效且飘字")
+	check(world.throne._body_hp.value==1. and world.throne._timers.size()==2,"王冠、本体、双灯计时分栏")
+	boss.crown_target.take_damage(3)
 	check(boss.hp <= hp - 6, "双灯同亮确实放大对王冠的伤害")
-	boss.take_damage(ceili((boss.hp - boss.max_hp * 0.5) / 2.0))
+	boss.crown_target.take_damage(ceili((boss.hp - boss.max_hp * 0.5) / 2.0))
 	check(boss.boss_phase == 2, "过半血进入无光之王第二阶段")
 	if east:
 		await frames(490)
-		check(not world.throne_lamps_lit(), "王的真实朝贡招式能吸弱宫灯")
+		var left:Node=world.lamps.king_left
+		var before_light:float=left.charge
+		boss._siphon_lamps()
+		check(left.charge < before_light and left.time_left()>=2.99, "八秒后朝贡能吸弱宫灯，保留三秒预警")
+		await frames(185)
+		check(not world.throne_lamps_lit(),"预警结束后失去双灯加成")
 		var hp_after_tribute: int = boss.hp
-		boss.take_damage(2)
-		check(boss.hp == hp_after_tribute - 2, "熄灯时不再得到伤害加成")
-		await walk(-4.05, -66.9)
+		boss.crown_target.take_damage(2)
+		check(boss.hp == hp_after_tribute, "灯阵受损时王冠挡伤")
+		await walk(-4.05, -86.9)
 		await use()
-		await walk(4.1, -66.9)
+		await walk(4.1, -86.9)
 		await use()
 		check(world.throne_lamps_lit(), "战斗中可从真实宫灯重新取得加成")
-		await walk(0, -68)
+		await walk(0,-88)
 		await verify_revival()
-	boss.take_damage(999)
+		if right and "--retry" in OS.get_cmdline_user_args():
+			await preload("res://tests/dungeon/depths_retry_check.gd").repeat(self)
+			if failures: return
+	await walk(0,-92.9)
+	await use()
+	check(world.ritual.grace > 0, "修复灯阵后王冠无法吸光")
+	if not east:
+		for pair in [[4,9],[5],[1,3]]:
+			await frames(481)
+			check(world.ritual.faults==pair,"八秒后应破坏 %s" % str(pair))
+			if failures: return
+			for n in pair:
+				check(world.ritual.warnings[n].visible,"御印拓片标记破坏位置")
+				var mark:Vector3 = world.stations["ward"+str(n)].position
+				await walk(mark.x,mark.z)
+				await use()
+				check(n not in world.ritual.faults,"修复 %d 号灯" % n)
+			check(world.ritual.grace>7.8,"双侧修复后重新打开八秒窗口")
+	boss.crown_target.take_damage(999)
 	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 	await frames(3)
 	check(world.is_completion_ready() and not world.is_exit_open(), "国王倒下后仍要调查碎冠")
-	await walk(3.4, -75.7)
+	await walk(3.4, -95.7)
 	await use()
 	check(host._story.reader.is_open() and host._story.has_evidence("palace_verdict"), "王冠剧情使用共用读物")
 	await create_timer(0.55).timeout
@@ -195,9 +296,17 @@ func route(east: bool,right: bool) -> void:
 	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self, host._story.reader)
 	if failures: return
 	await frames(55)
-	await walk(0, -78)
-	await walk(0, -87)
-	check(host._run_result.get("completion_summary", "").contains("夜炉") and host.get_node("MenuNavigation").progress.is_completed(&"level5"), "剧情指向夜炉，正式战役记录完成")
+	await walk(0, -98)
+	await walk(0, -107)
+	check(host._run_result.get("completion_summary", "").contains("夜炉") and host.get_node("MenuNavigation").progress.is_completed(&"level5"), "剧情指向夜炉，并记录第五关正式通关")
+
+func take_score() -> void:
+	await walk(26.65,0.0)
+	await use()
+	check(host._story.reader.is_open() and not world.ritual.score, "读完前未取得灯谱")
+	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self,host._story.reader)
+	await frames(4)
+	check(world.ritual.score,"已收录灯谱")
 
 func walk_rehearsal(east: bool,right: bool) -> bool:
 	var board: RefCounted = world.trial

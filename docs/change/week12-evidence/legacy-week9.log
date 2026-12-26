@@ -1,0 +1,146 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS six configured products including energy potion
+PASS unknown product rejected
+PASS catalog returns isolated copies
+PASS new run starts empty
+PASS existing starting melee preserved
+PASS negative gold rejected
+PASS zero gold rejected
+PASS insufficient balance rejected
+PASS failed buy does not mutate
+PASS gold granted
+PASS gold source claimed once
+PASS duplicate did not add gold
+PASS invalid bundle rejected atomically
+PASS invalid bundle no partial grants
+PASS failed bundle source remains retryable
+PASS invalid purchase id
+PASS negative purchase quantity
+PASS zero purchase quantity
+PASS oversized purchase quantity
+PASS ammo requires weapon
+PASS bulk potion purchase
+PASS bulk purchase cost and count
+PASS rune purchase
+PASS guard purchase
+FAIL firearm purchase
+FAIL weapon grants initial ammunition
+PASS duplicate weapon purchase rejected
+FAIL ammo refill purchase
+FAIL all configured costs reconcile
+PASS inventory snapshots are isolated
+PASS outer purchase commits
+FAIL signal reentry cannot buy twice
+FAIL full stack rejects without charging
+PASS full ammo stack rejects pack
+FAIL weapon reward respects ammo cap
+FAIL full reward remains unclaimed
+PASS duplicate weapon reward converts to ammo
+FAIL weapon ownership stays unique
+PASS currency cap enforced
+PASS full health preserves potion
+PASS potion heals missing health
+PASS heal clamps at maximum
+PASS heal callback cannot recursively consume
+PASS shared use cooldown blocks second item
+PASS attack rune activates
+PASS buff changes damage and consumes rune
+PASS refresh does not stack multiplier
+PASS buff expires
+PASS guard activates
+PASS guard rune consumed on activation
+PASS active guard cannot be overwritten
+PASS dodge does not spend guard
+PASS zero damage does not spend guard
+PASS guard accepts incoming hit
+PASS guard absorbs whole hit
+PASS guard reserves invulnerability before callbacks
+PASS same contact window cannot hit twice
+PASS later hit damages health
+FAIL equip owned firearm
+FAIL switch back to melee
+PASS invalid weapon rejected
+PASS disabled world blocks purchases
+PASS disabled world blocks reward mutation
+PASS disabled world blocks item use
+PASS disabled world blocks equipment
+PASS paused transactions preserve balance
+PASS normal attack routes to equipped gun
+FAIL shot does not also swing
+FAIL shot cooldown prevents duplicate spend
+FAIL projectile applies firearm damage exactly once
+FAIL second shot can fire at wall
+FAIL world wall blocks firearm projectile
+FAIL two shots consume two rounds
+FAIL empty gun cannot fire or underflow
+PASS dodge blocks gun
+PASS unequipped gun cannot fire
+PASS first-level test starts progression
+PASS designated entrance generates coins
+PASS designated courtyard generates coins
+PASS reentering room never duplicates coins
+PASS enemy death accepted
+PASS repeated death rejected
+PASS enemy creates one coin pickup
+PASS coin pickup credits wallet
+PASS same pickup cannot be claimed twice
+PASS enemy coin amount correct
+PASS coin pickup cannot pass through wall
+PASS coin collectible after obstruction removed
+PASS rune sequence step 1
+PASS rune sequence step 2
+PASS rune sequence step 0
+PASS correct runes open hidden room
+PASS repeat opening cannot duplicate secret gold
+PASS opening secret generates configured gold
+FAIL full inventory preserves chest
+FAIL chest grant has no partial state
+FAIL upgraded hidden chest claim
+PASS hidden chest claimed once
+PASS hidden consumables exceed ordinary supply
+FAIL hidden chest includes loaded weapon
+PASS in-world merchant calls purchase API
+PASS merchant deducted price and added item
+PASS merchant distance gate
+PASS silk hunter fires directly without the retired aiming telegraph
+PASS silk hunter disables inherited melee
+PASS paused silk cooldown stays frozen
+PASS silk hunter projectile damages and webs player
+PASS silk hunter death stops its combat
+PASS colossus shockwave begins
+PASS shockwave has visible warning
+PASS shockwave has no early damage
+PASS cannot replace committed attack
+PASS shockwave damages once inside radius
+PASS shockwave exposes recovery window
+PASS recovery does not repeat damage
+PASS boss vulnerable during recovery
+PASS shockwave cannot damage through wall
+PASS escaping warning avoids shockwave
+PASS energy attack begins
+PASS energy attack emits five venom projectiles
+PASS hostile projectile faction mask
+PASS hostile projectile faction mask
+PASS hostile projectile faction mask
+PASS hostile projectile faction mask
+PASS hostile projectile faction mask
+PASS combo begins
+PASS combo resolves three telegraphed strikes then recovery
+PASS combo strike damage applies per distinct hit
+PASS boss death during warning
+PASS boss death cancels warning
+PASS boss death is idempotent
+PASS boss drops gold once
+PASS boss death cancels flying energy attacks
+PASS start menu blocks gameplay transactions
+PASS starting run enables economy
+PASS entrance progression starts with run
+PASS team room progression unlocks exit after boss
+PASS entering unlocked exit still wins
+PASS victory freezes economy
+FAIL fresh main resets run gold and equipment independently of the permanent wallet
+PASS death clears temporary effects
+PASS dead player cannot mutate inventory
+PASS original death animation reaches result screen
+WEEK9_RESULT passed=120 failed=23

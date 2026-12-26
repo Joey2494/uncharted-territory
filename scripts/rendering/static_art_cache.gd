@@ -1,7 +1,7 @@
 @tool
 extends RefCounted
 ## Immutable baked visuals are scoped to an active level, never to a save file.
-const REVISION := "static-art-v1"
+const REVISION := "static-art-v2"
 const Library = preload("res://scripts/rendering/static_art_library.gd")
 static var disabled := false
 static var capturing := false
@@ -34,6 +34,13 @@ static func acquire(family: String) -> Resource:
 	var path: String = PATHS.get(family,"")
 	return load(path) if ResourceLoader.exists(path) else null
 
+## Git may check the same UTF-8 source out with LF or CRLF. Bake and validate
+## its canonical text, while retaining every other content change in the hash.
+static func source_fingerprint(path: String) -> String:
+	var source := FileAccess.open(path, FileAccess.READ)
+	if source == null: return ""
+	return source.get_as_text().replace("\r\n", "\n").sha256_text()
+
 static func activate(library: Resource) -> bool:
 	if disabled or capturing or library == null: return false
 	if not library is Library: return false
@@ -47,7 +54,7 @@ static func activate(library: Resource) -> bool:
 		if name == "ambient" and not library.materials[name] is Texture2D: return false
 	# Source files are available in the editor/debug project; exports use the baked revision.
 	for path: String in library.source_hashes:
-		if FileAccess.file_exists(path) and FileAccess.get_sha256(path) != library.source_hashes[path]:
+		if FileAccess.file_exists(path) and source_fingerprint(path) != library.source_hashes[path]:
 			push_warning("Static art cache is stale; using procedural visuals: "+path)
 			return false
 	if libraries.get(library.family) == library:

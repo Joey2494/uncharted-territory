@@ -64,15 +64,18 @@ func room_specific_checks(world: Node3D) -> void:
 	var mirror_art: Node3D = world.layout.get_node("K/MirrorRoomArt")
 	check(mirror_art._reflections.size() == 3,"One antique and two working mirrors have independent reflection viewports")
 	var head: Node3D = world.puzzles.heads[0]
-	var previous_turn: int = world.puzzles.turns[0]
+	var previous_basis := head.basis
 	world.puzzles.calibrated = true
-	world.puzzles.interact(&"p_alpha")
-	check(world.puzzles.heads[0] == head and world.puzzles.turns[0] != previous_turn and head.has_node("CarvedMirrorFrame/WorkingReflection"),"Original mirror mechanism rotates the restored frame and reflection plane")
+	world.puzzles.ledger_open = true
+	check(not world.puzzles.interact(&"p_alpha"),"Old mirrors cannot be rotated")
+	check(world.puzzles.heads[0] == head and head.basis == previous_basis and head.has_node("CarvedMirrorFrame/WorkingReflection"),"Fixed frame preserves its reflection plane")
 	world.player.global_position = world.layout.room_center("K")+Vector3(0,0.05,2)
 	world.player.velocity = Vector3.ZERO
 	var camera: Camera3D = world.get_node("Camera3D")
 	camera.reset_follow()
 	await frames(28)
+	if world.puzzles.modal_open(): world.puzzles.operate(&"close")
+	await frames(4)
 	for reflection: Dictionary in mirror_art._reflections:
 		check(reflection.viewport.world_3d == world.get_world_3d() and not reflection.viewport.own_world_3d and (reflection.camera.cull_mask & reflection.mesh.layers) == 0,"Reflection shares the real scene and excludes all mirror glass")
 		var normal: Vector3 = reflection.plane.global_basis.z.normalized()

@@ -12,6 +12,7 @@ var soot := Surfaces.make(Color("555751"))
 var furnace_lights: Array[OmniLight3D] = []
 var sparks: CPUParticles3D
 var wall_lights: Array[OmniLight3D] = []
+var _lit_room: String="?"
 var clock := 0.0
 var corrosion: ShaderMaterial
 
@@ -25,7 +26,8 @@ func _build() -> void:
 	for node: Node in world.hall.find_children("*","MeshInstance3D",true,false):
 		var mesh := node as MeshInstance3D
 		var material := mesh.material_override as StandardMaterial3D
-		if material == null: continue
+		# 留住机关自己的颜色。无光照的水珠、心跳与路标不能统一刷成金属。
+		if material == null or material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED: continue
 		# Chimney caps use their own restrained material; tactical lights stay intact.
 		if material.emission_enabled and mesh.mesh is CylinderMesh and mesh.mesh.height < .08 and mesh.global_position.y > 2:
 			var cap := material.duplicate() as StandardMaterial3D
@@ -50,12 +52,12 @@ func _build() -> void:
 	# Colonnades and heavy manifolds are entirely outside the authored floor bounds.
 	for x in [-18,-8,2,12,22,32,42,52]:
 		for side: int in [-1,1]:
-			var z: float=side*(8.0 if x<12 else 15.0)
+			var z: float=side*(26.0 if x<30 else 15.0)
 			_pier(Vector3(x,-1,z))
 			_pipe(Vector3(x-4,2,z),Vector3(x+4,2,z),.34)
 			_pipe(Vector3(x,2,z),Vector3(x,4.3,z),.25)
 	for side: int in [-1,1]:
-		for x in [18,26,38,46,54]:
+		for x in [15,26,38,46,54]:
 			var at:=Vector3(x,.7,side*(10.85 if x<30 else 12.35))
 			Art.box(self,at,Vector3(1.9,.88,.05),iron)
 			for i in 5: Art.box(self,at+Vector3(-.72+i*.36,0,-.035),Vector3(.035,.72,.025),bronze)
@@ -86,25 +88,25 @@ func _build() -> void:
 	set_meta("visual_only",true)
 
 func _exhaust_hall() -> void:
-	Art.box(self,Vector3(18,-5,0),Vector3(96,2,48),soot)
+	Art.box(self,Vector3(18,-5,0),Vector3(96,2,70),soot)
 	for x in [32,40,48,56]:
-		Art.box(self,Vector3(x,3,-17),Vector3(1.7,8,1.8),soot)
-		for side: int in [-1,1]: Art.box(self,Vector3(x+side*.65,3,-16),Vector3(.18,6,.15),bone)
-		Art.box(self,Vector3(x,6.7,-17),Vector3(2.2,.35,2.2),bone)
+		Art.box(self,Vector3(x,3,-28),Vector3(1.7,8,1.8),soot)
+		for side: int in [-1,1]: Art.box(self,Vector3(x+side*.65,3,-27),Vector3(.18,6,.15),bone)
+		Art.box(self,Vector3(x,6.7,-28),Vector3(2.2,.35,2.2),bone)
 		if x<56:
 			for i in 6:
 				var a:=float(i)/6
 				var b:=float(i+1)/6
-				Art.rod(self,Vector3(x+a*8,6.4+sin(a*PI)*2.3,-17),Vector3(x+b*8,6.4+sin(b*PI)*2.3,-17),.22,bone)
-		var center:=Vector3(x+3.4,-1,-20)
+				Art.rod(self,Vector3(x+a*8,6.4+sin(a*PI)*2.3,-28),Vector3(x+b*8,6.4+sin(b*PI)*2.3,-28),.22,bone)
+		var center:=Vector3(x+3.4,-1,-31)
 		Art.rod(self,center,center+Vector3.UP*7,2.0,iron,.82)
 		for y in [1,3,5.8]: Art.ring(self,center+Vector3.UP*y,2.02-y*.05,.075,bronze)
-		_pipe(center+Vector3.UP*5,Vector3(x+3.4,5,-16.6),.55)
+		_pipe(center+Vector3.UP*5,Vector3(x+3.4,5,-27.6),.55)
 
 func _civilization_lighting() -> void:
 	var warm := Art.material(Color("eed8b3"),false,true)
 	warm.emission_energy_multiplier=.45
-	for x in [-18,-8,2,12,22,34,46,54]:
+	for x in [-20,-8,4,12,25,34,46,54]:
 		for side: int in [-1,1]:
 			var z: float=side*(4.65 if x<12 else (10.35 if x<30 else 11.85))
 			var origin:=Vector3(x,0,z)
@@ -220,9 +222,16 @@ func _process(delta: float) -> void:
 	if world == null: return
 	clock+=delta
 	var stopped: bool=world.returning
+	var nearby:bool=world.current=="D"
+	if world.current!=_lit_room:
+		_lit_room=world.current
+		for fixture in wall_lights:
+			fixture.visible=world.zone_at(Vector2(fixture.position.x,fixture.position.z))==_lit_room
 	for i in furnace_lights.size():
+		furnace_lights[i].visible=nearby
+		if not nearby: continue
 		var energy:=.95+sin(clock*2.4+i)*.08
 		furnace_lights[i].light_energy=lerpf(furnace_lights[i].light_energy,.04 if stopped else energy,minf(1,delta*2))
-	if sparks != null: sparks.emitting=not stopped
+	if sparks != null: sparks.emitting=nearby and not stopped
 	var mist:=world.hazard.get_node_or_null("LocalizedWoundMist") as CPUParticles3D
-	if mist != null: mist.emitting=world.vented and not stopped
+	if mist != null: mist.emitting=nearby and world.vented and not stopped

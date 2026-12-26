@@ -10,7 +10,7 @@ func build(room: Node3D, instrument: Node3D) -> void:
 	name = "MirrorRoomArt"
 	room.add_child(self)
 	_instrument = instrument
-	# Preserve the installed background and the target's rotating puzzle heads.
+	# 两面旧镜固定在原来的石座上。
 	_wall_mirror()
 	_records()
 	_fragments()
@@ -70,7 +70,7 @@ func _wall_mirror() -> void:
 	_solid_box(self,Vector3(3.4,0.55,-6.6),Vector3(4.38,0.09,1.0),PALE.darkened(0.18),false,true)
 	for side: float in [-1,1]:
 		_box(self,Vector3(3.4+side*1.5,0.3,-6.38),Vector3(0.19,0.48,0.14),BRASS,true,true)
-	# A faint fractured pool beside the antique, clear of the active puzzle rays.
+	# 碎镜在地面投下几处细光。
 	for n in 3:
 		var light := _box(self,Vector3(3.7+n*0.35,0.02,-4.9+n*0.13),Vector3(0.16,0.018,1.15-n*0.2),Color(0.28,0.60,0.85,0.15))
 		light.rotation.y = -0.6
@@ -78,7 +78,7 @@ func _wall_mirror() -> void:
 
 func _working_mirror(index: int) -> void:
 	var head: Node3D = _instrument.heads[index]
-	# Replace only the old cyan face; the rotating head and normal stay authoritative.
+	# 用实际反射面替换原来的青色底板。
 	for view in head.get_children():
 		if view is MeshInstance3D and view.mesh is BoxMesh and view.mesh.size.is_equal_approx(Vector3(1.03,0.65,0.04)) and view.position.is_equal_approx(Vector3(0,0,0.1)):
 			view.hide()

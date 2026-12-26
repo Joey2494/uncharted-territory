@@ -17,6 +17,8 @@ func launch(source: Node3D, target: Node3D, direction: Vector3, amount: int) -> 
 	collision_layer=0
 	collision_mask=3
 	add_collision_exception_with(source)
+	for obstacle in source.get_collision_exceptions():
+		if obstacle is StaticBody3D: add_collision_exception_with(obstacle)
 	var shape:=CollisionShape3D.new()
 	var capsule:=SphereShape3D.new()
 	capsule.radius=0.15

@@ -79,7 +79,7 @@ func _finish(parent: Node3D, overlay: Material = null) -> void:
 	for view: MeshInstance3D in parent.find_children("*","MeshInstance3D",true,false):
 		view.set_meta("castle_campaign_finish",true)
 		var bounds := view.transform*view.get_aabb()
-		var elevated := bounds.end.y > 0.18
+		var elevated := bounds.end.y > 0.18 or view.is_in_group("observatory_visual_occluders")
 		view.set_meta("ignore_shutter_overlay",elevated)
 		if elevated: view.add_to_group("observatory_visual_occluders")
 		elif overlay != null: view.material_overlay = overlay

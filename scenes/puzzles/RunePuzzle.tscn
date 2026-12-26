@@ -91,7 +91,7 @@ font_size = 48
 pixel_size = 0.010
 modulate = Color(0.95, 0.82, 0.55, 1)
 outline_size = 6
-text = "碑文：月升 → 星现 → 日出"
+text = "天象轮值 · 见中庭交接簿"
 
 [node name="StatusLabel" type="Label3D" parent="."]
 position = Vector3(0, 3.2, -4.1)
@@ -138,7 +138,7 @@ font_size = 48
 pixel_size = 0.012
 modulate = Color(0.95, 0.82, 0.55, 1)
 outline_size = 6
-text = "密室奖励宝箱"
+text = "灯芯已移 · 温灰"
 
 [node name="TreasureLight" type="OmniLight3D" parent="RewardChest"]
 position = Vector3(0, 5, 0)

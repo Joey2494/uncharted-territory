@@ -14,7 +14,7 @@ var world: Node
 var reader: Node
 var speech: Label
 var _reading_site := ""
-const REQUIRED_STORY := ["palace_verdict", "broken_pipe", "new_pact", "sunrise"]
+const REQUIRED_STORY := ["palace_servant", "palace_verdict", "broken_pipe", "new_pact", "sunrise"]
 var _battle_page := ""
 var _release: Callable
 var _cinematic := false
@@ -27,6 +27,53 @@ var _last_room := ""
 var _started := false
 var _owns_pause := false
 var _focus: Control
+var panel: CanvasLayer
+var tokens := {}
+
+func grant_token(id:String) -> void:
+	tokens[id] = true
+	if not host.practice_run:
+		host.get_node("MenuNavigation").progress.acquire(id)
+
+func has_token(id:String) -> bool:
+	if tokens.has(id): return true
+	return not host.practice_run and host.get_node("MenuNavigation").progress.has_acquired(id)
+
+func note(id:String,title:String,body:String) -> void:
+	if not _started: return
+	var page := _entry(id,"paper",title,body)
+	page.field_note = true
+	records[id] = page
+	discover(id)
+
+func open_device(view:CanvasLayer) -> bool:
+	if not _started or _cinematic or is_instance_valid(panel) or not _battle_page.is_empty() or not host.set_paused(true):
+		view.free()
+		return false
+	host._commerce.pause_menu.hide()
+	panel = view
+	add_child(panel)
+	return true
+
+func close_device(view:CanvasLayer) -> void:
+	if panel != view: return
+	view.hide()
+	view.queue_free()
+	panel = null
+	host.set_paused(false)
+
+func choose(title:String,body:String,options:Array,callback:Callable) -> bool:
+	if not open_device(preload("res://scenes/ui/field_panel.gd").new()): return false
+	var pages := evidence.values().filter(func(p): return p.level == host.level_id)
+	pages.reverse()
+	panel.show_options(title,body,options,pages,_answered.bind(callback))
+	return true
+
+func _answered(index:int,callback:Callable) -> void:
+	panel = null
+	if not host.set_paused(false): return
+	if callback.is_valid(): callback.call(index)
+
 
 func bind(run: Node) -> void:
 	host = run
@@ -41,13 +88,13 @@ func bind(run: Node) -> void:
 	if host.level_id >= 6:
 		world.story = self
 		return
-	if host.level_id in [2, 3]:
+	if host.level_id <= 3:
 		var encounters: Array = world._encounters.values() if host.level_id == 2 else world._encounters
 		for encounter: Node in encounters:
 			encounter.after_battle = after_battle
 	elif host.level_id == 4:
 		world.after_battle = after_battle
-	elif host.level_id == 5:
+	else:
 		world.combat.after_battle = after_battle
 	chapter = PALACE.new() if host.level_id == 5 else (EARLY.new() if host.level_id <= 2 else LATE.new())
 	chapter.setup(self)
@@ -67,6 +114,11 @@ func begin() -> void:
 	if _started: return
 	_started = true
 	var level: int = host.level_id
+	# 直接选关与旧档只在本局借用前置道具，不伪造前关的实际收集记录。
+	if level == 6: tokens["crown_piece"] = true
+	if level == 7:
+		tokens["crew_list"] = true
+		tokens["broken_pipe"] = true
 	if not host.practice_run:
 		evidence = host.get_node("MenuNavigation").progress.story_pages.duplicate(true)
 	if level == 4: _trace_room("", 0)
@@ -89,7 +141,7 @@ func _trace_room(_label: String, _count: int) -> void:
 	_last_room = room
 
 func add_page(id: String, kind: String) -> void:
-	assert(not records.has(id), "Duplicate expedition record: "+id)
+	if records.has(id): return
 	records[id] = _entry(id,kind,COPY.PAGES[id][0],COPY.body(id),COPY.visual(id))
 
 func _entry(id: String, kind: String, title: String, body: String, visual: Dictionary = {}) -> Dictionary:
@@ -122,10 +174,10 @@ func react(id: String) -> void:
 		line = COPY.AT_BOARD.get(String(host._player.character_id), "")
 	elif id == "field_note_5":
 		line = COPY.AT_DESCENT.get(String(host._player.character_id), "")
-	elif id == "cave_nest" and host._player.character_id == "lan":
+	elif id == "cave_rescue_letter" and host._player.character_id == "lan":
 		line = COPY.LAN_NOTE
 	elif id == "mirror_log" and host._player.character_id == "astra":
-		line = "老师，当年那些救难船，还有多少人等着接应？"
+		line = "三张脸，四个名字。是谁在镜头后面？"
 	speech.offer(id, line)
 
 func discover(id: String) -> void:
@@ -164,24 +216,23 @@ func can_inspect() -> bool:
 ## 清场信号仍立即结算掉落和波次。门锁与下一个任务留到手记确认后再交接。
 func after_battle(room: String, release: Callable) -> void:
 	var id := "battle_%d_%s" % [host.level_id, room]
+	if room == "l1_boss":
+		if not world.watch.get("handed_over"): id += "_force"
+		if host._player.character_id == "iron": id += "_iron"
 	read_before_release(id, release)
 
 func read_before_release(id: String, release: Callable) -> void:
+	if _battle_page == id: return
 	assert(_battle_page.is_empty())
 	_battle_page = id
 	_release = release
-	add_page(id, "paper")
+	if can_inspect(): add_page(id,"paper")
 
 func _process(_delta: float) -> void:
 	# 等本轮死亡信号分发完毕。复活、暂停、其他读物结束后仍能接回这一页。
-	if not _battle_page.is_empty() and _reading_site.is_empty():
+	if not _battle_page.is_empty() and _reading_site.is_empty() and can_inspect():
+		if not records.has(_battle_page): add_page(_battle_page,"paper")
 		inspect(_battle_page)
-
-func archive_ending() -> void:
-	for id in ["new_pact","sunrise"]:
-		if not records.has(id): add_page(id,"paper")
-		discover(id)
-		_mark_read(id)
 
 func inspect(id: String) -> bool:
 	if not _battle_page.is_empty() and id != _battle_page: return false
@@ -199,6 +250,21 @@ func inspect(id: String) -> bool:
 	reader.open_record(page.kind,page.title,page.body,host.level_id != 1,page.get("visual",{}))
 	if required: reader.require_confirmation()
 	return true
+
+## 暂借机关已经取得的暂停。返回时恢复焦点和未提交的机关草稿。
+func attach_journal(layer: CanvasLayer) -> void:
+	if not _started or reader.is_open() or not get_tree().paused or not layer.visible: return
+	var previous := layer.process_mode
+	var focus := get_viewport().gui_get_focus_owner()
+	layer.process_mode = Node.PROCESS_MODE_DISABLED
+	layer.hide()
+	reader.closed.connect(func():
+		if not is_instance_valid(layer) or not layer.is_inside_tree(): return
+		layer.process_mode = previous
+		layer.show()
+		if is_instance_valid(focus) and focus.is_visible_in_tree(): focus.grab_focus()
+	, CONNECT_ONE_SHOT)
+	open_journal()
 
 ## The map keeps its existing pause while the back page is unfolded.
 func open_journal(initial_id: String = "") -> void:
@@ -227,8 +293,11 @@ func settle() -> void:
 	if host.level_id == 3:
 		# 保留正式地图记录的战斗、泄压及灯机取得状态。
 		summary = host._run_result.get("completion_summary", summary)
-	if host.level_id == 1 and host._player.character_id == "iron":
-		summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
+	if host.level_id == 1:
+		if not world.watch.get("handed_over"):
+			summary = summary.replace("铜卫终于交岗。", "铜卫倒下了，手里仍攥着那把守门的剑。")
+		elif host._player.character_id == "iron":
+			summary = "「教官，你可以交岗了。」铜卫认出了当年的新兵。\n" + summary
 	if host.level_id == 4:
 		if has_evidence("needle_folded"):
 			var traveler: String = host.CHARACTERS.definition(host._player.character_id).name

@@ -8,6 +8,8 @@ func run() -> void:
 	Profile.unlocked.append("lan")
 	Profile.save()
 	for level in [6,7]:
+		if level==6 and "--seven" in OS.get_cmdline_user_args(): continue
+		if level==7 and "--six" in OS.get_cmdline_user_args(): continue
 		var id := "knight" if level==6 else "lan"
 		check(Profile.set_selected_character(id),"选择"+id)
 		var path := "res://scenes/dungeon/Level0%dRun.tscn" % level
@@ -20,13 +22,36 @@ func run() -> void:
 		if level==6:
 			world.feeding = true
 			world.cleared = true
-			world.use_fixture("valve")
-			player.position = Vector3(40,0.05,0)
+			world.cycle.labeled = 3
+			world.raise_press()
+			player.position = Vector3(39,0.05,-6.8)
+			await frames(5)
+			check(not player.can_process() and player.has_meta("arrival_protection"),"断管入口黑场冻结角色")
+			await frames(25)
+			check(player.can_process() and player.has_meta("arrival_protection"),"黑场结束可交互，保护缓冲仍在")
+			await use()
+			check(world.cycle.cuts==1,"按交互键切断回流管")
+			await frames(194)
+			await walk(39,6.8)
+			await use()
+			await walk(42,4.5)
+			await use()
+			await answer([2,1,0,3])
+			await frames(281)
+			await answer([0])
+			check(world.cycle.window>9.0,"按 E 断管唤名，真实暴露炉眼")
+			if failures: break
 		else:
 			world.step = world.Step.SIGNAL
 			world.shut = true
-			player.position = Vector3(5,0.05,0)
+			world.rings.ring = true
+			world.rings.has_shadow = true
+			world.refuge.book = true
+			world.route.unlock_heart()
 			for lamp in world.lamps: lamp.show()
+			player.position = Vector3(5,0.05,2)
+			await walk(2.5,1.25)
+			check(world.boss.is_encounter_active() and world.route.stripes[1].visible,"沿灯路踏入夜心与晦交战")
 		await frames(5)
 		await battle()
 		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
@@ -46,9 +71,23 @@ func battle() -> void:
 		_release()
 		steps += 1
 		if enemy.shield:
-			await walk(8,4)
-			await use()
-			saved = true
+			# 第三灯先解除伤夜，再向北借影，最后到西南安装散光环。
+			for i in [2,1,0]:
+				var point: Vector2=world.LAMPS[i]
+				await walk(point.x,point.y)
+				await use()
+				if i==2: await answer([0,0,0,0])
+				if i==1:
+					await walk(world.rings.WICK.x,world.rings.WICK.y)
+					await use()
+				if failures: break
+			var panel: Node=host._story.panel
+			check(is_instance_valid(panel),"一灯散光与聚光选择")
+			if failures: break
+			panel.buttons[0].pressed.emit()
+			await frames(75)
+			saved = not enemy.shield and world.lamps.all(func(lamp): return lamp.visible)
+			check(saved,"原交互重燃三盏灯，恢复攻击窗口")
 			if failures: break
 		if player.hp <= 6 and host._items.potion_count > 0:
 			host._items.try_use_potion()

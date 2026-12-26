@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Resource percentage is supplied exclusively by ResourceLoader, never time.
+const InputKeys = preload("res://scripts/integration/game_controls.gd")
+## Progress reflects completed resource work.
 const IMAGES := [
 	[preload("res://assets/loading/scene_0_wide.res"),preload("res://assets/loading/scene_0_portrait.res")],
 	[preload("res://assets/loading/scene_1_wide.res"),preload("res://assets/loading/scene_1_portrait.res")],
@@ -76,7 +77,7 @@ func _ready() -> void:
 	footer = VBoxContainer.new()
 	footer.add_theme_constant_override("separation",14)
 	root.add_child(footer)
-	tip = _label(TIPS[tip_index],18,Color("d0c4a3"))
+	tip = _label(InputKeys.text(TIPS[tip_index]),18,Color("d0c4a3"))
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_child(tip)
 	var row := HBoxContainer.new()
@@ -131,7 +132,7 @@ func _update_tip_clock(now_ms: int) -> void:
 	_tip_cycle = cycle
 	_tip_index = (_tip_index+randi_range(1,TIPS.size()-1))%TIPS.size()
 	_previous_tip = _tip_index
-	tip.text = TIPS[_tip_index]
+	tip.text = InputKeys.text(TIPS[_tip_index])
 	_layout()
 
 func _layout() -> void:

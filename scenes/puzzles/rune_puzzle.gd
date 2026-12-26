@@ -1,9 +1,11 @@
 extends Node3D
+const Keys = preload("res://scripts/integration/game_controls.gd")
 
 signal feedback(message: String)
 signal door_opening_started
 signal solved
 signal reward_claimed
+signal compartment_opened
 
 enum State { READY, RESETTING, OPENING, OPEN, CLAIMED }
 
@@ -21,12 +23,13 @@ const SYMBOLS: Array[String] = ["日", "月", "星"]
 
 var state: State = State.READY
 var progress: int = 0
+var _inspected := false
 var _input_remaining: float = 0.0
 var _reset_remaining: float = 0.0
 
 
 func _ready() -> void:
-	$ClueLabel.text = "碑文：月升 → 星现 → 日出"
+	$ClueLabel.text = "天象轮值 · 见中庭交接簿"
 	_refresh_runes()
 	_hidden_passage.hide()
 	_hidden_room.hide()
@@ -57,8 +60,8 @@ func is_interaction_available(kind: int) -> bool:
 
 func get_interaction_prompt(kind: int) -> String:
 	if kind == 3:
-		return "[E] 开启密室奖励宝箱"
-	return "[E] 激活%s符文 · %d/3" % [SYMBOLS[kind], progress]
+		return "[" + Keys.key("interact") + "] 翻开温灰下的暗格"
+	return "[" + Keys.key("interact") + "] 激活%s符文 · %d/3" % [SYMBOLS[kind], progress]
 
 
 func activate_rune(kind: int, player: CharacterBody3D) -> bool:
@@ -72,7 +75,7 @@ func activate_rune(kind: int, player: CharacterBody3D) -> bool:
 		state = State.RESETTING
 		_reset_remaining = 0.7
 		_refresh_runes()
-		feedback.emit("顺序错误 · 符文正在复位，可重试")
+		feedback.emit("月升接岗，星现巡城，日出撤岗。符文正在复位。")
 		return true
 	progress += 1
 	_refresh_runes()
@@ -91,14 +94,16 @@ func claim_reward(player: CharacterBody3D) -> bool:
 		return false
 	# Reserve before inventory signals fire so repeated E requests cannot dupe it.
 	state = State.CLAIMED
+	if not _inspected:
+		_inspected = true
+		compartment_opened.emit()
+		create_tween().tween_property($RewardChest/LidPivot, "position:z", 0.6, 0.35)
 	if not inventory.grant_reward("chest:" + str(get_path()), reward_items):
 		state = State.OPEN
-		feedback.emit("背包空间不足，奖励保留在宝箱内")
+		feedback.emit("押运路线图已收好。背包空间不足，补给保留在灯龛内。")
 		return false
-	$RewardChest/ChestLabel.text = "奖励已领取"
-	var tween := create_tween()
-	tween.tween_property($RewardChest/LidPivot, "rotation:x", -1.2, 0.35)
-	$StatusLabel.text = "共鸣完成 · 奖励已领取"
+	$RewardChest/ChestLabel.text = "暗格已开启"
+	$StatusLabel.text = "共鸣完成 · 暗格已开启"
 	var names := PackedStringArray()
 	for item_id in reward_items:
 		# 角色专武版本会把旧手炮掉落换成磁芯弹，领取提示应与实际入袋一致。
@@ -130,8 +135,8 @@ func _finish_opening() -> void:
 	$HiddenDoor/CollisionShape3D.set_deferred("disabled", true)
 	$HiddenDoor.hide()
 	state = State.OPEN
-	$StatusLabel.text = "隐藏奖励房间已开启"
-	feedback.emit("符文共鸣！隐藏奖励房间已开启")
+	$StatusLabel.text = "灯龛已开启"
+	feedback.emit("符文共鸣！灯龛已开启")
 	preload("res://scenes/items/coin_pickup.gd").spawn(
 		get_parent(), _hidden_room.global_position + Vector3(1.5, 0.05, 1.5),
 		opening_gold, "secret:" + str(get_path()))

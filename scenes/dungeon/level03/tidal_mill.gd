@@ -15,6 +15,21 @@ var columns: Array[MeshInstance3D] = []
 var reference: Node3D
 var travel := 0.0
 var pressure := 0.0
+var _sand_patch: MeshInstance3D
+var _grain: ImageTexture
+var _hero: Node3D
+
+# One repeatable, linearly filtered lattice shared by sand and stone. The
+# noise has the same smooth interpolation as the procedural fragment path.
+func _grain_lattice() -> Texture2D:
+	if _grain == null:
+		var bytes := PackedByteArray()
+		bytes.resize(256*256)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 629444
+		for i in bytes.size(): bytes[i] = rng.randi() & 255
+		_grain = ImageTexture.create_from_image(Image.create_from_data(256,256,false,Image.FORMAT_R8,bytes))
+	return _grain
 
 func _metal(tint: Color,rough: float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -30,6 +45,7 @@ func _metal(tint: Color,rough: float) -> StandardMaterial3D:
 
 func build(layout: Node3D,level: Node3D) -> void:
 	name = "TidalMachinery"
+	_hero = level.get_node_or_null("Player") as Node3D
 	reference = layout._water[&"BC"]
 	for id in layout._water:
 		for panel: MeshInstance3D in layout._water[id].find_children("*","MeshInstance3D",true,false):
@@ -82,6 +98,7 @@ func _stone(hex: String) -> StandardMaterial3D:
 func _sand(hex: String, dunes := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://scenes/dungeon/level03/desert_stone.gdshader")
+	mat.set_shader_parameter("lattice",_grain_lattice())
 	mat.set_shader_parameter("ochre",Color(hex))
 	mat.set_shader_parameter("dunes",dunes)
 	return mat
@@ -91,6 +108,7 @@ func _desert(layout: Node3D) -> void:
 	# The existing cut slabs have individual tints, bevels and broken corners.
 	var paving := ShaderMaterial.new()
 	paving.shader = preload("res://scenes/dungeon/level03/temple_paving.gdshader")
+	paving.set_shader_parameter("lattice",_grain_lattice())
 	var finishes := {
 		"ThickSandstoneCourses": _stone("79695e"),
 		"WornCutStonePavement": paving,
@@ -112,15 +130,21 @@ func _desert(layout: Node3D) -> void:
 		elif mesh.name == &"WrappedMummyRemains":
 			mesh.hide()
 	var terrain := PlaneMesh.new()
-	terrain.size = Vector2(155,136)
-	terrain.subdivide_width = 180
-	terrain.subdivide_depth = 156
+	# Moving by whole cells keeps every visible dune vertex fixed in world
+	# space. The original full atlas sent 56,834 triangles every frame.
+	terrain.size = Vector2(64,48)
+	terrain.subdivide_width = 79
+	terrain.subdivide_depth = 59
 	var desert := MeshInstance3D.new()
 	desert.name = "WindSculptedSand"
 	desert.mesh = terrain
 	desert.material_override = _sand("b99668",true)
 	desert.position = Vector3(0,-1.11,-12)
+	desert.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	desert.extra_cull_margin = 1.0
 	add_child(desert)
+	_sand_patch = desert
+	_follow_sand()
 	_perimeter()
 
 func _water(size: Vector2,flow: Vector2) -> ShaderMaterial:
@@ -338,7 +362,14 @@ func _turntable(center: Vector3) -> void:
 		_box(axis.x*1.928+Vector3.UP*0.024,Vector3(0.30,0.026,0.26 if i%3==0 else 0.11),rim if i%3==0 else iron,axis)
 	_flush(root)
 
+func _follow_sand() -> void:
+	if not is_instance_valid(_hero) or not _hero.is_inside_tree(): return
+	var centre := _hero.global_position.snapped(Vector3(4,1,4))
+	var at := Vector3(centre.x,-1.11,centre.z-4)
+	if _sand_patch.global_position != at: _sand_patch.global_position = at
+
 func _process(delta: float) -> void:
+	if _sand_patch: _follow_sand()
 	pressure = move_toward(pressure,1.0 if reference.visible else 0.0,delta*1.6)
 	travel += delta*(0.12+pressure*0.34)
 	for gear in gears:

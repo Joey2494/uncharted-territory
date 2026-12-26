@@ -24,27 +24,24 @@ func setup(controller: Node) -> void:
 		_cave()
 
 func _castle() -> void:
+	world.watch.story = story
 	story.add_record("castle_board", world, Vector3(1.7, 0, 2.45), "paper", ROYAL_SITE)
-	salt = story.add_record("courtyard", world, Vector3(8.0, 0, -21.15), "paper", ROYAL_SITE)
-	salt.set_available(false)
+	salt = story.add_record("courtyard", world, Vector3(-2.4, 0, -18.4), "paper", ROYAL_SITE)
+	salt.set_available(true)
 	cliff = story.add_record("castle_cliff", world.get_node("Regions/HiddenRewardRoom"), Vector3(2.75, 0, 0.8), "stone", ROYAL_SITE)
 	cliff.set_available(false)
 	world.get_node("RunePuzzle").solved.connect(cliff.set_available.bind(true))
-	downstream = story.add_record("castle_exit", world, Vector3(31.65, 0, -38.5), "stone", ROYAL_SITE)
+	downstream = story.add_record("castle_exit", world, Vector3(1.65, 0, -65.5), "stone", ROYAL_SITE)
 	downstream.set_available(false)
-	world.room_completed.connect(_castle_completed)
 	world.exit_unlocked.connect(_castle_exit_open)
-
-func _castle_completed(id: StringName) -> void:
-	if id == &"l1_crossroads":
-		salt.set_available(true)
-		story.discover("courtyard")
 
 func _castle_exit_open() -> void:
 	downstream.set_available(true)
 	story.discover("castle_exit")
 
 func _cave() -> void:
+	world.dispatch.story = story
+	world.get_node("EnergyRelayPuzzle/SurveyBoard").bind_journal(story)
 	story.add_record("mine_entry_log", world, Vector3(3.4, 0, -6.9), "metal")
 	var signpost: Node3D = story.add_record("cave_sign", world, Vector3(-7.4, 0, -30.65), "metal")
 	for x: float in [-0.28, 0.28]:
@@ -66,12 +63,12 @@ func _cave() -> void:
 	sample = story.add_record("cave_sample", world.get_node("Regions/Vault"), Vector3(2.85, 0, 0.65), "stone")
 	for i in 3:
 		_box(sample, Vector3(0.02, 0.44 + i * 0.08, 0.23), Vector3(0.62, 0.06, 0.10), [Color("3f4745"), Color("e0ceb0"), Color("66675c")][i])
-	var rescue_log: Node3D = story.add_record("cave_rescue_letter", world.get_node("Regions/Vault"), Vector3(-2.85, 0, 0.65), "paper")
+	var rescue_log: Node3D = story.add_record("cave_rescue_letter", world.dispatch.cabinet, Vector3(1.22, 0, 0.64), "paper", DrawerLetter)
+	world.dispatch.drawer = rescue_log
 	sample.set_available(false)
 	rescue_log.set_available(false)
 	world.get_node("Gates/Vault").opened.connect(func(_id: StringName) -> void:
-		sample.set_available(true)
-		rescue_log.set_available(true))
+		sample.set_available(true))
 	nest = story.add_record("cave_nest", world, Vector3(16.0, 0, -55.0), "stone")
 	nest.set_available(false)
 	# 地面两段同心的巢丝止于切面，两种底色把断层显出来。
@@ -89,6 +86,22 @@ func _cave() -> void:
 	world.relay_powered.connect(_power_cave)
 	world.exit_unlocked.connect(_cave_exit_open)
 	world.get_node("Boss").died.connect(_reveal_star_coal)
+
+# 与调度柜共用碰撞体，柜前核对配重，右手边另有 E 可展开下层信件。
+class DrawerLetter extends "res://scripts/integration/adventure_site.gd":
+	const Fit := preload("res://scenes/dungeon/early/fittings.gd")
+
+	func _ready() -> void:
+		add_to_group("world_interactables")
+		collision_layer = 0
+		collision_mask = 0
+		var center := Vector3(-.84, .4, -.09)
+		_box("Drawer", center, Vector3(.78, .18, .59), Color("644536"))
+		_box("Lip", center + Vector3(0, .025, .3), Vector3(.8, .2, .04), Color("b18654"))
+		var letter := _box("Letter", center + Vector3(0, .15, .085), Vector3(.61, .05, .39), Color("ead3a3"))
+		letter.rotation.x = .32
+		_box("Wax", Vector3(0, .043, .07), Vector3(.12, .036, .09), Color("982f2a"), letter)
+		Fit.tag(self, Vector3(.07, 1.01, .37), "下层 · 夹信")
 
 func _power_cave() -> void:
 	for lamp in lamps:

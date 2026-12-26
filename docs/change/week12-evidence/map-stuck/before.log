@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ROOM A props=8 cases=26 failures_so_far=0
+ROOM B props=8 cases=45 failures_so_far=0
+ROOM C props=11 cases=62 failures_so_far=0
+ROOM E props=11 cases=59 failures_so_far=0
+ROOM F props=4 cases=30 failures_so_far=0
+STUCK {"angle":4,"contact":"(-8.566118, 0.000944, -2.372414)","distance":0.0,"end":"(-8.566118, 0.000944, -2.372414)","hit":[{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"}],"room":"H","samples":8,"start":"(-8.941586, 0.05, -2.400002)","target":"/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@MeshInstance3D@6729/ArtBody"}
+STUCK {"angle":0,"contact":"(-6.126983, 0.000941, -2.400002)","distance":0.0,"end":"(-6.126983, 0.000941, -2.400002)","hit":[{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"}],"room":"H","samples":8,"start":"(-5.618323, 0.05, -2.400002)","target":"/root/Level04World/Layout/H/ShutterTestArt/OpticalCalibrationConsole/@Node3D@6730/@MeshInstance3D@6731/ArtBody"}
+STUCK {"angle":0,"contact":"(7.432466, 0.000941, 4.767502)","distance":0.0,"end":"(7.432466, 0.000941, 4.767502)","hit":[{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"},{"normal":"(0.0, 1.0, 0.0)","path":"/root/Level04World/Layout/H/Deck"}],"room":"H","samples":8,"start":"(7.944049, 0.05, 4.699997)","target":"/root/Level04World/Layout/H/ShutterTestArt/@Node3D@6739/@MeshInstance3D@6740/ArtBody"}
+ROOM H props=8 cases=62 failures_so_far=3
+ROOM I props=11 cases=70 failures_so_far=3
+ROOM J props=2 cases=16 failures_so_far=3
+ROOM D props=33 cases=142 failures_so_far=3
+ROOM K props=11 cases=79 failures_so_far=3
+ROOM G props=10 cases=63 failures_so_far=3
+ROOM L props=15 cases=73 failures_so_far=3
+LEVEL04_PROP_ESCAPE: 727 cases, 3 failures

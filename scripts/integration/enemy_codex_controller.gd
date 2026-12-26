@@ -65,6 +65,22 @@ func _on_actor_defeated(actor: Node) -> void:
 	if actor.get("hp") != null and actor.hp > 0: return
 	var id := Catalog.identify(actor)
 	if id.is_empty(): return
+	if not actor.has_meta("drop_rolled") and actor != host._boss and not actor.is_in_group("bosses") and not actor.is_in_group("summoned_units") and not actor.get_meta("is_summoned",false) and id != "broodling" and not (actor.has_method("is_boss") and actor.is_boss()):
+		actor.set_meta("drop_rolled",true)
+		if randf() < 0.15:
+			var at: Vector3 = actor.global_position
+			at.y = 0.32
+			for prop in get_tree().get_nodes_in_group("world_interactables"):
+				if not prop is Node3D or not _world.is_ancestor_of(prop): continue
+				if prop.global_position.distance_to(at) < 2.8:
+					var destination: Vector3 = host._player.global_position
+					destination.y = at.y
+					var direction: Vector3 = (destination-prop.global_position).normalized()
+					var alternative: Vector3 = prop.global_position + direction*3.2
+					alternative.y = at.y
+					var ray := PhysicsRayQueryParameters3D.create(at,alternative,1)
+					if _world.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): at = alternative
+			preload("res://data/reward_balance.gd").spawn.call_deferred(_world,"mana:"+str(actor.get_instance_id()),{"items":{preload("res://data/item_catalog.gd").ENERGY_POTION:1}},at)
 	var numbers := Catalog.stats(id).duplicate()
 	if actor.get("max_hp") != null: numbers.hp = actor.max_hp
 	if actor.get("move_speed") != null: numbers.speed = actor.move_speed
@@ -82,6 +98,12 @@ func _on_node_added(node: Node) -> void:
 		node.ready.connect(record_actor.bind(node), CONNECT_ONE_SHOT)
 
 func _process(delta: float) -> void:
+	if unlock_card.current_id.is_empty() and _pending.is_empty(): return
+	# The entry is saved on death. Keep its large model card off the arena
+	# until the last attacker and the post-battle story are both finished.
+	if host._items.in_combat() or (is_instance_valid(host._story) and not host._story._battle_page.is_empty()):
+		unlock_card.hide()
+		return
 	var navigation := host.get_node("MenuNavigation")
 	var can_notify: bool = _can_record() and not get_tree().paused and not is_open() \
 		and not host._is_dungeon_modal_open() and host._commerce.view == host._commerce.View.NONE \

@@ -59,11 +59,18 @@ func _on_defeated() -> void:
 	if _defeated:
 		return
 	_defeated = true
-	_queue.append({"speaker": "遗迹守门者", "line": DEFEAT, "duration": 3.2})
+	# 战后对白由手记完整呈现，避免合上手记又从头播放字幕。
+	_queue.clear()
+	_remaining = 0.0
+	if is_instance_valid(subtitle): subtitle.hide()
+	if not story.world.watch.handed_over:
+		if host._player.character_id == "iron":
+			line_started.emit("Iron", "教官，我还是慢了一步。")
+		return
+	line_started.emit("遗迹守门者", DEFEAT)
 	if host._player.character_id == "iron":
-		_queue.append({"speaker": "Iron", "line": IRON_RELEASE, "duration": 3.6})
-		_queue.append({"speaker": "遗迹守门者", "line": IRON_REPLY, "duration": 5.0})
-	_start_next_line()
+		line_started.emit("Iron", IRON_RELEASE)
+		line_started.emit("遗迹守门者", IRON_REPLY)
 
 func _start_next_line() -> void:
 	if _remaining > 0.0 or _queue.is_empty():

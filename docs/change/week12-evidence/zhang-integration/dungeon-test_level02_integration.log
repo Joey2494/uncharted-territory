@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL: 玩家死亡进入终局
+SCRIPT ERROR: Cannot call method 'get_node_or_null' on a null value.
+   at: press (res://tests/dungeon/test_level02_integration.gd:44)
+   GDScript backtrace (most recent call first):
+       [0] press (res://tests/dungeon/test_level02_integration.gd:44)
+       [1] run (res://tests/dungeon/test_level02_integration.gd:232)

@@ -1,5 +1,6 @@
 extends CanvasLayer
-## 观测台共用的近景读片面板。鼠标可直接点选；Tab、方向键与 Enter 可操作全部按钮。
+## 观测台共用的近景读片面板。方向键与 Enter 操作按钮，手记键可临时对照本关记录。
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const FONT := preload("res://scenes/ui/dungeon_font.tres")
 const GOLD := Color("#e3bc80")
 const PAPER := Color("#eee7d6")
@@ -7,6 +8,7 @@ const TEAL := Color("#9bd2c7")
 const FRAME := Color("#69654f")
 const PLATES := ["欠曝", "长曝", "侧光"]
 const CUTS := ["Ⅰ", "Ⅱ", "Ⅲ"]
+const FILM_COLORS := [Color("#e8ad68"), Color("#8ad8cb"), Color("#c3a3e8")]
 var instrument
 var shade := ColorRect.new()
 var title := Label.new()
@@ -18,6 +20,9 @@ var first_button: Button
 var rails: Array[HSlider] = []
 var rail_labels: Array[Label] = []
 var undo_button: Button
+var journal_button := Button.new()
+var slide := [0.0,0.0,0.0]
+var slides: Array[Tween] = [null,null,null]
 
 func _ready() -> void:
 	layer = 35
@@ -35,7 +40,16 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	panel.add_child(column)
-	_label(column, title, 26, GOLD)
+	var heading := HBoxContainer.new()
+	column.add_child(heading)
+	_label(heading, title, 26, GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(journal_button)
+	journal_button.add_theme_font_override("font", FONT)
+	journal_button.add_theme_font_size_override("font_size", 16)
+	journal_button.add_theme_stylebox_override("normal",_box(Color("#233742"),FRAME,10,1))
+	journal_button.text = "手记  " + Keys.key("open_journal")
+	journal_button.pressed.connect(_journal)
 	_label(column, note, 16, PAPER)
 	art.custom_minimum_size.y = 195
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,6 +80,7 @@ func _label(parent: Control, widget: Label, pixels: int, tint: Color) -> void:
 	widget.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func present() -> void:
+	journal_button.visible = instrument.story != null
 	shade.show()
 	refresh()
 	if first_button: first_button.grab_focus()
@@ -73,8 +88,16 @@ func present() -> void:
 func dismiss() -> void:
 	shade.hide()
 
+func _journal() -> void:
+	if instrument.story != null and shade.visible:
+		instrument.story.attach_journal(self)
+
 func _input(event: InputEvent) -> void:
 	if not shade.visible: return
+	if Keys.pressed(event, "open_journal") and instrument.story != null:
+		get_viewport().set_input_as_handled()
+		_journal()
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		if instrument.plate_zoom >= 0:
 			instrument.operate(&"zoom", -1)
@@ -122,13 +145,16 @@ func refresh() -> void:
 	art.visible = state.display != &"p_cabinet"
 	match state.display:
 		&"p_dial":
-			_reader_controls()
+			if state.reader_page == &"stack": _stack_controls()
+			else: _reader_controls()
 		&"p_safe":
 			title.text = "三班追星  /  校准柜"
-			if state.reader_page == &"sample":
+			if state.reader_page == &"stack":
+				_stack_controls()
+			elif state.reader_page == &"sample":
 				_sample_controls()
 			else:
-				note.text = "柜上刻着三个交接班次。依次拨入交接星所在的格号。"
+				note.text = "打开叠片夹，比对晨午、午暮、暮晨三组交接星，再依次拨入格号。"
 				var hints := ["九格从左至右、从上至下编号。", "留意两班同时看见的点。", "第三班也有的亮点来自镜面。", "先比较晨午，再拿暮片核掉划痕。"]
 				line.text = state.status if state.status != "" else hints[state.hint_depth]
 				for step in [1, -1]:
@@ -136,15 +162,38 @@ func refresh() -> void:
 					for i in 3:
 						_button(row, ("＋ " if step == 1 else "－ ") + state.HANDOVERS[i], &"digit", i, step)
 				var bottom := _row()
+				_button(bottom, "叠片夹", &"stack")
 				_button(bottom, "试开柜门", &"submit")
 				_button(bottom, "看小样", &"sample_view")
 				_button(bottom, "提示 %d/3" % state.hint_depth, &"hint").disabled = state.hint_depth == 3
 				_button(bottom, "离台", &"close")
+		&"p_ledger":
+			title.text = "白鸦的账本  /  旧镜室支线" if not state.ledger_open else "百年封火手记"
+			note.text = state.LEDGER
+			if state.ledger_open:
+				line.text = state.LI_NOTES
+				_button(_row(),"收起手记，前往旧镜室",&"close")
+			else:
+				line.text = state.LEDGER_CLUE if state.status == "" else state.status
+				for step in [1,-1]:
+					var row := _row()
+					for i in 4:
+						_button(row, ("＋ " if step == 1 else "－ ") + ["失联十位","失联个位","铺轨十位","铺轨个位"][i], &"digit", i, step)
+				var bottom := _row()
+				_button(bottom,"试开暗格",&"submit")
+				_button(bottom,"离台",&"close")
 		&"p_cabinet": state.cabinet.build_view(self)
+		&"p_negative":
+			title.text = "夜班档案  /  冲洗员的暗记"
+			note.text = "这里保留着值班照的原片记录。中央灯台已装好试片，可直接去显影。"
+			line.text = "拍人要压暗，看镜子要多等，找袖口就让光从侧窗进来。" if state.cabinet.found else "档案柜里还有一份冲洗笔记。听他们的交班记录，或许能找出它。"
+			var row := _row()
+			if not state.cabinet.found: _button(row, "查找冲洗笔记（可选）", &"cabinet")
+			_button(row, "收起档案", &"close")
 		&"p_chart":
-			title.text = "观测星图"
-			note.text = state.CHART_HINT
-			line.text = "强化符文与守护符文已领取，可随时回到星图架重看提示。"
+			title.text = "旧镜室  /  南壁镜文"
+			note.text = state.mirror_text()
+			line.text = "强化符文与守护符文已领取，可随时回星图架重读。" if state.mirror_claimed else "背包已满，符文留在星图架上，可稍后再来。"
 			_button(_row(), "收起星图", &"close")
 		&"p_lightbox":
 			title.text = "夜班冲洗灯台"
@@ -154,7 +203,7 @@ func refresh() -> void:
 			if state.plate_zoom >= 0:
 				line.text = ["Ⅰ  欠曝片  ·  三张脸在暗处留下清晰轮廓。", "Ⅱ  长曝片  ·  人脸过曝，铜镜里浮出相机。", "Ⅲ  侧光片  ·  握着快门线的手露了出来。"][state.plate_zoom]
 			elif state.film_developed:
-				line.text = "铜镜里，第四名值班员正替同伴按下快门。通往穹顶的侧门已开。"
+				line.text = "握着快门线的手上露出守灯人的袍纹。丁就是黎。穹顶侧门已开。"
 			else:
 				line.text = state.status if not state.status.is_empty() else "拖动滑轨或按左右键，接好快门线后确认显影。"
 			var zoom_row := _row()
@@ -172,9 +221,9 @@ func refresh() -> void:
 			_button(bottom, "离台取片" if state.film_developed and not state.film_claimed else "离台", &"close")
 		_:
 			var final_print: bool = state.display == &"p_window" and state.film_claimed
-			title.text = "档案窗" if state.display == &"p_window" else "下潜搜救档案"
-			note.text = "相纸背面印着一把小剪刀。有人用铅笔写：「交班前，再拍一张。」"
-			line.text = "显影后的路线到检修井中断。白鸦：下潜队在这里失联。待圣灯压退黑潮，沉城正路才能露出来。" if final_print else "原图缺了最后一段。白鸦的补记：搜救队改走工坊检修井，井下原有通路需用底片补齐。"
+			title.text = "档案窗" if state.display == &"p_window" else "熄灯之夜 · 值班合影"
+			note.text = "值班表写了四个人。晨班甲，午班乙，暮班丙，夜班丁。"
+			line.text = "黎：「原来你们连我也洗出来了。这张值班照，终于能把我们四个人一起留下了。」" if final_print else "镜外三个人，镜内一片暗。谁替他们按下快门？去夜班底片室看看。"
 			_button(_row(), "放回档案", &"close")
 	art.queue_redraw()
 	if key != "":
@@ -189,7 +238,7 @@ func _reader_controls() -> void:
 	var state = instrument
 	var phase: String = state.PHASES[state.exposure]
 	title.text = "三班追星  /  曝光轮"
-	note.text = "交班簿：两班会同时拍到交接星。三班都亮的那个点，是玻璃上的伤。"
+	note.text = "甲、乙、丙各拍一班星空。打开叠片夹，让两班交接星重合。三班都亮的那个点，是玻璃上的伤。"
 	if state.reader_page == &"sample":
 		_sample_controls()
 		return
@@ -211,11 +260,37 @@ func _reader_controls() -> void:
 			_button(row, "翻面", &"flip").disabled = state.exposure != 2
 			_button(row, phase + ("片已钉" if state.exposure in state.pinned else "片钉样"), &"pin").disabled = not aligned or state.exposure in state.pinned
 	var pages := _row()
+	_button(pages, "叠片夹", &"stack")
 	_button(pages, "灯箱", &"plate_view").disabled = state.reader_page == &"plate"
 	_button(pages, "纸样 %d/3" % state.pinned.size(), &"paper_view").disabled = state.reader_page == &"paper"
 	_button(pages, "双灯" if state.comparison_powered else "双灯未供电", &"pair_view").disabled = not state.comparison_powered or state.reader_page == &"pair"
 	_button(pages, "小样", &"sample_view")
 	_button(pages, "离台", &"close")
+
+func _stack_controls() -> void:
+	var state = instrument
+	title.text = "三班追星  /  叠片夹"
+	note.text = "把三张底片按左上缺角叠在一起。只取两班重合的星，剔除三班都有的划痕。"
+	line.text = "交接顺序　晨交午 → 午交暮 → 暮交晨。可抽出任一张，核对是哪两班重合。"
+	if state.layered[2] and not state.dusk_aligned:
+		line.text = "暮片的缺角落在右上。先翻正暮片，让三张缺角对准。"
+	var row := _row()
+	for i in 3:
+		_button(row, ("抽出" if state.layered[i] else "叠上") + state.PHASES[i] + "片", &"layer",i)
+	_button(row, "翻转暮片", &"turn_dusk").disabled = not state.layered[2]
+	var bottom := _row()
+	_button(bottom, "返回柜锁" if state.display == &"p_safe" else "返回灯箱", &"plate_view")
+	_button(bottom, "离台", &"close")
+
+func slide_film(index: int, entering: bool) -> void:
+	if slides[index] != null: slides[index].kill()
+	slide[index] = 1.0 if entering else 0.0
+	art.queue_redraw()
+	if entering:
+		slides[index] = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		slides[index].tween_method(func(progress: float):
+			slide[index] = progress
+			art.queue_redraw(),1.0,0.0,0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _sample_controls() -> void:
 	note.text = "柜侧的小样用了两张练习片。格号始终从左上向右读。"
@@ -266,6 +341,9 @@ func _draw_art() -> void:
 	var size := art.size
 	art.draw_rect(Rect2(Vector2.ZERO, size), Color("#09151c"))
 	art.draw_rect(Rect2(Vector2.ZERO, size), FRAME, false, 1)
+	if instrument.reader_page == &"stack" and instrument.display in [&"p_dial",&"p_safe"]:
+		_draw_stack(size)
+		return
 	match instrument.display:
 		&"p_chart":
 			var center := Vector2(size.x/2, 78)
@@ -289,6 +367,15 @@ func _draw_art() -> void:
 					var saved: bool = phase in instrument.pinned
 					_draw_grid(Vector2(size.x / 2, 19), instrument.STAR_CELLS[phase] if saved else [], instrument.PHASES[phase] + ("片纸样" if saved else "片 · 尚未钉样"), false)
 				_: _draw_plate(Vector2(size.x / 2, 19), instrument.exposure)
+		&"p_ledger":
+			for i in 4:
+				var at := Vector2(size.x * (0.20 + 0.18 * i + (0.06 if i > 1 else 0.0)), size.y * 0.5)
+				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), Color("#25343a"))
+				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), TEAL if instrument.ledger_open else FRAME,false,2)
+				_text(str(instrument.years[i]), at + Vector2(-15,19), 49, PAPER)
+				if i%2 == 0:
+					_text("失联至今" if i == 0 else "铺轨至今", at + Vector2(8,-60),19,GOLD)
+			_text("已打开暗格" if instrument.ledger_open else "共等了多少年？",Vector2(size.x*0.5-48,178),16,TEAL)
 		&"p_safe":
 			if instrument.reader_page == &"sample":
 				_draw_sample()
@@ -301,6 +388,43 @@ func _draw_art() -> void:
 				_text(str(instrument.digits[i]),center+Vector2(-17,39),60,PAPER)
 		_:
 			_draw_photo_view()
+
+func _draw_stack(size: Vector2) -> void:
+	var origin := size * 0.5 - Vector2(81,81)
+	var bounds := Rect2(origin, Vector2(162,162))
+	art.draw_rect(bounds.grow(6),Color("#0b1820"))
+	for cell in 9:
+		var at := origin + Vector2(cell%3, floori(cell/3.0))*54
+		art.draw_rect(Rect2(at,Vector2(54,54)),FRAME,false,1)
+		_text(str(cell+1),at + Vector2(4,16),14,PAPER)
+		var p := at + Vector2(30,29)
+		art.draw_arc(p,6,0,TAU,24,FRAME,1.0,true)
+		for i in instrument.layers_at(cell+1):
+			var point := p + _film_offset(i)
+			var tint: Color = FILM_COLORS[i]
+			art.draw_circle(point,13,Color(tint,0.13),true,-1,true)
+			art.draw_circle(point,5,Color(tint,0.7),true,-1,true)
+			# 每班映出一段弧。即使分辨不出颜色也能数出哪些班次在同一格重叠。
+			var a: float = -PI*0.5 + i*TAU/3
+			art.draw_arc(point,12,a+0.09,a+TAU/3-0.09,16,tint,4,true)
+	for i in 3:
+		var color: Color = FILM_COLORS[i]
+		var tag := Vector2(29,47+i*49)
+		var angle := -PI*0.5 + i*TAU/3
+		art.draw_arc(tag,11,angle+0.09,angle+TAU/3-0.09,16,color,4,true)
+		_text(["甲 · 晨","乙 · 午","丙 · 暮"][i],tag+Vector2(20,6),16,color)
+		_text("已叠入" if instrument.layered[i] else "待叠入",tag+Vector2(84,6),15,color if instrument.layered[i] else FRAME)
+		_text(instrument.HANDOVERS[i],Vector2(size.x-117,tag.y+6),16,PAPER)
+		if not instrument.layered[i]: continue
+		var film := Rect2(bounds.position + _film_offset(i),bounds.size).grow(i*1.4)
+		art.draw_rect(film, Color(color,0.043))
+		art.draw_rect(film,color,false,1.0,true)
+		var reversed: bool = i == 2 and not instrument.dusk_aligned
+		var corner := film.position + Vector2(film.size.x if reversed else 0.0,0)
+		art.draw_colored_polygon(PackedVector2Array([corner,corner+Vector2(-13 if reversed else 13,0),corner+Vector2(0,13)]),color)
+
+func _film_offset(index: int) -> Vector2:
+	return Vector2((index-1)*135,-12)*slide[index]
 
 func _draw_plate(origin: Vector2, phase: int) -> void:
 	var mirrored: bool = phase == 2 and not instrument.dusk_aligned
@@ -364,7 +488,7 @@ func _draw_photo_view() -> void:
 			frame = state.plate_zoom if state.plate_zoom >= 0 else 3
 		elif state.display == &"p_window" and state.film_claimed: frame = 3
 		if state.display == &"p_lightbox" and state.plate_zoom >= 0:
-			# 放大该片最有辨识力的部位，核对局部的矿轨、断路和检修井标记。
+			# 放大该片最有辨识力的部位，核对局部的人像、铜镜与快门线。
 			var crops := [Rect2(15,42,231,108), Rect2(259,38,180,84), Rect2(311,78,125,59)]
 			var src: Rect2 = crops[frame]
 			src.position.x += frame*440

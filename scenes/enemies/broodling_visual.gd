@@ -66,7 +66,7 @@ func _ready() -> void:
 func _bone(index: int, a: Vector3, b: Vector3) -> void:
 	var up := (b - a).normalized()
 	var right := up.cross(Vector3.FORWARD).normalized()
-	var basis := Basis(right, up, right.cross(up)).scaled(Vector3(1, a.distance_to(b), 1))
+	var basis := Basis(right, up * a.distance_to(b), right.cross(up))
 	_legs.multimesh.set_instance_transform(index, Transform3D(basis, (a + b) * 0.5))
 
 func _process(delta: float) -> void:

@@ -24,10 +24,16 @@ func run() -> void:
 		current_scene._on_run_started()
 		bind_run()
 		var controller := host.get_node("EnemyCodexController")
-		for actor in world.actors:
+		var units:Array=world.actors.filter(func(unit): return not unit.chief)
+		units.append(world.boss)
+		for actor in units:
 			var id: String = Codex.DEPTHS_ALIASES[actor.enemy_id]
 			check(Codex.identify(actor) == id, "identify map actor " + id)
 			actor.wake()
+			if actor.enemy_id=="furnace":
+				check(not actor.take_damage(999),"未断管不能直接写入首领击杀")
+				world.cycle.cuts=2
+				world.cycle.window=10.
 			actor.take_damage(999)
 			if actor.is_boss():
 				actor.shield = false

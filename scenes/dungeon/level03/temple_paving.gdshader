@@ -1,4 +1,7 @@
 shader_type spatial;
+// Rough masonry and sand carry their detail in the albedo. Interpolate
+// torch lighting over the relief mesh instead of relighting every grain.
+render_mode vertex_lighting, diffuse_lambert, specular_disabled;
 uniform vec3 clay : source_color = vec3(.602,.482,.347);
 uniform vec3 ash : source_color = vec3(.508,.454,.391);
 varying vec3 world;
@@ -9,17 +12,13 @@ void vertex(){
 	facing=clamp(NORMAL.y,0.,1.);
 }
 
-float pits(vec2 p){
-	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
-	q+=dot(q,q.yzx+33.33);
-	return fract((q.x+q.y)*q.z);
-}
+uniform sampler2D lattice : repeat_enable, filter_linear;
 float field(vec2 p){
-	vec2 i=floor(p), f=fract(p);
-	f=f*f*(3.-2.*f);
-	return mix(mix(pits(i),pits(i+vec2(1,0)),f.x),
-		mix(pits(i+vec2(0,1)),pits(i+1.),f.x),f.y);
+	vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return texture(lattice,(floor(p)+f+0.5)/256.0).r;
 }
+
 void fragment(){
 	// Hue follows the baked block tint, never a projected tile grid.
 	vec2 p=world.xz;

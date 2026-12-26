@@ -56,7 +56,7 @@ func get_card_count() -> int:
 func show_choice() -> void:
 	_request = ""
 	feedback.text = ""
-	panel.get_node("Center/Card/Padding/Content/Description").text = "战斗与本轮物资暂时保留，选择复活可继续探索。"
+	panel.get_node("Center/Card/Padding/Content/Description").text = "重新开始将返回存档点「%s」。使用复活卡可原地继续。" % host._safety.checkpoint_name
 	_update_buttons()
 	panel.total_rooms = host._hud.total_rooms
 	panel.set_room_index(host._death_room_index)
@@ -79,7 +79,6 @@ func _update_buttons() -> void:
 
 func _restart() -> void:
 	if not panel.visible or not _request.is_empty(): return
-	abandon()
 	host._on_restart_requested()
 
 func request_purchase() -> void:

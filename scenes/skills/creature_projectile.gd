@@ -1,5 +1,13 @@
 extends CharacterBody3D
 signal died
+# Area3D 不参与 CharacterBody3D 的扫掠。额外的移动胶囊只供法术查询，不放大啃咬或剑的判定。
+const BROOD_RADIUS := 0.18
+const SPELL_LAYER := 512
+class SpellTarget extends AnimatableBody3D:
+	func get_combat_actor() -> Node3D:
+		return get_parent()
+
+var _spell_target: SpellTarget
 ## Web/venom and broodlings burst and disappear at the first player/world contact.
 const FX = preload("res://scenes/enemies/creature_fx.gd")
 var target_path := NodePath()
@@ -32,7 +40,7 @@ func setup(source: Node3D, target: Node3D, direction: Vector3, type: int, damage
 	collision_mask = 3
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = 0.18 if kind == 1 else 0.23
+	sphere.radius = BROOD_RADIUS if kind == 1 else 0.23
 	shape.shape = sphere
 	add_child(shape)
 	add_collision_exception_with(source)
@@ -44,6 +52,19 @@ func setup(source: Node3D, target: Node3D, direction: Vector3, type: int, damage
 		_visual.add_child(model)
 		_speed = 2.6 + float(get_instance_id() % 9) * 0.16
 		_life = 12.0 + emergence_delay
+		_spell_target = SpellTarget.new()
+		_spell_target.name = "SpellTarget"
+		_spell_target.sync_to_physics = false
+		_spell_target.collision_layer = 0
+		_spell_target.collision_mask = 0
+		var spell_shape := CollisionShape3D.new()
+		var spell_capsule := CapsuleShape3D.new()
+		spell_capsule.radius = BROOD_RADIUS * 1.5
+		spell_capsule.height = 1.25
+		spell_shape.position.y = 0.48
+		spell_shape.shape = spell_capsule
+		_spell_target.add_child(spell_shape)
+		add_child(_spell_target)
 		_emerge_remaining = _emerge_total + emergence_delay
 		_visual.position.y = -0.55
 		collision_mask = 0
@@ -103,6 +124,7 @@ func _physics_process(delta: float) -> void:
 		var rise := clampf(1.0 - _emerge_remaining / _emerge_total, 0, 1)
 		_visual.position.y = lerpf(-0.55, 0, rise)
 		_visual.visible = rise > 0
+		_spell_target.collision_layer = SPELL_LAYER if rise > 0.05 else 0
 		if _emerge_remaining <= 0:
 			collision_mask = 3
 			collision_layer = 4

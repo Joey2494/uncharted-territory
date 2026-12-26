@@ -21,7 +21,8 @@ func enter(room: String, at: Vector2) -> void:
 func ids() -> Array:
 	return combat._enemies.map(func(e): return e.enemy_id)
 func clear(room: String) -> void:
-	for tick in 8:
+	for tick in (80 if room == "H" else 8):
+		if combat.is_clear(room): break
 		for enemy in combat._enemies.duplicate(): enemy.take_damage(999)
 		combat.update_room(room,6.1)
 		await frames(12) # Shared flock damage protection lasts 0.15 real seconds.
@@ -109,8 +110,15 @@ func run() -> void:
 	enter("B",Vector2(-3.8,3.3))
 	if level.has_method("passage_lock_reason"):
 		check(level.passage_lock_reason("AB").contains("封场"),"combat lock takes priority on an otherwise open route")
-	check(ids() == ["dawn_shade","dawn_shade"],"B contains two dawn shades")
+	check(ids() == ["dawn_shade","dawn_shade"],"B restores its original shades")
 	verify_spawns()
+	var prepared: Array = combat._enemies.duplicate()
+	var saved: Vector3 = level.layout.room_center("A")+Vector3(2,0.05,2)
+	player.global_position = level.retry_checkpoint(saved)
+	await frames(30)
+	check(not level.is_combat_active() and combat._enemies.is_empty() and prepared.all(func(e): return not e.visible and e.collision_layer == 0 and not e.is_encounter_active()),"retry releases the room and suspends its exact roster")
+	enter("B",Vector2(-3.8,3.3))
+	check(level.is_combat_active() and prepared == combat._enemies and prepared.all(func(e): return e.is_encounter_active() and e.visible),"re-entry wakes the same roster without duplicate drops")
 	var shade = combat._enemies[0]
 	var shade_receipt: String = shade.reward_source_id
 	shade.global_position = level.layout.room_center("B")+Vector3(-6,0.06,-2)
@@ -136,12 +144,12 @@ func run() -> void:
 	check(is_equal_approx(player.energy,15.0),"Astra restores exactly five energy on formal room clear")
 	combat.update_room("B",1.0)
 	check(is_equal_approx(player.energy,15.0),"revisit cannot repeat Astra reward")
-	check(level.inventory.gold == 36,"two real shade rewards without extra entry supply or decoy reward")
+	check(level.inventory.gold == 36,"two original shade rewards without extra entry supply or decoy reward")
 	var gold: int = level.inventory.gold
 	combat._grant_enemy_reward(shade_receipt,18)
 	check(level.inventory.gold == gold,"enemy reward receipt rejects duplicates")
 	enter("D",Vector2(3.2,0))
-	check(ids() == ["sun_puppet","sun_puppet"],"optional D contains two sun puppets")
+	check(ids() == ["sun_puppet","sun_puppet"],"D restores its original puppets")
 	verify_spawns()
 	player.character_id = "iron"
 	player.shield = 0
@@ -172,14 +180,14 @@ func run() -> void:
 		await frames()
 		check(get_nodes_in_group("observatory_maintenance_supply").is_empty() and level.layout.passage_open("D","F"), "switching cage never replaces potion or relocks corridor")
 	enter("F",Vector2(-3,3.9))
-	check(ids() == ["iron_thistle","iron_thistle"],"F contains two rooted thistles")
+	check(ids() == ["iron_thistle","iron_thistle"],"F restores its original thistles before reinforcements")
 	verify_spawns()
 	await clear("F")
 	check(not level.puzzles.calibrated and not level._gate_state.get("EH",true) and not level._gate_state.get("FH",true), "F alone cannot release either H entrance")
 	check(level.puzzles.get("comparison_powered") == true, "F-first powers the exposure table")
 	combat.demo_done = true
 	enter("H",Vector2(-3,0))
-	check(ids() == ["raven_roost"],"H has one shared-life flock")
+	check(ids() == ["raven_roost"],"H restores its original shared-life flock")
 	verify_spawns()
 	var flock = combat._enemies[0]
 	flock.global_position = level.layout.room_center("H")+Vector3(0,0.05,4)
@@ -202,9 +210,7 @@ func run() -> void:
 	level.begin_run()
 	level.set_physics_process(true)
 	level.use_station(&"p_lightbox")
-	level.puzzles.operate(&"select_mode")
-	level.puzzles.operate(&"cabinet_slot", level.puzzles.cabinet.POSITIONS.find("丙4"))
-	level.puzzles.operate(&"cabinet_submit")
+	check(level.puzzles.display == &"p_lightbox" and not level.puzzles.cabinet.found, "archive hint is optional")
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)
@@ -215,11 +221,11 @@ func run() -> void:
 	check(level.layout.passage_open("L","I") and not level.puzzles.film_claimed, "unpausing after development opens physical L–I gate with film left behind")
 	level.set_physics_process(false)
 	enter("I",Vector2(3,4))
-	check(ids() == ["witch","iron_thistle"],"I uses witch plus actual thistle guard")
+	check(ids() == ["witch","iron_thistle"],"I restores the witch and original thistle")
 	verify_spawns()
 	var witch = combat.boss_guard()
 	check(witch == level.get_campaign_boss() and witch.is_in_group("bosses"),"shared boss HUD and skill immunity use the same witch")
-	check(witch.collision_mask == 7, "prepared witch retains guard collision after activation")
+	check(witch.collision_mask == 3, "prepared witch keeps world and player collision, guards use soft separation")
 	check(witch.begin_attack(witch.Move.GUARD),"witch casts native spore-guard skill")
 	check(witch.state == witch.State.WINDUP and combat._minions.is_empty(),"summon windup has no instant guards")
 	await frames(52)

@@ -158,6 +158,7 @@ func in_combat() -> bool:
 	return actors.any(func(e): return e.is_encounter_active())
 
 func burn() -> void:
+	if player.has_meta("arrival_protection"): return
 	if burn_delay <= 0.0 and player.take_damage(1):
 		burn_delay = 1.3
 

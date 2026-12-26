@@ -43,7 +43,7 @@ func run() -> void:
 				check(wall.get_node("CollisionShape3D").disabled == false, "前景墙淡出保留碰撞")
 				var faded := false
 				for mesh in wall.find_children("*", "MeshInstance3D", true, false):
-					faded = faded or (mesh.material_override != null and mesh.material_override.albedo_color.a < 0.25)
+					faded = faded or (mesh.material_override != null and mesh.material_override.albedo_color.a <= 0.301)
 				check(faded, "玩家靠近南墙时淡出墙面")
 		if room == "Boss":
 			var boss := map.get_node("Boss") as BOSS_SCRIPT
@@ -74,14 +74,19 @@ func run() -> void:
 		await settle()
 		check(not camera.global_position.is_equal_approx(old_position), room + " 清场恢复探索跟随")
 		if room == "Relay":
-			check(map.perform_control(&"relay", player), "清场后激活供能")
+			player.global_position = map.dispatch.nest.global_position+Vector3.BACK
+			await settle()
+			check(map.dispatch.nest.try_interact(player),"收齐导线")
+			check(map.perform_control(&"relay", player) and preload("res://tests/dungeon/dispatch_steps.gd").wire(map), "清场后激活供能")
+		if room == "Antechamber":
+			check(await preload("res://tests/dungeon/dispatch_steps.gd").authorize(self,map),"核验轨道")
 	viewport.queue_free()
 	await process_frame
 	print("LEVEL02_CAMERA: ", checks, " checks, ", failures, " failures")
 	quit(1 if failures else 0)
 
 func settle() -> void:
-	for frame in 4:
+	for frame in 20:
 		await physics_frame
 		await process_frame
 

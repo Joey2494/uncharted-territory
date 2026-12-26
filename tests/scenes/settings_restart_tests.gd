@@ -16,6 +16,7 @@ func run() -> void:
 	var settings: RefCounted = root.get_node("GameSettings").data
 	var writing := "--write" in OS.get_cmdline_user_args()
 	if not writing:
+		check(not settings.reduce_shake,"shake preference persists on disk")
 		check(settings.fullscreen and not settings.vsync and settings.resolution == Vector2i(960,540) and settings.quality == "high" and is_equal_approx(settings.volume,0.23) and is_equal_approx(settings.music_volume,0.41),"autoload reads all saved fields before the loading entry or main menu exists")
 		check(root.msaa_3d == Viewport.MSAA_4X and is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)),0.23),"startup applies quality and audio before gameplay")
 		if DisplayServer.get_name() != "headless": check(root.mode == Window.MODE_FULLSCREEN,"startup restores native fullscreen")
@@ -36,6 +37,8 @@ func run() -> void:
 		screen.get_node("%VolumeSlider").value = 23
 		screen.get_node("%MusicVolumeSlider").value = 41
 		screen.get_node("%VsyncButton").button_pressed = false
+		check(screen.get_node("%ShakeButton").button_pressed,"reduced motion defaults on")
+		screen.get_node("%ShakeButton").button_pressed = false
 		screen.get_node("%QualityOption").select(2)
 		screen.get_node("%QualityOption").item_selected.emit(2)
 		screen.get_node("%FullscreenButton").button_pressed = true

@@ -106,7 +106,8 @@ func sample(t: float, lamps: Array, view: Basis) -> void:
 		mat.set_shader_parameter("clock",t)
 		mat.set_shader_parameter("charge",power)
 	for i in rings.size():
-		rings[i].rotation=Vector3(.45+i*.4+.09*sin(t*.52+i),i*.9+t*.13,t*(.24+i*.08))
+		var pledge:=smoothstep(26.,31.,t)
+		rings[i].rotation=Vector3(lerpf(.45+i*.4,1.17+i*.12,pledge)+.09*sin(t*.52+i),i*.9+t*.13,t*(.24+i*.08))
 		rings[i].scale=Vector3.ONE*maxf(.001,smoothstep(6.+i*2.,9.+i*2.,t))
 	for i in motes.size():
 		var f:=fposmod(t*(.16+.013*(i%7))+i*.618,1.)

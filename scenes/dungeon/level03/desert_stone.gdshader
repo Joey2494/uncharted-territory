@@ -1,18 +1,18 @@
 shader_type spatial;
+// Rough masonry and sand carry their detail in the albedo. Interpolate
+// torch lighting over the relief mesh instead of relighting every grain.
+render_mode vertex_lighting, diffuse_lambert, specular_disabled;
 uniform vec3 ochre : source_color = vec3(0.84,0.65,0.43);
 uniform bool dunes = false;
 varying vec3 world;
 
-float hash(vec2 p){
-	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
-	q+=dot(q,q.yzx+33.33);
-	return fract((q.x+q.y)*q.z);
-}
+uniform sampler2D lattice : repeat_enable, filter_linear;
 float noise2(vec2 p){
-	vec2 i=floor(p), f=fract(p);
-	f=f*f*(3.-2.*f);
-	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+	vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return texture(lattice,(floor(p)+f+0.5)/256.0).r;
 }
+
 void vertex(){
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec2 p=world.xz;

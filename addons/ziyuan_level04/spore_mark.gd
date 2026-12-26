@@ -1,6 +1,6 @@
 extends Node3D
 ## 三点孢弹实体：从法杖飞向发射时锁定的位置，落地爆炸并留下毒液。
-## 保留旧文件名以兼容模块引用；没有落点标记、阴影圆或范围提示。
+const Warning = preload("res://scenes/enemies/attack_warning.gd")
 const FX = preload("effects.gd")
 const Collision = preload("res://scenes/skills/enemy_attack_collision.gd")
 var _source: WeakRef
@@ -19,6 +19,7 @@ func launch(source: Node3D, target: Node3D, at: Vector3, fuse: float) -> void:
 	_destination = at + Vector3.UP * 0.05
 	_origin = source.global_position + Vector3(0, 2.7, 0) if source.is_inside_tree() else _destination + Vector3.UP * 3
 	global_position = _origin
+	Warning.show_sector(Warning.make(self),at,Vector3.FORWARD,1.9)
 	_visual = MeshInstance3D.new()
 	var seed := SphereMesh.new()
 	seed.radius = 0.17

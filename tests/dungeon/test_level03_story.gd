@@ -40,6 +40,9 @@ func enter() -> void:
 func go(point: Vector3) -> void:
 	host._player.global_position = point
 	await frames()
+	for frame in 80:
+		if not host._player.has_meta("arrival_protection") or paused: break
+		await physics_frame
 
 func use_station(id: StringName) -> void:
 	await go(world.get_node("Stations/" + String(id)).global_position + Vector3(0, 0.05, 1.1))
@@ -72,23 +75,39 @@ func run() -> void:
 
 	# 手记、工坊记录、石刻与灯机。
 	check(COPY.PAGES.field_note_3[0] == "潮汐工坊 · 沉沙的坊主", "入境手记标题按文档")
-	check(COPY.PAGES.field_note_3[1].contains("封存了灯机") and COPY.PAGES.field_note_3[1].contains("名字已经没人叫了"), "入境手记说明灯机与坊主")
-	check(COPY.PAGES.workshop_log[1].contains("制造，也由这里负责维护") and COPY.PAGES.workshop_log[1].contains("封存灯机"), "入口工坊运作记录交代灯机制造维护与封存")
-	check(COPY.PAGES.workshop_shutdown[1].contains("抽走了一整条暗河") and COPY.PAGES.workshop_shutdown[1].contains("工坊停运"), "水位机关记录交代停运经过")
+	check(COPY.PAGES.field_note_3[1].contains("封存了灯机") and COPY.PAGES.field_note_3[1].contains("坊主"), "入境手记说明灯机与坊主")
+	check(COPY.PAGES.workshop_log[1].contains("水线往上数第三块砖") and COPY.PAGES.workshop_log[1].contains("潮退去取铜"), "坊主遗书交代潮序和暗格位置")
+	check(COPY.PAGES.workshop_shutdown[1].contains("按三次") and COPY.PAGES.workshop_shutdown[1].contains("停一拍"), "总控记录说明蓄能节奏")
 	check(COPY.PAGES.workshop_mural[1].contains("不肯让它落进王族手里") and COPY.PAGES.workshop_mural[1].contains("被沙埋住"), "石刻补充坊主守护线索")
 	check(COPY.PAGES.lamp_machine[0].is_empty() and COPY.PAGES.lamp_machine[1].is_empty(), "灯机不再显示标题与动作说明文字")
 	for id: String in ["workshop_log", "workshop_shutdown", "workshop_mural", "lamp_machine"]:
 		check(story.records.has(id), "第三关记录存在：" + id)
 		check(not COPY.PAGES[id][1].contains("夜骨"), "第三关 %s 不提前揭露星煤是夜骨" % id)
 	check(not COPY.REACTIONS.has("tide_ruler") and not COPY.REACTIONS.has("rubbing_match") and not COPY.REACTIONS.has("shore_shift"), "已删除复述读物的第三关自语")
-	check(bool(COPY.visual("half_list").get("erased_first_line", false)), "刮除效果以纸面视觉标记承载")
+	check(COPY.PAGES.half_list[1].contains("1 至 6"), "王族搜查清单明确已撬层号")
 	check(not COPY.PAGES.half_list[1].contains("被刮掉") and not COPY.PAGES.half_list[1].contains("纸背还有"), "刮除不再写成文字提示")
 	check(not COPY.PAGES.tide_ruler[1].contains("小刀") and not COPY.PAGES.tide_ruler[1].contains("刻着水尺") and not COPY.PAGES.relay[1].contains("刻着一行小字"), "刀刻与刻字不再写成外观描述")
 	check(not world.get_node("lamp_machine").visible, "灯机在击败坊主前不可取得")
 
 	await read_site("workshop_log")
 	await read_site("workshop_shutdown")
-	await read_site("workshop_mural")
+	for i in 4:
+		check(world.has_node("Rooms/%s/Landmark%d" % ["ABFG"[i],i+1]),"第三关灯台实景编号 %d" % (i+1))
+	await use_station(&"model")
+	var model = world.devices.sandbox
+	check(paused and world.is_modal_open() and model.PLACES.size()==10 and world.devices._sample_high, "检修沙盘展示十房实景潮位预览")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_E)
+	await frames(3)
+	check(not world.devices._sample_high and not world._high, "沙盘可切换低潮，真实潮位不变")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_N)
+	await frames(3)
+	check(story.reader.is_open() and paused and not model.visible, "沙盘内可直接翻阅遗书")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
+	await frames(3)
+	check(model.visible and world.is_modal_open() and not world.devices._sample_high,"回到原先的沙盘页")
+	preload("res://tests/dungeon/battle_reader_check.gd").press(self, KEY_ESCAPE)
+	await frames(3)
+	check(not paused and not world.is_modal_open(), "关闭预览恢复操作")
 	check(not story.speech.spoken.has("workshop_log") and not story.speech.spoken.has("workshop_shutdown") and not story.speech.spoken.has("workshop_mural"), "工坊记录不添加重复自语")
 
 	var sand_story: Node = story.get_node("SandKingStory")
@@ -96,6 +115,7 @@ func run() -> void:
 	await use_station(&"tide")
 	await use_station(&"tide")
 	await clear_room(&"C")
+	await read_site("workshop_mural")
 	await use_station(&"conductor")
 	await use_station(&"tide")
 	await use_station(&"tide")
@@ -103,36 +123,44 @@ func run() -> void:
 	await use_station(&"tide")
 	await clear_room(&"E")
 	await clear_room(&"F")
-	await use_station(&"charge")
+	for i in 3: await use_station(&"charge")
+	await frames(90)
+	await read_site("salt_tree")
+	check(story.has_evidence("salt_tree") and "三道短线" in story.evidence.salt_tree.body,"回信匣谜面可阅读并收入手记")
+	await use_station(&"reward")
+	check(not world.devices._shade.visible,"入夜后日影消失")
+	await use_station(&"reward")
+	check(not story.has_token("old_plan"),"过早移灯无法取得旧图")
+	await use_station(&"reward")
+	await frames(185)
+	check(world.devices.night == 3.0 and not world.devices.sundial_open, "等待三息后仍要亲自复明")
+	await use_station(&"reward")
+	check(story.has_token("old_plan"),"日影消失再复明取得跨关信物")
 	await use_station(&"tide")
 	await use_station(&"tide")
 	await use_station(&"highwalk")
 	await use_station(&"tide")
 	await use_station(&"director")
 
-	# 沙缚王对白必须来自真实战斗信号，死亡动画不得被替换。
-	await go(world.get_node("Rooms/G").global_position + Vector3(0, 0.05, 3))
-	await frames(10)
-	var boss: CharacterBody3D = world.get_campaign_boss()
-	check(boss.is_encounter_active() and boss.is_boss(), "沙缚王进入真实战斗")
-	check(lines.has("沙缚王：" + String(sand_story.CHALLENGE)), "战前对白按文档触发")
-	check(sand_story.subtitle.size.x <= 490.0 and sand_story.subtitle.get_theme_font_size("font_size") == 17, "沙缚王字幕与玩家自语同样紧凑")
-	check(boss.take_damage(999), "沙缚王真实死亡")
-	check(is_instance_valid(boss) and boss._visual.rotation.z < 0.1, "死亡当帧仍保留倒地动画起点")
-	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
-	await create_timer(0.28).timeout
-	check(is_instance_valid(boss) and boss._visual.rotation.z > 0.1, "倒地动画继续执行")
-	check(not world.get_node("lamp_machine").visible, "灯机不会在原有倒地动画结束前出现")
-	await create_timer(7.0).timeout
-	check(lines.has("沙缚王：" + String(sand_story.DEFEAT)), "战败对白按文档触发")
-	check(world.get_node("lamp_machine").visible, "击败坊主后灯机可接过")
-	check(story.inspect("half_list") and is_instance_valid(story.reader._erasure) and story.reader._erasure.is_visible_in_tree(), "刮除效果在读物纸面实际绘制")
+	await clear_room(&"I")
+	await use_station(&"release")
+	await go(Vector3(-5.6,0.05,-25.75))
+	for i in 3:
+		check(host._items.try_interact_nearest(), "误撬未搜层")
+		check(world.devices._warning.playing and world.devices._warning.stream.get_length() > 0.9, "误撬伴随井下低吼")
+		await frames(8)
+	check(world.devices.misses == 3 and not world.devices.brick_open and not world.is_combat_active(),"三次误撬仍能安全解谜，尚无工牌")
+	check(not world.get_campaign_boss().is_encounter_active() and world.devices._tide_mark.text.contains("往上数三层"),"沙王继续休眠，水线出现刻度提示")
+	check(not world.get_node("lamp_machine").visible and not world.is_exit_open(), "误撬没有交出灯机或开放出口")
+	await go(Vector3(-5.6,0.05,-24.25))
+	check(host._items.try_interact_nearest() and world.devices.brick_open, "误撬后仍能撬开第九层")
+	await frames(40)
+	check(story.inspect("half_list") and story.reader.is_open(), "搜查清单可读")
 	story.reader.close()
 	await frames(4)
 
 	var site: Node3D = world.get_node("lamp_machine")
 	check(site._revealed and site.prop.has_node("AmberCore") and site.prop.has_node("LeftGrip") and site.prop.has_node("RightGrip"), "散沙后露出有双握柄与微弱金光的真实灯机")
-	check(world.has_node("BossRemains") and world.get_node("BossRemains").process_mode == Node.PROCESS_MODE_DISABLED, "沙缚王遗体保持原有倒地状态")
 	var saved_camera: Camera3D = world.get_node("Camera3D")
 	var camera_pose := saved_camera.global_transform
 	var camera_fov := saved_camera.fov
@@ -182,18 +210,38 @@ func run() -> void:
 		and "lamp_machine" in stored.get_value("campaign", "acquired_items", []), "实际拾取后记录并保存已取得灯机")
 	check(not site.visible and not site.try_interact(host._player), "灯机入袋后不能重复拾取")
 	var chapter = story.chapter
-	check(is_instance_valid(chapter._lamp_prop) and chapter._lamp_prop.global_position.distance_to(host._player.global_position) < 2.5, "灯机从坊主位置移到玩家手中")
-	check(host._player.is_physics_processing() and world.get_node("Camera3D").is_processing() and story.can_inspect(), "动画结束后恢复操作与正常视角")
+	check(is_instance_valid(chapter._lamp_prop) and chapter._lamp_prop.global_position.distance_to(host._player.global_position) < 2.5, "灯机从暗格移到玩家手中")
+	await frames(8)
+	check(story.reader.required_read and not world.is_exit_open() and not world.is_completion_ready(),"未读警报时没有出口权限")
+	await create_timer(0.6).timeout
+	await preload("res://tests/dungeon/battle_reader_check.gd").finish_pages(self,story.reader)
+	await frames(6)
+	check(host._player.is_physics_processing() and world.get_node("Camera3D").is_processing(), "动画结束后恢复操作与正常视角")
 	var feedback: Array[String] = []
 	if not host._hud._feedback_active.is_empty(): feedback.append(String(host._hud._feedback_active.text))
 	for entry: Dictionary in host._hud._feedback_queue: feedback.append(String(entry.text))
 	check(not feedback.any(func(text: String) -> bool: return "坊主让开了" in text or "交出了灯机" in text), "不显示动作解说字幕")
-	check(feedback.any(func(text: String) -> bool: return "钻井凿穿了夜层" in text and "黑潮正涌向王城" in text), "取得灯机触发百年前记忆残响")
-	check(feedback.any(func(text: String) -> bool: return "白鸦" in text and "伤的是夜，不是灯" in text and "黎抢回了火种" in text), "白鸦补充拆灯、伤夜与黎的线索")
+	check(story.evidence.workshop_alarm.body.contains("钻井凿穿了夜层") and story.evidence.workshop_alarm.body.contains("黑潮"), "取得灯机触发旧警报")
+	check(story.evidence.workshop_alarm.read and story.evidence.workshop_alarm.body.contains("白鸦") and story.evidence.workshop_alarm.body.contains("黎"), "警报与白鸦的线索读完才放行")
 	check(not story.speech.spoken.has("lamp_machine"), "记忆残响不伪装成玩家自语")
 
-	await clear_room(&"I")
-	await use_station(&"release")
+	# 沙缚王对白必须来自真实战斗信号，死亡动画不得被替换。
+	await go(world.get_node("Rooms/G").global_position + Vector3(0, 0.05, 3))
+	await frames(10)
+	var boss: CharacterBody3D = world.get_campaign_boss()
+	check(boss.is_encounter_active() and boss.is_boss(), "沙缚王进入真实战斗")
+	check(lines.has("沙缚王：" + String(sand_story.CHALLENGE)), "战前对白按文档触发")
+	check(sand_story.subtitle.size.x <= 490.0 and sand_story.subtitle.get_theme_font_size("font_size") == 17, "沙缚王字幕与玩家自语同样紧凑")
+	check(boss.take_damage(999), "沙缚王真实死亡")
+	check(is_instance_valid(boss) and boss._visual.rotation.z < 0.1, "死亡当帧仍保留倒地动画起点")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
+	await create_timer(0.28).timeout
+	check(is_instance_valid(boss) and boss._visual.rotation.z > 0.1, "倒地动画继续执行")
+	check(not world.get_node("lamp_machine").visible, "倒地动画不重复生成已交付的灯机")
+	await create_timer(7.0).timeout
+	check(lines.has("沙缚王：" + String(sand_story.DEFEAT)), "战败对白按文档触发")
+	check(world.has_node("BossRemains") and world.get_node("BossRemains").process_mode == Node.PROCESS_MODE_DISABLED, "沙缚王遗体保持原有倒地状态")
+	check(story.can_inspect(), "战后恢复手记与调查操作")
 	await frames(65)
 	await go(world.get_node("Rooms/J").global_position)
 	await frames(12)
@@ -204,6 +252,7 @@ func run() -> void:
 
 	for path: String in [PROFILE.override_path, PROGRESS.override_path]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	print("LEVEL03_STORY: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 

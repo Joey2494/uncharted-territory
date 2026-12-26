@@ -1,6 +1,7 @@
 extends SceneTree
 ## 从正式菜单到真实出口的主线回归。以定点移动和伤害隔离战斗难度。
 
+const Dispatch = preload("res://tests/dungeon/dispatch_steps.gd")
 const LEVEL := "res://scenes/dungeon/Level02Run.tscn"
 const START := "UILayer/StartScreen/%StartButton"
 const PROFILE := preload("res://scripts/integration/player_profile.gd")
@@ -25,6 +26,10 @@ func frames(count: int = 3) -> void:
 func go(player: CharacterBody3D, point: Vector3) -> void:
 	player.global_position = point
 	await frames()
+	for i in 90:
+		if not player.has_meta("arrival_protection"): break
+		await physics_frame
+	await physics_frame
 
 func action(name: String) -> void:
 	var event := InputEventAction.new()
@@ -71,11 +76,15 @@ func check_seals(map: Node3D, names: Array, sealed: bool) -> void:
 func defeat(map: Node3D, enemies: Array) -> void:
 	for name in enemies:
 		check(map.get_node(name).take_damage(999), name + " 真实死亡")
+	if not map.get_parent()._story._battle_page.is_empty():
+		await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,map.get_parent())
 
 func run() -> void:
 	var run_id := str(OS.get_process_id()) + "-" + str(Time.get_ticks_usec())
 	PROFILE.override_path = "user://level02-test-profile-" + run_id + ".cfg"
 	PROGRESS.override_path = "user://level02-test-progress-" + run_id + ".cfg"
+	PROFILE.ensure_loaded()
+	PROFILE.save()
 	PROGRESS.new().complete(1)
 	change_scene_to_file(LEVEL)
 	await reload_finished()
@@ -112,9 +121,9 @@ func run() -> void:
 	await go(player, shortcut_control)
 	action("interact")
 	check(not map.shortcut_unlocked and not map.get_node("Enemies/Antechamber1").can_process(), "前厅未清敌不能开启回环")
-	await go(player, Vector3(0, 0.05, -18.24))
+	await go(player, map.get_node("Gates/HubSouth").position+Vector3(0,0.05,-1.24))
 	check(not hub.can_process() and not hub.take_damage(1), "门槛 1.24 米内守卫保持休眠")
-	await go(player, Vector3(0, 0.05, -18.26))
+	await go(player, map.get_node("Gates/HubSouth").position+Vector3(0,0.05,-1.26))
 	check(hub.can_process() and map.progress.get_room_state(map.HUB) == map.progress.RoomState.ACTIVE, "完全进入后封场并唤醒中庭守卫")
 	check_seals(map, hub_gates, true)
 	var opening_mesh: Node3D = map.get_node("Gates/HubSouth/Visuals")
@@ -155,8 +164,11 @@ func run() -> void:
 	check_seals(map, ["RelayNorth"], true)
 	await go(player, antechamber)
 	check(not map.get_node("Enemies/Antechamber1").can_process(), "回廊清敌未导能时不能启动前厅")
+	await go(player, map.dispatch.nest.global_position+Vector3(0,0.05,1.1))
+	action("interact")
 	await go(player, relay_control)
 	action("interact")
+	check(Dispatch.wire(map),"线路板试接通过")
 	check(map.relay_activated and not map.get_node("Gates/RelayNorth").is_open(), "导能 E 启动门体升起")
 	await create_timer(1.03).timeout
 	check_seals(map, ["RelayNorth"], false)
@@ -164,7 +176,8 @@ func run() -> void:
 	check_seals(map, antechamber_gates, true)
 	await defeat(map, ["Enemies/Antechamber1", "Enemies/Antechamber2", "Enemies/Antechamber3"])
 	await create_timer(1.03).timeout
-	check_seals(map, ["AntechamberSouth", "AntechamberNorth"], false)
+	check_seals(map, ["AntechamberSouth"], false)
+	check_seals(map, ["AntechamberNorth"], true)
 	check_seals(map, ["HubNorth", "AntechamberWest"], true)
 	await go(player, shortcut_control)
 	action("interact")
@@ -178,6 +191,7 @@ func run() -> void:
 	action("interact")
 	await process_frame
 	check(player.get_node("ItemInventory").potion_count == before_loop + 1 and not map.has_node("Supplies/ReturnLoopPotion"), "回环中央按 E 只拾取一份补给")
+	check(await Dispatch.authorize(self,map),"勘验、调度单、道岔三步放行")
 	await go(player, floor_point(map, "Regions/Boss", Vector3.BACK * 4.0))
 	check_seals(map, boss_gates, true)
 	check(boss.can_process() and not boss.is_dead(), "真实 Boss 已唤醒")
@@ -186,14 +200,15 @@ func run() -> void:
 	check(boss_bar.visible, "Boss 战开始后显示血条")
 	await defeat(map, ["Boss"])
 	check(map.is_room_complete(map.BOSS) and exit_events == 0, "击败守门者只开放路线")
-	await go(player, exit_point)
+	player.global_position = exit_point
+	await frames(3)
 	check(exit_events == 0, "出口门仍在打开时不结算")
 	await go(player, floor_point(map, "Regions/ExitPass"))
 	await create_timer(1.1).timeout
 	check(not is_instance_valid(boss) or boss.is_dead(), "巨蝎死亡后无法继续战斗")
 	check(boss_bar.is_defeated(), "正式 HUD 显示 Boss 已击败")
 	var archive = map.get_node("EnergyRelayPuzzle")
-	check(archive.get_state() == archive.State.READY and archive.get_survey_status().order == [0, 1, 2] and not archive.get_survey_status().attempted and not archive.is_modal_open(), "主线通关时档案室已供电，仍可完全跳过解谜")
+	check(archive.get_state() == archive.State.OPEN and archive.get_survey_status().aligned and not archive.is_modal_open(),"勘验必要，补给可跳过")
 	check_seals(map, boss_gates, false)
 	await go(player, exit_point)
 	# Area3D 的物理重叠先写入下一次同步，再由地图的物理帧消费。
@@ -233,10 +248,14 @@ func run() -> void:
 	if not press(host._revive.panel, "%RestartButton"):
 		finish()
 		return
-	check(host.get_run_state() == host.RunState.DEAD and not map.is_run_active(), "在复活选择中重开先结束旧局")
-	await reload_finished()
-	host = current_scene
-	check(host.get_run_state() == host.RunState.MENU, "死亡界面按钮实际重开")
+	check(host.get_run_state() == host.RunState.PLAYING and map.is_run_active(), "选择重试后直接继续本关")
+	check(current_scene == host and not host._revive.panel.visible and not player.is_dead(), "原场景复活并隐藏选择面板")
+	check(map.get_current_room_id() == map.ARRIVAL and player.has_meta("arrival_protection"), "回到上个安全房并重新保护")
+	check(not map.is_combat_active() and player.energy == player.max_energy, "重试解除封场并恢复法力")
+	await frames(90)
+	check_seals(map, ["HubSouth"], false)
+	check_seals(map, ["HubEast"], true)
+	check(not map.is_room_complete(map.HUB), "缺失的敌人不会因重试计作击杀")
 	finish()
 
 func finish() -> void:

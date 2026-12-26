@@ -80,6 +80,9 @@ func go_to(world: Vector3) -> void:
 		level.player.position = world
 		level.player.velocity = Vector3.ZERO
 		await frames(3)
+		for frame in 80:
+			if not level.player.has_meta("arrival_protection") or paused: break
+			await physics_frame
 		return
 	# 只使用地图上的障碍和地面寻找路线。最终移动走玩家的 WASD、奔跑和物理碰撞。
 	var p: Vector3 = level.player.position
@@ -113,7 +116,7 @@ func go_to(world: Vector3) -> void:
 		for tick in 34:
 			var pos: Vector3 = level.player.position
 			var offset := target-Vector2(pos.x,pos.z)
-			if offset.length() < 0.19 or level.finished: break
+			if offset.length() < 0.19 or level.finished or level.puzzles.modal_open(): break
 			var v := offset.normalized()
 			var axes := [-v.x,v.x,-v.y,v.y]
 			for k in 4:
@@ -121,7 +124,7 @@ func go_to(world: Vector3) -> void:
 				else: Input.action_release(MOVE[k])
 			if tick == 33: check(false,"角色被阻挡 %s → %s" % [pos,target])
 			await physics_frame
-		if failures or level.finished: break
+		if failures or level.finished or level.puzzles.modal_open(): break
 	for a in MOVE+["sprint"]: Input.action_release(a)
 	await frames(2)
 
@@ -143,9 +146,18 @@ func clear(id: String, x: float, z: float) -> void:
 	check(level.combat.active_room == id,"跨入内场后启动战斗 "+id)
 	await frames(2)
 	check_battle_seals(id)
-	for tick in 800:
+	for tick in (1900 if id == "H" else 1000):
 		for guard in level.combat._enemies.duplicate():
 			guard.take_damage(999)
+			# 两轮群鸦都有完整的锁血时间。见到俯冲标线就沿法线翻滚，保留实战掉血和死亡。
+			if id == "H" and guard.enemy_id == "raven_roost" and guard._attack_phase == 1 and guard._attack_remaining < 0.55:
+				var side: Vector3 = guard._attack_direction.cross(Vector3.UP)
+				if side.dot(level.player.position-level.layout.room_center("H")) > 0: side = -side
+				for index in 4:
+					var strength: float = [-side.x,side.x,-side.z,side.z][index]
+					if strength > 0: Input.action_press(MOVE[index],strength)
+				level.player.try_dodge()
+				for action in MOVE: Input.action_release(action)
 		if level.combat.is_clear(id): break
 		await physics_frame
 	check(level.combat.is_clear(id),"清除包括增援在内的 "+id)
@@ -219,20 +231,41 @@ func calibrate() -> void:
 		level.puzzles.operate(&"close")
 	await use(&"p_safe")
 	if failures: return
+	level.puzzles.operate(&"stack")
+	for i in 3: level.puzzles.operate(&"layer",i)
+	if not level.puzzles.dusk_aligned: level.puzzles.operate(&"turn_dusk")
+	await frames(4)
+	check(level.puzzles.layered_once and level.puzzles.layers_at(5).size() == 3, "在柜前叠上三片，翻正暮片对齐缺角")
+	level.puzzles.operate(&"plate_view")
 	for pair in [[0,2],[1,9],[2,8]]: level.puzzles.operate(&"digit",pair[0],pair[1])
 	level.puzzles.operate(&"submit")
 	check(level.puzzles.calibrated and not paused,"数字柜开门")
 	await frames(75)
 
 func mirrors() -> void:
-	await cross("E","K")
+	check(not level.layout.passage_open("E","K"),"298 仅供电，不能单独打开旧镜室")
+	await use(&"p_ledger",Vector2(-1,0))
+	if failures: return
+	check("今年（第 99 年）" in level.puzzles.bench.line.text,"首次读账本即明确差值基准")
+	for i in 4: level.puzzles.operate(&"digit",i,[8,7,5,9][i])
+	level.puzzles.operate(&"submit")
+	check(level.puzzles.ledger_open and paused and level.puzzles.bench.line.text == level.puzzles.LI_NOTES,"账本开启百年封火手记")
+	level.puzzles.operate(&"close")
+	await frames(70)
+	check(level.layout.passage_open("E","K"),"8759 开放可选旧镜室")
 	var runes: int = level.inventory.rune_count
 	var guards: int = level.inventory.guard_count
-	for action: StringName in [&"p_alpha",&"p_alpha",&"p_alpha",&"p_alpha",&"p_beta",&"p_chart"]:
-		await use(action,Vector2(1,0))
-	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text == level.puzzles.CHART_HINT, "E 领取后显示星图提示")
-	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 领取强化和守护各一枚")
+	await cross("E","K")
+	check(level.puzzles.display == &"p_chart" and level.puzzles.bench.note.text.begins_with(level.puzzles.CHART_HINT), "进门自动显示镜文和星图")
+	check(level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "进门领取强化和守护各一枚")
+	var text: String = level.puzzles.bench.note.text
 	level.puzzles.operate(&"close")
+	for action in [&"p_alpha",&"p_beta",&"p_tablet"]:
+		check(not level.has_node("Stations/" + action) and not level.puzzles.interact(action), "旧镜室无旋转或嵌页操作")
+	if level.puzzles.story != null and level.puzzles.story.has_token("old_plan"):
+		check(level.puzzles.restored_plan and "暮入于夜，息而复明" in text and "Astra" in text, "旧图补全南壁并触发 Astra 对话")
+	else:
+		check(not level.puzzles.restored_plan and "暮入于……" in text and "Astra" not in text,"缺旧图只显示残文，不锁星图")
 	await use(&"p_chart",Vector2(1,0))
 	check(level.puzzles.display == &"p_chart" and level.inventory.rune_count == runes+1 and level.inventory.guard_count == guards+1, "E 重看提示且奖励不重复入包")
 	level.puzzles.operate(&"close")
@@ -243,10 +276,7 @@ func develop() -> void:
 	check(not level.layout.passage_open("L","I"),"显影前侧门锁住")
 	await use(&"p_lightbox")
 	if failures: return
-	level.puzzles.operate(&"select_mode")
-	level.puzzles.operate(&"cabinet_slot", level.puzzles.cabinet.POSITIONS.find("丙4"))
-	level.puzzles.operate(&"cabinet_submit")
-	check(level.puzzles.cabinet.found and not level.layout.passage_open("L","I"),"找到底片后仍须显影才能打开侧门")
+	check(level.puzzles.display == &"p_lightbox" and not level.puzzles.cabinet.found and not level.layout.passage_open("L","I"),"不用推理笔记位置即可直接调试曝光，须显影后才能打开侧门")
 	level.puzzles.operate(&"plate",0,-1)
 	level.puzzles.operate(&"plate",1,1)
 	level.puzzles.operate(&"plate",2,-1)
@@ -324,6 +354,7 @@ func route(mask: int) -> void:
 		await clear("F",-2,3)
 		expected += "F"
 	if failures: return
+	check(level.puzzles.comparison_powered and level.puzzles._table_lamp.visible, "无论先解 E 还是先清 F，对照灯都恢复供电")
 	check_trial_gates(true)
 	await cross(second,"H")
 	await frames(370)
@@ -362,6 +393,10 @@ func route(mask: int) -> void:
 	await clear("I",3,4)
 	check(not level.finished,"清场后等待实际登台")
 	await cross("I","J")
+	if level.puzzles.film_claimed:
+		await use(&"p_window",Vector2(0,1))
+		check(level.puzzles.archive_delivered and level.puzzles.bench.line.text.contains("黎"),"J 档案窗接收值班成片")
+		level.puzzles.operate(&"close")
 	await go("J",0,-2)
 	await fold_needle(mask == 0)
 	if failures: return
@@ -380,7 +415,13 @@ func fold_needle(skip: bool) -> void:
 	if failures: return
 	check(not level.won,"登台后等玩家决定点灯")
 	check(level.inventory.try_interact_nearest() and not level.needle.is_folding,"黎先交代夜骨和七天时限")
-	check(level.inventory.try_interact_nearest() and level.needle.is_folding,"E 确认使用库存点灯")
+	if level.puzzles.story != null:
+		check(is_instance_valid(level.puzzles.story.panel) and paused,"J 拉杆第一次交互暂停说明")
+		await frames(5)
+		preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_E)
+		check(level.needle.is_folding and not paused, "E 确认使用库存点灯")
+	else:
+		check(level.inventory.try_interact_nearest() and level.needle.is_folding,"E 确认使用库存点灯")
 	await frames(2)
 	paused = true
 	var hold: Vector3 = level.needle._shutter.position

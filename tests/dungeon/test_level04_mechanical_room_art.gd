@@ -11,15 +11,16 @@ func room_specific_checks(world: Node3D) -> void:
 	var cover: Node3D = well._opening_cover(world.layout.get_node("D"))
 	check(cover != null and not cover.visible and not cover is CollisionObject3D,"Resolves and hides the target's unnamed WellOpeningCover without altering physics")
 	check(well.weights.size() == 2 and well.pulleys.size() == 2,"Original paired counterweights and pulleys are restored")
-	var spans: Array = well._wall_spans(Vector2(-4.5,-7),Vector2(4,-7))
+	var doorway := PLAN.doorway("D","F") - Vector2(PLAN.CENTERS.D)
+	var spans: Array = well._wall_spans(doorway+Vector2(-2.5,0),doorway+Vector2(6.0,0))
 	check(spans.size() == 1 and spans[0].is_equal_approx(Vector2(5,8.5)),"Rear masonry leaves the full five-metre DF doorway clear")
 	var doorway_clear := true
 	for section: Node3D in well.find_children("RearMasonrySection*","Node3D",false,false):
 		for view: MeshInstance3D in section.get_children():
 			var inverse := view.global_transform.affine_inverse()
-			for x: float in [-4.2,-2.0,0.2]:
-				var from: Vector3 = world.layout.room_center("D")+Vector3(x,1,-6)
-				var to: Vector3 = world.layout.room_center("D")+Vector3(x,1,-8)
+			for x: float in [-2.2,0.0,2.2]:
+				var from: Vector3 = world.layout.room_center("D")+Vector3(doorway.x+x,1,doorway.y+1)
+				var to: Vector3 = world.layout.room_center("D")+Vector3(doorway.x+x,1,doorway.y-1)
 				if view.get_aabb().intersects_segment(inverse*from,inverse*to) != null: doorway_clear = false
 	check(doorway_clear,"Actual rear masonry meshes do not bridge the PR #20 DF entrance")
 	var query := PhysicsRayQueryParameters3D.create(world.layout.room_center("D")+Vector3(-1,0.2,0),world.layout.room_center("D")+Vector3(-1,-0.8,0),1)

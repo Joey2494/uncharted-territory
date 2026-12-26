@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ROOM A props=8 cases=54 failures_so_far=0
+ROOM B props=8 cases=83 failures_so_far=0
+ROOM C props=11 cases=119 failures_so_far=0
+ROOM E props=11 cases=119 failures_so_far=0
+ROOM F props=4 cases=58 failures_so_far=0
+ROOM H props=7 cases=106 failures_so_far=0
+ROOM I props=11 cases=141 failures_so_far=0
+ROOM J props=2 cases=32 failures_so_far=0
+ROOM D props=33 cases=278 failures_so_far=0
+ROOM K props=11 cases=156 failures_so_far=0
+ROOM G props=10 cases=128 failures_so_far=0
+ROOM L props=15 cases=142 failures_so_far=0
+LEVEL04_PROP_ESCAPE: 1416 cases, 0 failures

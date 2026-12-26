@@ -17,11 +17,13 @@ signal attack_resolved(enemy_id: String, mode: int)
 signal reward_requested(source_id: String, coins: int)
 signal summon_requested(enemy_id: String, position: Vector3)
 signal minions_dissolved
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
+const Warning = preload("res://scenes/enemies/attack_warning.gd")
 const Catalog = preload("catalog.gd")
 const FX = preload("effects.gd")
 const Visual = preload("witch_model.gd")
 const Mark = preload("spore_mark.gd")
-const Bolt = preload("spore_projectile.gd")
+var _volley := preload("volley_reserve.gd").new()
 const Collision = preload("res://scenes/skills/enemy_attack_collision.gd")
 const Vine = preload("vine_sweep.gd")
 const Pool = preload("poison_pool.gd")
@@ -88,6 +90,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
+	Motion.setup(self,4,true)
 	_visual = get_node_or_null("Visuals")
 	if _visual == null:
 		_visual = Visual.new()
@@ -174,7 +177,9 @@ func find_minion_spawn(preferred: Vector3, reserved: Array[Vector3] = []) -> Dic
 	return {}
 func _clear_warning() -> void:
 	if not is_instance_valid(_warning): return
-	for child in _warning.get_children(): child.queue_free()
+	for child in _warning.get_children():
+		_warning.remove_child(child)
+		child.queue_free()
 func _clear_hazards() -> void:
 	if not is_inside_tree(): return
 	for hazard in get_tree().get_nodes_in_group("l4_hazards"):
@@ -191,7 +196,9 @@ func _clamp_to_arena(at: Vector3) -> Vector3:
 	var half := arena_size * 0.5 - Vector2.ONE * Catalog.ARENA.inset
 	return Vector3(clampf(at.x, arena_center.x - half.x, arena_center.x + half.x), at.y, clampf(at.z, arena_center.z - half.y, arena_center.z + half.y))
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_target) and _target.has_meta("arrival_protection"): return
 	if not _enabled or is_dead(): return
+	_volley.prepare(self,"pulse",8)
 	velocity.x = 0
 	velocity.z = 0
 	velocity.y = 0 if is_on_floor() else velocity.y + get_gravity().y * delta
@@ -221,6 +228,7 @@ func _physics_process(delta: float) -> void:
 		_pursue(delta)
 	var progress := clampf(1.0 - _remaining / maxf(_duration, 0.01), 0, 1)
 	_visual.pose(state, progress, Vector2(velocity.x, velocity.z).length(), delta, _strike_index)
+	if state == State.CHASE: Motion.steer(self,_target.global_position,delta)
 	move_and_slide()
 func _pursue(_delta: float) -> void:
 	if _pending_transition:
@@ -229,7 +237,7 @@ func _pursue(_delta: float) -> void:
 	var offset := _target.global_position - global_position
 	offset.y = 0
 	var distance := offset.length()
-	if not _aggro and distance < 18 and _can_see(_target.global_position):
+	if not _aggro and (has_meta("combat_room_key") or (distance < 18 and _can_see(_target.global_position))):
 		_aggro = true
 		if not _battle:
 			_battle = true
@@ -239,13 +247,14 @@ func _pursue(_delta: float) -> void:
 		return
 	_direction = offset.normalized() if distance > 0.01 else Vector3.FORWARD
 	_visual.rotation.y = atan2(-_direction.x, -_direction.z)
-	if distance <= definition.reach and _can_see(_target.global_position):
+	if distance <= definition.reach and _can_see(_target.global_position) and _can_cast_here():
 		begin_attack()
 	else:
 		state = State.CHASE
 		var speed: float = definition.speed * (0.65 if _slow > 0 else 1.0)
 		velocity.x = _direction.x * speed
 		velocity.z = _direction.z * speed
+func _can_cast_here() -> bool: return true
 func begin_attack(mode: int = -1) -> bool:
 	## 按阶段轮转选择招式；守卫在场或已召唤满 3 批时，守卫位替换为脉冲种子。
 	if not is_encounter_active() or not _live_target() or state in [State.WINDUP, State.STRIKE, State.RECOVER, State.TRANSITION]: return false
@@ -268,7 +277,7 @@ func _living_minions() -> int:
 		return is_instance_valid(m) and not m.is_dead())
 	return _minions.size()
 func _start_cast() -> void:
-	# 抬杖蓄力后施法；不创建地面标记或范围轮廓。
+	# 攻击起手锁定目标，后续孢弹在自己飞行期间各有落点提示。
 	_clear_warning()
 	var offset := _target.global_position - global_position
 	offset.y = 0
@@ -277,8 +286,16 @@ func _start_cast() -> void:
 	match _mode:
 		Move.TRIPLE:
 			_recovery_time = definition.recovery
+			_mark_positions.assign([_clamp_to_arena(_target.global_position)])
+			Warning.show_sector(Warning.make(_warning),_mark_positions[0],_direction,1.9)
 		Move.PULSE:
 			_recovery_time = definition.recovery
+			for i in 8:
+				var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
+				var origin := global_position + Vector3.UP * Collision.PROJECTILE_HEIGHT
+				var ray := PhysicsRayQueryParameters3D.create(origin,origin+dir*9.9,1)
+				var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+				Warning.show_lane(Warning.make(_warning),global_position,dir,origin.distance_to(hit.get("position",ray.to)),1.1)
 		Move.GUARD:
 			_recovery_time = definition.recovery
 			var side := _direction.rotated(Vector3.UP, PI * 0.5)
@@ -286,9 +303,12 @@ func _start_cast() -> void:
 			for s in [-1.0, 1.0]:
 				var at := _clamp_to_arena(global_position + side * s * 2.2 + _direction * 1.0)
 				_mark_positions.append(at)
+				Warning.show_sector(Warning.make(_warning),at,_direction,0.65)
 		Move.VINE:
 			_recovery_time = definition.recovery + 0.2
 			_vine_position = _clamp_to_arena(_target.global_position).x
+			var start := Vector3(_vine_position,arena_center.y,arena_center.z-arena_size.y*0.5+1)
+			Warning.show_lane(Warning.make(_warning),start,Vector3.BACK,arena_size.y-2,2.8)
 	state = State.WINDUP
 	_duration = maxf(0.65, definition.windup * (0.9 if phase == 2 else 1.0))
 	if _mode == Move.VINE: _duration += 0.2
@@ -317,9 +337,9 @@ func _tick_strike(delta: float) -> void:
 	var elapsed := _duration - _remaining
 	if _mode == Move.TRIPLE:
 		# 真实秒数间隔；用索引保证零步长、低帧率或重复 tick 都不重复发射。
-		while _strike_index < 3 and elapsed + 0.0001 >= _strike_index * 0.35:
+		while _strike_index < 3 and elapsed + 0.0001 >= _strike_index * 0.5:
 			_strike_index += 1
-			var at := _clamp_to_arena(_target.global_position)
+			var at := _mark_positions[0] if _strike_index == 1 else _clamp_to_arena(_target.global_position)
 			var mark := Mark.new()
 			get_parent().add_child(mark)
 			mark.launch(self, _target, at, 0.9)
@@ -327,8 +347,7 @@ func _tick_strike(delta: float) -> void:
 		_strike_index = 1
 		for i in 8:
 			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
-			var b := Bolt.new()
-			get_parent().add_child(b)
+			var b := _volley.release(get_parent(),"pulse")
 			b.global_position = global_position + Vector3.UP * Collision.PROJECTILE_HEIGHT
 			b.launch(self, _target, dir, definition.pulse_damage)
 		FX.burst(get_parent(), global_position + Vector3.UP * 1.4, Color("c8f08a"), 1.0)

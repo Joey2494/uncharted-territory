@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LEVEL02_WALK 主线直通 exit=1 puzzle=1
+LEVEL02_WALK 先探断电档案室 exit=1 puzzle=1
+FAIL: 满包保留整份奖励
+FAIL: 最近可达的交互目标 EnergyRelayPuzzle/Reward
+FAIL: 回收容量后可在原地领奖

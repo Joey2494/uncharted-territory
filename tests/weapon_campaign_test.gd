@@ -57,9 +57,12 @@ func run() -> void:
 		var before: float = player.energy
 		var refill_hud := host.get_node("UILayer/HUD")
 		refill_hud._update_combat_cooldowns()
-		check(not refill_hud.replenish_cooldown.get_node("%ActivateButton").disabled,"staff K badge is available with a mana potion")
+		check(weapons.cast_lock > 0 and not weapons.try_replenish(),"staff charge is locked for 1.5 seconds after a cast")
+		await frames(80)
+		refill_hud._update_combat_cooldowns()
+		check(not refill_hud.replenish_cooldown.get_node("%ActivateButton").disabled,"charge is available once the casting lock ends")
 		refill_hud.replenish_cooldown.get_node("%ActivateButton").pressed.emit()
-		check(is_equal_approx(player.energy,before+20) and items.energy_potion_count == 0,"mana potion restores blue bar once")
+		check(is_equal_approx(player.energy,minf(player.max_energy,before+player.max_energy*0.5)) and items.energy_potion_count == 1 and is_equal_approx(weapons.charge_remaining,12.0),"charge restores half without consuming a potion")
 		var hud := host.get_node("UILayer/HUD")
 		check(hud.weapon_hint.text.is_empty(),"no extra keyboard prompt strip")
 		print("CAMPAIGN_WEAPON_OK ",path)
@@ -89,10 +92,9 @@ func run() -> void:
 	check(gun_weapons.try_switch(), "switch to coil carbine")
 	await frames(20)
 	gun_weapons.slots[1].ammo = 2
-	gun_player.energy = 9.0
-	check(not gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 2 and gun_player.energy == 9.0, "failed coil shot leaves both resources unchanged")
-	gun_player.energy = 20.0
-	check(gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 10.0, "coil costs one round and ten mana")
+	gun_player.energy = 0.0
+	check(gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 0.0, "coil fires at zero mana and costs only one round")
+	check(not gun_weapons.try_attack() and gun_weapons.slots[1].ammo == 1 and gun_player.energy == 0.0, "cooldown failure preserves ammo and mana")
 	PROFILE.set_selected_character("knight")
 	current_scene.queue_free()
 	await frames()

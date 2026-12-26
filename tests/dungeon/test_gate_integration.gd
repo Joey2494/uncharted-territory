@@ -12,6 +12,10 @@ func check(ok: bool, message: String) -> void:
 		print("FAIL: ",message)
 func frames(count: int = 3) -> void:
 	for i in count: await physics_frame
+	for i in 90:
+		if current_scene == null or not current_scene.get_node("DungeonTest/Player").has_meta("arrival_protection"): break
+		await physics_frame
+	await physics_frame
 func new_game() -> Node:
 	var g = load("res://Main.tscn").instantiate()
 	root.add_child(g)
@@ -32,6 +36,12 @@ func blocks_ray(gate: Node3D, outward: Vector3) -> bool:
 	return hit.get("collider") == gate
 
 func run() -> void:
+	var token := str(OS.get_process_id())
+	var profile = preload("res://scripts/integration/player_profile.gd")
+	profile.override_path = "user://watch-gate-profile-%s.cfg" % token
+	preload("res://scripts/integration/campaign_progress.gd").override_path = "user://watch-gate-progress-%s.cfg" % token
+	profile.ensure_loaded()
+	profile.save()
 	var game = new_game()
 	var d = game.get_node("DungeonTest")
 	if not d.has_node("RoomProgress") or not d.has_node("Gates/CourtyardGate"):
@@ -55,7 +65,7 @@ func run() -> void:
 	await create_timer(1.1).timeout
 	check(entry.is_open(), "开始后入口门正常开启")
 	check(not gate.is_open(), "开始游戏不自动开中庭门")
-	p.position = Vector3(0, 0.05, -17.24)
+	p.position = Vector3(0, 0.05, -15.24)
 	await frames()
 	check(progress.get_room_state(&"l1_crossroads") == progress.RoomState.UNVISITED, "距离门槛 1.24m 不激活中庭")
 	check(not enemy.can_process() and not enemy.take_damage(1), "门槛处的休眠守卫拒绝伤害")
@@ -72,10 +82,11 @@ func run() -> void:
 	check(south.is_open() and west.is_open() and boss_west.is_open() and boss_north.is_open(), "纯战斗门待机时可通行")
 	check(not blocks_player(p, south, Vector3.BACK), "战斗前南侧门洞允许实际通过")
 	check(not boss.take_damage(999), "未进入 Boss 房时不能提前击败 Boss")
-	p.position = Vector3(22, 0.05, -23)
+	p.position = Vector3(0, 0.05, -41)
 	await frames()
 	check(not boss.can_process() and boss_west.is_open(), "跳过前置房间不能激活 Boss 战斗")
-	p.position = Vector3(0, 0.05, -17.26)
+	d.watch._answer(3)
+	p.position = Vector3(0, 0.05, -15.26)
 	await frames()
 	check(progress.get_room_state(&"l1_crossroads") == progress.RoomState.ACTIVE and enemy.can_process(), "距门槛 1.26m 后激活中庭并唤醒敌人")
 	check(blocks_player(p, south, Vector3.BACK) and blocks_player(p, west, Vector3.LEFT), "下降中的中庭南、西两门已阻挡实体")
@@ -97,13 +108,13 @@ func run() -> void:
 	closing_bolt.launch(Vector3.BACK, 2, 60, 10, p)
 	await create_timer(0.25).timeout
 	Input.action_release("move_backward")
-	check(south.state == south.State.CLOSING and p.position.z < -16.5, "下降中的门挡住真实闪避")
+	check(south.state == south.State.CLOSING and p.position.z < -14.5, "下降中的门挡住真实闪避")
 	check(closing_hits == [south], "下降中的门挡住真实高速弹体")
 	p.position = Vector3(7.0, 0.05, -23)
 	await frames()
 	check(progress.get_room_state(&"l1_crossroads") == progress.RoomState.ACTIVE, "真实区域激活战斗房")
 	p.move_and_collide(Vector3(4,0,0))
-	check(p.position.x < 8.5, "玩家碰撞移动不能越过锁门")
+	check(p.position.x < 10.5, "玩家碰撞移动不能越过锁门")
 	var bolt = load("res://scenes/skills/EnergyBolt.tscn").instantiate()
 	d.add_child(bolt)
 	bolt.global_position = Vector3(7,1,-23)
@@ -116,15 +127,17 @@ func run() -> void:
 	enemy.position = Vector3(7,0.05,-22)
 	await frames()
 	enemy.move_and_collide(Vector3(4,0,0))
-	check(enemy.position.x < 8.5, "真实敌人不能穿门")
+	check(enemy.position.x < 10.5, "真实敌人不能穿门")
 	enemy.position = enemy_start
 	check(blocks_player(p, west, Vector3.LEFT), "战斗中无法退出到补给支线")
 	check(not progress.is_complete(&"l1_crossroads"), "反复尝试离开不影响清敌状态")
+	check(progress.get_remaining_enemies(&"l1_crossroads") == 1 and game._story._battle_page.is_empty(), "巡守在场时不能提前出纸页")
 	check(enemy.take_damage(999), "实际击杀中庭守卫")
 	check(progress.is_complete(&"l1_crossroads"), "击杀按出生归属完成中庭")
 	check(not gate.is_open(), "开门动画未结束不能报告可通行")
 	check(blocks_player(p, south, Vector3.BACK), "重新升起过程中仍保留实体阻挡")
 	enemy.died.emit()
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,game)
 	await create_timer(1.15).timeout
 	check(gate.is_open() and opened_events == 1, "重复死亡只完成一次开门")
 	check(south.is_open() and west.is_open(), "中庭清敌后同时开放南、西出口")
@@ -139,16 +152,26 @@ func run() -> void:
 	p.move_and_collide(Vector3(-5,0,0))
 	check(p.position.x < 8, "已开放主线可退回")
 	check(not d.is_exit_open(), "中庭清敌不打开Boss出口")
-	p.position = Vector3(20.24,0.05,-23)
+	check(not d.get_node("Gates/OrderGate").is_open(),"腰牌不可代替撤令")
+	p.position = Vector3(23,0.05,-21.7)
+	await frames()
+	check(game._items.try_interact_nearest(),"读取教官封条")
+	for i in 3:
+		for n in [6,1,3][i]: d.watch.desk._turn(i,1)
+	d.watch.desk.check()
+	await create_timer(1.15).timeout
+	check(d.get_node("Gates/OrderGate").is_open(),"取撤令才开北门")
+	p.position = Vector3(0,0.05,-39.24)
 	await frames()
 	check(not boss.can_process(), "Boss 房门槛内侧仍保持休眠")
-	p.position = Vector3(22,0.05,-23)
+	p.position = Vector3(0,0.05,-41)
 	await frames()
 	check(progress.get_room_state(&"l1_boss") == progress.RoomState.ACTIVE, "实际进入Boss区域激活")
-	check(blocks_player(p, boss_west, Vector3.LEFT) and blocks_player(p, boss_north, Vector3.FORWARD), "Boss 房西门与北门下降时均阻挡玩家")
+	check(blocks_player(p, boss_west, Vector3.BACK) and blocks_player(p, boss_north, Vector3.FORWARD), "Boss 房南门与北门下降时均阻挡玩家")
 	var exit_gate: Node3D = d.get_node("ExitGate")
 	check(blocks_ray(exit_gate, Vector3.FORWARD), "Boss 战斗时远端出口封印有实体碰撞")
 	check(boss.take_damage(999), "真实Boss死亡")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,game)
 	await create_timer(0.18).timeout
 	check(exit_gate.get_node("Visuals").position.y > 0.0 and blocks_ray(exit_gate, Vector3.FORWARD), "远端封印向上抬升时保留碰撞")
 	await create_timer(1.0).timeout
@@ -156,13 +179,13 @@ func run() -> void:
 	check(not blocks_ray(exit_gate, Vector3.FORWARD), "远端封印完全升起后物理通行")
 	check(boss_west.is_open() and boss_north.is_open(), "Boss 清除后开放大厅两侧")
 	check(game._run_state == game.RunState.PLAYING, "击败Boss尚未通关")
-	p.position = Vector3(30,0.05,-45)
+	p.position = Vector3(0,0.05,-72)
 	await frames(6)
 	check(game._run_state == game.RunState.VICTORY, "实际进入出口结算")
 	game._on_restart_requested()
 	game._on_restart_requested()
-	await process_frame
-	await process_frame
+	await scene_changed
+	await frames()
 	game = current_scene
 	d = game.get_node("DungeonTest")
 	check(game._run_state == game.RunState.PLAYING and game._player.can_process(), "胜利后重开直接进入新局")
@@ -171,9 +194,11 @@ func run() -> void:
 	check(d.get_node("Gates/CourtyardSouthSeal").is_open() and d.get_node("Gates/BossNorthSeal").is_open(), "重开恢复纯战斗门的初始开态")
 	check(d.has_node("MeleeEnemy") and not d.get_node("MeleeEnemy").is_dead() and not d.get_node("MeleeEnemy").can_process(), "重开恢复敌人的休眠初态")
 	p = d.get_node("Player")
+	d.watch._answer(3)
 	p.position = Vector3(6,0.05,-23)
 	await frames()
-	d.get_node("MeleeEnemy").take_damage(999)
+	check(d.get_node("MeleeEnemy").take_damage(999), "重开后再次击杀中庭巡守")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,game)
 	var opening_visual: Node3D = d.get_node("Gates/CourtyardGate/Visuals")
 	await create_timer(0.15).timeout
 	var opening_height := opening_visual.position.y
@@ -189,6 +214,7 @@ func run() -> void:
 	game._on_run_started()
 	d = game.get_node("DungeonTest")
 	p = d.get_node("Player")
+	d.watch._answer(3)
 	p.position = Vector3(0,0.05,-23)
 	await frames()
 	south = d.get_node("Gates/CourtyardSouthSeal")
@@ -207,6 +233,7 @@ func run() -> void:
 	game = new_game()
 	game._on_run_started()
 	d = game.get_node("DungeonTest")
+	d.watch._answer(3)
 	d.get_node("Player").position = Vector3(0,0.05,-23)
 	await frames()
 	d.get_node("MeleeEnemy").queue_free()
@@ -228,6 +255,7 @@ func run() -> void:
 			required_gate.queue_free()
 			await process_frame
 		game._on_run_started()
+		d.watch._answer(3)
 		d.get_node("Player").position = Vector3(0, 0.05, -23)
 		await frames()
 		progress = d.get_node("RoomProgress")

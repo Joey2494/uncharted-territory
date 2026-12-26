@@ -18,8 +18,8 @@ func host() -> Node:
 	await frames()
 	return n
 func run() -> void:
-	Profile.override_path = "res://.godot/revision_profile.cfg"
-	Campaign.override_path = "res://.godot/revision_campaign.cfg"
+	Profile.override_path = "user://revision_profile.cfg"
+	Campaign.override_path = "user://revision_campaign.cfg"
 	Profile.ensure_loaded()
 	Profile.coins = 100
 	Profile.inventory = {}
@@ -34,7 +34,7 @@ func run() -> void:
 	check(items.add_gold(40), "pending coins collectible")
 	check(Profile.coins == 100, "pickup never saves pending wallet")
 	check(items.try_purchase(0) and items.gold == 130 and items.pending_gold() == 30 and Profile.coins == 100, "shop charges pending delta before settlement")
-	check(world.get_node("Enemies/Hub1").attack_kind == 0 and world.get_node("Enemies/Hub2").attack_kind == 0, "room one uses silk only")
+	check(world.get_node("Enemies/Hub1").attack_kind == 0 and world.get_node("Enemies/Hub2").attack_kind == 0, "first pair in hub uses silk")
 	check(world.get_node("Enemies/Relay1").attack_kind == 1 and world.get_node("Enemies/Relay2").attack_kind == 1, "room two uses brood mothers")
 	check(world.get_node("Enemies/Antechamber1").attack_kind == 0 and world.get_node("Enemies/Antechamber2").attack_kind == 1, "room three mixes both")
 	# Abandon and reload leaves permanent balance untouched.
@@ -70,7 +70,7 @@ func run() -> void:
 	player = world.player
 	player.set_physics_process(false)
 	player.global_position = Vector3(0, 0.05, -28)
-	await frames(5)
+	await frames(80)
 	for enemy in world.get_node("Enemies").get_children(): enemy.set_physics_process(false)
 	var spider: Node = world.get_node("Enemies/Hub1")
 	spider.set_physics_process(false)
@@ -79,14 +79,14 @@ func run() -> void:
 	check(not spider.get_node("MeleeAttack").attack_enabled, "legacy melee disabled")
 	await frames()
 	check(spider.get_node("HealthLabel").visible, "engaged living spider bar appears")
-	check(spider.get_node("HealthLabel")._bar.get_hp_text() == "HP %d/%d" % [spider.hp, spider.max_hp], "overhead HP uses real values instead of percentage")
+	check(spider.get_node("HealthLabel")._bar.get_hp_text() == "♥ %d/%d" % [spider.hp, spider.max_hp], "overhead HP uses real values instead of percentage")
 	spider.get_node("HealthLabel").update_hp(2, spider.max_hp)
-	check(spider.get_node("HealthLabel")._bar.get_hp_text() == "HP 2/%d" % spider.max_hp, "overhead HP updates after damage")
+	check(spider.get_node("HealthLabel")._bar.get_hp_text() == "♥ 2/%d" % spider.max_hp, "overhead HP updates after damage")
 	spider.get_node("HealthLabel").update_hp(spider.hp, spider.max_hp)
 	var before := world.get_tree().get_nodes_in_group("creature_hazards").size()
 	spider._cooldown = 0
 	spider._update_pursuit(1.0 / 60.0)
-	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before and spider._charging and not spider._warning.visible, "silk winds up without damage or ground preview")
+	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before and spider._charging and not spider._warning.visible and spider._remaining >= 0.5, "ordinary silk spider winds up without a ground warning or early damage")
 	spider._physics_process(spider._remaining)
 	check(world.get_tree().get_nodes_in_group("creature_hazards").size() == before + 1 and spider._recovering >= 0.8, "silk releases after windup then recovers")
 	check(spider._cooldown >= 1.5 and spider.move_speed == 3.8 and spider.max_hp == 8, "silk hunter retains bounded cadence and upgraded health")
@@ -140,26 +140,27 @@ func run() -> void:
 	spider._release()
 	var emerging = spider._offspring[0].get_ref()
 	check(emerging._visual.position.y < 0 and emerging.collision_mask == 0 and emerging.collision_layer == 0, "broodlings begin underground before emerging into collision")
-	check(spider._offspring.size() == 8, "mother summons eight underground broodlings")
+	check(spider._offspring.size() == 2 and is_equal_approx(spider._recovering, 1.1), "mother releases one pair with original recovery")
 	spider._release()
-	check(spider._offspring.size() == 16, "two waves accumulate sixteen broodlings")
+	check(spider._offspring.size() == 4 and is_equal_approx(spider._cooldown, 4.2), "second pair fills per-mother cap with original cooldown")
 	spider._release()
-	check(spider._offspring.size() == 16, "swarm has a bounded sixteen-spider limit")
+	check(spider._offspring.size() == 4 and spider.brood_alive_limit == 4, "per-mother summon limit remains bounded")
 	var children: Array = spider._offspring.duplicate()
 	spider.take_damage(999)
 	await frames(2)
 	check(not is_instance_valid(spider) or not spider.get_node("HealthLabel").visible, "dead spider bar disappears")
 	check(children.all(func(w: WeakRef) -> bool: return not is_instance_valid(w.get_ref())), "mother death removes every summoned broodling")
 	var boss: Node = world.boss
-	boss.process_mode = Node.PROCESS_MODE_PAUSABLE
 	boss.set_physics_process(false)
 	player.hp = player.max_hp
 	player.shield = 0
 	player.global_position = boss.global_position + Vector3(0, 0, -3)
+	await frames(80)
+	boss.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player._invulnerability_remaining = 0
 	hp = player.hp
 	check(boss.begin_attack(boss.Attack.SHOCKWAVE), "scorpion accepts tail sweep")
-	check(not boss._warning.visible, "scorpion windup shows no ground range")
+	check(boss._warning.visible and boss._disc.is_visible_in_tree() and boss._remaining >= 0.5, "scorpion windup shows a visible ground range")
 	await frames(3)
 	check(player.hp == hp, "tail windup causes no damage")
 	boss._remaining = 0
@@ -175,6 +176,8 @@ func run() -> void:
 	boss._remaining = 0
 	boss._physics_process(0.02)
 	boss._tick_tail_strike(0.23)
+	check(get_nodes_in_group("creature_hazards").filter(func(n: Node) -> bool: return n is Shot and n.kind == 2).size() == 3, "first volley frame spawns at most three projectiles")
+	boss._tick_tail_strike(0.0167)
 	var venom: Array = []
 	for hazard in world.get_tree().get_nodes_in_group("creature_hazards"):
 		if hazard is Shot and hazard.kind == 2: venom.append(hazard)

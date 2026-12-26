@@ -84,6 +84,9 @@ func refresh_layout() -> void:
 	if not is_running():
 		_hide_all()
 		return
+	if is_instance_valid(host) and host.get("_items") != null and host._items.in_combat():
+		_hide_all()
+		return
 	var tutorial: Control = hud.get_node("%TutorialPrompt")
 	var text_scale := _text_scale()
 	tutorial.set_dock_compact(reserved_rect.size.y < 180.0*text_scale,text_scale)
@@ -203,10 +206,10 @@ func _decorate() -> void:
 		_keys.remove_child(child)
 		child.queue_free()
 	var regex := RegEx.new()
-	regex.compile("(?:\\[|按\\s*)(Space|Enter|Esc|Tab|[EJKLRF])(?=\\]|[^A-Za-z]|$)")
+	regex.compile("(?:\\[|按\\s*)([A-Za-z0-9]+)(?=\\]|[^A-Za-z]|$)")
 	var unique := {}
 	for match in regex.search_all(copy): unique[match.get_string(1)] = true
-	if copy.contains("翻滚") or copy.contains("闪避") or copy.contains("空格"): unique["Space"] = true
+	if copy.contains("翻滚") or copy.contains("闪避") or copy.contains("空格"): unique[preload("res://scripts/integration/game_controls.gd").key("dodge")] = true
 	for key: String in unique:
 		var cap := PanelContainer.new()
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE

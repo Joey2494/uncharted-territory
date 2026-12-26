@@ -41,6 +41,7 @@ func victim(actor: CharacterBody3D, room: String, summoned: bool = false) -> Cha
 func kill_with_j(actor: CharacterBody3D, enemy: CharacterBody3D) -> void:
 	enemy.hp = 1
 	var attack := actor.get_node("MeleeAttack")
+	actor.get_node("WeaponLoadout")._physics_process(1.5)
 	attack._cooldown_remaining = 0.0
 	check(attack.try_attack(), "J starts for killing blow")
 	attack._physics_process(0.21)
@@ -51,37 +52,42 @@ func run() -> void:
 	root.add_child(stage)
 	for id in ["knight", "lan", "iron", "astra"]:
 		var caster := player(id)
-		var attack := caster.get_node("EnergyShock")
-		check(caster.get_spell_cost() == 5.0, id + " K costs five energy")
-		caster.energy = 4.99
-		check(not attack.try_cast() and caster.energy == 4.99 and attack.get_cooldown_remaining() == 0.0, id + " below five rejects without spending or cooldown")
-		caster.energy = 5.0
-		check(attack.try_cast() and caster.energy == 0.0, id + " exactly five casts and spends five")
-		caster.energy = 5.0
-		check(not attack.try_cast() and caster.energy == 5.0, id + " cooldown retry cannot spend twice")
-		attack._cooldown_remaining = 0.0
-		caster.energy = 5.5
-		check(attack.try_cast() and caster.energy == 0.5, id + " casting preserves fractional energy")
+		var gear := caster.get_node("WeaponLoadout")
+		check(not caster.get_node("EnergyShock").try_cast(), id+" 装备系统接管旧施法入口")
+		check(gear.try_switch(), id+" 切换副武器")
+		gear._physics_process(0.25)
+		var cost: float = {"knight":5.0,"lan":0.0,"iron":5.0,"astra":3.0}[id]
+		check(gear.cost() == cost, id+" 副武器实际消耗")
+		if cost > 0:
+			caster.energy = cost-0.01
+			check(not gear.try_attack() and is_equal_approx(caster.energy,cost-0.01) and gear.slots[1].cooldown == 0, id+" 法力不足无扣费与冷却")
+		caster.energy = cost
+		check(gear.try_attack() and caster.energy == 0, id+" 临界法力可攻击")
+		caster.energy = cost+0.5
+		check(not gear.try_attack() and caster.energy == cost+0.5, id+" 冷却不重复扣费")
+		gear._physics_process(2.0)
+		check(gear.try_attack() and caster.energy == 0.5, id+" 保留小数法力")
 		caster.free()
 	var knight := player("knight")
 	var ability := knight.get_node("CharacterAbility")
-	var spell := knight.get_node("EnergyShock")
-	var melee := knight.get_node("MeleeAttack")
-	check(knight.hp == 5 and knight.shield == 2 and knight.energy == 50.0, "Knight resources")
+	var kit := knight.get_node("WeaponLoadout")
+	check(knight.hp == 10 and knight.shield == 2 and knight.energy == 50.0, "Knight resources")
 	check(not ability.try_activate() and ability.cooldown_remaining == 0.0, "full energy supply rejected without cooldown")
 	knight.energy = 43.5
-	check(melee.try_attack(), "Knight J starts")
+	check(kit.try_attack(), "Knight J starts")
+	check(not ability.try_activate(), "近战出手不可提前插入补给")
+	knight.get_node("MeleeAttack").cancel_attack()
 	check(ability.try_activate() and knight.energy == 50.0, "supply clamps to cap")
-	check(melee.is_attacking(), "supply preserves J action")
-	check(ability.cooldown_remaining == 12.0, "supply starts 12 second cooldown")
-	check(not ability.try_activate(), "supply cannot repeat during cooldown")
-	melee.cancel_attack()
+	check(ability.cooldown_remaining == 12.0 and not ability.try_activate(), "L starts 12 second cooldown")
 	knight.energy = 25.0
-	check(spell.try_cast(), "Knight spell succeeds")
+	check(kit.try_switch(), "Knight equips rune wand")
+	kit._physics_process(0.25)
+	check(kit.try_attack(), "Knight spell succeeds")
 	ability.cooldown_remaining = 0.0
-	var spell_cd: float = spell.get_cooldown_remaining()
-	check(ability.try_activate() and spell.get_cooldown_remaining() == spell_cd and spell.is_action_locked(), "supply preserves K cooldown and lock")
-	check(knight.energy == 30.0, "supply restores exactly 10 after five-energy K")
+	check(not ability.try_activate() and kit.slots[1].cooldown > 0, "法杖出手期间不可用 L 取消动作")
+	kit._physics_process(0.20)
+	var spell_cd: float = kit.slots[1].cooldown
+	check(ability.try_activate() and knight.energy == 30.0 and kit.slots[1].cooldown == spell_cd, "补给恢复十点法力，保留武器冷却")
 	knight.energy = 10.0
 	knight._physics_process(0.5)
 	check(knight.energy == 10.0, "idle time does not regenerate energy")
@@ -90,36 +96,38 @@ func run() -> void:
 	knight.shield = 1
 	knight.hp = 3
 	knight.heal(99)
-	check(knight.hp == 5 and knight.shield == 1 and knight.energy == 10.0, "healing changes health only")
+	check(knight.hp == 10 and knight.shield == 1 and knight.energy == 10.0, "healing changes health only")
 	knight.queue_free()
 	await frames()
 
 	var lan := player("lan")
 	ability = lan.get_node("CharacterAbility")
-	spell = lan.get_node("EnergyShock")
-	melee = lan.get_node("MeleeAttack")
+	kit = lan.get_node("WeaponLoadout")
 	check(lan.walk_speed == 5.2 and lan.move_speed == 8.5, "Lan movement stats")
 	ability._physics_process(1.49)
 	check(ability.prepared_remaining == 0.0, "preparation not early")
-	check(melee.try_attack(), "J resets preparation")
-	melee.cancel_attack()
+	check(kit.try_attack(), "J resets preparation")
 	ability._physics_process(0.02)
 	check(ability.prepared_remaining == 0.0, "J interrupts unfinished preparation")
 	ability._physics_process(1.48)
+	kit._physics_process(1.50)
 	check(ability.prepared_remaining == 5.0, "idle unlocks one prepared shot")
-	melee._cooldown_remaining = 0.0
-	check(melee.try_attack() and ability.prepared_remaining == 5.0, "J preserves prepared shot")
-	melee.cancel_attack()
+	check(kit.try_attack() and ability.prepared_remaining == 5.0, "主武器保留副武器整备")
+	kit._physics_process(0.5)
+	check(kit.try_switch(), "切换卡宾枪")
+	kit._physics_process(0.25)
 	lan.energy = 0.0
-	check(not spell.try_cast() and ability.prepared_remaining == 5.0, "failed K retains preparation")
-	lan.energy = 50.0
+	kit.slots[1].ammo = 0
+	check(not kit.try_attack() and ability.prepared_remaining == 5.0, "空匣保留整备")
+	kit.slots[1].ammo = 6
 	var shots: Array = []
-	spell.released.connect(func(bolt: Node3D) -> void: shots.append(bolt))
-	check(spell.try_cast(), "prepared K fires")
-	check(shots[0]._damage == 3 and lan.energy == 45.0 and ability.prepared_remaining == 0.0, "prepared K damage and five-energy cost; consumed on release")
-	var cd: float = spell.get_cooldown_remaining()
-	check(ability.try_activate() and spell.get_cooldown_remaining() == cd, "focus does not reset current cooldown")
-	check(is_equal_approx(spell.get_cooldown_duration(), 0.8 / 1.3), "focus spell interval")
+	kit.fired.connect(func(bolt: Node3D) -> void: shots.append(bolt))
+	check(kit.try_attack() and shots.size() == 1 and shots[0]._damage == 3 and kit.slots[1].ammo == 5 and lan.energy == 0 and ability.prepared_remaining == 0, "整备伤害加一，仅扣一发弹药")
+	kit._physics_process(0.2)
+	var cd: float = kit.slots[1].cooldown
+	check(ability.try_activate() and kit.slots[1].cooldown == cd, "focus does not reset current cooldown")
+	kit._physics_process(cd)
+	check(kit.try_attack() and is_equal_approx(kit.slots[1].cooldown,0.8/1.5), "专注射速乘以 1.5")
 	check(not ability.try_activate(), "focus cannot refresh itself")
 	ability._on_dodge()
 	check(ability.remaining == 4.0, "dodge preserves focus")
@@ -136,8 +144,8 @@ func run() -> void:
 	var iron := player("iron")
 	ability = iron.get_node("CharacterAbility")
 	check(ability.try_activate(), "Iron guard starts")
-	ability._physics_process(0.5)
-	check(ability.block_direct_hit(iron.position + Vector3.FORWARD, "attack1") and ability.precise, "precise guard includes first 0.6 seconds")
+	ability._physics_process(0.4)
+	check(ability.block_direct_hit(iron.position + Vector3.FORWARD, "attack1") and ability.precise, "precise guard includes first 0.4 seconds")
 	ability.block_direct_hit(iron.position + Vector3.FORWARD, "attack1")
 	check(ability.blocked_hits == 1, "same attack counted once")
 	check(not ability.block_direct_hit(iron.position + Vector3.BACK, "back"), "rear cannot block")
@@ -183,7 +191,7 @@ func run() -> void:
 
 	var astra := player("astra")
 	ability = astra.get_node("CharacterAbility")
-	check(astra.hp == 4 and astra.shield == 1 and astra.max_energy == 60.0 and astra.get_spell_cost() == 5.0, "Astra resources and uniform five-energy K")
+	check(astra.hp == 8 and astra.shield == 1 and astra.max_energy == 60.0 and astra.get_spell_cost() == 5.0, "Astra 基础资源与法杖基础消耗")
 	astra.energy = 20.0
 	ability.complete_combat_room("boss_room")
 	check(astra.energy == 25.0, "clear reward explicitly restores five energy")
@@ -262,11 +270,14 @@ func room_events() -> void:
 	check(actor.energy == 20.0, "arrival room gives no clear energy")
 	var progress := map.get_node("RoomProgress")
 	progress.activate_room(&"l1_crossroads")
-	map.get_node("MeleeEnemy").process_mode = Node.PROCESS_MODE_INHERIT
-	map.get_node("MeleeEnemy").take_damage(99)
+	map.watch._answer(3)
+	var guard := map.get_node("MeleeEnemy")
+	guard.process_mode = Node.PROCESS_MODE_INHERIT
+	check(guard.take_damage(99), "defeat the courtyard guard")
 	check(actor.energy == 25.0, "formal combat clear grants five energy")
 	progress.activate_room(&"l1_crossroads")
 	check(actor.energy == 25.0, "reentering cleared room grants nothing")
+	map.watch._take_order()
 	progress.activate_room(&"l1_boss")
 	map.get_node("RuinGatekeeper").process_mode = Node.PROCESS_MODE_INHERIT
 	map.get_node("RuinGatekeeper").take_damage(99)

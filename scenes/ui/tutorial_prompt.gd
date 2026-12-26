@@ -111,7 +111,7 @@ func set_lesson(step: String, move_directions: Array[String] = []) -> void:
 	var lesson: Dictionary = REFERENCE.LESSONS[step]
 	_caption.text = "教程 %d/7" % lesson.number
 	_title.text = lesson.title
-	_detail.text = lesson.detail
+	_detail.text = REFERENCE.Keys.text(lesson.detail)
 	for child in _keys.get_children():
 		_keys.remove_child(child)
 		child.queue_free()

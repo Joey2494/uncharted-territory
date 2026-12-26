@@ -31,7 +31,7 @@ func test_wallet() -> void:
 	for suffix in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(SAVE+suffix): DirAccess.remove_absolute(SAVE+suffix)
 	var initial := ConfigFile.new()
-	initial.set_value("profile","coins",100)
+	initial.set_value("profile","coins",50)
 	initial.set_value("metadata","keep","existing setting")
 	check(initial.save(SAVE) == OK, "isolated legacy wallet created")
 	Profile.ensure_loaded()

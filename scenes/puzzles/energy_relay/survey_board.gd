@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## 勘验台保留上一次排布。纸样只呈现控制器计算的纹路与试接结果，不在界面复制解法。
 signal closed
 
@@ -24,6 +25,7 @@ var _drawer_question: Label
 var _op_row := GridContainer.new()
 var _previous_focus: WeakRef
 var _owns_pause := false
+var _story: Node
 
 func _ready() -> void:
 	layer = 66
@@ -73,7 +75,7 @@ func _ready() -> void:
 	for child: Button in _op_row.get_children(): child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reading = _label(_stage,"",16,COPPER)
 	_stage.add_child(HSeparator.new())
-	_drawer_question = _label(_stage,"取样：有贝屑的岩芯取自井中哪一段？",17,INK)
+	_drawer_question = _label(_stage,"取样：有骨纹的岩芯取自井中哪一段？",17,INK)
 	_stage.add_child(_drawer_row)
 	for i in 3:
 		var drawer := _button(_drawer_row,"Drawer%d"%i,DRAWERS[i],_take.bind(i))
@@ -81,6 +83,18 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_panel.minimum_size_changed.connect(_fit_panel)
 	_veil.hide()
+
+# 独立试验场不绑定战役手记，标题栏只保留收起按钮。
+func bind_journal(story: Node) -> void:
+	_story = story
+	if button_nodes.has("Journal"): return
+	var header: Control = button_nodes.Close.get_parent()
+	var journal := _button(header,"Journal","手记 · " + Keys.key("open_journal"),_journal)
+	header.move_child(journal,button_nodes.Close.get_index())
+
+func _journal() -> void:
+	if is_open() and visible and is_instance_valid(_story):
+		_story.attach_journal(self)
 
 func _style(fill: Color, outline: Color, margin: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -189,7 +203,7 @@ func refresh() -> void:
 	_reading.text = survey.get("message","")
 	if _reading.text.is_empty():
 		_reading.text = "点选岩芯或下方的浅、中、深段，再换位或转动。"
-	_drawer_question.text = "取样：有贝屑的岩芯取自井中哪一段？" if survey.aligned else "样本抽屉封存中，需先接通两条纹路。"
+	_drawer_question.text = "取样：有骨纹的岩芯取自井中哪一段？" if survey.aligned else "样本抽屉封存中，需先接通两条纹路。"
 	if archived:
 		_reading.text = "取样已归档，岩芯留在原位供查阅。"
 		_drawer_question.text = "已取留样 · "+DRAWERS[survey.selected]
@@ -217,7 +231,11 @@ func _take(index: int) -> void:
 	refresh()
 
 func _input(event: InputEvent) -> void:
-	if not is_open(): return
+	if not is_open() or not visible: return
+	if _story and Keys.pressed(event, "open_journal"):
+		get_viewport().set_input_as_handled()
+		if not event.is_echo(): _journal()
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_board()

@@ -30,6 +30,9 @@ func go(local: Vector3) -> void:
 	world.player.global_position = world.layout.room_center("L")+local
 	world.player.velocity = Vector3.ZERO
 	await frames(10)
+	for frame in 90:
+		if not world.player.has_meta("arrival_protection"): break
+		await physics_frame
 	world.get_node("Camera3D").reset_follow()
 	await frames(3)
 func use(id: String) -> void:
@@ -76,10 +79,7 @@ func run() -> void:
 	check(paused and world.puzzles.display == &"p_negative","Original photo inspection still opens its modal")
 	world.puzzles.operate(&"close")
 	await use("p_lightbox")
-	world.puzzles.operate(&"select_mode")
-	world.puzzles.operate(&"cabinet_slot", world.puzzles.cabinet.POSITIONS.find("丙4"))
-	world.puzzles.operate(&"cabinet_submit")
-	check(world.puzzles.display == &"p_lightbox", "Finding the archive negative unlocks the slides")
+	check(world.puzzles.display == &"p_lightbox" and not world.puzzles.cabinet.found, "Exposure sliders are independent of the optional archive")
 	world.puzzles.operate(&"plate",0,-1)
 	world.puzzles.operate(&"plate",1,1)
 	check(not world.puzzles.film_developed and not world.puzzles.available(&"p_print"),"Incomplete alignment never reveals the developed print")

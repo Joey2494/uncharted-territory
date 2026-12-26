@@ -47,13 +47,13 @@ func run() -> void:
 	await frames()
 	if host.get_node("RunBindings").tutorial != null: host.get_node("RunBindings").tutorial.skip()
 	check(host.get_run_state() == host.RunState.PLAYING, "game starts after character preview")
-	check(items.gold == 0 and Profile.coins == 500, "per-run gold separate from wallet")
-	check(Catalog.get_products().size() == 6 and Catalog.get_item(5).price == 15, "six products including 15 coin energy potion")
+	check(items.gold == 500 and Profile.coins == 500 and items.pending_gold() == 0, "permanent funds visible and pending gold empty")
+	check(Catalog.get_products().size() == 7 and Catalog.get_item(Catalog.ENERGY_POTION).price == 10, "seven products including 10 coin energy potion")
 	items.add_gold(30, "potion_test")
 	commerce.open_shop()
 	await frames()
 	var products := Presenter.products(items, commerce)
-	check(products.size() == 6 and products[5].icon != null and products[5].id == &"energy_potion", "shop supplies potion art and data")
+	check(products.size() == 7 and products.any(func(product): return product.id == &"energy_potion" and product.icon != null), "shop supplies potion art and data")
 	var shop: Control = host.get_node("CommerceLayer/ShopScreen")
 	var potion_card: Control = shop.get_product_card(&"energy_potion")
 	(potion_card.get_parent().get_parent() as ScrollContainer).ensure_control_visible(potion_card)
@@ -61,7 +61,7 @@ func run() -> void:
 	await capture("shop")
 	potion_card.get_buy_button().pressed.emit()
 	check(items.energy_potion_count == 1, "shop purchase button buys potion while world is frozen")
-	check(items.gold == 15 and items.energy_potion_count == 1 and Profile.coins == 500, "purchase uses run gold only")
+	check(items.gold == 520 and items.pending_gold() == 20 and items.energy_potion_count == 1 and Profile.coins == 500, "purchase uses run gold only")
 	commerce.close_all()
 	commerce.open_backpack()
 	await frames()
@@ -69,7 +69,7 @@ func run() -> void:
 	var hp: int = actor.hp
 	var shield: int = actor.shield
 	check(items.try_use_item(Catalog.ENERGY_POTION, commerce), "backpack can use potion while paused")
-	check(actor.energy == 32.5 and actor.hp == hp and actor.shield == shield, "potion restores exactly 20 energy only")
+	check(actor.energy == 12.5 + actor.max_energy * 0.5 and actor.hp == hp and actor.shield == shield, "potion restores half the maximum energy only")
 	check(items.energy_potion_count == 0, "instant potion consumes one without enabling passive recovery")
 	commerce.close_all()
 	await frames()
@@ -83,7 +83,7 @@ func run() -> void:
 	items._use_remaining = 0.0
 	actor.energy = 0.0
 	host.get_node("RunBindings")._use_hotbar(5, &"energy_potion")
-	check(actor.energy == 20.0 and items.energy_potion_count == 0, "sixth hotbar slot uses actual potion")
+	check(actor.energy == actor.max_energy * 0.5 and items.energy_potion_count == 0, "sixth hotbar slot uses actual potion")
 	items.add_item(Catalog.ENERGY_POTION)
 	items._use_remaining = 0.0
 	host._dungeon.process_mode = Node.PROCESS_MODE_DISABLED

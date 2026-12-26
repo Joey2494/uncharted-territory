@@ -1,0 +1,160 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS knight: selection presents this adventurer and their active ability
+PASS knight: dossier has the current ability's icon
+PASS knight: skill tooltip describes the selected character
+PASS knight: active effect is readable in the dossier
+PASS knight: passive effect is readable in the dossier
+PASS knight: displayed cooldown matches the actual ability
+PASS knight: skill navigation reveals the selected role's skill title
+PASS lan: selection presents this adventurer and their active ability
+PASS lan: dossier has the current ability's icon
+PASS lan: skill tooltip describes the selected character
+PASS lan: active effect is readable in the dossier
+PASS lan: passive effect is readable in the dossier
+PASS lan: displayed cooldown matches the actual ability
+PASS lan: skill navigation reveals the selected role's skill title
+PASS iron: selection presents this adventurer and their active ability
+PASS iron: dossier has the current ability's icon
+PASS iron: skill tooltip describes the selected character
+PASS iron: active effect is readable in the dossier
+PASS iron: passive effect is readable in the dossier
+PASS iron: displayed cooldown matches the actual ability
+PASS iron: skill navigation reveals the selected role's skill title
+PASS astra: selection presents this adventurer and their active ability
+PASS astra: dossier has the current ability's icon
+PASS astra: skill tooltip describes the selected character
+PASS astra: active effect is readable in the dossier
+PASS astra: passive effect is readable in the dossier
+PASS astra: displayed cooldown matches the actual ability
+PASS astra: skill navigation reveals the selected role's skill title
+PASS lan: selection presents this adventurer and their active ability
+PASS lan: dossier has the current ability's icon
+PASS lan: skill tooltip describes the selected character
+PASS lan: active effect is readable in the dossier
+PASS lan: passive effect is readable in the dossier
+PASS lan: displayed cooldown matches the actual ability
+PASS lan: skill navigation reveals the selected role's skill title
+PASS actual menu selection creates the intended player: lan
+PASS lan: actual player exposes the configured name and cooldown
+PASS lan: HUD name and active-button visibility match the current player
+PASS lan: HUD icon and effect are synchronized without a previous role's data
+PASS lan: tooltip includes matching name, actual effect and cooldown
+PASS lan: character skill no longer uses the consumable guard-rune icon
+PASS lan: complete effect tooltip fits within the viewport
+PASS lan: HUD ignores stale global character-selection metadata
+PASS lan: detaching the player hides stale character-skill presentation
+PASS lan: rebinding the same character restores the current presentation
+PASS lan: the live HUD activates the named character skill
+PASS lan: configured activation duration preserves the existing behavior
+PASS Lan fires the equipped weapon while focused
+PASS Lan focus shortens the equipped weapon interval and spends one round
+PASS Lan cannot fire a second shot during this interval
+PASS Lan switches from pistol to carbine
+PASS Lan fires the equipped weapon while focused
+PASS Lan focus shortens the equipped weapon interval and spends one round
+PASS Lan cannot fire a second shot during this interval
+PASS Lan dodge does not cancel focus, as described
+PASS Lan starts the unchanged ten-second cooldown after focus ends
+PASS lan: cooldown/state updates do not overwrite ability identity or effect
+PASS actual menu selection creates the intended player: iron
+PASS iron: actual player exposes the configured name and cooldown
+PASS iron: HUD name and active-button visibility match the current player
+PASS iron: HUD icon and effect are synchronized without a previous role's data
+PASS iron: tooltip includes matching name, actual effect and cooldown
+PASS iron: character skill no longer uses the consumable guard-rune icon
+PASS iron: complete effect tooltip fits within the viewport
+PASS iron: HUD ignores stale global character-selection metadata
+PASS iron: detaching the player hides stale character-skill presentation
+PASS iron: rebinding the same character restores the current presentation
+PASS iron: the live HUD activates the named character skill
+PASS iron: configured activation duration preserves the existing behavior
+PASS Iron still blocks front-facing direct hits
+PASS Iron still takes rear hits, as the front-only description implies
+PASS Iron keeps its block-enhanced counter, half-second precise control and approved eight-second cooldown
+PASS iron: cooldown/state updates do not overwrite ability identity or effect
+PASS actual menu selection creates the intended player: astra
+PASS astra: actual player exposes the configured name and cooldown
+PASS astra: HUD name and active-button visibility match the current player
+PASS astra: HUD icon and effect are synchronized without a previous role's data
+PASS astra: tooltip includes matching name, actual effect and cooldown
+PASS astra: character skill no longer uses the consumable guard-rune icon
+PASS astra: complete effect tooltip fits within the viewport
+PASS astra: HUD ignores stale global character-selection metadata
+PASS astra: detaching the player hides stale character-skill presentation
+PASS astra: rebinding the same character restores the current presentation
+PASS astra: the live HUD activates the named character skill
+PASS astra: configured activation duration preserves the existing behavior
+PASS Astra dodge still interrupts the cast
+PASS Astra can cast again after the interrupted attempt
+PASS Astra releases one gravity field
+PASS Astra retains a three-second field and fourteen-second release cooldown
+PASS Astra retains periodic damage, slowing and its final burst
+PASS astra: cooldown/state updates do not overwrite ability identity or effect
+PASS actual menu selection creates the intended player: knight
+PASS knight: actual player exposes the configured name and cooldown
+PASS knight: HUD name and active-button visibility match the current player
+PASS knight: HUD icon and effect are synchronized without a previous role's data
+PASS knight: tooltip includes matching name, actual effect and cooldown
+PASS knight: character skill no longer uses the consumable guard-rune icon
+PASS knight: complete effect tooltip fits within the viewport
+PASS knight: HUD ignores stale global character-selection metadata
+PASS knight: detaching the player hides stale character-skill presentation
+PASS knight: rebinding the same character restores the current presentation
+PASS Knight rejects supply at full energy without spending its cooldown
+PASS Knight HUD supply restores ten energy and starts its twelve-second cooldown
+PASS Knight HUD shows the newly started cooldown
+PASS actual menu selection creates the intended player: lan
+PASS lan: actual player exposes the configured name and cooldown
+PASS lan: HUD name and active-button visibility match the current player
+PASS lan: HUD icon and effect are synchronized without a previous role's data
+PASS lan: tooltip includes matching name, actual effect and cooldown
+PASS lan: character skill no longer uses the consumable guard-rune icon
+PASS lan: complete effect tooltip fits within the viewport
+PASS lan: HUD ignores stale global character-selection metadata
+PASS lan: detaching the player hides stale character-skill presentation
+PASS lan: rebinding the same character restores the current presentation
+PASS lan: the live HUD activates the named character skill
+PASS lan: configured activation duration preserves the existing behavior
+PASS Lan fires the equipped weapon while focused
+PASS Lan focus shortens the equipped weapon interval and spends one round
+PASS Lan cannot fire a second shot during this interval
+PASS Lan switches from pistol to carbine
+PASS Lan fires the equipped weapon while focused
+PASS Lan focus shortens the equipped weapon interval and spends one round
+PASS Lan cannot fire a second shot during this interval
+PASS Lan dodge does not cancel focus, as described
+PASS Lan starts the unchanged ten-second cooldown after focus ends
+PASS lan: cooldown/state updates do not overwrite ability identity or effect
+PASS cross-level handoff accepts the current role
+PASS cross-level handoff preserves the actual selected player
+PASS lan: actual player exposes the configured name and cooldown
+PASS lan: HUD name and active-button visibility match the current player
+PASS lan: HUD icon and effect are synchronized without a previous role's data
+PASS lan: tooltip includes matching name, actual effect and cooldown
+PASS lan: character skill no longer uses the consumable guard-rune icon
+PASS lan: complete effect tooltip fits within the viewport
+PASS lan: HUD ignores stale global character-selection metadata
+PASS lan: detaching the player hides stale character-skill presentation
+PASS lan: rebinding the same character restores the current presentation
+PASS returning from level two opens the main menu
+PASS lan: actual player exposes the configured name and cooldown
+PASS lan: HUD name and active-button visibility match the current player
+PASS lan: HUD icon and effect are synchronized without a previous role's data
+PASS lan: tooltip includes matching name, actual effect and cooldown
+PASS lan: character skill no longer uses the consumable guard-rune icon
+PASS lan: complete effect tooltip fits within the viewport
+PASS lan: HUD ignores stale global character-selection metadata
+PASS lan: detaching the player hides stale character-skill presentation
+PASS lan: rebinding the same character restores the current presentation
+PASS Continue starts the recent level with the selected character
+PASS lan: actual player exposes the configured name and cooldown
+PASS lan: HUD name and active-button visibility match the current player
+PASS lan: HUD icon and effect are synchronized without a previous role's data
+PASS lan: tooltip includes matching name, actual effect and cooldown
+PASS lan: character skill no longer uses the consumable guard-rune icon
+PASS lan: complete effect tooltip fits within the viewport
+PASS lan: HUD ignores stale global character-selection metadata
+PASS lan: detaching the player hides stale character-skill presentation
+PASS lan: rebinding the same character restores the current presentation
+CHARACTER_SKILL_CONSISTENCY_RESULT 157 checks, 0 failures

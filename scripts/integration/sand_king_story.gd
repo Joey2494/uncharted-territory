@@ -2,8 +2,9 @@ extends Node
 ## 第三关沙缚王对白只跟随真实战斗信号，不替换原有倒地动画。
 signal line_started(speaker: String, line: String)
 
-const CHALLENGE := "你也来取灯机？王的人要拿它烧夜。你，又要烧什么？"
+const CHALLENGE := "你也来取灯机？王的人要拿它烧夜。"
 const DEFEAT := "不是王的人……好。灯机拿去。黎说要去拦下灯芯。去找她，问问她，能不能让火歇一歇。"
+const Keys = preload("res://scripts/integration/game_controls.gd")
 const FONT := preload("res://scenes/ui/hand_paper_font.tres")
 var story: Node
 var host: Node
@@ -13,6 +14,8 @@ var _queue: Array[Dictionary] = []
 var _remaining := 0.0
 var _challenged := false
 var _defeated := false
+var _asked := false
+var _answered := false
 
 func bind(controller: Node) -> void:
 	story = controller
@@ -79,6 +82,18 @@ func _process(delta: float) -> void:
 	var running: bool = host.get_run_state() == host.RunState.PLAYING and not get_tree().paused
 	subtitle.visible = running and _remaining > 0.0
 	if not running: return
+	if _challenged and not _defeated and is_instance_valid(boss):
+		if boss._phase_two and not _asked:
+			_asked = true
+			_say("你，又要烧什么？" + ("　[%s] 出示工牌" % Keys.key("interact") if story.world.devices.brick_open else ""))
+		if boss.reminded and not _answered:
+			_answered = true
+			_say("这是我的名字。你看，还有人记得。那就……让我再看看。")
 	if _remaining > 0.0:
 		_remaining = maxf(0.0, _remaining - delta)
 		if _remaining == 0.0: _start_next_line()
+
+func _say(line: String) -> void:
+	_remaining = 0.0
+	_queue.append({"speaker":"坊主","line":line,"duration":5.0})
+	_start_next_line()

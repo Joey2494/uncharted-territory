@@ -1,0 +1,29 @@
+[
+  {
+    "suite": "dungeon/test_level02_route_walk",
+    "exit_code": 1,
+    "seconds": 165.7,
+    "result": [
+      "FAIL: 满包保留整份奖励",
+      "FAIL: 最近可达的交互目标 EnergyRelayPuzzle/Reward",
+      "FAIL: 回收容量后可在原地领奖",
+      "LEVEL02_ROUTE_WALK: 72 checks, 3 failures"
+    ]
+  },
+  {
+    "suite": "dungeon/test_level04_combat_visibility",
+    "exit_code": 1,
+    "seconds": 17.8,
+    "result": [
+      "LEVEL04_COMBAT_VISIBILITY_RESULT failures=6"
+    ]
+  },
+  {
+    "suite": "scenes/castle_hints_tests",
+    "exit_code": 0,
+    "seconds": 53.7,
+    "result": [
+      "CASTLE_HINTS_RESULT 106 checks, 0 failures"
+    ]
+  }
+]

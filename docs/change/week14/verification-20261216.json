@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-16",
+  "remote": "d52fdb12477e60336434c642e0a38801d3ab7b10",
+  "merge": "25fccbcc8e8f48ae2fb8c6b2bacefc855c56ea89",
+  "engine": "Godot 4.7.2",
+  "passed_suites": 16,
+  "counted_checks_passed": 1447,
+  "legacy_timeout": "scenes/treasure_map_tests: removed preview_requested / PreviewButton",
+  "local_preservation": {
+    "original_files": 89,
+    "identical_ignoring_line_endings": 86,
+    "missing": [],
+    "adapted": [
+      "tests/dungeon/test_level05_campaign.gd",
+      "tests/enemy_codex_test.gd",
+      "tests/scenes/overhead_lifecycle_tests.gd"
+    ]
+  },
+  "results": [
+    {
+      "suite": "dungeon/test_level06_art",
+      "exit": 0,
+      "summary": [
+        "LEVEL06_ART: 12 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level07_art",
+      "exit": 0,
+      "summary": [
+        "LEVEL07_ART: 18 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "scenes/treasure_map_tests",
+      "exit": "timeout"
+    },
+    {
+      "suite": "dungeon/test_level06_lab",
+      "exit": 0,
+      "summary": [
+        "LEVEL06_LAB_RESULT checks=87 failures=0"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level07_lab",
+      "exit": 0,
+      "summary": [
+        "LEVEL07_LAB_RESULT checks=100 failures=0"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level06_enemies",
+      "exit": 0,
+      "summary": [
+        "LEVEL06_ENEMIES_RESULT checks=129 failures=0"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level07_enemies",
+      "exit": 0,
+      "summary": [
+        "LEVEL07_ENEMIES_RESULT checks=72 failures=0"
+      ]
+    },
+    {
+      "suite": "enemy_codex_test",
+      "exit": 0,
+      "summary": [
+        "ENEMY_CODEX_RESULT checks=220 failures=0"
+      ]
+    },
+    {
+      "suite": "scenes/prologue_entry_tests",
+      "exit": 0,
+      "summary": [
+        "PROLOGUE_ENTRY_RESULT 11 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "ammo_pairing_week13_test",
+      "exit": 0,
+      "summary": [
+        "AMMO_PAIRING_WEEK13_RESULT checks=39 failed=0"
+      ]
+    },
+    {
+      "suite": "dungeon/test_level05_campaign",
+      "exit": 0,
+      "summary": [
+        "LEVEL05_CAMPAIGN 80 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "dungeon/test_depths_campaign",
+      "exit": 0,
+      "summary": [
+        "DEPTHS 75 checks / 0 failures"
+      ]
+    },
+    {
+      "suite": "depths_codex_integration_test",
+      "exit": 0,
+      "summary": [
+        "DEPTHS 46 checks / 0 failures"
+      ]
+    },
+    {
+      "suite": "scenes/overhead_lifecycle_tests",
+      "exit": 0,
+      "summary": [
+        "OVERHEAD_LIFECYCLE_RESULT 45 checks, 0 failures"
+      ],
+      "initial_exit": 1,
+      "initial_summary": [
+        "OVERHEAD_LIFECYCLE_RESULT 37 checks, 7 failures"
+      ],
+      "log": "overhead-lifecycle-adapted.log"
+    },
+    {
+      "suite": "scenes/player_overhead_bars_tests",
+      "exit": 0,
+      "summary": [
+        "PLAYER_OVERHEAD_BARS: 0 failures"
+      ]
+    },
+    {
+      "suite": "scenes/seven_region_map_tests",
+      "exit": 0,
+      "summary": [
+        "SEVEN_REGION_MAP: 47 checks, 0 failures"
+      ]
+    },
+    {
+      "suite": "scenes/map_caption_fit_tests",
+      "exit": 0,
+      "summary": [
+        "MAP_CAPTION_FIT: 466 checks, 0 failures"
+      ]
+    }
+  ],
+  "logs": ".review/week14-sync-20261216"
+}

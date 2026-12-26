@@ -1,0 +1,38 @@
+[
+  {
+    "path": "scenes/player/Player.gd",
+    "sha256": "761843ed5f4d7144507c8833c17378357a5f5ea20a60a4ae85c7b99971d9f275"
+  },
+  {
+    "path": "scenes/dungeon/level04/mirror_observatory.gd",
+    "sha256": "afcd425df6f79e1f63d41bca94c4b3a87d18f5091836ef4a60d112faa4c5cd5d"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_art_base.gd",
+    "sha256": "2231a66b1283b36d045834c4afbbd892f6567a0c67337ed8bc1969f414ff7010"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_index_art.gd",
+    "sha256": "93342b3a2444951925b46f7b3a14f8aed21d08b8464207298109470a3899e3e5"
+  },
+  {
+    "path": "scenes/dungeon/level04/observatory_shutter_art.gd",
+    "sha256": "16ade6b0a35d442faaa7de58f896cbbaaad6add264d77bfec13b98a9e1ed7be1"
+  },
+  {
+    "path": "tests/dungeon/test_level04_console_escape.gd",
+    "sha256": "397b002be58cbf4a3e01214df3f1e4851264684773a7f15653eb42aafd9a4d88"
+  },
+  {
+    "path": "tests/dungeon/test_level04_prop_escape.gd",
+    "sha256": "42e993c0acaf7db34fc171e02eab8e91889834c89279fcb32739e0070eb13b23"
+  },
+  {
+    "path": "tests/dungeon/test_level04_index_art.gd",
+    "sha256": "77cded0666ba6cd42fc87e3419058db124b680ad846630c5e8a85c18b636eea2"
+  },
+  {
+    "path": "tests/dungeon/test_level04_shutter_art.gd",
+    "sha256": "8b42d882a6bfbf2060c2f9805abfaa58114b9ac80a71f4ad68d399effb267b0c"
+  }
+]

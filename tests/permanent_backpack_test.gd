@@ -21,14 +21,14 @@ func run() -> void:
 		PROFILE.unlocked.assign(["knight"])
 		PROFILE.set_selected_character("knight")
 		PROFILE.inventory = {0:2,1:1,2:1,5:1,6:3,7:5}
-		PROFILE.set_coins(500)
+		PROFILE.set_coins(450)
 		PROFILE.save()
 		change_scene_to_file(path)
 		await frames(12)
 		var host := current_scene
 		var items = host._items
 		var selector = host.get_node("MenuNavigation").character_select
-		check(items.gold == 500 and items.potion_count == 2 and items.coil_ammo == 5,"saved wallet and backpack load: "+path)
+		check(items.gold == 450 and items.potion_count == 2 and items.coil_ammo == 5,"saved wallet and backpack load: "+path)
 		selector.show_selection("lan")
 		selector.get_node("%UnlockButton").pressed.emit()
 		await frames()
@@ -64,26 +64,26 @@ func run() -> void:
 		check(items.try_use_potion() and items.potion_count == 4,"used item is absent from eventual success backpack")
 		var receipt: String = path+":success:"+str(Time.get_ticks_usec())
 		check(items.settle_backpack(receipt),"success saves wallet and backpack together")
-		check(PROFILE.coins == 435 and PROFILE.inventory[0] == 4 and PROFILE.inventory[5] == 2 and PROFILE.inventory[7] == 11,"success retains unconsumed old/new and purchased items")
-		check(items.pending_gold() == 0 and items.gold == 435,"success consumes pending delta once")
-		check(items.settle_backpack(receipt) and PROFILE.coins == 435 and PROFILE.inventory[0] == 4,"repeat success receipt does not duplicate items or money")
+		check(PROFILE.coins == 440 and PROFILE.inventory[0] == 4 and PROFILE.inventory[5] == 2 and PROFILE.inventory[7] == 11,"success retains unconsumed old/new and purchased items")
+		check(items.pending_gold() == 0 and items.gold == 440,"success consumes pending delta once")
+		check(items.settle_backpack(receipt) and PROFILE.coins == 440 and PROFILE.inventory[0] == 4,"repeat success receipt does not duplicate items or money")
 		PROFILE._loaded_path = ""
 		PROFILE.ensure_loaded()
-		check(PROFILE.coins == 435 and PROFILE.inventory[0] == 4 and PROFILE.inventory[7] == 11,"permanent backpack survives profile reload")
+		check(PROFILE.coins == 440 and PROFILE.inventory[0] == 4 and PROFILE.inventory[7] == 11,"permanent backpack survives profile reload")
 		check(items.add_gold(9,"retry-gold") and items.add_item(2,2),"new pending assets before simulated save failure")
 		var good_path: String = PROFILE.override_path
 		PROFILE.override_path = "res://.godot/missing-bag-%d/profile.cfg" % Time.get_ticks_usec()
 		PROFILE._loaded_path = PROFILE.override_path
 		var retry_id: String = receipt+":retry"
 		check(not items.settle_backpack(retry_id),"failed atomic save rejects entire settlement")
-		check(PROFILE.coins == 435 and PROFILE.inventory[2] == 1 and retry_id not in PROFILE.settled_runs,"failed save rolls back wallet, backpack and receipt together")
-		check(items.gold == 444 and items.guard_count == 3,"failed save keeps complete pending reward for retry")
+		check(PROFILE.coins == 440 and PROFILE.inventory[2] == 1 and retry_id not in PROFILE.settled_runs,"failed save rolls back wallet, backpack and receipt together")
+		check(items.gold == 449 and items.guard_count == 3,"failed save keeps complete pending reward for retry")
 		PROFILE.override_path = good_path
 		PROFILE._loaded_path = good_path
-		check(items.settle_backpack(retry_id) and PROFILE.coins == 444 and PROFILE.inventory[2] == 3,"retry saves pending coins and items exactly once")
+		check(items.settle_backpack(retry_id) and PROFILE.coins == 449 and PROFILE.inventory[2] == 3,"retry saves pending coins and items exactly once")
 		change_scene_to_file(path)
 		await frames(12)
-		check(current_scene._items.gold == 444 and current_scene._items.potion_count == 4,"next scene loads all successful-run assets")
+		check(current_scene._items.gold == 449 and current_scene._items.potion_count == 4,"next scene loads all successful-run assets")
 	# Lan's free starting reserve must never be duplicated into the saved bag.
 	PROFILE.set_selected_character("lan")
 	change_scene_to_file("res://Main.tscn")
@@ -115,14 +115,14 @@ func run() -> void:
 	await frames()
 	# Restore the confirmed fixture for the independent practice isolation check.
 	PROFILE.inventory[0] = 4
-	PROFILE.set_coins(444)
+	PROFILE.set_coins(449)
 	change_scene_to_file("res://scenes/dungeon/Level04Practice.tscn")
 	await frames(12)
 	var practice := current_scene
 	practice._on_run_started()
 	practice._items.add_gold(100)
 	practice._items.add_item(0,5)
-	check(not practice._items.uses_shared_wallet and PROFILE.coins == 444 and PROFILE.inventory[0] == 4,"practice never changes permanent wallet or bag")
+	check(not practice._items.uses_shared_wallet and PROFILE.coins == 449 and PROFILE.inventory[0] == 4,"practice never changes permanent wallet or bag")
 	current_scene.queue_free()
 	await frames()
 	root.get_node("MusicManager").stop_music()

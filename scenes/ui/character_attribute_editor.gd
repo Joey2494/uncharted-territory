@@ -107,7 +107,12 @@ func _refresh() -> void:
 		points += count
 		var before: int = item.current
 		var after: int = before + count * int(item.gain)
-		row.value.text = "%d → %d" % [before,after] if count > 0 else str(before)
+		if stat == "attack":
+			var percent := int(item.level) * 10
+			row.value.text = "+%d%% → +%d%%" % [percent,percent+count*10] if count > 0 else "+%d%%" % percent
+			row.value.tooltip_text = "累计伤害加成，与武器合计最高 +30%"
+		else:
+			row.value.text = "%d → %d" % [before,after] if count > 0 else str(before)
 		row.value.add_theme_color_override("font_color",Color("a0c77f") if count > 0 else UI.BRASS)
 		row.minus.disabled = count == 0 or _busy
 		row.plus.disabled = int(item.level)+count >= item.costs.size() or not data.owned or _busy

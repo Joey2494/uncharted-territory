@@ -3,6 +3,8 @@ extends Node
 const Model = preload("res://scripts/settings/game_settings.gd")
 var data := Model.new()
 func _ready() -> void:
+	# Retain the historical application ID for existing user:// saves.
+	get_window().title = "拾火者"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	data.load_settings()
 	data.apply(get_tree().root)

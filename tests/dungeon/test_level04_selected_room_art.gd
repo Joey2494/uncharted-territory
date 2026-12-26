@@ -113,9 +113,9 @@ func run() -> void:
 	for state in [[true,false],[false,true],[true,true]]:
 		world.layout.set_wing_lights(state[0],state[1])
 		check(world.layout._wing_beacons == beacons and beacons[0].visible and beacons[1].visible,"Both target wing beacons remain active and visible: "+str(state))
-	var count: int = audit.after.size()
+	# 进 A 和 C 时会随机生成补给。按第二次应用的即时快照逐个比对节点身份，允许百叶光材质同步。
 	audit.apply(world)
-	check(audit.after.size() == count,"Applying the art pass twice does not duplicate content")
+	check(audit.before.keys() == audit.after.keys(),"Applying the art pass twice preserves every existing node")
 	for pair in [["uid://c8ho3ghd0a765","observatory_arrival_art.gd"],["uid://buvgvohl5ujgo","observatory_loading_art.gd"],["uid://oqb6g3owvq2r","observatory_index_art.gd"]]:
 		check(ResourceUID.get_id_path(ResourceUID.text_to_id(pair[0])) == "res://scenes/dungeon/level04/"+pair[1],"Original room art UID resolves: "+pair[1])
 	await room_specific_checks(world)

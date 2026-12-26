@@ -36,7 +36,7 @@ func run() -> void:
 		check(region.global_position == specs[name][0] and region.dimensions == specs[name][1], name + " 位置及尺寸")
 		check(map.get_region_at(region.global_position) == region, name + " 空间查询")
 	var regions: Array = map.get_node("Regions").get_children()
-	check(regions.size() == 20, "八房与十二段走廊")
+	check(regions.size() == 25, "八房与十七段走廊")
 	for i in regions.size():
 		for j in range(i + 1, regions.size()):
 			check(not regions[i].get_world_bounds().intersects(regions[j].get_world_bounds()), "%s/%s 可见地板不重叠" % [regions[i].name, regions[j].name])
@@ -97,12 +97,18 @@ func verify_physics(map: Node3D) -> void:
 		[Vector3(-26, 0, -26), Vector3.LEFT, ""],
 		[Vector3(-34, 0, -33), Vector3.FORWARD, "Vault"],
 		[Vector3(-34, 0, -47), Vector3.FORWARD, ""],
+		[Vector3(-28, 0, -52), Vector3.RIGHT, "Transfer"],
+		[Vector3(-25, 0, -52), Vector3.RIGHT, ""],
+		[Vector3(-22.5, 0, -49.5), Vector3.BACK, ""],
+		[Vector3(-22.5, 0, -47.5), Vector3.BACK, ""],
+		[Vector3(-20, 0, -45), Vector3.RIGHT, ""],
+		[Vector3(-2.5, 0, -45), Vector3.RIGHT, ""],
 		[Vector3(0, 0, -35.5), Vector3.FORWARD, "HubNorth"],
 		[Vector3(0, 0, -42.5), Vector3.FORWARD, ""],
 		[Vector3(2.5, 0, -45), Vector3.RIGHT, ""],
 		[Vector3(3.5, 0, -45), Vector3.RIGHT, "AntechamberWest"]
 	]
-	var initially_locked := ["Arrival", "HubEast", "RelayNorth", "AntechamberNorth", "BossNorth", "Vault", "HubNorth", "AntechamberWest"]
+	var initially_locked := ["Transfer", "Arrival", "HubEast", "RelayNorth", "AntechamberNorth", "BossNorth", "Vault", "HubNorth", "AntechamberWest"]
 	check(map.begin_run(), "布局可进入运行态")
 	await physics_frame
 	await physics_frame
@@ -144,7 +150,7 @@ func verify_physics(map: Node3D) -> void:
 		var cover := map.get_node("Cover/" + cover_name) as StaticBody3D
 		var collider := cover.get_node("CollisionShape3D") as CollisionShape3D
 		var mesh := cover.get_node("Mesh") as MeshInstance3D
-		check(collider.shape.size == mesh.mesh.size and ray(map, cover.position - Vector3(0, 0, 2), cover.position + Vector3(0, 0, 2)).get("collider") == cover,
+		check(collider.shape is ConvexPolygonShape3D and collider.shape.get_debug_mesh().get_aabb().size.is_equal_approx(mesh.mesh.size) and ray(map, cover.position - Vector3(0, 0, 2), cover.position + Vector3(0, 0, 2)).get("collider") == cover,
 			cover_name + " 掩体可见尺寸与实体一致")
 
 func ray(map: Node3D, start: Vector3, finish: Vector3) -> Dictionary:

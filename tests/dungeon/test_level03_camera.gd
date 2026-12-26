@@ -56,6 +56,7 @@ func run() -> void:
 		await frames(10)
 		host = current_scene
 		host._on_run_started()
+		host.get_node("EnemyCodexController")._auto_popup = false
 		var map: Node3D = host._dungeon
 		var player: CharacterBody3D = host._player
 		player.set_physics_process(false)
@@ -71,8 +72,15 @@ func run() -> void:
 		camera.reset_follow()
 		var eye_height := camera.get_camera_transform().origin.y
 		for id in [&"D",&"A",&"B",&"H",&"J",&"C",&"E",&"F",&"I",&"G"]:
+			if id == &"G":
+				map._storage = map.Storage.RELEASED
+				map.devices.alarm_read = true
+				map._refresh_world()
 			player.global_position = map.get_node("Rooms/" + String(id)).global_position + Vector3(3,0.05,1)
 			await frames()
+			for frame in 90:
+				if not player.has_meta("arrival_protection"): break
+				await physics_frame
 			if id == &"G":
 				host._boss._pursue(0.0)
 				host._boss.take_damage(host._boss.max_hp / 2)
@@ -84,6 +92,7 @@ func run() -> void:
 			check(camera._get_actors().all(func(actor: Node3D) -> bool: return actor == player or actor.get_meta("room", &"") == id), "取景只包含当前战斗房的敌人")
 			for enemy in map.get_node("Enemies").get_children():
 				if enemy.get_meta("room", &"") == id and not enemy.get_meta("summoned",false) and not enemy.is_dead(): enemy.take_damage(999)
+			if id in map.COMBAT_DOORS: await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self, host)
 			await frames()
 		var paused_view: Transform3D = camera.get_camera_transform()
 		host.set_paused(true)

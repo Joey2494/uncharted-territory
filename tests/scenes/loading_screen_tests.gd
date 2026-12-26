@@ -56,10 +56,7 @@ func run() -> void:
 	check(current_scene.level_id == 2 and current_scene.get_run_state() == current_scene.RunState.PLAYING,"Real threaded load preserves destination and auto-start")
 	check(preload("res://scripts/integration/resource_transition.gd").last_metrics.get("complete_frame_presented",false),"Resource-complete 100% is submitted to the display before instantiation")
 	check(root.get_node_or_null("LoadingScreen") == null,"Loading overlay cleans up after scene ready")
-	paused = false
-	root.get_node("MusicManager").stop_music()
-	current_scene.queue_free()
-	await frames(3)
+	await preload("res://tests/dungeon/battle_reader_check.gd").close_run(self)
 	print("LOADING_SCREEN_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
 func wait_scene(path: String) -> void:

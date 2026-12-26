@@ -20,13 +20,13 @@ func build(atmosphere: Node3D) -> void:
 	_gallery(atmosphere,Vector3(-18.5,0,-15.87),12.3,3,3.7,-1)
 	_gallery(atmosphere,Vector3(17.5,0,-18.87),10.3,2,3.98,-1)
 	for side: float in [-1,1]:
-		_gallery(atmosphere,Vector3(side*8.72,0,-81.93),8.28,2,5.24,0 if side>0 else 1)
+		_gallery(atmosphere,Vector3(side*8.72,0,-101.93),8.28,2,5.24,0 if side>0 else 1)
 		_gallery(atmosphere,Vector3(side*6.73,0,-40.78),4.68,1,3.35,-1)
 		_gallery(atmosphere,Vector3(side*5.93,0,-24.78),5.01,1,3.42,-1)
 		_gallery(atmosphere,Vector3(side*6.85,0,-60.87),3.21,1,3.86,-1)
 		_gallery(atmosphere,Vector3(side*6.84,-2.1,24.42),8.7,2,4.40,-1,-side*PI/2)
 	_throne(atmosphere.get_node("RuinedRoyalThrone"))
-	for key in [&"GH",&"MK",&"DM",&"KG",&"BC",&"BE",&"CI"]:
+	for key in [&"GH",&"MK",&"DM",&"KN",&"NG",&"BC",&"BE",&"CI"]:
 		var visual: Node3D = atmosphere.world.gates[key].get_node("Visuals")
 		var seal := Node3D.new()
 		visual.add_child(seal)
