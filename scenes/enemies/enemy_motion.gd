@@ -116,7 +116,25 @@ static func _supported(actor: CharacterBody3D, at: Vector3) -> bool:
 	var hit := actor.get_world_3d().direct_space_state.intersect_ray(ray)
 	return not hit.is_empty() and hit.normal.y > 0.6
 
+# 关门时身体可能已经嵌在门板中。只允许沿原侧退出，不能把对面当成最近空地。
+# 使用碰撞形状的局部轴，兼容横闸、纵闸和斜桥。矮石、柱子仍可向任意一侧脱困。
+static func _exit_plane(hit: Dictionary, start: Vector3, nav: Travel) -> Plane:
+	var body := hit.collider as CollisionObject3D
+	var owner := body.shape_find_owner(hit.shape)
+	var col := body.shape_owner_get_owner(owner) as CollisionShape3D
+	if not col or not col.shape is BoxShape3D: return Plane()
+	var size: Vector3 = col.shape.size * col.global_basis.get_scale().abs()
+	if size.y < minf(size.x,size.z) or maxf(size.x,size.z) < 2.0*minf(size.x,size.z): return Plane()
+	var normal := (col.global_basis.x if size.x < size.z else col.global_basis.z).normalized()
+	var side := normal.dot(start-col.global_position)
+	if is_zero_approx(side) and nav.has_safe:
+		side = normal.dot(nav.last_safe-col.global_position)
+	if is_zero_approx(side): return Plane()
+	return Plane(normal*signf(side), col.global_position)
+
 static func _exit_is_clear(actor: CharacterBody3D, nav: Travel, at: Vector3, overlaps: Dictionary) -> bool:
+	for plane: Plane in overlaps.values():
+		if plane.normal != Vector3.ZERO and plane.distance_to(at) < 0.0: return false
 	if not _contacts(actor,nav,at).is_empty(): return false
 	var start := actor.global_position
 	var steps := ceili(start.distance_to(at)/0.15)
@@ -131,7 +149,8 @@ static func _exit_is_clear(actor: CharacterBody3D, nav: Travel, at: Vector3, ove
 static func _recover_overlap(actor: CharacterBody3D, nav: Travel) -> void:
 	if not is_instance_valid(nav.body_shape) or nav.body_shape.disabled: return
 	var overlaps := {}
-	for hit in _contacts(actor,nav,actor.global_position): overlaps[_contact_key(hit)] = true
+	for hit in _contacts(actor,nav,actor.global_position):
+		overlaps[_contact_key(hit)] = _exit_plane(hit,actor.global_position,nav)
 	if overlaps.is_empty():
 		if _supported(actor,actor.global_position):
 			nav.last_safe = actor.global_position

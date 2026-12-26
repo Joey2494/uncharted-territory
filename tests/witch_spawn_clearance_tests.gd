@@ -1,4 +1,5 @@
 extends SceneTree
+const Motion = preload("res://scenes/enemies/enemy_motion.gd")
 const Factory = preload("res://addons/ziyuan_level04/factory.gd")
 var failures := 0
 var checks := 0
@@ -82,18 +83,36 @@ func run() -> void:
 		second.set_physics_process(false)
 		check(horizontal(first.position, second.position) >= 1.35, "same-frame creations cannot stack before physics synchronization")
 		check(horizontal(first.global_position, player.position) >= 1.25, "deferred spawn rechecks moving player")
-		check(first.collision_mask == 7 and witch.collision_mask == 7, "guards collide with witch and one another")
+		check(first.collision_mask == 3 and witch.collision_mask == 3, "world and player stay solid while S20 uses soft separation between enemies")
 		await frames()
-		var before: Vector3 = first.global_position
-		first.move_and_collide(second.global_position - first.global_position)
-		check(horizontal(first.global_position, second.global_position) > 1.0, "moving guard stops against another guard")
-		first.global_position = before
-		first.move_and_collide(player.global_position - first.global_position)
-		check(horizontal(first.global_position, player.global_position) >= 0.9, "guard lunge cannot place its body inside the player")
-		first.global_position = before
-		first.move_and_collide(witch.global_position - first.global_position)
-		check(horizontal(first.global_position, witch.global_position) >= 1.45, "guard cannot hide inside the witch cloak")
-		first.global_position = before
+		# Test steering instead of teleporting a guard through the crowd with one raw sweep.
+		var from: Vector3 = first.global_position
+		var attack_start: Vector3 = player.global_position + Vector3.BACK * 1.4
+		first.global_position = attack_start
+		first._direction = Vector3.FORWARD
+		first._begin_strike()
+		first._tick_strike(0.20)
+		var reach: float = first.get_node("CollisionShape3D").shape.radius + player.get_node("CollisionShape3D").shape.radius
+		var gap := horizontal(first.global_position, player.global_position)
+		check(gap >= reach - 0.001 and gap < reach + 0.04, "lunge reaches the player but stops at the combined capsule radii")
+		second.global_position = Vector3(-7,0.05,-6)
+		witch.global_position = Vector3(-3,0.05,-6)
+		await frames()
+		for other: CharacterBody3D in [second,witch]:
+			first.global_position = other.global_position + Vector3.RIGHT * 0.4
+			var goal: Vector3 = first.global_position + Vector3.FORWARD * 4.0
+			var nav: Node = first.get_meta(Motion.NAVIGATION)
+			nav.next_path = 0
+			first.velocity = Vector3.FORWARD * 3
+			Motion.steer(first,goal,1.0/60.0)
+			check(first.velocity.x > 0.5 and first.velocity.z < 0.0, "guard steers away from %s while pursuing" % other.enemy_id)
+			var minimum: float = nav.radius + other.get_meta(Motion.NAVIGATION).radius
+			for step in 40:
+				first.velocity = Vector3.FORWARD * 3
+				Motion.steer(first,goal,1.0/60.0)
+				first.move_and_collide(first.velocity / 60.0)
+			check(horizontal(first.global_position,other.global_position) >= minimum and first.global_position.x > other.global_position.x + 0.55, "guard clears %s without stacking or getting stuck" % other.enemy_id)
+		first.global_position = from
 		first._visual.pose(first.State.STRIKE, 0.5, 0.0, 0.0)
 		check(is_zero_approx(first._visual._body.position.z), "lunge mesh does not advance beyond physics body")
 	# No supported floor means no summon, even if the requested coordinates are empty.
