@@ -150,7 +150,7 @@ func defeat(map: Node, paths: Array) -> void:
 			if host.get_run_state() != host.RunState.REVIVE: return
 			var choice_text: Label = host._revive.panel.get_node("Center/Card/Padding/Content/Description")
 			check(choice_text.text.contains(label),"重试提示显示最近的存档名")
-			host._revive.abandon_button.pressed.emit()
+			host._revive.retry_button.pressed.emit()
 			check(player.global_position.distance_to(point) < 0.1,"回到已记录的坐标 "+label)
 			for frame in 85: await physics_frame
 			check(safety.room_label == label and safety.checkpoint_name == label,"过门保护结束仍在原存档房")

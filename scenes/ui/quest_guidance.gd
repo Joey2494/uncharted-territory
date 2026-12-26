@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 	if _banner_time <= 0 and not _banner_queue.is_empty():
 		_banner.text = _banner_queue.pop_front()
 		_banner_time = 2.5
-	_banner.visible = _banner_time > 0 and not host._safety.curtain.visible
+	_banner.visible = _banner_time > 0
 	_idle += delta
 	_delay -= delta
 	if _delay > 0: return

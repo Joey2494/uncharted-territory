@@ -82,7 +82,7 @@ func run() -> void:
 	await frames()
 	choice.use_button.pressed.emit()
 	var token: String = choice._request
-	check(requests == 1 and choice.use_button.disabled and choice.abandon_button.disabled,"Use request locks both choices")
+	check(requests == 1 and choice.use_button.disabled and choice.retry_button.disabled and choice.abandon_button.disabled and not host.retry_checkpoint(),"Use request locks both retry and restart")
 	choice.use_button.pressed.emit()
 	choice.abandon()
 	check(requests == 1 and choice.panel.visible,"Pending use cannot duplicate or be abandoned mid-transaction")
@@ -113,7 +113,7 @@ func run() -> void:
 	check(choice.panel.visible and "1" in choice.count_label.text,"Next death offers the remaining card again")
 	await key(KEY_ESCAPE,true)
 	await key(KEY_ESCAPE,false)
-	check(choice.panel.visible and choice.abandon_button.has_focus(),"Escape focuses restart without spending resources")
+	check(choice.panel.visible and choice.retry_button.has_focus(),"Escape focuses checkpoint retry without spending resources")
 	choice.abandon()
 	check(host._run_state == host.RunState.DEAD and not choice.panel.visible and cards == 1,"Give up enters original death settlement without consuming a card")
 	check(host._items.pending_gold() == 0,"Giving up discards the deferred run reward through the original failure path")

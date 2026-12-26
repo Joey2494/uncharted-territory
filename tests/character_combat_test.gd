@@ -230,7 +230,7 @@ func verify_selection_restart() -> void:
 	await frames(12)
 	main = current_scene as Node3D
 	player = main.get_node("DungeonTest/Player")
-	check(main._run_state == main.RunState.MENU, "restart returns to menu")
+	check(main._run_state == main.RunState.PLAYING and not paused, "restart enters play without the menu")
 	check(player.character_id == "astra" and player.energy == 60.0, "restart retains selected character with full energy")
 	check(get_nodes_in_group("gravity_fields").is_empty(), "restart leaves no field")
 	current_scene = null

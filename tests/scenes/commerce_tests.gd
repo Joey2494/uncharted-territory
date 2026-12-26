@@ -263,7 +263,7 @@ func _run() -> void:
 	ui = main.get_node("CommerceLayer")
 	inventory = main.get_node("DungeonTest/Player/ItemInventory")
 	check(not paused and inventory.gold == preload("res://scripts/integration/player_profile.gd").coins and ui.view == ui.View.NONE, "restart keeps persistent wallet and clears pause")
-	check(not ui.shortcut.visible and ui.view == ui.View.NONE, "restart clears all commerce panels")
+	check(main.get_run_state()==main.RunState.PLAYING and ui.shortcut.visible and ui.view == ui.View.NONE and not ui.shop.visible and not ui.pause_menu.visible, "restart closes commerce panels and restores the gameplay shortcut")
 	await cleanup()
 	await new_main()
 	main._on_run_started()

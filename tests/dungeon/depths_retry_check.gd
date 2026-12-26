@@ -17,7 +17,7 @@ static func repeat(t:SceneTree) -> void:
 		await t.frames(160)
 		t.check(host.get_run_state()==host.RunState.REVIVE and host._revive.panel.visible,"显示本次死亡选择")
 		if t.failures: return
-		host._revive.abandon_button.pressed.emit()
+		host._revive.retry_button.pressed.emit()
 		t.check(host.get_run_state()==host.RunState.PLAYING and player.has_meta("arrival_protection"),"重试立即获得入场保护")
 		t.check(player.hp==player.max_hp and player.energy==player.max_energy,"重试补满生命和能量")
 		t.check(host._items.gold==gold and host._items.get_revive_card_count()==cards,"重试保留金币与复活卡")

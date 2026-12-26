@@ -245,7 +245,7 @@ func run() -> void:
 	check_seals(map, ["HubSouth", "HubEast"], true)
 	action("pause")
 	check(not host.set_paused(false) and not host.open_guide(), "终局不能被暂停或指引恢复")
-	if not press(host._revive.panel, "%RestartButton"):
+	if not press(host._revive.panel, "%RetryButton"):
 		finish()
 		return
 	check(host.get_run_state() == host.RunState.PLAYING and map.is_run_active(), "选择重试后直接继续本关")

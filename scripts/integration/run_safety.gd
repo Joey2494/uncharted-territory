@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Room entry grants a brief grace period without obscuring play or stopping movement.
-## Restarting reloads the level; revival cards restore the actor in place.
+## Checkpoint retries keep this run. Full restarts and card revivals are separate actions.
 const GRACE := 0.8
 const STOPS := {1:"ABCH", 2:"ABCD", 3:"ABDI", 4:"ACEH", 5:"ABDN", 6:"AHCI", 7:"AFCG"}
 const CASTLE := {"EntranceHall":"A","Crossroads":"B","DutyRoom":"C","BossArena":"D","ExitChamber":"E","SupplyChamber":"F","HiddenRewardRoom":"G","CourtPassage":"H"}
@@ -9,7 +9,6 @@ const Keys = preload("res://scripts/integration/game_controls.gd")
 var host: Node
 var world: Node3D
 var player: CharacterBody3D
-var curtain := ColorRect.new()
 var checkpoint := Vector3.ZERO
 var checkpoint_name := "关卡入口"
 var room := ""
@@ -28,15 +27,9 @@ func _ready() -> void:
 	host = get_parent()
 	world = host._dungeon
 	player = host._player
-	# Keep the physics body registered for gate checks and floor contacts during blackout.
-	player.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	process_mode = PROCESS_MODE_PAUSABLE
 	layer = 8
 	process_physics_priority = -90
-	curtain.color = Color.BLACK
-	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	curtain.hide()
-	add_child(curtain)
 	for label in [_prompt,_location]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -100,6 +93,30 @@ func _save() -> void:
 	checkpoint_name = room_label if not room_label.is_empty() else "关卡入口"
 	_pending = ""
 
+func retry() -> bool:
+	if not player.can_revive(): return false
+	var point := checkpoint
+	if world.has_method("retry_checkpoint"): point = world.retry_checkpoint(checkpoint)
+	player.global_position = point
+	if not player.revive(-1,0.0): return false
+	player.energy = player.max_energy
+	player.energy_changed.emit(player.energy,player.max_energy)
+	host._revive.panel.hide()
+	host._restore_boss_bar = false
+	host._on_revival_confirmed()
+	_was_fighting = false
+	room = ""
+	_pending = ""
+	if host.level_id == 4 and world.layout.room_at(point) == "":
+		# 桥面没有房号。沿用来路，下一次进入战斗房仍要触发入场保护。
+		room = checkpoint_name.left(1)
+		room_label = room + " " + str(world.NAMES[room])
+		_location.text = checkpoint_name
+	else:
+		visit()
+	protect()
+	return true
+
 func protect() -> void:
 	player.set_meta("arrival_protection",true)
 	remaining = GRACE
@@ -144,7 +161,7 @@ func _lessons_tick() -> void:
 
 func _physics_process(delta: float) -> void:
 	var playing: bool = host.get_run_state() == host.RunState.PLAYING
-	_location.visible = playing and not curtain.visible and not host._boss_bar.visible
+	_location.visible = playing and not host._boss_bar.visible
 	if not playing:
 		_prompt.hide()
 		return

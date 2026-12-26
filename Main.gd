@@ -481,13 +481,16 @@ func _on_restart_requested() -> void:
 	restart_run()
 
 
-func restart_run() -> bool:
-	if _transition_queued or _run_state not in [RunState.PAUSED, RunState.DEAD, RunState.VICTORY, RunState.REVIVE]:
+func retry_checkpoint() -> bool:
+	if _transition_queued or _run_state != RunState.REVIVE or not _revive.can_choose():
 		return false
-	if _run_state == RunState.REVIVE:
-		if not _revive._request.is_empty(): return false
-		_revive.abandon()
-		if _run_state != RunState.DEAD: return false
+	return _safety.retry()
+
+
+func restart_run() -> bool:
+	# The revival panel must explicitly abandon the run before allowing navigation.
+	if _transition_queued or _run_state not in [RunState.PAUSED, RunState.DEAD, RunState.VICTORY]:
+		return false
 	return request_scene_change("", {"character_id": _player.character_id, "start_run": true})
 
 

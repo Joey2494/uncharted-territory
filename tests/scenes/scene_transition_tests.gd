@@ -114,7 +114,9 @@ func repeated_pause_actions() -> void:
 		await frames(10)
 		host = current_scene
 		check(scene_changes==before+1 and old.get_ref()==null,"pause %s replaces the scene exactly once" % action)
-		check(host.level_id==1 and host._player.character_id=="lan" and host.get_run_state()==host.RunState.MENU and host._start_screen.visible,"pause %s preserves its existing menu destination and character" % action)
+		var home: bool = action=="menu"
+		check(host.level_id==1 and host._player.character_id=="lan" and host.get_run_state()==(host.RunState.MENU if home else host.RunState.PLAYING)
+			and host._start_screen.visible==home,"pause %s reaches its destination with Lan" % action)
 		check(not paused and not host._transition_queued,"new scene releases pause and accepts future navigation")
 		one_host()
 

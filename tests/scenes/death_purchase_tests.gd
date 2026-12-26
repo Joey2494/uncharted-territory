@@ -83,7 +83,7 @@ func run() -> void:
 	choice.request_purchase()
 	choice.request_use()
 	choice._restart()
-	check(callbacks.size() == 1 and choice.use_button.disabled and choice.buy_button.disabled and choice.abandon_button.disabled,"Pending purchase locks all three actions and rejects duplicate requests")
+	check(callbacks.size() == 1 and choice.use_button.disabled and choice.buy_button.disabled and choice.abandon_button.disabled and choice.retry_button.disabled and not host.retry_checkpoint(),"Pending purchase locks all actions and rejects duplicate requests")
 	check(not choice.resolve_use("stale",true),"Stale purchase callback is rejected")
 	callbacks[0].call(false,"购买失败，请重试")
 	check(choice.panel.visible and not choice.buy_button.disabled and host._items.gold == PRICE+7,"Failure restores choices without spending funds")
@@ -93,7 +93,7 @@ func run() -> void:
 	while Time.get_ticks_msec() < deadline and (current_scene == host or current_scene == null or not current_scene.is_node_ready()):
 		await process_frame
 	await frames()
-	check(current_scene != host and current_scene.get_run_state() == current_scene.RunState.MENU,"Restart button follows original scene reload and menu flow")
+	check(current_scene != host and current_scene.get_run_state() == current_scene.RunState.PLAYING and not paused,"Confirmed restart reloads the level directly")
 	check(PROFILE.coins == PRICE and PROFILE.inventory[CATALOG.REVIVE_CARD] == 1,"Restart preserves owned cards and saved coins while discarding pending earnings")
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()
