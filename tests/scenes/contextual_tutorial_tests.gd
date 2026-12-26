@@ -12,8 +12,10 @@ func check(value: bool, label: String):
 		failures += 1
 		print("FAIL ", label)
 func run():
-	Profile.override_path = "res://.godot/contextual-tutorial-profile.cfg"
-	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/contextual-tutorial-campaign.cfg"
+	# The PCK is read-only. Keep this run separate from existing player saves.
+	var save_prefix := "user://contextual-tutorial-%d-%d-" % [OS.get_process_id(),Time.get_ticks_usec()]
+	Profile.override_path = save_prefix + "profile.cfg"
+	preload("res://scripts/integration/campaign_progress.gd").override_path = save_prefix + "campaign.cfg"
 	Profile.ensure_loaded()
 	Profile.save_tutorial([], false)
 	change_scene_to_file("res://Main.tscn")
@@ -112,7 +114,7 @@ func run():
 	Profile.ensure_loaded()
 	check(Profile.tutorial_lessons == saved, "progress reloads from disk")
 	var previous_path := Profile.override_path
-	Profile.override_path = "res://.godot/contextual-tutorial-fresh.cfg"
+	Profile.override_path = save_prefix + "fresh.cfg"
 	Profile._loaded_path = ""
 	for suffix in ["", ".bak"]:
 		if FileAccess.file_exists(Profile.override_path+suffix): DirAccess.remove_absolute(Profile.override_path+suffix)

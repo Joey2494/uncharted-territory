@@ -15,7 +15,7 @@ func setup(host: Node3D) -> void:
 	var g: Vector3 = level.layout.room_center("G")
 	var h: Vector3 = level.layout.room_center("H")
 	var i: Vector3 = level.layout.room_center("I")
-	var take: Node3D = level.add_station(&"mail_take",g+Vector3(-2,0,0),"补给包 · 生命/星蓝×2\n强化/守护×10")
+	var take: Node3D = level.add_station(&"mail_take",g+Vector3(-2,0,0),"补给包 · 生命×3 星蓝×2\n强化/守护×10")
 	var send: Node3D = level.add_station(&"mail_send",g+Vector3(2,0,0),"寄往穹顶 · 复活卡")
 	var receive: Node3D = level.add_station(&"mail_receive",i+Vector3(3,0,7.4),"领取复活卡")
 	for station: Node3D in [take,send,receive]:
@@ -46,7 +46,7 @@ func interact(id: StringName) -> bool:
 	match id:
 		&"mail_take":
 			var bundle := REWARDS.task("l4_mail_take")
-			if not level.claim("observatory_mail",bundle.items,"补给入包 · 生命×2、星蓝×2、强化×10、守护×10。",bundle.gold): return false
+			if not level.claim("observatory_mail",bundle.items,"补给入包 · 生命×3、星蓝×2、强化×10、守护×10。",bundle.gold): return false
 			state = State.TAKEN
 			cargo.hide()
 			departure_label.text = "物资已取"

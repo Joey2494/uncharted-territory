@@ -29,6 +29,7 @@ func run() -> void:
 	profile.set_coins(150)
 	check(profile.unlock_character("iron"), "guard uses existing paid unlock")
 	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/iron_visual_campaign.cfg"
+	profile.set_selected_character("iron")
 	Catalog.selected_id = "iron"
 	change_scene_to_file("res://Main.tscn")
 	await frames()
@@ -45,22 +46,30 @@ func run() -> void:
 	check(not model.find_children("Barbarian_*", "MeshInstance3D", true, false).is_empty(), "guard receives former first Boss body")
 	check(model.find_child("IronHelm", true, false) == null, "bronze helmet is now reserved for the Boss")
 	var own_geometry := true
-	# Preview is the character body; gameplay additionally attaches the shared sword.
-	for mesh in main._start_screen._preview.find_children("*", "MeshInstance3D", true, false):
+	var selector: Node = main.get_node("MenuNavigation").character_select
+	selector.show_selection("iron")
+	await frames(10)
+	var preview := selector.get_node("%PreviewStage")
+	for mesh in preview.find_children("*", "MeshInstance3D", true, false):
 		if mesh.name.begins_with("Knight_"): own_geometry = false
 	check(own_geometry, "guard remains distinct from the starting traveler")
-	check(main._start_screen._preview.find_child("Breastplate", true, false) != null, "menu uses same guard appearance")
-	check(player.max_hp == 6 and player.max_shield == 2, "guard statistics preserved")
+	check(preview.find_child("Breastplate", true, false) != null, "menu uses same guard appearance")
+	check(player.max_hp == 12 and player.max_shield == 2, "guard statistics preserved")
 	var animator := player.get_node("Visuals/Model/AnimationPlayer") as AnimationPlayer
 	for name in ["locomotion/Walking_A", "melee/Melee_1H_Attack_Slice_Diagonal", "magic/Ranged_Magic_Shoot", "death/Death_A"]:
 		check(animator.has_animation(name), "shared animation available: " + name)
 	await screenshot("menu")
+	selector.hide()
 	main._on_run_started()
 	await frames(10)
 	main.get_node("RunBindings/TutorialController").skip()
 	check(player.get_node("MeleeAttack").try_attack(), "guard can attack")
 	await frames(35)
-	check(player.get_node("EnergyShock").try_cast(), "guard can cast")
+	var loadout := player.get_node("WeaponLoadout")
+	check(loadout.try_switch() and loadout.slots[loadout.active].id == "frost","guard equips the frost staff")
+	await frames(16)
+	check(loadout.try_attack(), "guard can cast")
+	await frames(35)
 	check(player.try_dodge(), "guard can dodge")
 	await frames(60)
 	var ability := player.get_node("CharacterAbility")
@@ -68,11 +77,11 @@ func run() -> void:
 	check(ability.block_direct_hit(player.global_position - player.visuals.global_basis.z * 2), "guard can block forward damage")
 	await screenshot("block")
 	ability._finish_guard(true)
-	check(ability.cooldown_remaining == 10, "counter uses existing cooldown")
+	check(ability.cooldown_remaining == 8, "counter uses existing cooldown")
 	player._invulnerability_remaining = 0
 	player.take_damage(100)
 	await frames(75)
-	check(main._run_state == main.RunState.DEAD, "new model completes death into result")
+	check(main._run_state == main.RunState.REVIVE and main._revive.can_choose(), "new model completes death into result")
 	current_scene = null
 	main.free()
 	await frames()

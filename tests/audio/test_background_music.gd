@@ -1,4 +1,5 @@
 extends "res://tests/dungeon/test_campaign_flow.gd"
+const PLAYBACK = preload("res://tests/audio/playback_progress.gd")
 const SETTINGS = preload("res://scripts/settings/game_settings.gd")
 var starts: Array[AudioStream] = []
 var music: Node
@@ -34,18 +35,19 @@ func test_player() -> void:
 	await delay(0.12)
 	check(voice.playing and voice.stream!=source and voice.stream.loop and not source.loop,"runtime copy loops without changing the imported source")
 	check(music.get_child_count()==1 and voice.max_polyphony==1 and voice.bus==&"Music","one bounded music voice on its dedicated bus")
-	var first_position := voice.get_playback_position()
+	var sample := PLAYBACK.new(voice)
 	for context in [&"menu",&"level_1",&"level_2",&"victory",&"menu"]:
 		for repeat in 4: music.play_context(context)
 	await delay(0.12)
-	check(starts.size()==1 and voice.get_playback_position()>first_position,"shared-track context changes do not restart or stack music")
+	var advanced := await sample.advanced()
+	check(starts.size()==1 and advanced,"shared-track context changes do not restart or stack music")
 	paused = true
-	first_position = voice.get_playback_position()
+	sample = PLAYBACK.new(voice)
 	await delay(0.12)
-	check(voice.playing and not voice.stream_paused and voice.get_playback_position()>first_position,"persistent music continues while the scene tree is paused")
+	advanced = await sample.advanced()
+	check(starts.size()==1 and advanced,"persistent music continues while the scene tree is paused")
 	paused = false
-	var playback := voice.get_stream_playback()
-	var loops := playback.get_loop_count()
+	var loops := voice.get_stream_playback().get_loop_count()
 	voice.seek(voice.stream.get_length()-0.08)
 	await delay(0.35)
 	check(voice.playing and voice.get_stream_playback().get_loop_count()>loops and starts.size()==1,"real MP3 playback wraps at the end without starting a second voice")

@@ -45,7 +45,7 @@ func run() -> void:
 		var button: Button = nav.level_select.get_level_button(StringName(id))
 		check(nav.progress.is_unlocked(StringName(id)), id + " is accessible without prior completion")
 		check(not button.disabled and button.icon == null, id + " has an enabled tile without a lock icon")
-	check(not nav.progress.is_unlocked(&"level0") and not nav.progress.is_unlocked(&"level5"), "unknown levels remain invalid")
+	check(not nav.progress.is_unlocked(&"level0") and not nav.progress.is_unlocked(&"level8"), "unknown levels remain invalid")
 	nav.level_select.get_level_button(&"level4").pressed.emit()
 	await wait_for_run(4, true)
 	host = current_scene
@@ -119,9 +119,15 @@ func verify_prologue(token: String) -> void:
 	root.size = Vector2i(360, 800)
 	await frames()
 	var actions: Control = selector.get_node("%Actions")
-	var palace: Button = selector.get_node("%PalacePreviewButton")
-	check(actions.get_child_count() == 3 and palace.get_parent() == actions and palace.is_visible_in_tree(),
-		"窄屏在藏宝图底部显示第五关体验按钮")
+	check(actions.get_child_count() == 1 and selector.start_button.is_visible_in_tree(), "窄屏页脚只保留返回按钮")
+	var entry_rects: Array[Rect2] = []
+	for id in Progress.LEVEL_IDS:
+		var entry: Button = selector.get_level_button(StringName(id))
+		var bounds := entry.get_global_rect()
+		check(entry.is_visible_in_tree() and not entry.disabled and selector.get_global_rect().encloses(bounds), "窄屏可选关卡入口 "+id)
+		for previous in entry_rects:
+			check(not previous.intersects(bounds), "窄屏选关入口不相互遮挡 "+id)
+		entry_rects.append(bounds)
 	check(selector.get_global_rect().encloses(actions.get_global_rect()), "藏宝图底部按钮没有溢出窄屏")
 	root.content_scale_mode = original_scale
 	root.size = original_size

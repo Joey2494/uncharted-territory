@@ -1,11 +1,6 @@
-extends SceneTree
-## Actual first-level combat, puzzle and E input unlock and read the four reused sites.
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
+extends "res://tests/dungeon/test_campaign_flow.gd"
 const COPY = preload("res://scripts/integration/expedition_text.gd")
 var host: Node
-var checks := 0
-var failures := 0
 var captures := false
 
 func shares_run(a: String, b: String, length: int) -> bool:
@@ -37,11 +32,11 @@ func run() -> void:
 	var edict: Node3D = world.get_node("castle_exit")
 	for id: String in COPY.AT_BOARD:
 		check(not shares_run(String(COPY.AT_BOARD[id]), COPY.PAGES.castle_board[1], 4), "动员令角色自语与告示无整句重复：" + id)
-	check(not COPY.REACTIONS.has("castle_cliff") and not COPY.REACTIONS.has("castle_exit"), "灯龛与禁令不添加复述式自语")
+	check(not shares_run(COPY.REACTIONS.castle_cliff,COPY.PAGES.castle_cliff[1],4) and not COPY.REACTIONS.has("castle_exit"), "灯龛与禁令不添加复述式自语")
 	check(not shares_run(String(COPY.REACTIONS.courtyard), COPY.PAGES.courtyard[1], 4), "交接簿自语只作判断，不复述名册")
-	check(board.position == Vector3(1.7, 0, 2.45) and ledger.position == Vector3(8, 0, -21.15)
-		and shrine.position == Vector3(2.75, 0, 0.8) and edict.position == Vector3(31.65, 0, -38.5), "all four original attachment positions retained")
-	check(not ledger.visible and not shrine.visible and not edict.visible, "existing encounter, puzzle and exit locks retained")
+	check(board.position == Vector3(1.7, 0, 2.45) and ledger.position == Vector3(-2.4, 0, -18.4)
+		and shrine.position == Vector3(2.75, 0, 0.8) and edict.position == Vector3(1.65, 0, -65.5), "all four original attachment positions retained")
+	check(ledger.visible and not shrine.visible and not edict.visible, "the ledger is readable before the patrol, the shrine and edict require progress")
 	check(board.has_node("RoyalNoticeBacking/OldParchment/RoyalWaxSeal"), "mobilization order is a parchment with a royal seal")
 	check(ledger.has_node("DutyDeskTop") and ledger.has_node("LedgerLeatherCover"), "handover ledger rests on a modeled duty desk")
 	check(shrine.has_node("EmptyStoneLampBasin") and shrine.has_node("ColdAshBed") and shrine.has_node("VacantWickSocket")
@@ -50,16 +45,15 @@ func run() -> void:
 	for site: Node3D in [board, ledger, shrine, edict]:
 		var footprint: CollisionShape3D = site.get_node("Footprint")
 		check(footprint.shape.size == Vector3(0.72, 1.14, 0.34) and footprint.position == Vector3(0, 0.57, 0), "original interaction collision retained for " + site.name)
-	await read_site(board, "[E] 查看告示", ["日蚀", "矿石", "机件", "留守"])
-	await go(Vector3(0, 0.05, -23))
-	check(world.get_node("MeleeEnemy").take_damage(999), "original courtyard guard defeated through real damage")
-	await create_timer(1.1).timeout
-	check(ledger.visible, "guard completion reveals the ledger")
-	await read_site(ledger, "[E] 查看记录", ["十二名近卫", "最后一次换岗记录", "十二号"])
+	await read_site(board, "[E] 查看告示", ["日蚀", "星煤", "机件", "留岗"])
+	await approach(Vector3(0, 0.05, -23))
+	check(ledger.visible and not world.watch.patrol,"Players can learn the password before deciding to fight")
+	await read_site(ledger, "[E] 查看记录", ["轮值十二人", "灯安", "月升接岗"])
+	await watch_order(host,true)
 	var puzzle: Node3D = world.get_node("RunePuzzle")
 	for entry: Array in [["MoonRune", 1], ["StarRune", 2], ["SunRune", 0]]:
 		var rune: Node3D = puzzle.get_node(entry[0])
-		await go(rune.global_position + Vector3(0, 0.05, 1.2))
+		await approach(rune.global_position + Vector3(0, 0.05, 1.2))
 		check(host._items.try_interact_nearest(), "original E interaction activates " + str(entry[0]))
 		await create_timer(0.25).timeout
 	await create_timer(1.1).timeout
@@ -68,15 +62,16 @@ func run() -> void:
 	await frames(30)
 	check(not host._story.speech.spoken.has("castle_cliff"), "读完灯龛后没有复述式自语")
 	check(host._story.records.castle_cliff.body == "灯芯已移", "shrine body contains only its plot statement")
-	await go(Vector3(28, 0.05, -23))
+	await go(host._player,Vector3(0,0.05,-45))
 	check(host._boss.take_damage(999), "original boss defeated through real damage")
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await create_timer(1.3).timeout
 	check(world.is_exit_open() and edict.visible, "original boss completion opens the exit and reveals its edict")
 	await read_site(edict, "[E] 查看禁令", ["没有命令，谁也不许过"])
 	await frames(30)
 	check(not host._story.speech.spoken.has("castle_exit"), "读完禁令后没有复述式自语")
 	check(host._story.records.castle_exit.body == "没有命令，谁也不许过", "edict body contains only its actual order")
-	check(world.get_node("Regions").get_child_count() == 12 and world.get_node("RoomProgress").get_total_enemies(&"l1_crossroads") == 1
+	check(world.get_node("Regions").get_child_count() == 14 and world.get_node("RoomProgress").get_total_enemies(&"l1_crossroads") == 1
 		and world.get_node("RoomProgress").get_total_enemies(&"l1_boss") == 1, "room roster and combat rosters retain the original map")
 	for id: String in ["field_note_1", "castle_board", "courtyard", "castle_cliff", "castle_exit"]:
 		var old := {"id": id, "kind": "wood", "level": 1, "title": "旧记录", "body": "羊皮纸、王室印章、石刻、氧化痕迹、破损、灰烬", "read": true}
@@ -96,7 +91,7 @@ func run() -> void:
 
 func read_site(site: Node3D, prompt: String, phrases: Array) -> void:
 	check(site.get_interaction_prompt() == prompt, "authored prompt for " + site.name)
-	await go(site.global_position + Vector3(0, 0.05, 1.1))
+	await approach(site.global_position + Vector3(0, 0.05, 1.1))
 	check(host._items._get_nearest_interaction_target() == site, "nearest-target E arbitration reaches " + site.name)
 	if captures:
 		await capture(site.name + "_world")
@@ -150,7 +145,7 @@ func capture_prop(site: Node3D) -> void:
 	host.get_node("UILayer").show()
 	await frames(3)
 
-func go(point: Vector3) -> void:
+func approach(point: Vector3) -> void:
 	host._player.global_position = point
 	host._player.velocity = Vector3.ZERO
 	for i in 12:

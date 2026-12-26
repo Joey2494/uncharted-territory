@@ -199,9 +199,8 @@ func verify_restarts() -> void:
 		return
 	if pause_host(first) and press(first._commerce.pause_menu, "%RestartButton"):
 		await scene_ready()
-		check(not paused and current_scene._run_state == current_scene.RunState.MENU, "第一关暂停中重开清除树暂停")
+		check(not paused and current_scene._run_state == current_scene.RunState.PLAYING and current_scene.level_id == 1, "第一关暂停重开直接进入本关")
 	first = current_scene
-	press(first, START)
 	var player = first.get_node("DungeonTest/Player")
 	check(player.take_damage(999), "第一关真实死亡")
 	action("pause")
@@ -219,9 +218,8 @@ func verify_restarts() -> void:
 	pause_host(second)
 	if press(second._commerce.pause_menu, "%RestartButton"):
 		await scene_ready()
-		check(not paused and current_scene.get_run_state() == current_scene.RunState.MENU, "第二关暂停中重开清除树暂停")
+		check(not paused and current_scene.get_run_state() == current_scene.RunState.PLAYING and current_scene.level_id == 2, "第二关暂停重开直接进入本关")
 	second = current_scene
-	press(second, START)
 	pause_host(second)
 	if press(second._commerce.pause_menu, "%MainMenuButton"):
 		await scene_ready()
@@ -281,7 +279,36 @@ func journal_roundtrip(host: Node,desk: CanvasLayer,id: String) -> void:
 	await process_frame
 	check(tab.has_focus() and paused and draft==desk.settings,"手记按钮恢复焦点和草稿 "+id)
 
-func watch_order(host: Node, mistake: bool) -> void:
+# Reuse the actual gate and exit sequence in tests of persistence and settlement.
+func finish_castle(game: Node, replay := false) -> void:
+	await create_timer(1.1).timeout
+	await watch_order(game,true,replay)
+	await go(game._player,Vector3(0,0.05,-45))
+	if replay:
+		await defeat_again(game,["RuinGatekeeper"],&"l1_boss","battle_1_l1_boss_force")
+	else:
+		await defeat(game._dungeon,["RuinGatekeeper"])
+	await create_timer(1.1).timeout
+	check(game._dungeon.is_exit_open(),"读完铜卫战后纸页再开出口")
+	await go(game._player,Vector3(0,0.05,-72))
+
+# Only callers exercising a previous settlement opt into this path. All fresh
+# encounters still use defeat() and require the actual reader confirmation.
+func defeat_again(game: Node, enemies: Array, room: StringName, page: String) -> void:
+	var world: Node = game._dungeon
+	var story: Node = game._story
+	var progress: Node = world._progress if game.level_id == 1 else world.progress
+	check(story.evidence.get(page,{}).get("read",false),"重玩保留已读手记 "+page)
+	for enemy: String in enemies:
+		check(not progress.is_complete(room) and not world.is_exit_open(),"重玩清场前出口锁定 "+enemy)
+		check(not story.has_pending_battle_page() and not story.reader.is_open(),"活敌未清空时不能提前发页 "+enemy)
+		check(world.get_node(enemy).take_damage(999),"再战实际击败 "+enemy)
+	check(story.has_pending_battle_page() and not world.is_exit_open(),"再战核验本轮清场 "+page)
+	for frame in 6: await process_frame
+	check(progress.is_complete(room) and story._published_battles.has(String(room)),"本轮完成战斗 "+page)
+	check(not paused and not story.reader.is_open() and not story.has_pending_battle_page(),"已读手记不重复弹出 "+page)
+
+func watch_order(host: Node, mistake: bool, replay := false) -> void:
 	var world: Node3D = host._dungeon
 	var watch: Node3D = world.watch
 	await console_at(host,watch.station)
@@ -296,7 +323,10 @@ func watch_order(host: Node, mistake: bool) -> void:
 		await choice(host,3)
 		await go(host._player,Vector3(0,0.05,-21))
 		check(watch.patrol and world.get_node("MeleeEnemy").can_process(),"主动挑战触发巡守战")
-		await defeat(world,["MeleeEnemy"])
+		if replay:
+			await defeat_again(host,["MeleeEnemy"],&"l1_crossroads","battle_1_l1_crossroads")
+		else:
+			await defeat(world,["MeleeEnemy"])
 	check(world._progress.is_complete(&"l1_badge"),"腰牌已取得")
 	await create_timer(1.1).timeout
 	check(world.get_node("Gates/CourtyardGate").is_open() and not world.get_node("Gates/OrderGate").is_open(),"腰牌仅开东门")

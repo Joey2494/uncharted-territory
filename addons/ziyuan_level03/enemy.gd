@@ -162,7 +162,8 @@ func _physics_process(delta: float) -> void:
 		_pursue(delta)
 	var progress:=clampf(1.0-_remaining/maxf(_duration,0.01),0,1)
 	_visual.pose(state,progress,Vector2(velocity.x,velocity.z).length(),delta,_strike_index)
-	if state == State.CHASE: Motion.steer(self,_target.global_position,delta)
+	if state == State.CHASE or (state == State.RECOVER and enemy_id == "bone_spike"):
+		Motion.steer(self,_target.global_position,delta)
 	if enemy_id!="tomb_sword" or state!=State.STRIKE: move_and_slide()
 func _reposition() -> void:
 	# 远程敌人在收招时保持距离并横移；其他单位收招仍留反击窗口。

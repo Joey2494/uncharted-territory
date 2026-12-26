@@ -11,6 +11,7 @@ var purchase_handler := Callable()
 var buy_button: Button
 var panel: Control
 var use_button: Button
+var retry_button: Button
 var abandon_button: Button
 var count_label: Label
 var feedback: Label
@@ -27,14 +28,17 @@ func _ready() -> void:
 	panel.get_node("%RevivalOptions").show()
 	use_button = panel.get_node("%UseCardButton")
 	buy_button = panel.get_node("%BuyReviveButton")
+	retry_button = panel.get_node("%RetryButton")
+	retry_button.show()
+	retry_button.pressed.connect(host.retry_checkpoint)
 	abandon_button = panel.get_node("%RestartButton")
 	count_label = panel.get_node("%Resources")
 	feedback = panel.get_node("%Feedback")
-	for button in [use_button,buy_button,abandon_button]:
+	for button in [use_button,buy_button,retry_button,abandon_button]:
 		button.add_theme_stylebox_override("normal",PALETTE.box(Color("29251b"),Color("8c754a"),12))
 		button.add_theme_stylebox_override("hover",PALETTE.box(Color("3b3121"),Color("d1b77f"),12))
 		button.add_theme_stylebox_override("focus",PALETTE.box(Color(0,0,0,0),Color("e2c88e"),12))
-	use_button.add_theme_stylebox_override("normal",PALETTE.box(Color("514329"),Color("b5995e"),12))
+	retry_button.add_theme_stylebox_override("normal",PALETTE.box(Color("514329"),Color("b5995e"),12))
 	use_button.pressed.connect(request_use)
 	buy_button.pressed.connect(request_purchase)
 	panel.restart_requested.connect(_restart)
@@ -56,15 +60,15 @@ func get_card_count() -> int:
 func show_choice() -> void:
 	_request = ""
 	feedback.text = ""
-	panel.get_node("Center/Card/Padding/Content/Description").text = "重新开始将返回存档点「%s」。使用复活卡可原地继续。" % host._safety.checkpoint_name
+	panel.get_node("Center/Card/Padding/Content/Description").text = "从「%s」重试，保留机关进度。\n重新开始将回到入口，重置本关。" % host._safety.checkpoint_name
 	_update_buttons()
 	panel.total_rooms = host._hud.total_rooms
 	panel.set_room_index(host._death_room_index)
 	panel.show()
-	_focus_use.call_deferred()
+	_focus_retry.call_deferred()
 
-func _focus_use() -> void:
-	if panel.is_visible_in_tree(): abandon_button.grab_focus()
+func _focus_retry() -> void:
+	if panel.is_visible_in_tree(): retry_button.grab_focus()
 
 func _update_buttons() -> void:
 	var price: int = CATALOG.get_item(CATALOG.REVIVE_CARD).price
@@ -73,13 +77,19 @@ func _update_buttons() -> void:
 	var busy := not _request.is_empty()
 	use_button.disabled = busy or get_card_count() <= 0
 	buy_button.disabled = busy or host._items.gold < price
+	retry_button.disabled = busy
 	abandon_button.disabled = busy
 	use_button.tooltip_text = "没有可用复活卡" if get_card_count() <= 0 else "消耗一张复活卡，原地满血复活"
 	buy_button.tooltip_text = "金币不足，需要%d金币" % price if host._items.gold < price else "支付%d金币，购买后立即使用" % price
 
+func can_choose() -> bool:
+	return panel.is_visible_in_tree() and _request.is_empty()
+
 func _restart() -> void:
-	if not panel.visible or not _request.is_empty(): return
-	host._on_restart_requested()
+	if not can_choose(): return
+	abandon()
+	if host.get_run_state() == host.RunState.DEAD:
+		host.restart_run()
 
 func request_purchase() -> void:
 	var price: int = CATALOG.get_item(CATALOG.REVIVE_CARD).price
@@ -141,4 +151,4 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if event.is_action_pressed("ui_cancel") and not event.is_echo(): abandon_button.grab_focus()
+		if event.is_action_pressed("ui_cancel") and not event.is_echo(): retry_button.grab_focus()

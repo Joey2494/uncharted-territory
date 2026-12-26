@@ -20,10 +20,12 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	Profile.override_path = "user://cave-walk-profile-%d.cfg" % Time.get_ticks_usec()
-	Campaign.override_path = "user://cave-walk-campaign-%d.cfg" % Time.get_ticks_usec()
 	root.size = Vector2i(720, 720)
 	for route in ["主线直通", "先探断电档案室", "回环勘验领奖"]:
+		# Each route covers a first visit. A previous settlement would suppress its four required pages.
+		var prefix := "user://cave-walk-%d-%d-" % [OS.get_process_id(),Time.get_ticks_usec()]
+		Profile.override_path = prefix + "profile.cfg"
+		Campaign.override_path = prefix + "campaign.cfg"
 		var host: Node = load(RUN).instantiate()
 		root.add_child(host)
 		map = host.get_node("DungeonTest")
@@ -119,7 +121,7 @@ func run() -> void:
 		host.queue_free()
 		paused = false
 		await process_frame
-	root.get_node("MusicManager").stop_music()
+	await root.get_node("MusicManager").stop_music_and_drain()
 	print("LEVEL02_ROUTE_WALK: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 

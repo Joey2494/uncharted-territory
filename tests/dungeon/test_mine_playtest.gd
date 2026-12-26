@@ -233,10 +233,22 @@ func switches() -> void:
 		await frames(17)
 		var material: BaseMaterial3D = dispatch._wall.get_node("CavernRock/RockFaceAndStalactites").get_active_material(0)
 		check(is_equal_approx(material.albedo_color.a, 0.3), "%d 号岔前景不透明度 30%%" % (i+1))
-		var prompt: Label3D = dispatch.switch_prompt
-		check(prompt.visible and prompt.global_position.y > 2.5 and prompt.text.contains(Keys.key("interact")) and prompt.text.contains("%d 号岔" % (i+1)), "道岔上方显示对应按键")
+		var prompt: String = post.get_interaction_prompt()
+		check(post.has_meta("interaction_anchor") and post.get_meta("interaction_anchor").y > 2.5
+			and prompt.contains(Keys.key("interact")) and prompt.contains("%d 号岔" % (i+1)), "真实交互目标提供道岔上方的按键与编号")
+		check(dispatch.signals[i].text.contains("已关闭"),"接通前状态文字")
+		for wall in dispatch._foreground_walls:
+			if wall == dispatch._wall: continue
+			var front: MeshInstance3D = wall.find_children("*","MeshInstance3D",true,false).front()
+			check(is_zero_approx(front.get_active_material(0).albedo_color.a), "相邻岩顶让出视线")
 		var before: Color = dispatch.outlines[i].albedo_color
 		check(post.try_interact(player) and before != dispatch.outlines[i].albedo_color, "道岔交互后描边变色")
+		check(dispatch.signals[i].text.contains("已接通"),"接通后状态文字")
+	place(Vector3(14,0.05,-51))
+	world.get_node("Camera3D").reset_follow()
+	await frames(32)
+	for wall in dispatch._foreground_walls:
+		check(not wall.is_in_group("mine_switch_foreground"),"离开后解除道岔专用淡出")
 
 func move(direction: Vector3) -> void:
 	for key in ["move_forward","move_backward","move_left","move_right"]: Input.action_release(key)

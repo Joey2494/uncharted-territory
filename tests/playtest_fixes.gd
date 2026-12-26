@@ -51,6 +51,21 @@ func check_bindings() -> void:
 		InputMap.action_erase_events(action)
 		for old in original: InputMap.action_add_event(action,old)
 
+func check_room_title(level: int, safety: Node) -> void:
+	var original := root.size
+	var label: Label = safety._location
+	for size in [Vector2i(540,850),Vector2i(720,720),Vector2i(1280,720)]:
+		root.size = size
+		await frames(4)
+		var bounds := label.get_global_rect()
+		var context := " %d %s" % [level,size]
+		check(label.is_visible_in_tree() and not label.text.is_empty() and label.get_visible_line_count() == label.get_line_count(),"full room name"+context)
+		check(root.get_visible_rect().encloses(bounds) and bounds.end.y < 100,"room name above notices"+context)
+		for panel in ["Panel","ResourcesPanel"]:
+			check(not bounds.intersects(host._hud.get_node(panel).get_global_rect()),"title clear of "+panel+context)
+	root.size = original
+	await frames(4)
+
 func run() -> void:
 	check_bindings()
 	for token in Keys.ACTIONS:
@@ -79,6 +94,7 @@ func run() -> void:
 			check(host._story.reader.is_open(),"mandatory prologue in 05")
 			host._story.reader.close()
 			await frames(8)
+		await check_room_title(level,safety)
 		if level == 1: await interface_checks()
 		if "--remap" in OS.get_cmdline_user_args():
 			await remap_actions(card)
@@ -95,14 +111,15 @@ func run() -> void:
 			check(host.get_run_state() == host.RunState.REVIVE,"choice %d/%d" % [level,attempt])
 			if host.get_run_state() != host.RunState.REVIVE: break
 			check(not host._commerce.shortcut.visible,"倒地时隐藏商店入口")
-			host._revive.abandon_button.pressed.emit()
+			host._revive.retry_button.pressed.emit()
 			check(host.get_run_state() == host.RunState.PLAYING and not host._transition_queued and actor.hp == actor.max_hp,"retry %d/%d" % [level,attempt])
 			check(host._commerce.shortcut.visible, "重试后恢复商店入口")
 			check(not host.restart_run(),"no second launch")
-			check(safety.curtain.visible and not actor.can_process() and not actor.take_damage(1),"blackout")
-			await frames(26)
-			check(not safety.curtain.visible and actor.can_process() and not actor.take_damage(1),"grace")
-			await frames(49)
+			check(actor.can_process() and not actor.take_damage(1) and actor.has_meta("arrival_protection"),"立即可移动且受到保护")
+			check(not host.retry_checkpoint() and not host._transition_queued,"重试不会重复触发")
+			await frames(45)
+			check(actor.can_process() and not actor.take_damage(1),"保护期覆盖前 0.75 秒")
+			await frames(6)
 			check(not actor.has_meta("arrival_protection") and not actor.is_dead(),"grace ends")
 			check(actor.global_position.distance_to(safety.checkpoint)<2.0,"checkpoint location")
 		print("PLAYTEST level ",level," ",safety.room_label," checks=",checks," failures=",failures)
@@ -142,7 +159,7 @@ func interface_checks() -> void:
 	var panel: Control = hud.get_node("LevelObjective")
 	for length in range(4,104,5):
 		check(is_equal_approx(hud.message_duration("例".repeat(length)),clampf(length*0.12,2.5,8.0)),"message duration")
-	check(panel.scale.x > 1,"quest pulse")
+	check(is_equal_approx(panel.scale.x,panel._layout_scale*1.15),"task pulse respects viewport scale")
 	guidance._messages.clear()
 	guidance._aux_time = 0.0
 	var previous_hint := ""

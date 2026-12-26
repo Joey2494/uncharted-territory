@@ -1,11 +1,11 @@
 extends "res://tests/dungeon/test_level04_selected_room_art.gd"
-## Real campaign regression: original physical envelopes and live wing controls.
+## Real campaign regression: grounded console shells and live wing controls.
 
 func room_specific_checks(world: Node3D) -> void:
 	var room: Node3D = world.layout.get_node("C")
 	var art: Node3D = room.get_node("IndexHallArt")
 	var bodies := art.find_children("*","StaticBody3D",true,false)
-	check(bodies.size() == 19,"Five three-part piers and two two-part consoles retain their original 19 physical shells")
+	check(bodies.size() == 17,"Five three-part piers and two grounded consoles have 17 physical shells")
 	for at in [Vector3(-5.3,0,4.8),Vector3(7,0,1.7),Vector3(-6.9,0,1.9),Vector3(-2.95,0,5),Vector3(2.95,0,5)]:
 		for spec in [[0.12,Vector3(0.58,0.24,0.58)],[1.0,Vector3(0.39,1.65,0.43)],[1.87,Vector3(0.59,0.14,0.60)]]:
 			var matches := 0
@@ -15,12 +15,14 @@ func room_specific_checks(world: Node3D) -> void:
 			check(matches == 1,"Original pier collision size and world pose are preserved at "+str(at))
 	for spec in [[Vector3(-6.25,0,-0.65),0.13],[Vector3(4.6,0,-0.75),-0.35]]:
 		var pose := Transform3D(Basis(Vector3.UP,spec[1]),spec[0])
-		for part in [[Vector3(0,0.29,0),Vector3(1.38,0.58,0.70),Basis.IDENTITY],[Vector3(0,0.67,0),Vector3(1.55,0.10,0.85),Basis(Vector3.RIGHT,0.27)]]:
-			var expected: Transform3D = room.global_transform*pose*Transform3D(part[2],part[0])
-			var matches := 0
-			for body: StaticBody3D in bodies:
-				if body.get_node("Shape").shape.size.is_equal_approx(part[1]) and body.global_transform.is_equal_approx(expected): matches += 1
-			check(matches == 1,"Original console collision size, inclination and world pose are preserved")
+		# A single floor-supported body prevents getting wedged beneath the sloped lip.
+		var expected: Transform3D = room.global_transform*pose*Transform3D(Basis.IDENTITY,Vector3.UP*0.42)
+		var matches := 0
+		for body: StaticBody3D in bodies:
+			var shape := body.get_node("Shape") as CollisionShape3D
+			if shape.shape.size.is_equal_approx(Vector3(1.55,0.84,0.85)) and shape.global_transform.is_equal_approx(expected) and not shape.disabled:
+				matches += 1
+		check(matches == 1,"Each console blocks the full height from the floor through the sloping lip")
 	for path: String in ["MeridianMeasuringArch","GreatDividingCircle","InlaidSurveyConnections","OpenSurveyGallery"]:
 		check(art.get_node(path).find_children("*","CollisionObject3D",true,false).is_empty(),"New architecture and floor marks add no physical obstruction: "+path)
 	var meridian: Node3D = art.get_node("MeridianMeasuringArch/GreatMeridianQuadrant")

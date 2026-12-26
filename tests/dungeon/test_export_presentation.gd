@@ -7,7 +7,7 @@ const PROGRESS := preload("res://scripts/integration/campaign_progress.gd")
 const SIGNS := {
 	"Entrance": "地牢入口",
 	"CourtyardEntrance": "北门封闭",
-	"MainRoute": "清除中庭守卫 → 开启主路",
+	"MainRoute": "核验口令 → 近卫值房",
 	"OptionalBranch": "← 支线 · 补给密室",
 	"BossEntrance": "遗迹守门者",
 	"BossExit": "出口封印 · 击败守门者后开启",

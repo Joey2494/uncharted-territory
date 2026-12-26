@@ -137,7 +137,7 @@ func keypad_unlock() -> void:
 	await open_character("lan")
 	var before := purchases
 	await key(KEY_KP_ENTER)
-	check(PROFILE.owns("lan") and PROFILE.coins == 100 and purchases == before+1, "keypad Enter also activates the default Unlock action once")
+	check(PROFILE.owns("lan") and PROFILE.coins == 150 and purchases == before+1, "keypad Enter also activates the default Unlock action once")
 	check(selector.visible and not nav.level_select.visible and selector.get_node("%ConfirmButton").has_focus(), "keypad unlock stays on the character page with enabled confirmation focused")
 
 func key(code: Key, repeat: bool = false) -> void:

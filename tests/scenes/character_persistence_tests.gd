@@ -104,7 +104,7 @@ func write_phase() -> void:
 	host = current_scene
 	host.get_node("RunBindings").tutorial.skip()
 	check(host.get_run_state()==host.RunState.PLAYING and host._player.character_id=="lan" and CHARACTERS.selected_id=="lan","confirmed Lan enters actual gameplay")
-	check(is_lan_model() and host._player.max_hp==5 and host._player.max_shield==1 and is_equal_approx(host._player.max_energy,50),"Lan model and base stats agree with the selected role")
+	check(is_lan_model() and host._player.max_hp==10 and host._player.max_shield==1 and is_equal_approx(host._player.max_energy,50),"Lan model and base stats agree with the selected role")
 	var expected := ConfigFile.new()
 	expected.set_value("profile","coins",PROFILE.coins)
 	expected.set_value("profile","characters",PROFILE.unlocked)
@@ -117,7 +117,7 @@ func resume_phase() -> void:
 	check(PROFILE.get_selected_character()=="lan","startup reads the saved Lan choice")
 	await boot()
 	check(host._player.character_id=="lan" and host._start_screen.selected_character_id=="lan" and CHARACTERS.selected_id=="lan","startup restores Lan before player creation and menu initialization")
-	check(is_lan_model() and host._player.max_shield==1 and is_equal_approx(host._player.max_energy,50),"restored player uses Lan's model and stats before Continue")
+	check(is_lan_model() and host._player.max_hp==10 and host._player.max_shield==1 and is_equal_approx(host._player.max_energy,50),"restored player uses Lan's model and stats before Continue")
 	var expected := ConfigFile.new()
 	expected.load(EXPECTED_PATH)
 	check(PROFILE.coins==expected.get_value("profile","coins") and PROFILE.unlocked==expected.get_value("profile","characters"),"restart retains wallet and character ownership")

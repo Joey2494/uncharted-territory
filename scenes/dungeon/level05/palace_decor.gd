@@ -13,8 +13,9 @@ const COPPER := Color("#47645e")
 static func build(parent: Node3D) -> void:
 	# 搜救线上的倒伏碑座。前庭屏风留出正面开灯路和两个侧翼。
 	_slab(parent, "SalvageStone", Vector3(-3.8, 0, 24.2), Vector3(2.2, 0.88, 0.93), -0.35)
-	_screen(parent, Vector3(-5.5, 0, 8.0), 2.9, -0.15)
-	_screen(parent, Vector3(5.35, 0, 9.35), 2.75, 0.34)
+	# Leave full enemy-width flanks, rather than player-only slits at the walls.
+	_screen(parent, Vector3(-4.5, 0, 8.0), 2.9, -0.15)
+	_screen(parent, Vector3(4.35, 0, 9.35), 2.75, 0.34)
 	_carpet(parent, Vector3(0, 0.022, 21.8), Vector2(2.4, 9.0), Color("#464f51"))
 
 	# 宴厅的两张翻桌错开，守卫可从两侧绕行。正中的红毡保留通路。

@@ -22,8 +22,10 @@ func check(value: bool, label: String):
 		failures += 1
 		print("FAIL ", label)
 func run():
-	Profile.override_path = "res://.godot/s08-profile.cfg"
-	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/s08-campaign.cfg"
+	# The PCK is read-only. Keep this run separate from existing player saves.
+	var save_prefix := "user://s08-%d-%d-" % [OS.get_process_id(),Time.get_ticks_usec()]
+	Profile.override_path = save_prefix + "profile.cfg"
+	preload("res://scripts/integration/campaign_progress.gd").override_path = save_prefix + "campaign.cfg"
 	change_scene_to_file("res://Main.tscn")
 	while current_scene == null: await process_frame
 	await frames(12)

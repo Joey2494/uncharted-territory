@@ -1,7 +1,6 @@
 extends CanvasLayer
-## A checkpoint belongs to this live expedition. Don't replay rewards or restore an
-## old wallet. Revival cards remain the only way to stand up on the spot.
-const BLACK := 0.4
+## Room entry grants a brief grace period without obscuring play or stopping movement.
+## Checkpoint retries keep this run. Full restarts and card revivals are separate actions.
 const GRACE := 0.8
 const STOPS := {1:"ABCH", 2:"ABCD", 3:"ABDI", 4:"ACEH", 5:"ABDN", 6:"AHCI", 7:"AFCG"}
 const CASTLE := {"EntranceHall":"A","Crossroads":"B","DutyRoom":"C","BossArena":"D","ExitChamber":"E","SupplyChamber":"F","HiddenRewardRoom":"G","CourtPassage":"H"}
@@ -10,7 +9,6 @@ const Keys = preload("res://scripts/integration/game_controls.gd")
 var host: Node
 var world: Node3D
 var player: CharacterBody3D
-var curtain := ColorRect.new()
 var checkpoint := Vector3.ZERO
 var checkpoint_name := "关卡入口"
 var room := ""
@@ -19,7 +17,6 @@ var remaining := 0.0
 var _frozen := {}
 var _pending := ""
 var _was_fighting := false
-var _player_mode: int
 var _lessons: Array[String] = []
 var _seen := {}
 var _gold := 0
@@ -30,15 +27,9 @@ func _ready() -> void:
 	host = get_parent()
 	world = host._dungeon
 	player = host._player
-	# Keep the physics body registered for gate checks and floor contacts during blackout.
-	player.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	process_mode = PROCESS_MODE_PAUSABLE
 	layer = 8
 	process_physics_priority = -90
-	curtain.color = Color.BLACK
-	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	curtain.hide()
-	add_child(curtain)
 	for label in [_prompt,_location]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -52,6 +43,30 @@ func _ready() -> void:
 		label.offset_right = 310
 		label.offset_top = 176 if label == _prompt else 8
 		label.hide()
+	_location.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_location.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_location.minimum_size_changed.connect(_fit_location_height,CONNECT_DEFERRED)
+	for panel: Control in [host._hud.get_node("Panel"),host._hud.get_node("ResourcesPanel")]:
+		panel.item_rect_changed.connect(_layout_location,CONNECT_DEFERRED)
+	_layout_location()
+
+func _layout_location() -> void:
+	if not is_inside_tree() or not is_instance_valid(host._hud): return
+	var left: float = host._hud.get_node("Panel").get_global_rect().end.x + 6
+	var right: float = host._hud.get_node("ResourcesPanel").get_global_rect().position.x - 6
+	var center := get_viewport().get_visible_rect().size.x * 0.5
+	# The castle's paired panels leave only a 16 px gap but have a free top row.
+	if right - left < 64:
+		_location.size = Vector2(320,0)
+		_location.position = Vector2(center - 160,0)
+	else:
+		var width := minf(320.0,right-left)
+		_location.size = Vector2(width,0)
+		_location.position = Vector2(clampf(center-width*0.5,left,right-width),8)
+
+func _fit_location_height() -> void:
+	# Reset the previous line count when changing rooms or widening the window.
+	_location.size.y = _location.get_combined_minimum_size().y
 
 func begin() -> void:
 	checkpoint = player.global_position
@@ -103,7 +118,7 @@ func _save() -> void:
 	_pending = ""
 
 func retry() -> bool:
-	if not host._revive._request.is_empty() or not player.can_revive(): return false
+	if not player.can_revive(): return false
 	var point := checkpoint
 	if world.has_method("retry_checkpoint"): point = world.retry_checkpoint(checkpoint)
 	player.global_position = point
@@ -128,11 +143,7 @@ func retry() -> bool:
 
 func protect() -> void:
 	player.set_meta("arrival_protection",true)
-	if not curtain.visible: _player_mode = player.process_mode
-	player.process_mode = PROCESS_MODE_DISABLED
-	player.velocity = Vector3.ZERO
-	remaining = BLACK + GRACE
-	curtain.show()
+	remaining = GRACE
 	for enemy in get_tree().get_nodes_in_group("enemies"): _freeze(enemy)
 
 func _on_node_added(node: Node) -> void:
@@ -147,9 +158,7 @@ func _freeze(enemy: Node) -> void:
 	enemy.process_mode = PROCESS_MODE_DISABLED
 
 func _input(event: InputEvent) -> void:
-	if curtain.visible:
-		get_viewport().set_input_as_handled()
-	elif not _lessons.is_empty() and Keys.pressed(event,_lessons.front()):
+	if not _lessons.is_empty() and Keys.pressed(event,_lessons.front()):
 		acknowledge(_lessons.front())
 
 func acknowledge(action: String) -> void:
@@ -176,16 +185,13 @@ func _lessons_tick() -> void:
 
 func _physics_process(delta: float) -> void:
 	var playing: bool = host.get_run_state() == host.RunState.PLAYING
-	_location.visible = playing and not curtain.visible and not host._boss_bar.visible
+	_location.visible = playing and not host._boss_bar.visible
 	if not playing:
 		_prompt.hide()
 		return
 	if host.level_id <= 2: visit()
 	if remaining > 0.0:
 		remaining = maxf(0.0,remaining - delta)
-		if remaining <= GRACE and curtain.visible:
-			player.process_mode = _player_mode
-			curtain.hide()
 		if remaining <= 0.0:
 			for enemy in _frozen:
 				if is_instance_valid(enemy) and enemy.process_mode == PROCESS_MODE_DISABLED:

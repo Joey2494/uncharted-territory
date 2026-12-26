@@ -72,7 +72,7 @@ func run() -> void:
 	await create_timer(1.1).timeout
 	check(host._dungeon.get_node("Gates/Vault").is_open(), "实体库门完全打开")
 	await go(host._dungeon.get_node("Regions/Vault").global_position + Vector3(0,0.05,1.0))
-	verify_resources("库内另存有可拓印的矿层切片")
+	verify_resources("用骨纹切片比对三只档案匣的刻痕")
 	await go(Vector3(0, 0.05, 2))
 	check(not panel.get_node("%ObjectiveResources").visible, "离开解谜房后收起支线说明")
 	await use_control("SurveyBench", Vector3(0, 0.05, 1.6))

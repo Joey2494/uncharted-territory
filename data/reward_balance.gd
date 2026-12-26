@@ -26,7 +26,7 @@ const TASKS := {
 	"l4_calibration": {"gold":15,"items":{}},
 	"l4_mirror": {"gold":25,"items":{Items.ATTACK_RUNE:1,Items.GUARD_RUNE:1}},
 	"l4_film": {"gold":20,"items":{Items.ENERGY_POTION:1}},
-	"l4_mail_take": {"gold":0,"items":{Items.HEALTH_POTION:2,Items.ENERGY_POTION:2,Items.ATTACK_RUNE:10,Items.GUARD_RUNE:10}},
+	"l4_mail_take": {"gold":0,"items":{Items.HEALTH_POTION:3,Items.ENERGY_POTION:2,Items.ATTACK_RUNE:10,Items.GUARD_RUNE:10}},
 	"l4_mail": {"gold":0,"items":{Items.REVIVAL_CARD:1}},
 }
 const PICKUPS := {

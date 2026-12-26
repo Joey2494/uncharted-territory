@@ -56,7 +56,13 @@ func run() -> void:
 		await click(panel.get_node("%HistoryToggle"))
 		check(not panel._history_expanded,"the same button collapses history")
 		host._player.global_position = Vector3(0,0.05,-23) if level == 1 else (host._dungeon.get_node("Regions/Hub").global_position+Vector3(0,0.05,2) if level == 2 else host._dungeon.get_node("Rooms/B").global_position+Vector3(0,0.05,2))
-		await frames(8)
+		await frames(58)
+		if level == 2:
+			for id in ["Hub1","Hub2"]:
+				check(host._dungeon.get_node("Enemies/"+id).take_damage(999),"active mine enemy accepts real damage")
+			await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
+		# Wait for the 2-second quest emphasis to finish before comparing heights.
+		await frames(155)
 		check(panel._completed.size() >= 1 and not panel._history_expanded and not panel._history_scroll.visible,"actual milestone completion updates history without auto-expanding it")
 		check(panel.get_node("%HistoryToggle").text.contains(str(panel._completed.size())),"history button reports the retained completion count")
 		var history_count: int = panel._completed.size()
@@ -64,6 +70,19 @@ func run() -> void:
 			root.size = dimensions
 			await frames(8)
 			var folded := panel.get_global_rect()
+			var base_scale: Vector2 = panel.scale
+			panel.set_quest_emphasis(true)
+			check(panel.scale.is_equal_approx(base_scale*1.15),"emphasis multiplies the current viewport scale")
+			var guidance: Node = host.get_node("QuestGuidance")
+			guidance.notify("任务更新 · "+str(dimensions)+"\n"+panel.get_node("%QuestDetail").text,true)
+			await frames(3)
+			var notice: Rect2 = guidance._banner.get_global_rect()
+			check(guidance._banner.visible and root.get_visible_rect().grow(1).encloses(notice) and notice.size.y <= 112,"critical notice stays on screen without covering the play area")
+			for id in ["Panel","ResourcesPanel","LevelObjective"]:
+				check(not notice.intersects(host._hud.get_node(id).get_global_rect()),"notice stays clear of "+id+" at "+str(dimensions))
+			guidance._banner_time = 0.0
+			panel.set_quest_emphasis(false)
+			check(panel.scale.is_equal_approx(base_scale),"emphasis restores the current viewport scale")
 			check(root.get_visible_rect().grow(1).encloses(folded) and panel.size.x <= 290 and panel.size.y <= 170,"collapsed quest has a small bounded footprint at "+str(dimensions))
 			check(panel.get_node("%QuestTask").get_visible_line_count() == panel.get_node("%QuestTask").get_line_count() and panel.get_node("%QuestDetail").get_visible_line_count() == panel.get_node("%QuestDetail").get_line_count(),"action and route remain fully wrapped")
 			before = signature(panel)

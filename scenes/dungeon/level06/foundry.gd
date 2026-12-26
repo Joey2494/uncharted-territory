@@ -71,7 +71,7 @@ func _ready() -> void:
 	tether.hide()
 	caption = sign_at("",Vector2.ZERO,1.86,BLUE)
 	enemy("smelter","铸夜工",Vector2(20,-4),Enemy.Motion.level_hp(4,6))
-	enemy("slag","炉渣兽",Vector2(26,3),Enemy.Motion.level_hp(4,6))
+	enemy("slag","炉渣兽",Vector2(28,3),Enemy.Motion.level_hp(4,6))
 	enemy("furnace","吞光夜炉",Vector2(47,0),26,true)
 	add_child(cycle)
 	cycle.build(self)

@@ -336,8 +336,7 @@ func lifecycle() -> void:
 		check(host.restart_run(), "暂停重开被接受")
 		await frames(12)
 		host = current_scene
-		check(host.level_id == 3 and host._player.character_id == role and host.get_run_state() == host.RunState.MENU and not paused, role + " 暂停重开保留角色并回本关菜单")
-		host._on_run_started()
+		check(host.level_id == 3 and host._player.character_id == role and host.get_run_state() == host.RunState.PLAYING and not paused, role + " 暂停重开保留角色并直接进入本关")
 		check(host._player.take_damage(999), "第三关真实死亡")
 		await create_timer(2.0).timeout
 		check(host.get_run_state() == host.RunState.REVIVE,"死亡动画后等待复活或重新开始的选择")

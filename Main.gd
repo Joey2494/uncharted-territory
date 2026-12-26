@@ -481,14 +481,17 @@ func _on_restart_requested() -> void:
 	restart_run()
 
 
+func retry_checkpoint() -> bool:
+	if _transition_queued or _run_state != RunState.REVIVE or not _revive.can_choose():
+		return false
+	return _safety.retry()
+
+
 func restart_run() -> bool:
-	if _run_state == RunState.REVIVE and not _transition_queued:
-		return _safety.retry()
+	# The revival panel must explicitly abandon the run before allowing navigation.
 	if _transition_queued or _run_state not in [RunState.PAUSED, RunState.DEAD, RunState.VICTORY]:
 		return false
-	if _run_state in [RunState.VICTORY,RunState.DEAD] or practice_run:
-		return request_scene_change("", {"character_id": _player.character_id, "start_run": true})
-	return request_scene_change("")
+	return request_scene_change("", {"character_id": _player.character_id, "start_run": true})
 
 
 ## Settlement starts a fresh run with the live character; progress stays in the session.

@@ -263,7 +263,7 @@ func _run() -> void:
 	ui = main.get_node("CommerceLayer")
 	inventory = main.get_node("DungeonTest/Player/ItemInventory")
 	check(not paused and inventory.gold == preload("res://scripts/integration/player_profile.gd").coins and ui.view == ui.View.NONE, "restart keeps persistent wallet and clears pause")
-	check(not ui.shortcut.visible and ui.view == ui.View.NONE, "restart clears all commerce panels")
+	check(main.get_run_state()==main.RunState.PLAYING and ui.shortcut.visible and ui.view == ui.View.NONE and not ui.shop.visible and not ui.pause_menu.visible, "restart closes commerce panels and restores the gameplay shortcut")
 	await cleanup()
 	await new_main()
 	main._on_run_started()
@@ -289,6 +289,9 @@ func _run() -> void:
 	ui = sandbox.get_node("CommerceLayer")
 	inventory = sandbox.get_node("World/Player/ItemInventory")
 	check(ui.shortcut.visible, "level two exposes shop shortcut")
+	var dock: Node = sandbox._hud.hint_dock
+	check(is_instance_valid(dock._header) and dock._header.is_inside_tree() and dock._skip.is_inside_tree(),
+		"level two sandbox initializes the whole hint dock without a campaign level")
 	check(sandbox.get_node("World").find_children("Shop*", "", false, false).is_empty(), "level two has no colored shop stands")
 	key(KEY_P)
 	await frames()

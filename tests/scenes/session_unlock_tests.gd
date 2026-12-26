@@ -1,11 +1,7 @@
-extends SceneTree
+extends "res://tests/dungeon/test_campaign_flow.gd"
 ## All failed writes target a missing directory inside the isolated test user data.
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
 const CAMPAIGN_PATH := "user://session-unlock-flow/unavailable/campaign.cfg"
 const PROFILE_PATH := "user://session-unlock-profile.cfg"
-var checks := 0
-var failures := 0
 var host: Node
 
 func _initialize() -> void: run.call_deferred()
@@ -75,13 +71,7 @@ func test_scene_flow() -> void:
 	await select_level(&"level1")
 	check(host._player.character_id == "lan" and host.get_run_state() == host.RunState.PLAYING, "selected Lan starts the first level normally despite failed progress saving")
 	host._player._invulnerability_remaining = 1000.0
-	await go(Vector3(0,0.05,-23))
-	host._dungeon.get_node("MeleeEnemy").take_damage(999)
-	await create_timer(1.2).timeout
-	await go(Vector3(22,0.05,-23))
-	host._boss.take_damage(999)
-	await create_timer(1.2).timeout
-	await go(Vector3(30,0.05,-45))
+	await finish_castle(host)
 	nav = host.get_node("MenuNavigation")
 	check(host.get_run_state() == host.RunState.VICTORY and nav.progress.is_completed(&"level1"), "real victory records completion and unlocks level two")
 	check(not nav.progress.message.is_empty() and not FileAccess.file_exists(CAMPAIGN_PATH), "completion write fails while the session still owns the unlock")
@@ -115,12 +105,14 @@ func test_scene_flow() -> void:
 	await frames(10)
 	host = current_scene
 	nav = host.get_node("MenuNavigation")
-	check(host.level_id == 2 and host.get_run_state() == host.RunState.MENU and nav.progress.is_unlocked(&"level2") and not paused, "restarting the scene also retains the session unlock")
+	check(host.level_id == 2 and host.get_run_state() == host.RunState.PLAYING and nav.progress.is_unlocked(&"level2") and not paused, "restarting the scene also retains the session unlock")
 	check(DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CAMPAIGN_PATH.get_base_dir())) == OK, "test storage becomes writable after several scene switches")
 	var disk := ConfigFile.new()
 	disk.set_value("metadata", "kept", "flow")
 	disk.save(CAMPAIGN_PATH)
-	await select_level(&"level2")
+	check(host.set_paused(true) and host.restart_run(),"Restart after storage recovery")
+	await frames(10)
+	host = current_scene
 	check(host.get_run_state() == host.RunState.PLAYING and host.get_node("MenuNavigation").progress.message.is_empty(), "next real start retries the progress save and clears the failure warning")
 	disk.load(CAMPAIGN_PATH)
 	check(disk.get_value("campaign", "completed") == ["level1"] and disk.get_value("campaign", "played") == ["level1", "level2"] and disk.get_value("campaign", "last_played") == "level2", "recovered storage receives the full session completion, visits and recent level")
@@ -154,10 +146,6 @@ func select_level(id: StringName) -> void:
 	await frames(10)
 	host = current_scene
 	if host.level_id == 1: host.get_node("RunBindings").tutorial.skip()
-func go(point: Vector3) -> void:
-	host._player.global_position = point
-	host._player.velocity = Vector3.ZERO
-	await frames(6)
 func frames(count: int) -> void:
 	for i in count:
 		await physics_frame

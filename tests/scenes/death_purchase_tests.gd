@@ -49,7 +49,7 @@ func run() -> void:
 	var elapsed: float = host._elapsed_seconds
 	await click(choice.buy_button)
 	check(host._run_state == host.RunState.PLAYING and host._player.hp == host._player.max_hp and host._player.is_invulnerable(),"Paid revival restores HP, protection and the playing state")
-	check(host._items.gold == 0 and PROFILE.coins == 0 and host._items.get_revive_card_count() == 0,"Exactly 80 is durably charged without leaving a purchased card")
+	check(host._items.gold == 0 and PROFILE.coins == 0 and host._items.get_revive_card_count() == 0,"The listed card price is durably charged without leaving a purchased card")
 	check(host._player.global_position.distance_to(position) < 1 and host._elapsed_seconds >= elapsed,"Paid revival preserves the room, position and run clock")
 	choice.request_purchase()
 	check(PROFILE.coins == 0,"Repeat click after success cannot charge twice")
@@ -61,7 +61,7 @@ func run() -> void:
 	await fixture(PRICE+20,2,30)
 	choice = host._revive
 	choice.request_purchase()
-	check(host._items.gold == 50 and PROFILE.coins == 50 and host._items.pending_gold() == 0 and host._items.get_revive_card_count() == 2,"Payment spends 30 pending coins and 50 saved coins, preserving owned cards")
+	check(host._items.gold == 50 and PROFILE.coins == 50 and host._items.pending_gold() == 0 and host._items.get_revive_card_count() == 2,"Payment spends 30 pending coins before saved coins, preserving owned cards")
 	await fixture(PRICE+20,0,-10)
 	host._revive.request_purchase()
 	check(host._items.gold == 10 and PROFILE.coins == 20 and host._items.pending_gold() == -10,"Payment respects existing run spending without double charging")
@@ -83,7 +83,7 @@ func run() -> void:
 	choice.request_purchase()
 	choice.request_use()
 	choice._restart()
-	check(callbacks.size() == 1 and choice.use_button.disabled and choice.buy_button.disabled and choice.abandon_button.disabled,"Pending purchase locks all three actions and rejects duplicate requests")
+	check(callbacks.size() == 1 and choice.use_button.disabled and choice.buy_button.disabled and choice.abandon_button.disabled and choice.retry_button.disabled and not host.retry_checkpoint(),"Pending purchase locks all actions and rejects duplicate requests")
 	check(not choice.resolve_use("stale",true),"Stale purchase callback is rejected")
 	callbacks[0].call(false,"购买失败，请重试")
 	check(choice.panel.visible and not choice.buy_button.disabled and host._items.gold == PRICE+7,"Failure restores choices without spending funds")
@@ -93,7 +93,7 @@ func run() -> void:
 	while Time.get_ticks_msec() < deadline and (current_scene == host or current_scene == null or not current_scene.is_node_ready()):
 		await process_frame
 	await frames()
-	check(current_scene != host and current_scene.get_run_state() == current_scene.RunState.MENU,"Restart button follows original scene reload and menu flow")
+	check(current_scene != host and current_scene.get_run_state() == current_scene.RunState.PLAYING and not paused,"Confirmed restart reloads the level directly")
 	check(PROFILE.coins == PRICE and PROFILE.inventory[CATALOG.REVIVE_CARD] == 1,"Restart preserves owned cards and saved coins while discarding pending earnings")
 	root.get_node("MusicManager").stop_music()
 	current_scene.queue_free()

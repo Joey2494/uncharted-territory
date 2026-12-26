@@ -36,7 +36,7 @@ func _refresh_depth() -> void:
 
 func _focus_action() -> void:
 	if is_node_ready() and is_visible_in_tree():
-		_safe_focus.call_deferred(restart_button)
+		_safe_focus.call_deferred(%RetryButton if %RetryButton.visible else restart_button)
 
 
 func _safe_focus(button: Button) -> void:

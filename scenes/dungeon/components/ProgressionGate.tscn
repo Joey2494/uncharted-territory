@@ -5,7 +5,7 @@
 [ext_resource type="Font" path="res://scenes/ui/dungeon_font.tres" id="2_font"]
 
 [sub_resource type="BoxShape3D" id="Shape_gate"]
-size = Vector3(5, 3.2, 0.6)
+size = Vector3(5.16, 3.2, 0.6)
 
 [sub_resource type="StandardMaterial3D" id="Material_stone"]
 albedo_color = Color(0.13, 0.18, 0.22, 1)
@@ -24,11 +24,11 @@ emission_energy_multiplier = 1.4
 
 [sub_resource type="BoxMesh" id="Mesh_gate"]
 material = SubResource("Material_stone")
-size = Vector3(5, 3.2, 0.6)
+size = Vector3(5.16, 3.2, 0.6)
 
 [sub_resource type="BoxMesh" id="Mesh_band"]
 material = SubResource("Material_metal")
-size = Vector3(5.04, 0.16, 0.66)
+size = Vector3(5.2, 0.16, 0.66)
 
 [sub_resource type="BoxMesh" id="Mesh_spine"]
 material = SubResource("Material_metal")

@@ -79,10 +79,12 @@ func _ready() -> void:
 	_banner.add_theme_constant_override("outline_size",5)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host._hud.add_child(_banner)
-	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_banner.offset_left = -215
-	_banner.offset_right = 215
-	_banner.offset_top = 110
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("110e0ad9")
+	background.set_corner_radius_all(4)
+	background.set_content_margin_all(3)
+	_banner.add_theme_stylebox_override("normal",background)
+	_banner.size = Vector2(430,0)
 	_banner.hide()
 	_aux = _line(panel.get_node("Content"),13,Color("ffdb84"))
 	_aux.hide()
@@ -150,13 +152,34 @@ func _show_next() -> void:
 	_aux.show()
 	_aux_time = clampf(_aux.text.length()*0.12,2.5,8.0)
 
+func _place_banner() -> void:
+	var width := get_viewport().get_visible_rect().size.x
+	var stats: Rect2 = host._hud.get_node("Panel").get_global_rect()
+	var resources: Rect2 = host._hud.get_node("ResourcesPanel").get_global_rect()
+	var centered := (width - 430.0) * 0.5
+	var pos := Vector2(centered,100)
+	var span := 430.0
+	var factor := 1.0
+	# When the two status panels crowd the center, use the space beside the quest.
+	if centered < stats.end.x + 8 or centered + span > resources.position.x - 8:
+		var left := maxf(panel.get_global_rect().end.x,stats.end.x) + 8
+		var right := width - 88.0 # Shop shortcut and its margins.
+		factor = 0.84
+		span = minf(span,(right - left) / factor)
+		pos.x = clampf((width - span * factor) * 0.5,left,right - span * factor)
+		pos.y = resources.end.y + 6
+	_banner.position = pos
+	_banner.scale = Vector2.ONE * factor
+	# A wrapped Label can retain the taller minimum from the previous width.
+	_banner.size = Vector2(span,_banner.get_combined_minimum_size().y)
+
 func _process(delta: float) -> void:
 	if host.get_run_state() != host.RunState.PLAYING or get_tree().paused or panel._snapshot.is_empty():
 		_banner.hide()
 		return
 	if _pulse > 0:
 		_pulse = maxf(0.0,_pulse-delta)
-		if _pulse <= 0: panel.scale = Vector2.ONE
+		if _pulse <= 0: panel.set_quest_emphasis(false)
 	if _aux_time > 0:
 		_aux_time = maxf(0.0,_aux_time-delta)
 		if _aux_time <= 0: _aux.hide()
@@ -165,7 +188,8 @@ func _process(delta: float) -> void:
 	if _banner_time <= 0 and not _banner_queue.is_empty():
 		_banner.text = _banner_queue.pop_front()
 		_banner_time = 2.5
-	_banner.visible = _banner_time > 0 and not host._safety.curtain.visible
+	_banner.visible = _banner_time > 0
+	if _banner.visible: _place_banner()
 	_idle += delta
 	_delay -= delta
 	if _delay > 0: return
@@ -201,7 +225,7 @@ func _process(delta: float) -> void:
 		notify("任务更新 · "+ Keys.text(active.title)+"\n"+_main_copy,true)
 		_pulse = 2.0
 		panel.pivot_offset = Vector2.ZERO
-		panel.scale = Vector2.ONE * 1.15
+		panel.set_quest_emphasis(true)
 	if panel._history_expanded:
 		_refresh_history(status)
 	var detail: Label = panel.get_node("%QuestDetail")

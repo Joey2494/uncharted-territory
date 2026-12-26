@@ -116,7 +116,7 @@ func run() -> void:
 	var attacks: int = world.inventory.get_count(ITEMS.ATTACK_RUNE)
 	await use("mail_take")
 	check(world.mail.state == world.mail.State.TAKEN and not world.mail.cargo.visible,"Immediate pickup still takes the original cargo")
-	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy+2 and world.inventory.get_count(ITEMS.HEALTH_POTION) == health+2,"Immediate pickup grants two of each potion")
+	check(world.inventory.get_count(ITEMS.ENERGY_POTION) == energy+2 and world.inventory.get_count(ITEMS.HEALTH_POTION) == health+3,"Immediate pickup grants three health and two energy potions")
 	check(world.inventory.get_count(ITEMS.ATTACK_RUNE) == attacks+10 and world.inventory.get_count(ITEMS.GUARD_RUNE) == guards+10,"Immediate pickup grants ten of each rune")
 	check(world.inventory.get_count(ITEMS.REVIVAL_CARD) == cards and not world.use_station(&"mail_send"),"Immediate pickup excludes the revival card and blocks later dispatch")
 	paused = false

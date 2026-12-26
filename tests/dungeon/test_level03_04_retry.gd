@@ -66,7 +66,7 @@ func exercise(index: int) -> void:
 		await physics_frame
 	check(host.get_run_state() == host.RunState.REVIVE, "死亡后进入复活选择")
 	if host.get_run_state() != host.RunState.REVIVE: return
-	check(host.restart_run(), "选择从检查点重试")
+	check(host.retry_checkpoint(), "选择从检查点重试")
 	check(host.get_run_state() == host.RunState.PLAYING and host._dungeon == level and not paused, "继续同一关卡进度")
 	check(not level.is_combat_active() and player.global_position.is_equal_approx(checkpoint), "解锁战斗并回到安全起点")
 	check(player.hp == player.max_hp and player.energy == player.max_energy and player.has_meta("arrival_protection"), "满血满蓝复活并重新给予保护")
@@ -98,6 +98,6 @@ func exercise(index: int) -> void:
 			for frame in 220:
 				if host.get_run_state() == host.RunState.REVIVE: break
 				await physics_frame
-			check(host.restart_run() and player.global_position.is_equal_approx(saved), "重试准确回到休整间 "+link)
+			check(host.retry_checkpoint() and player.global_position.is_equal_approx(saved), "重试准确回到休整间 "+link)
 			for frame in 85: await physics_frame
 			check(host._safety.checkpoint.is_equal_approx(saved) and not level.is_combat_active() and not player.is_dead(), "保护结束仍在安全区 "+link)

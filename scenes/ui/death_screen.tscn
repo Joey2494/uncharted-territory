@@ -102,6 +102,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.60, 0.51, 1)
 text = "本轮收益已丢弃，此前保存的金币和道具保留。"
+autowrap_mode = 3
 horizontal_alignment = 1
 
 [node name="RevivalOptions" type="VBoxContainer" parent="Center/Card/Padding/Content"]
@@ -153,9 +154,23 @@ theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="RestartButton" type="Button" parent="Center/Card/Padding/Content"]
+[node name="RunActions" type="HBoxContainer" parent="Center/Card/Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RetryButton" type="Button" parent="Center/Card/Padding/Content/RunActions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "从存档点重试"
+
+[node name="RestartButton" type="Button" parent="Center/Card/Padding/Content/RunActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 text = "重新开始"
