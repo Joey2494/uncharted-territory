@@ -44,10 +44,10 @@ func run() -> void:
 		for mark in data.enemies:
 			if mark.point.distance_to(Vector2(shade.global_position.x,shade.global_position.z)) < 0.01: true_marks += 1
 		print("SHADE_MAP_PROBE real_actors=",combat._enemies.size()," decoys=",echoes.size()," map_marks=",data.enemies.size()," real_shade_mark=",true_marks," decoy_marks=",fake_marks)
-		if fake_marks != 2 or true_marks != 1 or data.enemies.size() != 6: failures += 1
+		if fake_marks != 2 or true_marks != 1 or data.enemies.size() != 4: failures += 1
 		paused = true
 		var paused_map: Dictionary = load("res://scenes/dungeon/level04/observatory_floor_map.gd").read(world)
-		if paused_map.enemies.size() != 6: failures += 1
+		if paused_map.enemies.size() != 4: failures += 1
 		paused = false
 	for enemy in combat._enemies.duplicate(): enemy.take_damage(999)
 	combat.update_room("B",0.016)

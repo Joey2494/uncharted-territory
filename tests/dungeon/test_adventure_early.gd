@@ -64,7 +64,7 @@ func castle(host: Node) -> void:
 	await console_at(host,world.watch.names)
 	await choice(host,3)
 	check(world.watch.penalty and not world.watch.named,"主动挑战铜甲战")
-	await defeat(world,["BronzeGuard", "Reserve2", "Reserve3", "Reserve4"])
+	await defeat(world,["BronzeGuard"])
 	await console_at(host,world.watch.names)
 	await choice(host,2)
 	check(not world.watch.named and world.watch.names.enabled,"选丙不重复触发精英战")

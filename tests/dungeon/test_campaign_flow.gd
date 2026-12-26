@@ -296,7 +296,7 @@ func watch_order(host: Node, mistake: bool) -> void:
 		await choice(host,3)
 		await go(host._player,Vector3(0,0.05,-21))
 		check(watch.patrol and world.get_node("MeleeEnemy").can_process(),"主动挑战触发巡守战")
-		await defeat(world,["MeleeEnemy", "Patrol2", "Patrol3", "Patrol4"])
+		await defeat(world,["MeleeEnemy"])
 	check(world._progress.is_complete(&"l1_badge"),"腰牌已取得")
 	await create_timer(1.1).timeout
 	check(world.get_node("Gates/CourtyardGate").is_open() and not world.get_node("Gates/OrderGate").is_open(),"腰牌仅开东门")

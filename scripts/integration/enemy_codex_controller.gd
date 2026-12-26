@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 	if unlock_card.current_id.is_empty() and _pending.is_empty(): return
 	# The entry is saved on death. Keep its large model card off the arena
 	# until the last attacker and the post-battle story are both finished.
-	if host._items.in_combat():
+	if host._items.in_combat() or (is_instance_valid(host._story) and not host._story._battle_page.is_empty()):
 		unlock_card.hide()
 		return
 	var navigation := host.get_node("MenuNavigation")

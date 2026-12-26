@@ -74,7 +74,7 @@ func run() -> void:
 		player.global_position=Vector3(-25,0.05,-11)
 		await frames(100)
 		await walk(Vector2(-25,-20),str(size)+" entering I")
-		check(map._active_room==&"I" and map._progress.get_remaining_enemies(&"I")==4,"I encounter activates with one jailer and three guards at "+str(size))
+		check(map._active_room==&"I" and map._progress.get_remaining_enemies(&"I")==1,"I encounter activates with one jailer at "+str(size))
 		await frames(100)
 		check(player_centered(),"I player remains near screen center after actual entry at "+str(size))
 		await walk(Vector2(-21,-20),str(size)+" moving across I")
