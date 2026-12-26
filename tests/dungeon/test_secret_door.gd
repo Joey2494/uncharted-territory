@@ -26,6 +26,8 @@ func run() -> void:
     var d = game.get_node("DungeonTest")
     var p = d.get_node("Player")
     var puzzle = d.get_node("RunePuzzle")
+    var rooms_before: int = d.get_room_count()
+    check(not d.get_node("Regions/HiddenRewardRoom").visible, "未解谜时灯龛未开放")
     p.position = Vector3(-26, 0.05, -28)
     await wait_frames()
     check(blocked(d, p), "暗门关闭时应阻挡射线")
@@ -54,7 +56,7 @@ func run() -> void:
     check(puzzle.is_solved(), "恢复后完成开门")
     check(not puzzle.get_node("HiddenDoor").is_visible_in_tree(), "完整门体隐藏")
     check(not blocked(d, p), "开启后物理通路畅通")
-    check(d.get_room_count() == 6, "隐藏区域加入探索")
+    check(d.get_room_count() == rooms_before + 1 and d.get_node("Regions/HiddenRewardRoom").visible, "开门后仅新增灯龛这一处探索房")
     var a = d.get_node("Regions/SecretPassage")
     var b = d.get_node("Regions/HiddenRewardRoom")
     var overlap := floor_rect(a).intersection(floor_rect(b))
@@ -67,9 +69,9 @@ func run() -> void:
     check(p.position.z < -33, "玩家实际碰撞移动可穿过已开启暗门")
     p.position = Vector3(-26, 0.05, -39.5)
     await wait_frames()
-    var before_energy: int = p.get_node("ItemInventory").energy_potion_count
+    var before_runes: int = p.get_node("ItemInventory").rune_count
     check(puzzle.claim_reward(p), "可领取真实宝箱奖励")
-    check(p.get_node("ItemInventory").energy_potion_count == before_energy + 1, "原有密室宝箱同时发放一瓶星蓝药剂")
+    check(p.get_node("ItemInventory").rune_count == before_runes + 1, "灯龛暗格发放一枚强化符文")
     check(not puzzle.claim_reward(p), "奖励不能重复领取")
     game.queue_free()
     await process_frame

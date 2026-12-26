@@ -14,6 +14,15 @@ func run() -> void:
 	var player: CharacterBody3D = level.get_node("Player")
 	player.set_physics_process(false)
 	for station: Node3D in level.get_node("Stations").get_children():
+		# 斜井的交互点随玩家选择的层位移动，井沿必须可走。
+		if station.name == &"well":
+			var along := player.global_transform
+			along.origin = level.devices.FACE + Vector3(1.25,0.05,7.0 * level.devices.STEP)
+			check(not station.has_node("Body"), "层位指针无独立碰撞体")
+			check(not player.test_move(along, Vector3.BACK * 3.0), "井沿可沿层号连续移动")
+			var ray := PhysicsRayQueryParameters3D.create(along.origin+Vector3.UP,along.origin+Vector3.BACK*3.0+Vector3.UP,1)
+			check(level.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "斜井指针不在井沿留下空气墙")
+			continue
 		for direction in [Vector3.RIGHT, Vector3.FORWARD]:
 			var pose := player.global_transform
 			pose.origin = station.global_position-direction*1.5+Vector3.UP*0.05
