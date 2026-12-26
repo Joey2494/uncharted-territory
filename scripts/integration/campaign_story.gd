@@ -73,7 +73,7 @@ func begin() -> void:
 	var id := "field_note_%d" % level
 	add_page(id, "paper")
 	discover(id)
-	host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
+	if level != 1: host._hud.show_item_message(COPY.ARRIVALS[level-1],35,"拾火者手记")
 
 	if level == 5: chapter.begin(self)
 
@@ -200,6 +200,7 @@ func inspect(id: String) -> bool:
 func open_journal(initial_id: String = "") -> void:
 	speech.silence()
 	reader.open_journal(evidence.values(),initial_id)
+	if reader.is_open(): get_tree().call_group("tutorial_guides","observe","journal")
 
 func _on_close() -> void:
 	if _owns_pause:

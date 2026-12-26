@@ -30,6 +30,10 @@ func _notification(what: int) -> void:
 		guide.hide()
 
 func _process(delta: float) -> void:
+	if host.level_id == 1:
+		card.hide()
+		guide.hide()
+		return
 	if host.get_run_state() != host.RunState.PLAYING or player.is_dead() or not player.can_process():
 		card.hide()
 		guide.hide()

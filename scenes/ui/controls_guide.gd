@@ -36,6 +36,30 @@ func _ready() -> void:
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 15)
 	content.add_child(subtitle)
+	var replay := Button.new()
+	replay.text = "重新开启行旅指引"
+	replay.tooltip_text = "重置教学记录，在旧王城重新学习；保留剧情与关卡进度。"
+	content.add_child(replay)
+	var dismiss := Button.new()
+	dismiss.text = "关闭行旅提醒"
+	content.add_child(dismiss)
+	dismiss.pressed.connect(func():
+		var guides := get_tree().get_nodes_in_group("tutorial_guides")
+		if not guides.is_empty():
+			get_tree().call_group("tutorial_guides", "skip")
+			dismiss.text = "已关闭行旅提醒"
+		else:
+			var profile = preload("res://scripts/integration/player_profile.gd")
+			profile.ensure_loaded()
+			if profile.save_tutorial(profile.tutorial_lessons, true): dismiss.text = "已关闭行旅提醒")
+	replay.pressed.connect(func():
+		var profile = preload("res://scripts/integration/player_profile.gd")
+		if profile.save_tutorial([], false):
+			get_tree().call_group("tutorial_guides", "restart")
+			replay.text = "已开启 · 返回旧王城后继续"
+		else:
+			replay.text = "未能保存，请重试")
+
 	content.add_child(HSeparator.new())
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -46,6 +70,8 @@ func _ready() -> void:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation", 4)
 	_scroll.add_child(rows)
+	replay.reparent(rows)
+	dismiss.reparent(rows)
 	# 地图可选的只读路线说明与按键表共用滚动区、关闭按钮和暂停宿主。
 	_level_reference = VBoxContainer.new()
 	_level_reference.name = "LevelReference"
@@ -79,7 +105,7 @@ func _ready() -> void:
 		label.add_theme_color_override("font_color", Color("d4bc84"))
 		words.add_child(label)
 		var detail := Label.new()
-		detail.text = entry[2]
+		detail.text = REFERENCE.Keys.text(entry[2])
 		detail.add_theme_font_size_override("font_size", 13)
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(detail)
@@ -108,7 +134,7 @@ func open_guide(back_label: String = "返回设置") -> void:
 ## 只配置额外说明，不操纵游戏状态或新增独立输入处理器。
 func set_level_reference(reference: Dictionary) -> void:
 	_route_title.text = reference.get("title", "")
-	_route_body.text = reference.get("body", "")
+	_route_body.text = REFERENCE.Keys.text(reference.get("body", ""))
 	_level_reference.visible = not _route_body.text.is_empty()
 
 func close_guide() -> void:

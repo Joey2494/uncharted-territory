@@ -633,3 +633,16 @@ func try_load_magazine(item_id: int, missing: int) -> int:
 	else: coil_ammo -= loaded
 	_publish_state()
 	return loaded
+
+## Read existing encounter state without changing room progression.
+func in_combat() -> bool:
+	var world := _player.get_parent()
+	if world.has_method("is_combat_active"): return world.is_combat_active()
+	if world.has_method("in_combat"): return world.in_combat()
+	var encounters: Variant = world.get("_encounters")
+	if encounters is Dictionary: encounters = encounters.values()
+	if encounters is Array:
+		for encounter: Node in encounters:
+			if encounter.get("_active") == true and encounter.get("_completed") != true: return true
+	var active: Variant = world.get("_active_room")
+	return active != null and not str(active).is_empty()

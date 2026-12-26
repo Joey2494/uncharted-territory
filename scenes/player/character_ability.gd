@@ -1,6 +1,7 @@
 extends Node3D
 ## Owns only character abilities. Movement, damage and weapon combat remain separate.
 
+signal activated
 signal feedback(message: String)
 const CATALOG = preload("res://scenes/player/character_catalog.gd")
 const FIELD = preload("res://scenes/skills/gravity_field.gd")
@@ -101,6 +102,7 @@ func try_activate(hold_to_aim: bool = false) -> bool:
 			_field_direction.y = 0.0
 			_field_direction = _field_direction.normalized()
 			_update_field_aim()
+	activated.emit()
 	feedback.emit(CATALOG.definition(actor.character_id).skill)
 	return true
 

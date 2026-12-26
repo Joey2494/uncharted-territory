@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Keys = preload("res://scripts/integration/game_controls.gd")
 ## Owns only its own pause. Existing menu, combat and transition permissions apply.
 const DATA = preload("res://scenes/ui/quest_map_data.gd")
 const VIEW = preload("res://scenes/ui/quest_map_view.gd")
@@ -45,7 +46,7 @@ func _ready() -> void:
 	title = _label(header,"关卡地图",22,Color("f3ce78"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	journal_button = Button.new()
-	journal_button.text = "拾火者手记"
+	journal_button.text = Keys.key("open_journal") + "  拾火者手记"
 	journal_button.pressed.connect(_open_journal)
 	header.add_child(journal_button)
 	close_button = Button.new()
@@ -99,6 +100,7 @@ func open_map() -> bool:
 	view.pan = Vector2.ZERO
 	view._dragging = false
 	root.show()
+	get_tree().call_group("tutorial_guides", "observe", "map")
 	_refresh()
 	close_button.grab_focus()
 	return true
@@ -130,10 +132,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event.pressed or event.echo: return
 	if root.visible:
-		if key in [KEY_M,KEY_ESCAPE]: close_map()
+		if Keys.pressed(event,"open_map") or key == KEY_ESCAPE: close_map()
+		elif Keys.pressed(event,"open_journal"): _open_journal()
 		# Modal map consumes action/shop keys, retaining the close button's Enter.
 		if key != KEY_ENTER: get_viewport().set_input_as_handled()
-	elif key == KEY_M and open_map(): get_viewport().set_input_as_handled()
+	elif Keys.pressed(event,"open_map") and open_map():
+		get_viewport().set_input_as_handled()
+	elif Keys.pressed(event,"open_journal") and _can_open() and host.set_paused(true):
+		host._commerce.pause_menu.hide()
+		host._story.reader.closed.connect(func(): host.set_paused(false), CONNECT_ONE_SHOT)
+		host._story.open_journal()
+		get_viewport().set_input_as_handled()
 
 func _refresh() -> void:
 	var viewport := get_viewport().get_visible_rect().size
@@ -151,7 +160,7 @@ func _refresh() -> void:
 		view.mouse_filter = Control.MOUSE_FILTER_STOP
 		view.clip_contents = true
 		legend.text = "● 你的位置　◇ 主线目标　□ 机关　红点：敌人　× 封锁"
-		note.text = "房间显示完整中文名称；青色为支线，✓ 为已完成。悬停查看机关和锁因；滚轮缩放、拖动平移、右键复位。M / Esc 返回。"
+		note.text = "房间显示完整中文名称；青色为支线，✓ 为已完成。悬停查看机关和锁因；滚轮缩放、拖动平移、右键复位。%s / Esc 返回。" % Keys.key("open_map")
 	location.text = "你的位置："+view.snapshot.location
 	var target: Dictionary = view.snapshot.target
 	objective.text = "主线目标已全部完成" if target.is_empty() else "主线目标：%s\n%s  %s" % [target.name,target.action,target.quantity]
