@@ -11,6 +11,8 @@ var world: Node3D:
 var _source_id := 0
 var _snapshot := {}
 var _compact := false
+var _layout_scale := 1.0
+var _emphasized := false
 var _history_rows: Array[Control] = []
 var _marks: Array[Control] = []
 var _completed: Dictionary = {}
@@ -124,6 +126,15 @@ func refresh() -> void:
 	%QuestTask.add_theme_color_override("font_color",GOLD)
 	%QuestQuantity.add_theme_color_override("font_color",GOLD)
 	_apply_density()
+
+# The layout owns the base scale. A quest update briefly multiplies it, even during resize.
+func set_layout_scale(value: float) -> void:
+	_layout_scale = value
+	scale = Vector2.ONE * value * (1.15 if _emphasized else 1.0)
+
+func set_quest_emphasis(active: bool) -> void:
+	_emphasized = active
+	set_layout_scale(_layout_scale)
 
 func set_compact_mode(compact: bool) -> void:
 	if _compact == compact: return

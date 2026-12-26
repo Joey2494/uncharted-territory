@@ -52,11 +52,17 @@ func _process(delta: float) -> void:
 
 func _update_card(delta: float) -> void:
 	_cooldown = maxf(0.0,_cooldown-delta)
+	# Keep feedback for the player's last input ahead of passive loot hints.
+	if _retry_pending and not _seen.has("puzzle:retry") and _active.get("key","") != "puzzle:retry":
+		var retry := _puzzle_candidate()
+		if retry.get("key","") == "puzzle:retry":
+			_active = retry
+			_remaining = PUZZLE_SECONDS
+			_cooldown = 0.0
 	if not _active.is_empty():
-		var nearby_supply := _supply_candidate()
 		if not _valid_active():
 			_finish(0.8)
-		elif _active.kind == "puzzle" and not nearby_supply.is_empty():
+		elif _active.kind == "puzzle" and _active.key != "puzzle:retry" and not _supply_candidate().is_empty():
 			_finish(0.0)
 		else:
 			_display(delta)

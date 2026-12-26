@@ -15,6 +15,10 @@ static func read(world: Node3D) -> Dictionary:
 		"completed":completed,"category":"当前任务","is_optional":false}
 	if room == world.ARCHIVE and not world.dispatch.sample:
 		result.title = world.puzzle.get_objective()
+		if not world.relay_activated:
+			result.resource_summary = "取样台与前厅共用东侧电源"
+	elif room == world.VAULT and world.dispatch.sample and not world.dispatch.ticket:
+		result.resource_summary = "用骨纹切片比对三只档案匣的刻痕"
 	elif room == world.ANTECHAMBER and world.progress.is_complete(room) and not world.dispatch.ticket:
 		result.title = "沿西侧回环经中庭去 G 勘验室、H 档案区"
 	elif room == world.VAULT and world.dispatch.ticket:

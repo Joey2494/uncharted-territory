@@ -99,6 +99,7 @@ func _apply_layout() -> void:
 
 	if _objective != null:
 		# During compact Boss fights the encounter bar takes the objective's place.
+		if _objective.has_method("set_layout_scale"): _objective.set_layout_scale(1.0)
 		if _objective.has_method("set_compact_mode"):
 			# Castle objectives keep their current action and permanent gold checkmarks in combat.
 			_objective.set_compact_mode(not wide or _boss_bar.visible)
@@ -129,8 +130,11 @@ func _combat_controls_scale(viewport: Vector2) -> float:
 func _apply_compact_combat_layout(viewport: Vector2) -> void:
 	var ui_scale := _combat_controls_scale(viewport)
 	var margin := 16.0
-	for control in [_stats, _resources, _cooldowns, _hotbar, _boss_bar, _objective, _shop_shortcut]:
+	for control in [_stats, _resources, _cooldowns, _hotbar, _boss_bar, _shop_shortcut]:
 		if is_instance_valid(control): control.scale = Vector2.ONE * ui_scale
+	if is_instance_valid(_objective):
+		if _objective.has_method("set_layout_scale"): _objective.set_layout_scale(ui_scale)
+		else: _objective.scale = Vector2.ONE * ui_scale
 	_hotbar.show()
 	_cooldowns.show()
 	_cooldowns.set_compact_mode(true)
