@@ -1,6 +1,7 @@
 extends Node
 ## 导出模板不接受 --script；测试包只允许白名单自检，不接受外部脚本路径。
-const SUITES := ["test_enemy_traversal","test_combat_clearance","test_mine_switch_input","test_restart_choices",
+const SUITES := ["test_s08_battle_page","contextual_tutorial_tests","test_level03_tomb_art",
+	"test_enemy_traversal","test_combat_clearance","test_mine_switch_input","test_restart_choices",
 	"room_frame_sample","playtest_fixes","test_mine_playtest","test_mine_combat_pace","test_level03_04_retry","test_depths_playtest","test_level03_tide","test_level04_story","test_level04_map_migration","test_level06_art","test_level05_atmosphere",
 	"test_fire_night_connection","test_level07_victory_reel","test_level07_art","test_level07_echo","test_level04_enemy_integration",
 	"test_level03_story","test_level02_story","test_depths_campaign","test_depths_access","test_v4_night","test_depths_attacks","test_early_routes","test_secret_door", "test_room_progress", "test_gate_lifecycle",
@@ -45,7 +46,7 @@ func _launch() -> void:
 	var path := "res://tools/export/package_smoke.gd" if args[index] == "smoke" else "res://tests/dungeon/%s.gd" % args[index]
 	if args[index] in ["room_frame_sample","playtest_fixes"]:
 		path = "res://tests/%s.gd" % args[index]
-	if args[index] in ["continue_progress_tests", "boss_header_tests", "adventure_reader_tests", "interaction_bubble_tests"]:
+	if args[index] in ["contextual_tutorial_tests", "continue_progress_tests", "boss_header_tests", "adventure_reader_tests", "interaction_bubble_tests"]:
 		path = "res://tests/scenes/%s.gd" % args[index]
 	var script := load(path) as Script
 	if script == null:
