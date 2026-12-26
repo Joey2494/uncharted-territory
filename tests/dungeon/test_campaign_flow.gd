@@ -199,9 +199,8 @@ func verify_restarts() -> void:
 		return
 	if pause_host(first) and press(first._commerce.pause_menu, "%RestartButton"):
 		await scene_ready()
-		check(not paused and current_scene._run_state == current_scene.RunState.MENU, "第一关暂停中重开清除树暂停")
+		check(not paused and current_scene._run_state == current_scene.RunState.PLAYING and current_scene.level_id == 1, "第一关暂停重开直接进入本关")
 	first = current_scene
-	press(first, START)
 	var player = first.get_node("DungeonTest/Player")
 	check(player.take_damage(999), "第一关真实死亡")
 	action("pause")
@@ -219,9 +218,8 @@ func verify_restarts() -> void:
 	pause_host(second)
 	if press(second._commerce.pause_menu, "%RestartButton"):
 		await scene_ready()
-		check(not paused and current_scene.get_run_state() == current_scene.RunState.MENU, "第二关暂停中重开清除树暂停")
+		check(not paused and current_scene.get_run_state() == current_scene.RunState.PLAYING and current_scene.level_id == 2, "第二关暂停重开直接进入本关")
 	second = current_scene
-	press(second, START)
 	pause_host(second)
 	if press(second._commerce.pause_menu, "%MainMenuButton"):
 		await scene_ready()
@@ -280,6 +278,16 @@ func journal_roundtrip(host: Node,desk: CanvasLayer,id: String) -> void:
 	if host._story.reader.is_open(): host._story.reader.close()
 	await process_frame
 	check(tab.has_focus() and paused and draft==desk.settings,"手记按钮恢复焦点和草稿 "+id)
+
+# Reuse the actual gate and exit sequence in tests of persistence and settlement.
+func finish_castle(game: Node) -> void:
+	await create_timer(1.1).timeout
+	await watch_order(game,true)
+	await go(game._player,Vector3(0,0.05,-45))
+	await defeat(game._dungeon,["RuinGatekeeper"])
+	await create_timer(1.1).timeout
+	check(game._dungeon.is_exit_open(),"读完铜卫战后纸页再开出口")
+	await go(game._player,Vector3(0,0.05,-72))
 
 func watch_order(host: Node, mistake: bool) -> void:
 	var world: Node3D = host._dungeon

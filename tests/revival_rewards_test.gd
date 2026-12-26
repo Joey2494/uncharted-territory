@@ -263,7 +263,7 @@ func test_fourth_mail_take() -> void:
 	check(not level.use_station(&"mail_take") and items.gold == gold and not level.mail.chosen() and items.potion_count == health and items.rune_count == attacks and items.guard_count == guards, "one full stack rejects the whole supply pack without partial items or receipt")
 	items.energy_potion_count = energy
 	check(items.try_interact_nearest(), "actual left-side E interaction collects the item-only supply pack")
-	check(items.gold == gold and items.energy_potion_count == energy + 2 and items.potion_count == health + 2 and items.rune_count == attacks + 10 and items.guard_count == guards + 10 and items.revival_card_count == 0, "left side grants the complete 500-value pack without coins or revival cards")
+	check(items.gold == gold and items.energy_potion_count == energy + 2 and items.potion_count == health + 3 and items.rune_count == attacks + 10 and items.guard_count == guards + 10 and items.revival_card_count == 0, "left side grants the complete 500-value pack without coins or revival cards")
 	check(not level.use_station(&"mail_take") and not level.use_station(&"mail_send") and items.gold == gold, "repeat and opposite choices cannot grant another reward")
 
 func test_active_encounter(level_id: int) -> void:
@@ -271,14 +271,14 @@ func test_active_encounter(level_id: int) -> void:
 	var player = host._player
 	player.global_position = Vector3(-25, 0.05, 0) if level_id == 3 else level.layout.room_center("B") + Vector3(0, 0.05, 2)
 	player.velocity = Vector3.ZERO
-	await frames()
+	await frames(60)
 	var enemies: Array = []
 	if level_id == 3:
 		for enemy in level.get_node("Enemies").get_children():
 			if enemy.get_meta("room", &"") == &"C": enemies.append(enemy)
 	else:
 		enemies.assign(level.combat._enemies)
-	check(enemies.size() == 2, "real encounter spawns its required enemies before revival")
+	check(enemies.size() == 4, "real encounter spawns its required enemies before revival")
 	if enemies.is_empty(): return
 	enemies[0].take_damage(1)
 	var remaining_hp: int = enemies[0].hp
@@ -287,6 +287,7 @@ func test_active_encounter(level_id: int) -> void:
 	check(not player.is_dead() and enemies[0].hp == remaining_hp, "revival keeps the same wounded enemies")
 	check(level._active_room == &"C" if level_id == 3 else level.combat.active_room == "B", "revival retains active encounter and sealed doors")
 	for enemy in enemies: enemy.take_damage(999)
+	await preload("res://tests/dungeon/battle_reader_check.gd").confirm(self,host)
 	await frames()
 	check(level._progress.is_complete(&"C") if level_id == 3 else level.combat.is_clear("B"), "clearing enemies after revival completes and unlocks the same room")
 	var ledger: Dictionary = level.get_meta("generated_task_rewards")

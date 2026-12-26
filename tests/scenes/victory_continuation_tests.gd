@@ -1,15 +1,9 @@
-extends SceneTree
-const PROFILE = preload("res://scripts/integration/player_profile.gd")
-const PROGRESS = preload("res://scripts/integration/campaign_progress.gd")
+extends "res://tests/dungeon/test_campaign_flow.gd"
 const CHARACTERS = preload("res://scenes/player/character_catalog.gd")
 const NAVIGATION = preload("res://scripts/integration/menu_navigation.gd")
-const FIRST := "res://Main.tscn"
-const SECOND := "res://scenes/dungeon/Level02Run.tscn"
 const THIRD := "res://scenes/dungeon/Level03Run.tscn"
 const FOURTH := "res://scenes/dungeon/Level04Run.tscn"
 var host: Node
-var checks := 0
-var failures := 0
 var scene_changes := 0
 
 func _initialize() -> void: run.call_deferred()
@@ -39,7 +33,7 @@ func boot(role: String, level: int = 1, writable: bool = true) -> void:
 	CHARACTERS.start_pending = false
 	NAVIGATION.pending_level_select = false
 	PROGRESS.override_path = "user://victory-campaign-%d.cfg" % Time.get_ticks_usec() if writable else "user://victory-missing-%d/campaign.cfg" % Time.get_ticks_usec()
-	change_scene_to_file({1: FIRST, 2: SECOND, 3: THIRD, 4: FOURTH}[level])
+	change_scene_to_file({1: FIRST, 2: SECOND, 3: THIRD, 4: FOURTH, 7: "res://scenes/dungeon/Level07Run.tscn"}[level])
 	await frames(8)
 	host = current_scene
 	host._on_run_started()
@@ -47,6 +41,8 @@ func boot(role: String, level: int = 1, writable: bool = true) -> void:
 
 func settle(complete: bool = true) -> void:
 	host._run_state = host.RunState.VICTORY
+	host._settled = host._items.settle_backpack(host._settlement_id)
+	check(host._settled,"Commit the victory backpack before checking replay isolation")
 	host._dungeon.stop_run()
 	host._dungeon.process_mode = Node.PROCESS_MODE_DISABLED
 	host._commerce.finish_run()
@@ -56,13 +52,7 @@ func settle(complete: bool = true) -> void:
 func real_victory_next() -> void:
 	await boot("lan")
 	host._player._invulnerability_remaining = 1000.0
-	await go(Vector3(0,0.05,-23))
-	host._dungeon.get_node("MeleeEnemy").take_damage(999)
-	await create_timer(1.2).timeout
-	await go(Vector3(22,0.05,-23))
-	host._boss.take_damage(999)
-	await create_timer(1.2).timeout
-	await go(Vector3(30,0.05,-45))
+	await finish_castle(host)
 	check(host.get_run_state() == host.RunState.VICTORY and host.get_node("MenuNavigation").progress.is_unlocked(&"level2"), "real first-level victory unlocks the next level before settlement")
 	check(host.get_node("MenuNavigation").progress.is_unlocked(&"level3") and not host.get_node("MenuNavigation").progress.is_completed(&"level2"), "test build opens the third level without fabricating second-level completion")
 	var before := scene_changes
@@ -99,7 +89,7 @@ func replay_current(role: String) -> void:
 	host = current_scene
 	check(scene_changes == before+1 and host.level_id == level and host.get_run_state() == host.RunState.PLAYING, role+": Again directly restarts the current level exactly once")
 	check_direct(role)
-	check(host._player.hp == host._player.max_hp and host._items.potion_count == 0 and host._elapsed_seconds < 2 and not host._boss_defeated, role+": new run resets health, supplies, timer and victory state")
+	check(host._player.hp == host._player.max_hp and host._items.potion_count == 2 and host._elapsed_seconds < 2 and not host._boss_defeated, role+": replay restores health, retains settled supplies and resets timer and victory state")
 	check(host.get_node("MenuNavigation").progress.is_completed(StringName("level%d" % level)) and FileAccess.get_file_as_string(PROFILE.override_path) == profile_before, role+": Again retains completion, unlocks and persistent character data")
 
 func next_without_completion() -> void:
@@ -116,9 +106,9 @@ func next_without_completion() -> void:
 	check_direct("lan")
 
 func final_level(action: String) -> void:
-	await boot("astra", 4)
+	await boot("astra", 7)
 	if action == "menu":
-		for level in [1, 2, 3]: host.get_node("MenuNavigation").progress.complete(level)
+		for level in range(1,7): host.get_node("MenuNavigation").progress.complete(level)
 	settle()
 	var before := scene_changes
 	var screen: Control = host._hud.get_result_screen()
@@ -179,10 +169,6 @@ func capture_final(screen: Control) -> void:
 		var path := "D:/My File/Game/Team Game/output/victory-continuation-2026-11-13/final-%dx%d.png" % [dimensions.x,dimensions.y]
 		check(root.get_texture().get_image().save_png(path) == OK, "last-level settlement screenshot saved")
 		check(root.get_visible_rect().encloses(screen.get_node("%MainMenuButton").get_global_rect()), "last-level return action fits within the viewport")
-func go(point: Vector3) -> void:
-	host._player.global_position = point
-	host._player.velocity = Vector3.ZERO
-	await frames(6)
 func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
