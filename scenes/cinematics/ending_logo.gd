@@ -1,23 +1,26 @@
 extends RefCounted
-## Original cut strokes, in four 110-unit character cells. No font dependency.
+## Original cut strokes, normalized to equal 104 x 108 bounds and a shared baseline.
+## Character gaps are 10 units; the central seal retains its own space. No font dependency.
 ## The middle seal echoes the broken rings and three lamps of the night heart.
 const MARK := """<svg xmlns="http://www.w3.org/2000/svg" width="680" height="158" viewBox="0 0 680 158">
 <g fill="#ffffff">
-<g transform="translate(60,23) scale(.94,1)">
+<g transform="translate(60,24) scale(0.92857143,0.99082569) translate(0,-2)">
 <path d="M13 22L24 25H79L87 18L98 30L19 32Z M3 45L16 48H87L96 40L108 53L10 56Z"/>
 <path d="M47 2L63 8L60 14V92L55 111L48 99L49 14Z M47 51L56 54Q39 85 0 98L20 81L15 82Q36 67 47 51Z M59 52L76 69L73 63Q91 80 112 83L98 94Q76 85 59 58Z"/>
 </g>
-<g transform="translate(172,23) scale(.94,1)">
-<path d="M17 3L32 9L24 22H44L51 15L60 27L21 29L3 45L11 26Z M1 49L10 51H45L51 44L60 56L6 59Z"/>
-<path d="M24 26H36L35 46Q34 91 0 105Q23 82 24 50Z M32 62Q53 71 57 86L51 95L43 82L43 86Z"/>
-<path fill-rule="evenodd" d="M60 22L71 28H94L100 21L111 30L107 37V86L98 98L96 88H71L65 97L61 90Z M71 35V81H96V35Z"/>
-<path d="M83 41L89 57L83 70L78 58Z"/>
+<g transform="translate(174,24) scale(0.94545455,0.97297297) translate(-2,-5)">
+<!-- 至: upper bar, angular enclosure, and lower earth strokes. -->
+<path d="M8 10L20 13H85L94 5L108 19L12 23Z"/>
+<path d="M43 21L59 25L54 32L30 52L78 48L68 36L77 32L104 56L96 67L86 57L17 66L9 55L21 51Z"/>
+<path d="M47 62L63 65L59 73V97H47Z"/>
+<path d="M17 77L30 80H78L86 73L101 87L21 91Z"/>
+<path d="M2 102L17 105H91L100 97L112 111L6 116Z"/>
 </g>
-<g transform="translate(403,23) scale(.94,1)">
+<g transform="translate(402,24) scale(0.94545455,1.00934579) translate(-1,-1)">
 <path d="M43 1L62 11L57 27L48 20Z M9 31L24 34H80L88 26L103 38L93 41L73 58L75 53L42 78L32 78L77 41L15 43Z"/>
 <path d="M1 92L13 96L29 79Q35 72 48 80Q68 92 111 86L98 99L79 98L86 102Q66 102 45 89Q35 82 30 90L15 108Z"/>
 </g>
-<g transform="translate(516,23) scale(.94,1)">
+<g transform="translate(516,24) scale(0.92035398,1)">
 <path d="M12 11L26 16L23 22V78L14 83L15 22Z M0 41L25 39L31 33L37 44L3 48Z M1 81L37 68L30 78L7 93Z"/>
 <path d="M60 0L74 6L70 16H60Z M34 15H90L97 9L106 20L37 22Z M44 21L56 24L57 37H51Z M80 20L93 23L80 38H74Z M29 36H97L103 30L112 41L32 43Z"/>
 <path fill-rule="evenodd" d="M39 44L49 48H87L94 43L102 50L99 77L90 81L89 77H49L41 81Z M50 53V59H89V53Z M50 64V71H89V64Z"/>

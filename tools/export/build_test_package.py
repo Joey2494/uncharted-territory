@@ -51,6 +51,7 @@ def main() -> None:
     content = project.read_text(encoding="utf-8-sig")
     if content.count('[application]\n') != 1 or content.count('run/main_scene="res://Main.tscn"') != 1:
         raise ValueError("源码主场景配置已变化，请先更新构建入口规则")
+    content = re.sub(r'^config/use_custom_user_dir=.*$', 'config/use_custom_user_dir=false', content, flags=re.M)
     content = re.sub(r'^config/version=.*\n?', '', content, flags=re.M)
     content = content.replace("[application]\n", f'[application]\nconfig/version="{version}"\n', 1)
     content = content.replace('run/main_scene="res://Main.tscn"', 'run/main_scene="res://tools/export/PackageEntry.tscn"')
@@ -78,7 +79,7 @@ def main() -> None:
                 "validation": "导出程序内加载两关并开始游戏；自动化验证不等同于人工难度验收"}
     (package / "version.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     (package / "试玩说明.txt").write_text(
-        f"未知之境 · 第九周测试包\n版本：{version}\n源码提交：{commit}\n\n"
+        f"未至之境 · 第九周测试包\n版本：{version}\n源码提交：{commit}\n\n"
         "解压整个目录，双击 UnchartedTerritory.exe；exe 与 pck 必须放在一起，无需安装 Godot。\n"
         "WASD/方向键移动，Shift 疾跑，鼠标左键近战，Q 能量冲击，Space 闪避。\n"
         "角色朝移动方向攻击；E 拾取/交互，R 药剂，F 强化符文，ESC 暂停。\n"
