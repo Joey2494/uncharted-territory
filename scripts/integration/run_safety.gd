@@ -43,6 +43,30 @@ func _ready() -> void:
 		label.offset_right = 310
 		label.offset_top = 176 if label == _prompt else 8
 		label.hide()
+	_location.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_location.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_location.minimum_size_changed.connect(_fit_location_height,CONNECT_DEFERRED)
+	for panel: Control in [host._hud.get_node("Panel"),host._hud.get_node("ResourcesPanel")]:
+		panel.item_rect_changed.connect(_layout_location,CONNECT_DEFERRED)
+	_layout_location()
+
+func _layout_location() -> void:
+	if not is_inside_tree() or not is_instance_valid(host._hud): return
+	var left: float = host._hud.get_node("Panel").get_global_rect().end.x + 6
+	var right: float = host._hud.get_node("ResourcesPanel").get_global_rect().position.x - 6
+	var center := get_viewport().get_visible_rect().size.x * 0.5
+	# The castle's paired panels leave only a 16 px gap but have a free top row.
+	if right - left < 64:
+		_location.size = Vector2(320,0)
+		_location.position = Vector2(center - 160,0)
+	else:
+		var width := minf(320.0,right-left)
+		_location.size = Vector2(width,0)
+		_location.position = Vector2(clampf(center-width*0.5,left,right-width),8)
+
+func _fit_location_height() -> void:
+	# Reset the previous line count when changing rooms or widening the window.
+	_location.size.y = _location.get_combined_minimum_size().y
 
 func begin() -> void:
 	checkpoint = player.global_position
