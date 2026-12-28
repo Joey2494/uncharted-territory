@@ -10,6 +10,7 @@ const DEATH_SCREEN: PackedScene = preload("res://scenes/ui/death_screen.tscn")
 const WIN_SCREEN: PackedScene = preload("res://scenes/ui/win_screen.tscn")
 const CURRENT_ROOM_COLOR: Color = Color("b99a5c")
 const VISITED_ROOM_COLOR: Color = Color("756442")
+const QUEUE_LIFETIME := 30.0
 
 signal restart_requested
 signal next_level_requested
@@ -320,7 +321,7 @@ func _update_feedback_visibility() -> void:
 	feedback_panel.visible = pickup_prompt.visible or item_message.visible
 
 func has_pickup_prompt() -> bool:
-	return not _nearby_prompt.is_empty() and _tutorial_message.is_empty()
+	return not _nearby_prompt.is_empty()
 
 func has_feedback_message() -> bool:
 	return not _feedback_active.is_empty()
@@ -348,7 +349,8 @@ func dismiss_story() -> void:
 
 
 static func message_duration(message: String) -> float:
-	return clampf(message.length()*0.12,2.5,8.0)
+	# 先留出把视线从角色移到提示栏的时间，再按字数给阅读时间。
+	return clampf(2.0 + message.length() * 0.18, 5.5, 12.0)
 
 func show_item_message(message: String, priority: int = -1, source: String = "", interaction_result: bool = false) -> void:
 	if message.is_empty():
@@ -361,12 +363,15 @@ func show_item_message(message: String, priority: int = -1, source: String = "",
 	if priority < 0:
 		# 主动操作的结果优先于路过时的提示，战斗预警仍可先显示。
 		priority = 70 if interaction_result else feedback_priority(message)
+	# 对白和战斗结算也有较高优先级，但不能套用招式预警的短时限。
+	var warning := source.is_empty() and (priority >= 80 or feedback_priority(message) >= 80)
 	var guide := get_node_or_null("../../QuestGuidance")
 	if guide and (_combat_player.get_node("ItemInventory").in_combat() or (message.length() > 20 and priority < 80)):
 		var critical := message.contains("任务更新") or message.contains("信物") or message.contains("门已开")
-		guide.notify(message,critical,priority >= 80 or feedback_priority(message) >= 80)
+		guide.notify(message,critical,warning)
 		return
-	if message.begins_with("获得 ") and message.contains(" ×"):
+	var pickup := message.begins_with("获得 ") and message.contains(" ×")
+	if pickup:
 		var prefix := message.get_slice(" ×",0)
 		for previous in [_feedback_active] + _feedback_queue:
 			if str(previous.get("text","")).begins_with(prefix+" ×"):
@@ -376,21 +381,24 @@ func show_item_message(message: String, priority: int = -1, source: String = "",
 	if _feedback_active.get("text","") == message:
 		if interaction_result and _feedback_active.get("interaction_result", false):
 			_message_remaining = float(_feedback_active.remaining)
-			_feedback_active.expires = _feedback_clock + 18.0
+			_feedback_active.expires = _feedback_clock + (2.8 if _feedback_active.warning else QUEUE_LIFETIME)
 		return
 	if interaction_result:
 		_feedback_queue = _feedback_queue.filter(func(entry: Dictionary) -> bool: return not entry.get("interaction_result", false) and entry.text != message)
 	else:
 		for pending in _feedback_queue:
 			if pending.text == message: return
-	var entry := {"text":message,"priority":priority,"source":source,"remaining":message_duration(message),
-		"expires":_feedback_clock+(2.8 if priority >= 80 else 18.0), "interaction_result":interaction_result}
+	var duration := message_duration(message)
+	if warning or pickup or message.contains(" · 已探索 "): duration = 2.5
+	var entry := {"text":message,"priority":priority,"source":source,"remaining":duration,
+		"expires":_feedback_clock+(2.8 if warning else QUEUE_LIFETIME), "warning":warning, "interaction_result":interaction_result}
 	if _feedback_active.is_empty():
 		_begin_feedback(entry)
 	elif priority > int(_feedback_active.priority) or priority >= 80 or (interaction_result and _feedback_active.get("interaction_result", false)):
 		# Resume ordinary messages after a warning; never replay an old telegraph.
-		if int(_feedback_active.priority) < 80 and _message_remaining > 0.0 and not (interaction_result and _feedback_active.get("interaction_result", false)):
-			_feedback_active.remaining = _message_remaining
+		if not _feedback_active.warning and _message_remaining > 0.0 and not (interaction_result and _feedback_active.get("interaction_result", false)):
+			_feedback_active.remaining = maxf(_message_remaining, 2.0)
+			_feedback_active.expires = _feedback_clock + QUEUE_LIFETIME
 			_feedback_queue.push_front(_feedback_active)
 		_begin_feedback(entry)
 	else:
@@ -412,7 +420,8 @@ func _advance_feedback(delta: float) -> void:
 	_feedback_clock += delta
 	if not _feedback_active.is_empty():
 		if (feedback_panel.is_visible_in_tree() and hint_dock.current == feedback_panel) or (is_instance_valid(hint_dock.bubbles) and hint_dock.bubbles.feedback_visible): _message_remaining = maxf(0.0,_message_remaining-delta)
-		if _feedback_clock >= float(_feedback_active.expires) or _message_remaining <= 0.0:
+		# 普通提示从实际显示时才开始读秒。已过期的战斗预警不应在战后重现。
+		if (_feedback_active.warning and _feedback_clock >= float(_feedback_active.expires)) or _message_remaining <= 0.0:
 			_feedback_active.clear()
 	_feedback_queue = _feedback_queue.filter(func(entry: Dictionary) -> bool: return float(entry.expires) > _feedback_clock)
 	if _feedback_active.is_empty() and not _feedback_queue.is_empty():

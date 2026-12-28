@@ -54,6 +54,8 @@ func run() -> void:
 	var after_prologue := ui_geometry(host)
 	await create_timer(.7).timeout
 	check(not is_instance_valid(opening),"black veil finishes fading in and is released")
+	var lesson := host.get_node("RunBindings/TutorialController")
+	check(lesson._lesson == "move" and host._hud.get_node("%TutorialPrompt").is_visible_in_tree(), "first playable frame after the veil has a movement cue")
 	check(host.get_node("MenuNavigation").progress.has_played(&"level1"),"first real entry records actual play history")
 	# Compare with the same native run entered through the pre-existing route.
 	ACTORS.start_pending = true
@@ -84,6 +86,6 @@ func run() -> void:
 	viewport_ref = null
 	current_scene.queue_free()
 	await frames(4)
-	root.get_node("MusicManager").stop_music()
+	await root.get_node("MusicManager").stop_music_and_drain()
 	print("PROLOGUE_ENTRY_RESULT %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)

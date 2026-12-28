@@ -44,6 +44,8 @@ func run() -> void:
 		await go(Vector3(0, 0.05, -45))
 		check(lines == [presentation.CHALLENGE], role + " hears the entry challenge once")
 		check(presentation.subtitle.size.x <= 490.0 and presentation.subtitle.get_theme_font_size("font_size") == 17, "Boss subtitle matches the compact traveler speech size")
+		var box: Rect2 = presentation.subtitle.get_global_rect()
+		check(box.size.y <= 100 and box.end.y < host._hud.hotbar.get_global_rect().position.y, "守门者首句已按实际行高收紧，物品栏完整可见")
 		presentation._challenge()
 		check(lines.size() == 1, "repeated encounter signals do not repeat the challenge")
 		var boss: CharacterBody3D = host._boss

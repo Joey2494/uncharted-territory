@@ -1,5 +1,6 @@
 extends CanvasLayer
 const Keys = preload("res://scripts/integration/game_controls.gd")
+const DialKeys = preload("res://scenes/ui/dial_keys.gd")
 ## 同一金属工作台，三种不同的操作。面板只调整草稿，确认通过才提交给房间。
 
 const FONT = preload("res://scenes/ui/dungeon_font.tres")
@@ -19,6 +20,8 @@ var accepted: Callable
 var desk: Control
 var hint: Label
 var adjusters: Array[Button] = []
+var selected := 0
+var slider: HSlider
 var pointer := 0.0
 var failed := -1
 var flicker := 0.0
@@ -74,6 +77,8 @@ func open(mode: String, done: Callable, journal: Node = null) -> void:
 		desk.remove_child(child)
 		child.queue_free()
 	adjusters.clear()
+	slider = null
+	selected = 0
 	kind = mode
 	accepted = done
 	failed = -1
@@ -111,12 +116,13 @@ func open(mode: String, done: Callable, journal: Node = null) -> void:
 			if story: story.note("cave_ledger","矿难后第九天 · 星煤末班出库总账",LEDGER)
 			submit = "核准调度单"
 			_label(Vector2(55,185),Vector2(247,32),"矿车配重")
-			var slider := HSlider.new()
+			slider = HSlider.new()
 			slider.max_value = 30
 			slider.step = 1
 			slider.tick_count = 16
 			slider.value = settings[0]
 			slider.value_changed.connect(func(n: float) -> void:
+				selected = 0
 				settings[0] = int(n)
 				_changed())
 			slider.position = Vector2(58,296)
@@ -128,13 +134,23 @@ func open(mode: String, done: Callable, journal: Node = null) -> void:
 	_label(Vector2(10,10),Vector2(454 if story else 582,42),title,22)
 	if story: _button(Vector2(462,11),Vector2(123,39),"手记   " + Keys.key("open_journal"),_read_notes)
 	_label(Vector2(10,60),Vector2(582,84 if kind != "circuit" else 34),intro,16)
-	hint = _label(Vector2(10,367),Vector2(582,48),"",16)
+	hint = _label(Vector2(10,365),Vector2(582,26),"",16)
 	hint.add_theme_color_override("font_color",FAIL)
+	var instructions := DialKeys.HELP
+	if kind == "circuit": instructions = "← → 选残片    ↑ ↓ 或 + / - 旋转    Enter 试通电"
+	if kind == "weight": instructions = "← → 选配重或供燃阀    ↑ ↓ 或 + / - 调整    Enter 核准"
+	_label(Vector2(10,391),Vector2(582,24),instructions,15).add_theme_color_override("font_color",LIT)
 	_button(Vector2(94,422),Vector2(186,46),"暂离    Esc",close)
 	_button(Vector2(322,422),Vector2(186,46),submit,check)
 	desk.queue_redraw()
 
 func _turn(i: int, delta: int) -> void:
+	selected = i
+	if kind == "weight" and i == 0:
+		# 配重有物理行程限制，沿用拖动滑轨时的 0 至 30 吨边界。
+		slider.value += delta
+		desk.queue_redraw()
+		return
 	settings[i] = wrapi(settings[i]+delta,0,{"circuit":4,"weight":16,"lock":10}[kind])
 	_changed()
 
@@ -164,6 +180,7 @@ func check() -> void:
 			hint.text = "断路  ·  火花处的接头错位，再转动铜边残片。"
 			break
 	if failed >= 0:
+		selected = failed
 		flicker = 0.75
 		desk.queue_redraw()
 		return
@@ -184,9 +201,25 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if not event.is_echo(): _read_notes()
 		return
-	if event.is_action_pressed("pause"):
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+		return
+	var key := DialKeys.read(event, kind == "lock")
+	if key == KEY_NONE: return
+	get_viewport().set_input_as_handled()
+	if event.is_echo() and key not in [KEY_UP,KEY_DOWN]: return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus and desk.is_ancestor_of(focus): focus.release_focus()
+	match key:
+		KEY_LEFT, KEY_RIGHT:
+			selected = posmod(selected + (1 if key == KEY_RIGHT else -1), settings.size())
+			desk.queue_redraw()
+		KEY_UP, KEY_DOWN: _turn(selected, 1 if key == KEY_UP else -1)
+		KEY_ENTER: check()
+		_:
+			_turn(selected, key - KEY_0 - int(settings[selected]))
+			selected = mini(selected + 1, settings.size() - 1)
 
 func _process(delta: float) -> void:
 	if visible and flicker > 0:
@@ -212,6 +245,7 @@ func _illustrate() -> void:
 				if i == failed: pos.x += sin(flicker*65)*flicker*6
 				desk.draw_rect(Rect2(pos-Vector2(43,35),Vector2(86,70)),FAIL if i == failed else COPPER)
 				desk.draw_rect(Rect2(pos-Vector2(39,30),Vector2(78,60)),Color("412c24"))
+				if i == selected: desk.draw_rect(Rect2(pos-Vector2(48,39),Vector2(96,78)),LIT,false,2)
 				_print(pos+Vector2(0,14),str(settings[i]),39,PAPER)
 		"weight":
 			var hub := Vector2(442,274)
@@ -224,6 +258,8 @@ func _illustrate() -> void:
 			desk.draw_circle(hub+marker*34,5.2,LIT)
 			_print(hub+Vector2(0,9),"%d 日"%settings[1],21,PAPER)
 			_print(Vector2(176,266),"%d 吨"%settings[0],28,LIT)
+			if selected == 0: desk.draw_rect(Rect2(49,225,254,113),LIT,false,2)
+			else: desk.draw_arc(hub,50,0,TAU,64,LIT,2,true)
 			var needle := Vector2(296,205)
 			desk.draw_arc(needle,44,-2.4,-0.74,16,COPPER,3)
 			desk.draw_line(needle,needle+Vector2.UP.rotated(pointer if failed >= 0 else 0)*42,PAPER,4)
@@ -238,6 +274,7 @@ func _illustrate() -> void:
 				var turns: int = settings[index] if index >= 0 else 0
 				var outline := COPPER if index >= 0 else Color("43545c")
 				desk.draw_rect(Rect2(loc-Vector2(38,38),Vector2(76,76)),outline,false,3)
+				if index == selected: desk.draw_rect(Rect2(loc-Vector2(41,41),Vector2(82,82)),LIT,false,2)
 				for port in PORTS[i]:
 					var end := loc+Vector2.UP.rotated((port+turns)*PI/2)*43
 					desk.draw_line(loc,end,LIT if index >= 0 or i == 2 else Color("62747d"),6)

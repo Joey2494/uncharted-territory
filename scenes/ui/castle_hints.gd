@@ -3,9 +3,9 @@ extends Control
 signal hint_shown(kind: String, key: String)
 const NEAR := 5.8
 const LEAVE := 7.2
-const PUZZLE_SECONDS := 5.0
-const SUPPLY_SECONDS := 3.5
-const GUIDE_BRIEF_SECONDS := 3.2
+const PUZZLE_SECONDS := 8.0
+const SUPPLY_SECONDS := 5.5
+const GUIDE_BRIEF_SECONDS := 5.5
 const SUPPLY_GROUPS := {"entrance":["EntrancePotion"],"west":["SupplyPotion","AttackRune"]}
 @onready var host: Node = get_node("../../..")
 @onready var world: Node3D = host.get_node("DungeonTest")

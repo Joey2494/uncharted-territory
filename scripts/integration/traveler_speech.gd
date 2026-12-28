@@ -1,6 +1,5 @@
-extends Label
+extends "res://scenes/ui/story_subtitle.gd"
 ## 独白只显示为字幕，不接管输入。暂停、战斗和换场时收起。
-const FONT := preload("res://scenes/ui/hand_paper_font.tres")
 
 var story: Node
 var spoken := {}
@@ -13,36 +12,8 @@ var _expiry := 0.0
 
 func setup(owner_story: Node) -> void:
 	story = owner_story
-	name = "TravelerSubtitle"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	clip_text = true
-	add_theme_font_override("font", FONT)
-	add_theme_font_size_override("font_size", 17)
-	add_theme_color_override("font_color", Color("#fff6de"))
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.06, 0.055, 0.05, 0.9)
-	backing.set_corner_radius_all(5)
-	backing.content_margin_left = 12
-	backing.content_margin_right = 12
-	backing.content_margin_top = 5
-	backing.content_margin_bottom = 5
-	add_theme_stylebox_override("normal", backing)
-	story.host._hud.add_child(self)
-	get_parent().resized.connect(_place)
-	_place()
-	hide()
-
-func _place() -> void:
-	var extent: Vector2 = get_parent().size
-	var width := minf(490.0, extent.x * 0.66)
-	var font := get_theme_font("font")
-	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width - 24, get_theme_font_size("font_size"))
-	size = Vector2(width, ceilf(measured.y) + 14)
-	position = Vector2((extent.x - width) * 0.5, extent.y * 0.73 - size.y * 0.5)
+	mount(story.host._hud, "TravelerSubtitle", Color("#fff6de"))
 
 func offer(id: String, line: String) -> void:
 	if id in spoken or line.is_empty() or _next_id == id: return
@@ -74,10 +45,8 @@ func _process(delta: float) -> void:
 	_next_id = ""
 	var full_name: String = story.host.CHARACTERS.definition(story.host._player.character_id).name
 	var speaker := full_name.get_slice(" · ", 1) if " · " in full_name else full_name
-	text = "%s　·　自语\n%s" % [speaker, _next_line]
+	set_line("%s　·　自语\n%s" % [speaker, _next_line])
 	show()
-	_place()
-	_place.call_deferred()
 	_remaining = clampf(1.5 + _next_line.length() * 0.22, 4.0, 9.0)
 
 func _finish() -> void:

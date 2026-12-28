@@ -200,8 +200,9 @@ func run() -> void:
 	check(not puzzles.ledger_open and "熬过的年头" in puzzles.status, "照抄年份得到批注")
 	puzzles.operate(&"close")
 	check(puzzles.interact(&"p_ledger") and puzzles.years == [1,2,4,0], "错误读数保留")
-	for i in 4: puzzles.operate(&"digit",i,[8,7,5,9][i]-puzzles.years[i])
-	puzzles.operate(&"submit")
+	for code in [KEY_8,KEY_KP_7,KEY_5,KEY_KP_9]: await key(code)
+	check(puzzles.years == [8,7,5,9], "账本接受两组数字键并依次移至下一位")
+	await key(KEY_KP_ENTER)
 	puzzles.operate(&"close")
 	check(puzzles.ledger_open and not puzzles.mirror_read,"按年数求差，打开旧镜室")
 	for id in [&"p_alpha", &"p_beta", &"p_tablet"]:

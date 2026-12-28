@@ -157,8 +157,12 @@ func interface_checks() -> void:
 	var hud: Control = host._hud
 	var guidance := host.get_node("QuestGuidance")
 	var panel: Control = hud.get_node("LevelObjective")
+	var previous_duration := 0.0
 	for length in range(4,104,5):
-		check(is_equal_approx(hud.message_duration("例".repeat(length)),clampf(length*0.12,2.5,8.0)),"message duration")
+		var duration: float = hud.message_duration("例".repeat(length))
+		check(duration >= previous_duration and duration >= 5.5 and duration <= 12.0,"longer hints never receive less reading time")
+		previous_duration = duration
+	check(hud.message_duration("例".repeat(40)) > hud.message_duration("短提示"), "longer copy receives extra time")
 	check(is_equal_approx(panel.scale.x,panel._layout_scale*1.15),"task pulse respects viewport scale")
 	guidance._messages.clear()
 	guidance._aux_time = 0.0
@@ -169,15 +173,21 @@ func interface_checks() -> void:
 		guidance._process(0)
 		check(guidance._aux.visible and not guidance._aux.text.is_empty() and guidance._aux.text != previous_hint,"tiered hints %d" % t)
 		previous_hint = guidance._aux.text
-		guidance._process(8.1)
+		guidance._process(12.1)
 	guidance.notify("新的线索",false)
 	guidance.notify("下一条提示",false)
 	guidance.notify("下一条提示",false)
 	check(guidance._aux.text == "新的线索" and guidance._messages.size()==1,"queue & merge")
 	guidance._process(2.6)
+	check(guidance._aux.text == "新的线索" and guidance._aux.visible, "短线索不在旧时限到点后立即消失")
+	guidance._process(guidance._aux_time+0.1)
 	check(guidance._aux.text == "下一条提示","next message")
+	guidance._process(1.5)
+	var unread: float = guidance._aux_time
 	guidance.notify("借影还击",false,true)
-	check(guidance._aux.text == "借影还击","warnings preempt ordinary feedback")
+	check(guidance._aux.text == "借影还击" and is_equal_approx(guidance._aux_time,2.5),"warnings preempt ordinary feedback without lingering")
+	guidance._process(2.6)
+	check(guidance._aux.text == "下一条提示" and is_equal_approx(guidance._aux_time,unread), "预警结束后接着显示未读完的提示")
 	panel._set_history_expanded(true)
 	await frames(3)
 	check(guidance._history.get_child(0).text.contains("分出") and guidance._branch_rows[0].detail.text.contains("完成后回到"),"branch history")

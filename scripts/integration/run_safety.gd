@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Room entry grants a brief grace period without obscuring play or stopping movement.
 ## Checkpoint retries keep this run. Full restarts and card revivals are separate actions.
 const GRACE := 0.8
+const TIP_SECONDS := 8.0
 const STOPS := {1:"ABCH", 2:"ABCD", 3:"ABDI", 4:"ACEH", 5:"ABDN", 6:"AHCI", 7:"AFCG"}
 const CASTLE := {"EntranceHall":"A","Crossroads":"B","DutyRoom":"C","BossArena":"D","ExitChamber":"E","SupplyChamber":"F","HiddenRewardRoom":"G","CourtPassage":"H"}
 const MINES := {"l2_arrival":"A","l2_hub":"B","l2_relay":"C","l2_antechamber":"D","l2_boss":"E","l2_exit":"F","l2_archive":"G","l2_vault":"H"}
@@ -18,6 +19,7 @@ var _frozen := {}
 var _pending := ""
 var _was_fighting := false
 var _lessons: Array[String] = []
+var _tip_time := 0.0
 var _seen := {}
 var _gold := 0
 var _prompt := Label.new()
@@ -30,19 +32,17 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	layer = 8
 	process_physics_priority = -90
-	for label in [_prompt,_location]:
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_color_override("font_color",Color("ffe4a6"))
-		label.add_theme_color_override("font_outline_color",Color.BLACK)
-		label.add_theme_constant_override("outline_size",6)
-		label.add_theme_font_size_override("font_size",20 if label == _prompt else 16)
-		add_child(label)
-		label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		label.offset_left = -310
-		label.offset_right = 310
-		label.offset_top = 176 if label == _prompt else 8
-		label.hide()
+	add_child(_prompt)
+	_prompt.hide()
+	if host.level_id == 1: host._hud.hint_dock.bind_route_tip(_prompt)
+	add_child(_location)
+	_location.hide()
+	_location.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_location.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_location.add_theme_color_override("font_color",Color("ffe4a6"))
+	_location.add_theme_color_override("font_outline_color",Color.BLACK)
+	_location.add_theme_constant_override("outline_size",6)
+	_location.add_theme_font_size_override("font_size",16)
 	_location.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_location.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_location.minimum_size_changed.connect(_fit_location_height,CONNECT_DEFERRED)
@@ -157,31 +157,36 @@ func _freeze(enemy: Node) -> void:
 	enemy.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	enemy.process_mode = PROCESS_MODE_DISABLED
 
-func _input(event: InputEvent) -> void:
-	if not _lessons.is_empty() and Keys.pressed(event,_lessons.front()):
-		acknowledge(_lessons.front())
-
+# 地图、手记和商店成功打开后各自确认。被其他面板拦下的按键不能跳过提示。
 func acknowledge(action: String) -> void:
 	if action in _lessons:
+		if action == _lessons.front():
+			_tip_time = 0.0
+			_prompt.text = ""
+			_prompt.hide()
 		_lessons.erase(action)
-		_prompt.hide()
 
 func _teach(action: String) -> void:
 	if action not in _seen:
 		_lessons.append(action)
 		_seen[action] = true
 
-func _lessons_tick() -> void:
+func _lessons_tick(delta: float) -> void:
 	var pages: Dictionary = host._story.evidence
 	if pages.has("watch_badge") and world.get_node("RoomProgress").is_complete(&"l1_badge"): _teach("open_map")
 	if world.watch.reached and pages.get("courtyard",{}).get("read",false): _teach("open_journal")
 	if host._items.gold > _gold: _teach("open_shop")
 	_gold = host._items.gold
 	if _lessons.is_empty(): return
+	# 不强迫玩家先去商店才能看到地图和手记说明。只轮播屏幕上实际读到的提示。
+	if _lessons.size() > 1 and _prompt.is_visible_in_tree():
+		_tip_time += delta
+		if _tip_time >= TIP_SECONDS:
+			_lessons.append(_lessons.pop_front())
+			_tip_time = 0.0
 	var action: String = _lessons.front()
-	var copy := {"open_map":"按 %s 查看地图，菱形标记下一处目标。","open_journal":"线索会自动记进手记，按 %s 回看。","open_shop":"按 %s 打开商店，用金币购买补给。"}
+	var copy := {"open_map":"按 %s 查看地图上的菱形目标。","open_journal":"按 %s 回看手记中的线索。","open_shop":"按 %s 打开商店购买补给。"}
 	_prompt.text = copy[action] % Keys.key(action)
-	_prompt.show()
 
 func _physics_process(delta: float) -> void:
 	var playing: bool = host.get_run_state() == host.RunState.PLAYING
@@ -200,7 +205,7 @@ func _physics_process(delta: float) -> void:
 			_frozen.clear()
 			player.remove_meta("arrival_protection")
 		else: return
-	if host.level_id == 1: _lessons_tick()
+	if host.level_id == 1: _lessons_tick(delta)
 	# 同一房间的休整间共用一个存档位，只有真正走入安全区才移动重试点。
 	if host.level_id == 4 and world.current_room == "" and not is_combat() and not host._story.has_pending_battle_page():
 		_location.text = room_label
