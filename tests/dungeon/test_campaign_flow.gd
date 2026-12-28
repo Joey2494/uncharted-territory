@@ -336,13 +336,18 @@ func watch_order(host: Node, mistake: bool, replay := false) -> void:
 	await process_frame
 	desk.check()
 	check(desk.failed == 0 and desk.visible,"铜轮指示第一处错误")
+	var input = preload("res://tests/dungeon/battle_reader_check.gd")
+	for code in [KEY_UP,KEY_RIGHT,KEY_KP_SUBTRACT]: input.press(self,code)
+	check(desk.settings == [1,9,0], "方向键选位并用小键盘减号回绕")
 	await journal_roundtrip(host,desk,"watch_seal")
+	for code in [KEY_PLUS,KEY_LEFT,KEY_DOWN]: input.press(self,code)
+	check(desk.settings == [0,0,0], "合上手记保留选位，主键盘加号和方向键可恢复原值")
 	for i in 3:
 		if i>0:
 			desk.check()
 			check(desk.failed==i and desk.visible and not watch.penalty,"铜锁标明第 %d 轮错误且不刷怪"%(i+1))
 		for n in [6,1,3][i]: desk.adjusters[i].pressed.emit()
-	desk.check()
+	input.press(self,KEY_ENTER)
 	await create_timer(1.10).timeout
 	check(world.get_node("Gates/OrderGate").is_open() and not watch.named,"缺收令人仍可通过北门")
 	check(watch.seal.get_node("IronLid").rotation.x < -1,"正确拨锁后铁匣打开")
@@ -360,9 +365,8 @@ func reconnect(host: Node) -> void:
 	await journal_roundtrip(host,desk,"battle_2_l2_relay")
 	desk.check()
 	check(desk.failed==0 and not world.relay_activated,"断路给出断点且不通电")
-	for i in 3:
-		for n in [1,1,2][i]: desk._turn(i,1)
-	desk.check()
+	for code in [KEY_UP,KEY_RIGHT,KEY_UP,KEY_RIGHT,KEY_UP,KEY_UP,KEY_KP_ENTER]:
+		preload("res://tests/dungeon/battle_reader_check.gd").press(self,code)
 	check(world.relay_activated and not paused,"试通电成功同时恢复游戏")
 
 func assay(host: Node) -> void:
@@ -389,10 +393,11 @@ func ticket_and_switch(host: Node) -> void:
 		desk.check()
 		check(desk.failed==0 and desk.pointer>0 and not run.ticket,"配重偏重")
 		await journal_roundtrip(host,desk,"cave_ledger")
-		slider[0].value = 14
+		preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_MINUS)
+		check(slider[0].value == 14 and desk.settings[0] == 14, "键盘与配重滑轨同步")
 	desk.check()
 	check(desk.failed==1 and not run.ticket,"吨数正确、日期不符不给调度单")
-	for i in 7: desk._turn(1,1)
+	for i in 7: preload("res://tests/dungeon/battle_reader_check.gd").press(self,KEY_KP_ADD)
 	desk.check()
 	await create_timer(1.2).timeout
 	check(run.ticket and world.get_node("Gates/Transfer").is_open() and not world.get_node("Gates/AntechamberNorth").is_open(), "持票开 H 到 D，仍须扳岔")

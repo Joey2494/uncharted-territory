@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## 观测台共用的近景读片面板。方向键与 Enter 操作按钮，手记键可临时对照本关记录。
 const Keys = preload("res://scripts/integration/game_controls.gd")
+const DialKeys = preload("res://scenes/ui/dial_keys.gd")
 const FONT := preload("res://scenes/ui/dungeon_font.tres")
 const GOLD := Color("#e3bc80")
 const PAPER := Color("#eee7d6")
@@ -17,6 +18,8 @@ var line := Label.new()
 var art := Control.new()
 var actions := VBoxContainer.new()
 var first_button: Button
+var _digit_buttons: Array[Button] = []
+var _selected := 0
 var rails: Array[HSlider] = []
 var rail_labels: Array[Label] = []
 var undo_button: Button
@@ -81,6 +84,7 @@ func _label(parent: Control, widget: Label, pixels: int, tint: Color) -> void:
 
 func present() -> void:
 	journal_button.visible = instrument.story != null
+	_selected = 0
 	shade.show()
 	refresh()
 	if first_button: first_button.grab_focus()
@@ -104,6 +108,33 @@ func _input(event: InputEvent) -> void:
 		else:
 			instrument.operate(&"close")
 		get_viewport().set_input_as_handled()
+		return
+	if not _digit_buttons.is_empty(): _dial_input(event)
+
+func _dial_input(event: InputEvent) -> void:
+	var key := DialKeys.read(event)
+	if key == KEY_NONE: return
+	var focus := get_viewport().gui_get_focus_owner()
+	# Tab 切到叠片夹、提示或手记时，仍由原按钮接收方向键和回车。
+	if focus is Button and not focus.has_meta("digit") and key in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ENTER]:
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_echo() and key not in [KEY_UP, KEY_DOWN]: return
+	var index := _selected
+	match key:
+		KEY_LEFT, KEY_RIGHT:
+			index = posmod(index + (1 if key == KEY_RIGHT else -1), _digit_buttons.size())
+		KEY_UP, KEY_DOWN:
+			instrument.operate(&"digit", index, 1 if key == KEY_UP else -1)
+		KEY_ENTER:
+			instrument.operate(&"submit")
+			return
+		_:
+			var values: Array = instrument.digits if instrument.display == &"p_safe" else instrument.years
+			instrument.operate(&"digit", index, key - KEY_0 - int(values[index]))
+			index = mini(index + 1, _digit_buttons.size() - 1)
+	# operate 会重建按钮，焦点要放回新控件。
+	_digit_buttons[index].grab_focus()
 
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -127,6 +158,12 @@ func _button(row: HBoxContainer, label: String, action: StringName, index := 0, 
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 34
 	row.add_child(button)
+	if action == &"digit":
+		if delta == 1: _digit_buttons.append(button)
+		button.set_meta("digit", index)
+		button.focus_entered.connect(func():
+			_selected = index
+			art.queue_redraw())
 	button.pressed.connect(func(): instrument.operate(action,index,delta))
 	if first_button == null: first_button = button
 	return button
@@ -138,6 +175,7 @@ func refresh() -> void:
 		actions.remove_child(child)
 		child.queue_free()
 	first_button = null
+	_digit_buttons.clear()
 	rails.clear()
 	rail_labels.clear()
 	undo_button = null
@@ -225,6 +263,8 @@ func refresh() -> void:
 			note.text = "值班表写了四个人。晨班甲，午班乙，暮班丙，夜班丁。"
 			line.text = "黎：「原来你们连我也洗出来了。这张值班照，终于能把我们四个人一起留下了。」" if final_print else "镜外三个人，镜内一片暗。谁替他们按下快门？去夜班底片室看看。"
 			_button(_row(), "放回档案", &"close")
+	if not _digit_buttons.is_empty():
+		note.text += "\n" + DialKeys.HELP + "   Tab 切换"
 	art.queue_redraw()
 	if key != "":
 		for row in actions.get_children():
@@ -371,7 +411,8 @@ func _draw_art() -> void:
 			for i in 4:
 				var at := Vector2(size.x * (0.20 + 0.18 * i + (0.06 if i > 1 else 0.0)), size.y * 0.5)
 				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), Color("#25343a"))
-				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), TEAL if instrument.ledger_open else FRAME,false,2)
+				var selected: bool = not instrument.ledger_open and i == _selected
+				art.draw_rect(Rect2(at-Vector2(38,48),Vector2(76,96)), GOLD if selected else (TEAL if instrument.ledger_open else FRAME),false,3 if selected else 2)
 				_text(str(instrument.years[i]), at + Vector2(-15,19), 49, PAPER)
 				if i%2 == 0:
 					_text("失联至今" if i == 0 else "铺轨至今", at + Vector2(8,-60),19,GOLD)
@@ -383,7 +424,7 @@ func _draw_art() -> void:
 			for i in 3:
 				var center := Vector2(size.x*(i+1)/4, size.y/2)
 				art.draw_rect(Rect2(center-Vector2(44,66),Vector2(88,132)),Color("#1d3036"))
-				art.draw_rect(Rect2(center-Vector2(44,66),Vector2(88,132)),FRAME,false,1)
+				art.draw_rect(Rect2(center-Vector2(44,66),Vector2(88,132)),GOLD if i == _selected else FRAME,false,3 if i == _selected else 1)
 				_text(instrument.HANDOVERS[i],center+Vector2(-30,-37),20,GOLD)
 				_text(str(instrument.digits[i]),center+Vector2(-17,39),60,PAPER)
 		_:

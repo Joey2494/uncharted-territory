@@ -18,13 +18,14 @@ func key(code: Key, echo: bool = false) -> void:
 
 func run() -> void:
 	var profile = preload("res://scripts/integration/player_profile.gd")
-	profile.override_path = "res://.godot/swap_room_profile.cfg"
-	if FileAccess.file_exists(profile.override_path): DirAccess.remove_absolute(profile.override_path)
+	# A shared .bak restores completed lessons on the second run.
+	var prefix := "user://swap-room-%d-%d-" % [OS.get_process_id(),Time.get_ticks_usec()]
+	profile.override_path = prefix + "profile.cfg"
 	profile.ensure_loaded()
 	profile.set_coins(150)
 	profile.unlock_character("iron")
 	profile.set_selected_character("iron")
-	preload("res://scripts/integration/campaign_progress.gd").override_path = "res://.godot/swap_room_campaign.cfg"
+	preload("res://scripts/integration/campaign_progress.gd").override_path = prefix + "campaign.cfg"
 	preload("res://scenes/player/character_catalog.gd").selected_id = "iron"
 	change_scene_to_file("res://Main.tscn")
 	await frames()
@@ -79,6 +80,12 @@ func run() -> void:
 	ability.cancel()
 	var tutorial := main.get_node("RunBindings/TutorialController")
 	check(player.hp == player.max_hp, "guidance must not cause damage")
+	# Teleporting into pickup range alone does not complete the opening movement cue.
+	Input.action_press("move_forward")
+	await frames(8)
+	Input.action_release("move_forward")
+	await frames()
+	check("move" in tutorial.completed, "walking completes the opening movement cue")
 	player.global_position = world.get_node("EntrancePotion").global_position + Vector3(0, 0, 0.6)
 	await frames()
 	check(inventory.try_interact_nearest(), "opening potion can be picked up with real interaction")

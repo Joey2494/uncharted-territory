@@ -6,11 +6,11 @@ const CHALLENGE := "门后的人还没撤。没有命令，谁也不许过。"
 const DEFEAT := "命令……现在到了。"
 const IRON_RELEASE := "教官。你可以交岗了。"
 const IRON_REPLY := "……还是你啊。总算等到你回来了。"
-const FONT := preload("res://scenes/ui/hand_paper_font.tres")
+const Subtitle = preload("res://scenes/ui/story_subtitle.gd")
 var story: Node
 var host: Node
 var boss: CharacterBody3D
-var subtitle: Label
+var subtitle: Subtitle
 var _queue: Array[Dictionary] = []
 var _remaining := 0.0
 var _challenged := false
@@ -24,25 +24,8 @@ func bind(controller: Node) -> void:
 	boss.died.connect(_on_defeated)
 	for encounter: Node in story.world._encounters:
 		encounter.battle_started.connect(_on_room_started)
-	subtitle = Label.new()
-	subtitle.name = "GatekeeperSubtitle"
-	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle.add_theme_font_override("font", FONT)
-	subtitle.add_theme_font_size_override("font_size", 17)
-	subtitle.add_theme_color_override("font_color", Color("fff2cf"))
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color(0.06, 0.055, 0.05, 0.9)
-	background.set_corner_radius_all(5)
-	background.content_margin_left = 12
-	background.content_margin_right = 12
-	background.content_margin_top = 5
-	background.content_margin_bottom = 5
-	subtitle.add_theme_stylebox_override("normal", background)
-	host._hud.add_child(subtitle)
-	host._hud.resized.connect(_place_subtitle)
-	subtitle.hide()
+	subtitle = Subtitle.new()
+	subtitle.mount(host._hud, "GatekeeperSubtitle")
 
 func _on_room_started(id: StringName) -> void:
 	if id == &"l1_boss":
@@ -78,18 +61,8 @@ func _start_next_line() -> void:
 	story.speech.silence()
 	var entry: Dictionary = _queue.pop_front()
 	_remaining = entry.duration
-	subtitle.text = "%s\n%s" % [entry.speaker, entry.line]
-	_place_subtitle()
+	subtitle.set_line("%s\n%s" % [entry.speaker, entry.line])
 	line_started.emit(entry.speaker, entry.line)
-
-func _place_subtitle() -> void:
-	if not is_instance_valid(subtitle):
-		return
-	var extent: Vector2 = host._hud.size
-	var width := minf(490.0, extent.x * 0.66)
-	var height := FONT.get_multiline_string_size(subtitle.text, HORIZONTAL_ALIGNMENT_CENTER, width - 24.0, 17).y + 14.0
-	subtitle.size = Vector2(width, height)
-	subtitle.position = Vector2((extent.x - width) * 0.5, extent.y * 0.73 - height * 0.5)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(host) or not is_instance_valid(subtitle):

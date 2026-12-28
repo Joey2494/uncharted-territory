@@ -72,7 +72,7 @@ func _ready() -> void:
 	# Formal campaigns and character purchases share the saved wallet.
 	if not practice_run: _items.bind_shared_wallet()
 	var story_copy = preload("res://scripts/integration/expedition_text.gd")
-	_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = story_copy.ARRIVALS[level_id - 1]
+	_start_screen.get_node("Center/Card/Padding/Content/Tagline").text = story_copy.MENU_LINES[level_id - 1]
 	var descriptions := [
 		"太阳坠落后，王国用圣灯照亮了千年。百年前灯灭了，如今余烬镇的最后一座灯塔也快烧尽。你带着火种，从旧王城出发。",
 		"第二关 · 深矿\n修复矿轨，击败灾厄巨蝎，取回最后一车星煤。",

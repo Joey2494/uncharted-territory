@@ -2,8 +2,8 @@ extends Node
 ## Contextual guidance records successful actions, never changes gameplay resources.
 const Profile = preload("res://scripts/integration/player_profile.gd")
 const STEPS = ["move", "interact", "attack", "spell", "dodge", "heal", "rune", "skill", "explore", "puzzle", "combat", "map", "journal"]
-const MIN_READ := 2.6
-const GAP := 8.0
+const MIN_READ := 6.5
+const GAP := 0.9
 const STALL := 12.0
 const CORE = ["move", "interact", "attack", "dodge", "spell", "skill", "explore"]
 @onready var bindings = get_parent()
@@ -33,6 +33,7 @@ var _quiet := 0.0
 var _shown: Dictionary = {}
 var _visual: Control
 var _had_combat := false
+var _shown_this_fight := {}
 var _repeat: Dictionary = {}
 var _skipped := false
 
@@ -85,66 +86,77 @@ func _physics_process(delta: float) -> void:
 	if walking: observe("move")
 	_idle = 0.0 if walking else _idle+delta
 	var fighting: bool = items.in_combat()
-	if _had_combat and not fighting: _gap = maxf(_gap, GAP)
+	# 切换到战斗时立即介绍攻击和闪避，非战斗教学留到安全时继续。
+	if _had_combat != fighting:
+		_gap = 0.0
+		_shown_this_fight.clear()
+		# 重新选择此时最需要的动作，避免把脱战后的教学带到下一场战斗。
+		if not _lesson.is_empty(): _clear()
 	_had_combat = fighting
 	_combat_seen = _combat_seen or fighting
 	_quiet = 0.0 if fighting or hud.has_feedback_message() or not hud._nearby_prompt.is_empty() else _quiet+delta
-	if hud.has_feedback_message() or not hud._nearby_prompt.is_empty():
-		_clear()
-		_gap = maxf(_gap, GAP)
-		return
 	_gap = maxf(0.0, _gap-delta)
+	# 新玩家可能先绕房间，再走到第一个物件旁。此时重新给出 E，直到交互成功或走开。
+	if not fighting and "move" in completed and "interact" not in completed and not hud._nearby_prompt.is_empty():
+		if _lesson != "interact":
+			_clear()
+			_lesson = "interact"
+			_gap = 0.0
 	if not _lesson.is_empty():
 		if _lesson in completed or not _relevant(_lesson):
 			_clear()
-			_gap = GAP
-		else:
+		elif hud.get_node("%TutorialPrompt").is_visible_in_tree():
+			# 避让、暂停或弹窗期间不计阅读时间。完整展示后才记为看过。
 			_read_time += delta
-			if _read_time >= MIN_READ:
+			if _read_time >= MIN_READ and not _wait_for_action(_lesson):
+				_record_shown(_lesson)
 				_clear()
-				_idle = 0.0
 				_gap = GAP
 	if _lesson.is_empty() and _gap == 0.0:
-		var candidate := _candidate()
-		if not candidate.is_empty():
-			_lesson = candidate
-			_read_time = 0.0
-			_shown[candidate] = true
-			_repeat[candidate] = int(_repeat.get(candidate, 0))+1
-			if "seen:"+candidate not in completed:
-				completed.append("seen:"+candidate)
-				_dirty = true
-				_save()
+		_lesson = _candidate()
 	_show()
+
+func _wait_for_action(step: String) -> bool:
+	return step == "move" or (step == "interact" and not hud._nearby_prompt.is_empty())
+
+func _record_shown(step: String) -> void:
+	_shown[step] = true
+	if _had_combat: _shown_this_fight[step] = true
+	_idle = 0.0
+	_repeat[step] = int(_repeat.get(step, 0)) + 1
+	if "seen:" + step not in completed:
+		completed.append("seen:" + step)
+		_dirty = true
+		_save()
 
 func _candidate() -> String:
 	var fighting: bool = items.in_combat()
-	var steps: Array = ["attack", "dodge"] if fighting else ["move", "heal", "rune", "puzzle", "spell", "skill", "explore"]
+	var steps: Array = ["attack", "dodge", "skill"] if fighting else ["move", "interact", "puzzle", "heal", "dodge", "spell", "skill", "rune", "explore"]
 	for step: String in steps:
 		if step in completed or not _relevant(step): continue
-		if _shown.has(step):
-			# At most one text fallback after a longer, safe pause. No combat repeats.
-			if fighting or _idle < 20.0 or int(_repeat.get(step,0)) >= 2: continue
-		elif step == "move":
-			if _idle < 3.0: continue
-		elif not fighting and _idle < STALL:
-			continue
+		# 旧档有可能只记录了未实际显示的方向标记。未走动就继续显示移动键。
+		if not _wait_for_action(step) and _shown.has(step):
+			if int(_repeat.get(step,0)) >= 2: continue
+			if fighting:
+				if _shown_this_fight.has(step): continue
+			elif _idle < STALL: continue
 		return step
 	return ""
 
 func _relevant(step: String) -> bool:
 	match step:
-		"move": return true
-		"attack", "dodge", "combat": return items.in_combat()
+		"move": return not items.in_combat()
+		"attack", "combat": return items.in_combat()
+		"dodge": return items.in_combat() or _combat_seen
 		"spell": return _combat_seen and not items.in_combat()
-		"interact": return not hud._nearby_prompt.is_empty() and not items.in_combat()
+		"interact": return not items.in_combat() and ("move" in completed or not hud._nearby_prompt.is_empty())
 		"heal": return player.hp < player.max_hp and items.potion_count > 0 and not items.in_combat()
 		"rune": return not items.in_combat() and items.rune_count > 0
 		"skill":
-			if items.in_combat() or not _combat_seen: return false
+			if not _combat_seen: return false
 			var ability = player.get_node("CharacterAbility")
 			return ability.cooldown_remaining <= 0 and (player.character_id != "knight" or player.energy < player.max_energy)
-		"explore": return not items.in_combat() and _quiet >= STALL and not hud.has_feedback_message()
+		"explore": return not items.in_combat() and (_lesson == "explore" or _quiet >= STALL)
 		"puzzle":
 			var puzzle = host.get_node_or_null("DungeonTest/RunePuzzle")
 			if puzzle == null or puzzle.is_solved() or items.in_combat(): return false
@@ -160,8 +172,15 @@ func observe(step: String) -> void:
 	if step == "skill" and "skill:" + player.character_id not in completed:
 		completed.append("skill:" + player.character_id)
 	completed.append(step)
-	if step in ["map", "journal"] and "map" in completed and "journal" in completed and "explore" not in completed:
-		completed.append("explore")
+	if _lesson == step: _clear()
+	if step in ["map", "journal"]:
+		if "map" in completed and "journal" in completed and "explore" not in completed:
+			completed.append("explore")
+			if _lesson == "explore": _clear()
+		elif _lesson == "explore":
+			# 同一张卡片会从 M 切到 N，新的按键需要完整的阅读时间。
+			_read_time = 0.0
+			_visual.clear()
 	_update_index()
 	_dirty = true
 	_save()
@@ -199,9 +218,10 @@ func _show() -> void:
 		return
 	if not is_instance_valid(_visual): return
 	_visual.present(_lesson)
-	# The compact fallback is offered only in safety, after visible hesitation.
-	var text_hint: bool = not items.in_combat() and _idle >= STALL
-	hud.set_tutorial_guidance(_lesson if text_hint else "", revealed, moved)
+	hud.set_tutorial_guidance(_lesson, revealed, moved)
+	if _lesson == "interact":
+		var prompt = hud.get_node("%TutorialPrompt")
+		prompt._title.text = "靠近物品再交互" if hud._nearby_prompt.is_empty() else "拾取或交互"
 	if _lesson == "explore":
 		var prompt = hud.get_node("%TutorialPrompt")
 		prompt._title.text = "回看手记" if "map" in completed else "查看地图"
@@ -258,6 +278,7 @@ func skip() -> bool:
 func restart() -> void:
 	_skipped = false
 	_shown.clear()
+	_shown_this_fight.clear()
 	_repeat.clear()
 	_combat_seen = false
 	_had_combat = false
@@ -271,4 +292,4 @@ func restart() -> void:
 	_started = false
 	_update_index()
 	_clear()
-	_gap = GAP
+	_gap = 0.0

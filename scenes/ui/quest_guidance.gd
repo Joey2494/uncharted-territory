@@ -56,6 +56,8 @@ var _branch_rows: Array[Dictionary] = []
 var _folded := {}
 var _aux: Label
 var _aux_time := 0.0
+var _aux_urgent := false
+var _resume_time := 0.0
 var _messages: Array[String] = []
 var _pulse := 0.0
 var _idle := 0.0
@@ -124,13 +126,11 @@ func _line(parent: Control, size: int, color: Color) -> Label:
 func _input(event: InputEvent) -> void:
 	if host.get_run_state() != host.RunState.PLAYING or get_tree().paused or event.is_echo(): return
 	if not event is InputEventKey or not event.pressed: return
-	if event.keycode in [KEY_ENTER,KEY_KP_ENTER] or Keys.pressed(event,"open_map") or Keys.pressed(event,"open_journal"):
+	# M/N 打开面板时暂停阅读。回车只确认任务，不清空同屏的关卡反馈。
+	if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
 		_pending = false
 		_banner_time = 0.0
 		_banner.hide()
-		_aux_time = 0.0
-		_aux.hide()
-		host._hud._message_remaining = 0.0
 		panel.get_node("%QuestBadge").text = "当前目标" if not panel._snapshot.get("complete",false) else "已完成"
 
 func notify(message: String, critical: bool, urgent := false) -> void:
@@ -139,6 +139,10 @@ func notify(message: String, critical: bool, urgent := false) -> void:
 			_banner_queue.append(message)
 	elif urgent:
 		# A telegraph is valid only while its attack is being prepared.
+		if _aux_time > 0.0 and not _aux_urgent:
+			_messages.push_front(_aux.text)
+			_resume_time = maxf(_aux_time, 2.0)
+		_aux_urgent = true
 		_aux.text = message
 		_aux_time = clampf(message.length()*0.12,2.5,8.0)
 		_aux.show()
@@ -150,7 +154,9 @@ func _show_next() -> void:
 	if _aux_time > 0 or _messages.is_empty(): return
 	_aux.text = _messages.pop_front()
 	_aux.show()
-	_aux_time = clampf(_aux.text.length()*0.12,2.5,8.0)
+	_aux_urgent = false
+	_aux_time = _resume_time if _resume_time > 0.0 else host._hud.message_duration(_aux.text)
+	_resume_time = 0.0
 
 func _place_banner() -> void:
 	var width := get_viewport().get_visible_rect().size.x
@@ -180,14 +186,14 @@ func _process(delta: float) -> void:
 	if _pulse > 0:
 		_pulse = maxf(0.0,_pulse-delta)
 		if _pulse <= 0: panel.set_quest_emphasis(false)
-	if _aux_time > 0:
+	if _aux_time > 0 and (_aux_urgent or _aux.is_visible_in_tree()):
 		_aux_time = maxf(0.0,_aux_time-delta)
 		if _aux_time <= 0: _aux.hide()
 	_show_next()
-	_banner_time = maxf(0.0,_banner_time-delta)
+	if _banner.is_visible_in_tree(): _banner_time = maxf(0.0,_banner_time-delta)
 	if _banner_time <= 0 and not _banner_queue.is_empty():
 		_banner.text = _banner_queue.pop_front()
-		_banner_time = 2.5
+		_banner_time = minf(7.5, host._hud.message_duration(_banner.text))
 	_banner.visible = _banner_time > 0
 	if _banner.visible: _place_banner()
 	_idle += delta
@@ -210,6 +216,8 @@ func _process(delta: float) -> void:
 		_idle = 0
 		_stage = 0
 		_messages.clear()
+		_resume_time = 0.0
+		_aux_urgent = false
 		_aux_time = 0.0
 		_aux.hide()
 		var snap := Map.read(host._dungeon,status,host.level_id)

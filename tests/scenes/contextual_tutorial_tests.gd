@@ -23,11 +23,32 @@ func run():
 	var host = current_scene
 	var tutorial = host.get_node("RunBindings/TutorialController")
 	check(not tutorial.active, "menu does not start tutorial")
+	var tagline: Label = host._start_screen.get_node("%Tagline")
+	check(tagline.get_line_count() == 2 and tagline.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "主菜单保留两行并允许窄栏按字换行")
+	for copy_text in preload("res://scripts/integration/expedition_text.gd").MENU_LINES:
+		var natural := tagline.get_theme_font("font").get_multiline_string_size(copy_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tagline.get_theme_font_size("font_size"))
+		check(copy_text.count("\n") == 1 and natural.x <= 282.0, "每关菜单文案适配最窄卡片")
 	host._on_run_started()
 	await frames(12)
 	check(tutorial.active and not tutorial.finished, "new player starts guidance")
-	tutorial._idle = 3.1
-	check(tutorial._candidate() == "move", "first guidance follows the lamp road")
+	var panel = host._hud.get_node("%TutorialPrompt")
+	check(tutorial._lesson == "move" and panel.is_visible_in_tree() and tutorial._visual.visible, "获得控制权后立即显示移动键和灯路标记")
+	host._hud.show_item_message("北门已开 · 前往回廊中庭")
+	await frames()
+	var level_hint: Control = host._hud.feedback_panel
+	check(level_hint.is_visible_in_tree() and panel.is_visible_in_tree() and level_hint.get_global_rect().end.y < panel.get_global_rect().position.y, "关卡提示和移动教学在左侧分行保留")
+	var quest = host.get_node("QuestGuidance")
+	check(quest._banner_time > 4.5 and host._hud._message_remaining > 4.5, "开场任务横幅和关卡短提示都留出阅读时间")
+	var safety = host._safety
+	safety._teach("open_shop")
+	safety._teach("open_map")
+	await frames()
+	var tip: Label = safety._prompt
+	check(tip.is_visible_in_tree() and not tip.get_global_rect().intersects(level_hint.get_global_rect()) and not tip.get_global_rect().intersects(panel.get_global_rect()), "商店、关卡和操作教学同时显示且互不遮挡")
+	safety._lessons_tick(safety.TIP_SECONDS)
+	check("地图" in tip.text and "open_shop" in safety._lessons, "未打开商店也能看到下一条，未操作的提示仍保留")
+	safety.acknowledge("open_shop")
+	safety.acknowledge("open_map")
 	var hp: int = host._player.hp
 	tutorial._prepare_heal()
 	check(host._player.hp == hp, "teaching never damages the player")
@@ -81,8 +102,7 @@ func run():
 	tutorial._show()
 	tutorial._physics_process(0.1)
 	check(tutorial._lesson != "move", "successful action dismisses completed cue immediately")
-	check(tutorial.GAP >= 8.0 and tutorial.STALL >= 12.0, "quiet interval and hesitation thresholds")
-	var panel = host._hud.get_node("%TutorialPrompt")
+	check(tutorial.MIN_READ >= 6.0 and tutorial.GAP > 0 and tutorial.GAP < 1 and tutorial.STALL >= 12.0, "延长教学阅读时间，保留切换间隔和探索兜底")
 	panel.set_lesson("puzzle")
 	check(panel.get_child_count() == 1 and panel.get_child(0).get_child_count() == 3 and panel.find_children("*","Button",true,false).is_empty(), "no paragraph, header, or skip overlay")
 	check(panel._title.text.length() <= 12, "fallback is a short single-line cue")
@@ -91,14 +111,19 @@ func run():
 	check(not tutorial._relevant("heal"), "full health does not ask for potion")
 	tutorial._on_pickup(host._dungeon.get_node("EntrancePotion"))
 	check("interact" in tutorial.completed, "successful world interaction records interaction")
+	tutorial._lesson = "explore"
+	tutorial._read_time = tutorial.MIN_READ - 0.1
+	tutorial._show()
 	host._story.open_journal()
 	await frames()
 	check("journal" in tutorial.completed and "explore" not in tutorial.completed, "journal is recorded independently of map")
+	check(tutorial._read_time == 0.0, "打开手记后，未学会的地图操作仍有完整阅读时间")
 	if host._story.reader.is_open(): host._story.reader.close()
 	if paused: host.set_paused(false)
 	var map = host._hud.get_node("LevelObjective").quest_map
 	check(map.open_map(), "actual map opens")
 	check("map" in tutorial.completed and "explore" in tutorial.completed, "both exploration controls learned")
+	check(tutorial._lesson != "explore", "两个探索动作均成功后立即收起")
 	map.close_map()
 	tutorial._on_room_completed(&"l1_crossroads")
 	check("combat" in tutorial.completed, "enemy room completion records battle lesson")
@@ -143,16 +168,33 @@ func run():
 	check(tutorial._all_done(), "optional potion, rune and puzzle do not block core completion")
 	tutorial.completed.clear()
 	tutorial._idle = 0.0
-	check(tutorial._candidate().is_empty(), "no immediate reminder after a fresh start")
-	tutorial._idle = 3.1
-	check(tutorial._candidate() == "move", "short stationary delay enables movement cue")
+	check(tutorial._candidate() == "move", "重新开启后立即恢复移动教学")
 	tutorial._shown.move = true
 	tutorial._repeat.move = 1
-	check(tutorial._candidate().is_empty(), "shown movement cue does not immediately repeat")
+	check(tutorial._candidate() == "move", "旧版仅记为展示过的移动教学仍会出现")
+	tutorial.completed.append("move")
+	check(tutorial._candidate() == "interact", "移动后主动介绍交互")
+	tutorial._lesson = "interact"
+	tutorial._show()
+	host._hud.update_pickup_prompt("[E] 查看告示")
+	panel.hide()
+	tutorial._physics_process(tutorial.MIN_READ + 1.0)
+	check(tutorial._read_time == 0.0 and "seen:interact" not in tutorial.completed, "被遮挡的教学不会消耗阅读时间")
+	panel.show()
+	tutorial._physics_process(tutorial.MIN_READ + 0.1)
+	check(tutorial._lesson == "interact" and "seen:interact" not in tutorial.completed, "物品在交互范围内，等待真实操作")
+	host._hud.update_pickup_prompt("")
+	tutorial._physics_process(0.1)
+	check("seen:interact" in tutorial.completed and tutorial._candidate() != "interact", "完整显示后才记录并限频")
 	tutorial._idle = 20.1
-	check(tutorial._candidate() == "move", "one safe fallback after prolonged hesitation")
-	tutorial._repeat.move = 2
-	check(tutorial._candidate() != "move", "bounded repeats prevent endless animation")
+	check(tutorial._candidate() == "interact", "长时间停滞时允许一次补充提示")
+	tutorial._repeat.interact = 2
+	check(tutorial._candidate() != "interact", "补充提示不会无休止重复")
+	host._hud.update_pickup_prompt("[E] 拾取 生命药剂")
+	tutorial._physics_process(0.1)
+	check(tutorial._lesson == "interact", "走到另一件物品旁时，先前看过但没有成功操作的玩家仍能看见提示")
+	tutorial._on_pickup(host._dungeon.get_node("EntrancePotion"))
+	check(tutorial._lesson.is_empty() and "interact" in tutorial.completed, "交互成功即结束，避免长时间占位")
 	var hints = host._hud.get_node("CastleHints")
 	hints._process(1.0)
 	check(not hints.card.visible and not hints.guide.visible, "old first-level hint cards remain suppressed")

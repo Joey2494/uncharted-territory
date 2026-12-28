@@ -168,6 +168,7 @@ func place_world(panel: Control, point: Vector3) -> bool:
 	return place_screen(panel,screen,dock.obstacles())
 
 func place_screen(panel: Control, point: Vector2, obstacles: Array) -> bool:
+	obstacles.append_array(dock.visible_hints(panel))
 	panel.scale = Vector2.ONE
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	var size: Vector2
